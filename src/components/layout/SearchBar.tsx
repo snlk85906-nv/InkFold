@@ -1,0 +1,677 @@
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import {
+  Search,
+  X,
+  Loader2,
+  Tag,
+  ArrowRight,
+  CornerDownLeft,
+  Clock,
+  Trash2,
+  Sparkles,
+  TrendingUp,
+} from "lucide-react";
+import { useDebounce } from "@/hooks/useDebounce";
+import { useSearchProducts } from "@/hooks/useProducts";
+import { useCategories } from "@/hooks/useCategories";
+import { PriceDisplay } from "@/components/common/PriceDisplay";
+import { ImageWithFallback } from "@/components/common/ImageWithFallback";
+import { cn } from "@/lib/utils";
+
+const RECENT_SEARCHES_STORAGE_KEY = "cervicalpro_recent_searches";
+const MAX_RECENT_SEARCHES = 8;
+
+const POPULAR_SEARCHES = [
+  "Cervical Traction Collar",
+  "Posture Corrector",
+  "Orthopedic Neck Pillow",
+  "Massage Gun",
+  "Lumbar Support",
+];
+
+interface SearchBarProps {
+  className?: string;
+  isMobileDrawer?: boolean;
+  onNavigate?: () => void;
+  onExpandedChange?: (expanded: boolean) => void;
+}
+
+export const SearchBar: React.FC<SearchBarProps> = ({
+  className,
+  isMobileDrawer = false,
+  onNavigate,
+  onExpandedChange,
+}) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isMobileModalOpen, setIsMobileModalOpen] = useState(false);
+  const [isInputFocused, setIsInputFocused] = useState(false);
+  const [query, setQuery] = useState("");
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+
+  // Notify parent of desktop search expand/collapse
+  useEffect(() => {
+    onExpandedChange?.(isExpanded);
+  }, [isExpanded, onExpandedChange]);
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const mobileInputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+
+  // Load recent searches from localStorage
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(RECENT_SEARCHES_STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          setRecentSearches(parsed.slice(0, MAX_RECENT_SEARCHES));
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const saveRecentSearch = useCallback((searchTerm: string) => {
+    const trimmed = searchTerm.trim();
+    if (!trimmed) return;
+
+    setRecentSearches((prev) => {
+      const filtered = prev.filter((item) => item.toLowerCase() !== trimmed.toLowerCase());
+      const updated = [trimmed, ...filtered].slice(0, MAX_RECENT_SEARCHES);
+      try {
+        localStorage.setItem(RECENT_SEARCHES_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+      return updated;
+    });
+  }, []);
+
+  const removeRecentSearch = useCallback((searchTerm: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setRecentSearches((prev) => {
+      const updated = prev.filter((item) => item !== searchTerm);
+      try {
+        localStorage.setItem(RECENT_SEARCHES_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+      return updated;
+    });
+  }, []);
+
+  const clearRecentSearches = useCallback((e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setRecentSearches([]);
+    try {
+      localStorage.removeItem(RECENT_SEARCHES_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const debouncedQuery = useDebounce(query.trim(), 300);
+  const isQueryValid = debouncedQuery.length >= 2;
+
+  // Search products via query hook
+  const { data: searchResultData, isLoading: isSearching } = useSearchProducts(
+    debouncedQuery,
+    undefined,
+    1,
+    "featured",
+    5
+  );
+
+  const searchResults = searchResultData?.products || [];
+  const totalCount = searchResultData?.totalCount ?? searchResults.length;
+
+  // Fetch categories to suggest category matching
+  const { data: allCategories = [] } = useCategories();
+
+  // Filter up to 2 matching category suggestions
+  const categorySuggestions = isQueryValid
+    ? allCategories
+        .filter((cat) => cat.name.toLowerCase().includes(debouncedQuery.toLowerCase()))
+        .slice(0, 2)
+    : [];
+
+  // Focus input on expand
+  useEffect(() => {
+    if (isExpanded) {
+      inputRef.current?.focus();
+    }
+  }, [isExpanded]);
+
+  // Focus mobile input on modal open
+  useEffect(() => {
+    if (isMobileModalOpen) {
+      setTimeout(() => {
+        mobileInputRef.current?.focus();
+      }, 50);
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isMobileModalOpen]);
+
+  // Click outside to collapse desktop search
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node) &&
+        isExpanded &&
+        !query
+      ) {
+        setIsExpanded(false);
+        setIsInputFocused(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsExpanded(false);
+        setIsInputFocused(false);
+        setIsMobileModalOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isExpanded, query]);
+
+  const executeSearch = useCallback(
+    (searchKeyword: string) => {
+      const trimmed = searchKeyword.trim();
+      if (!trimmed) return;
+
+      saveRecentSearch(trimmed);
+      const destination = `/search?q=${encodeURIComponent(trimmed)}`;
+      setIsExpanded(false);
+      setIsInputFocused(false);
+      setIsMobileModalOpen(false);
+      onNavigate?.();
+      navigate(destination);
+    },
+    [saveRecentSearch, navigate, onNavigate]
+  );
+
+  const handleSearchSubmit = useCallback(
+    (e?: React.FormEvent) => {
+      if (e) e.preventDefault();
+      executeSearch(query);
+    },
+    [query, executeSearch]
+  );
+
+  const handleClear = () => {
+    setQuery("");
+    inputRef.current?.focus();
+    mobileInputRef.current?.focus();
+  };
+
+  const handleResultClick = () => {
+    if (query.trim()) {
+      saveRecentSearch(query.trim());
+    }
+    setIsExpanded(false);
+    setIsInputFocused(false);
+    setIsMobileModalOpen(false);
+    setQuery("");
+    onNavigate?.();
+  };
+
+  const showDropdown = isExpanded && (isInputFocused || query.length > 0);
+
+  return (
+    <div ref={containerRef} className={cn("relative", className)}>
+      {/* ─── DESKTOP INLINE SEARCH ─── */}
+      <div className="hidden sm:flex items-center">
+        {!isExpanded ? (
+          <button
+            type="button"
+            onClick={() => {
+              setIsExpanded(true);
+              setIsInputFocused(true);
+            }}
+            aria-label="Open search bar"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+          >
+            <Search className="h-4 w-4" />
+          </button>
+        ) : (
+          <form
+            onSubmit={handleSearchSubmit}
+            className="relative flex items-center w-72 lg:w-80 transition-all duration-300 ease-out"
+          >
+            <Search className="absolute left-3 h-4 w-4 text-slate-400 pointer-events-none" />
+            <input
+              ref={inputRef}
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onFocus={() => setIsInputFocused(true)}
+              placeholder="Search products, conditions, braces..."
+              aria-label="Search store products"
+              className="w-full rounded-full border border-slate-300 bg-slate-50/90 py-1.5 pl-9 pr-16 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all shadow-xs"
+            />
+            <div className="absolute right-2 flex items-center gap-1">
+              {query && (
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  aria-label="Clear search query"
+                  className="rounded-full p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition cursor-pointer"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (query) {
+                    handleSearchSubmit();
+                  } else {
+                    setIsExpanded(false);
+                    setIsInputFocused(false);
+                  }
+                }}
+                className="rounded-full p-1 text-slate-500 hover:text-slate-800 transition cursor-pointer"
+              >
+                {query ? (
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xs">
+                    <ArrowRight className="h-3 w-3" />
+                  </span>
+                ) : (
+                  <X className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+
+      {/* ─── MOBILE SEARCH TRIGGER ─── */}
+      <button
+        type="button"
+        onClick={() => setIsMobileModalOpen(true)}
+        aria-label="Open search dialog"
+        className="flex sm:hidden h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+      >
+        <Search className="h-4 w-4" />
+      </button>
+
+      {/* ─── DESKTOP INSTANT RESULTS & RECENT SEARCHES DROPDOWN ─── */}
+      {showDropdown && (
+        <div className="hidden sm:block absolute right-0 top-full mt-2 w-96 rounded-2xl border border-slate-200/80 bg-white/98 backdrop-blur-md shadow-2xl shadow-slate-900/10 z-50 overflow-hidden animate-in fade-in-0 slide-in-from-top-2 duration-150">
+          {/* A. If Query is empty: Show Recent Searches & Popular Searches */}
+          {!query.trim() ? (
+            <div className="p-4 space-y-4 max-h-[420px] overflow-y-auto">
+              {recentSearches.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                    <div className="flex items-center gap-1.5">
+                      <Clock className="h-3.5 w-3.5 text-slate-400" />
+                      <span>Recent Searches</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={clearRecentSearches}
+                      className="text-[10px] font-bold text-slate-400 hover:text-rose-600 transition"
+                    >
+                      Clear All
+                    </button>
+                  </div>
+                  <div className="space-y-1">
+                    {recentSearches.map((item) => (
+                      <div
+                        key={item}
+                        onClick={() => executeSearch(item)}
+                        className="flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-emerald-700 cursor-pointer group transition"
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <Clock className="h-3 w-3 text-slate-400 shrink-0" />
+                          <span className="truncate">{item}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => removeRecentSearch(item, e)}
+                          title="Remove from history"
+                          className="p-1 text-slate-400 hover:text-slate-700 opacity-0 group-hover:opacity-100 transition"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                  <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Popular Searches</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {POPULAR_SEARCHES.map((term) => (
+                    <button
+                      key={term}
+                      type="button"
+                      onClick={() => executeSearch(term)}
+                      className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700 transition cursor-pointer shadow-2xs"
+                    >
+                      {term}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : isSearching ? (
+            /* B. Searching Indicator */
+            <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-400">
+              <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+              <span>Searching catalog...</span>
+            </div>
+          ) : (
+            /* C. Matching Results */
+            <div className="divide-y divide-slate-100 max-h-[460px] overflow-y-auto">
+              {/* Category Suggestions */}
+              {categorySuggestions.length > 0 && (
+                <div className="p-3 bg-slate-50/70">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 px-2">
+                    Matching Categories
+                  </div>
+                  <div className="space-y-1">
+                    {categorySuggestions.map((cat) => (
+                      <Link
+                        key={cat.id}
+                        to={`/category/${cat.slug}`}
+                        onClick={handleResultClick}
+                        className="flex items-center justify-between rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-white hover:text-emerald-600 transition group shadow-2xs"
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <Tag className="h-3.5 w-3.5 text-emerald-600" />
+                          <span>In {cat.name}</span>
+                        </div>
+                        <ArrowRight className="h-3 w-3 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Product Results */}
+              <div className="p-2">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 px-2 pt-1">
+                  Product Suggestions {searchResults.length > 0 && `(${searchResults.length})`}
+                </div>
+                {searchResults.length === 0 ? (
+                  <div className="py-6 text-center text-xs text-slate-500">
+                    No products found for &ldquo;{debouncedQuery}&rdquo;
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    {searchResults.map((product) => (
+                      <Link
+                        key={product.id}
+                        to={`/products/${product.slug}`}
+                        onClick={handleResultClick}
+                        className="flex items-center gap-3 rounded-xl p-2 hover:bg-slate-50 transition group"
+                      >
+                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-slate-100 border border-slate-100">
+                          <ImageWithFallback
+                            src={product.primary_image}
+                            alt={product.name}
+                            aspectRatio="square"
+                            className="h-full w-full object-cover group-hover:scale-105 transition"
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="text-xs font-bold text-slate-900 group-hover:text-emerald-600 transition truncate">
+                            {product.name}
+                          </h4>
+                          {product.category_name && (
+                            <span className="text-[10px] text-slate-400">
+                              {product.category_name}
+                            </span>
+                          )}
+                          <div className="mt-0.5">
+                            <PriceDisplay
+                              price={product.base_price}
+                              compareAtPrice={product.compare_at_price}
+                              size="xs"
+                            />
+                          </div>
+                        </div>
+                        <ArrowRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-emerald-600 transition opacity-0 group-hover:opacity-100" />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* View All Footer */}
+              <button
+                type="button"
+                onClick={() => handleSearchSubmit()}
+                className="w-full flex items-center justify-center gap-1.5 bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 py-2.5 px-4 text-xs font-bold text-slate-700 transition cursor-pointer"
+              >
+                <span>View all results for &ldquo;{debouncedQuery}&rdquo;</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ─── MOBILE FULL-SCREEN SEARCH OVERLAY ─── */}
+      {isMobileModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Search Modal"
+          className="fixed inset-0 z-modal bg-white flex flex-col animate-in fade-in duration-200"
+        >
+          {/* Top Bar with Input & Dismiss */}
+          <div className="flex items-center gap-2 border-b border-slate-200 p-4 bg-white">
+            <form onSubmit={handleSearchSubmit} className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <input
+                ref={mobileInputRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search traction, posture, pillows..."
+                aria-label="Search input"
+                className="w-full rounded-full border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </form>
+            <button
+              type="button"
+              onClick={() => setIsMobileModalOpen(false)}
+              className="px-2 py-1 text-sm font-bold text-slate-600 hover:text-slate-900"
+            >
+              Cancel
+            </button>
+          </div>
+
+          {/* Instant Search Results Container */}
+          <div className="flex-1 overflow-y-auto p-4">
+            {query.trim().length === 0 ? (
+              <div className="space-y-6 pt-2">
+                {/* Recent Searches */}
+                {recentSearches.length > 0 && (
+                  <div>
+                    <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+                      <div className="flex items-center gap-1.5">
+                        <Clock className="h-3.5 w-3.5 text-slate-400" />
+                        <span>Recent Searches</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={clearRecentSearches}
+                        className="text-xs font-bold text-slate-400 hover:text-rose-600"
+                      >
+                        Clear All
+                      </button>
+                    </div>
+                    <div className="space-y-1">
+                      {recentSearches.map((item) => (
+                        <div
+                          key={item}
+                          onClick={() => executeSearch(item)}
+                          className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm font-medium text-slate-800"
+                        >
+                          <div className="flex items-center gap-2 truncate">
+                            <Clock className="h-4 w-4 text-slate-400 shrink-0" />
+                            <span className="truncate">{item}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => removeRecentSearch(item, e)}
+                            className="p-1 text-slate-400 hover:text-slate-700"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Popular Searches */}
+                <div>
+                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+                    <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>Popular Searches</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {POPULAR_SEARCHES.map((keyword) => (
+                      <button
+                        key={keyword}
+                        type="button"
+                        onClick={() => executeSearch(keyword)}
+                        className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 active:scale-95"
+                      >
+                        {keyword}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : isSearching ? (
+              <div className="flex flex-col items-center justify-center py-16 gap-3 text-slate-400">
+                <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
+                <span className="text-xs">Searching store...</span>
+              </div>
+            ) : isQueryValid ? (
+              <div className="space-y-4">
+                {/* Categories */}
+                {categorySuggestions.length > 0 && (
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+                      Matching Categories
+                    </div>
+                    <div className="space-y-2">
+                      {categorySuggestions.map((cat) => (
+                        <Link
+                          key={cat.id}
+                          to={`/category/${cat.slug}`}
+                          onClick={handleResultClick}
+                          className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm font-semibold text-slate-800"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Tag className="h-4 w-4 text-emerald-600" />
+                            <span>{cat.name}</span>
+                          </div>
+                          <ArrowRight className="h-4 w-4 text-slate-400" />
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Products */}
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+                    Product Matches ({searchResults.length})
+                  </div>
+                  {searchResults.length === 0 ? (
+                    <div className="rounded-xl bg-slate-50 py-12 text-center text-xs text-slate-500">
+                      No products matched &ldquo;{debouncedQuery}&rdquo;
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-slate-100">
+                      {searchResults.map((product) => (
+                        <Link
+                          key={product.id}
+                          to={`/products/${product.slug}`}
+                          onClick={handleResultClick}
+                          className="flex items-center gap-3 py-3"
+                        >
+                          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+                            <ImageWithFallback
+                              src={product.primary_image}
+                              alt={product.name}
+                              aspectRatio="square"
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h4 className="text-xs font-bold text-slate-900 line-clamp-1">
+                              {product.name}
+                            </h4>
+                            <div className="mt-1">
+                              <PriceDisplay
+                                price={product.base_price}
+                                compareAtPrice={product.compare_at_price}
+                                size="xs"
+                              />
+                            </div>
+                          </div>
+                          <ArrowRight className="h-4 w-4 text-slate-400" />
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* View All Button */}
+                <button
+                  type="button"
+                  onClick={() => handleSearchSubmit()}
+                  className="btn btn-primary w-full py-3 text-xs uppercase tracking-wider font-bold mt-4"
+                >
+                  <span>See all results for &ldquo;{debouncedQuery}&rdquo;</span>
+                  <CornerDownLeft className="h-4 w-4" />
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default SearchBar;

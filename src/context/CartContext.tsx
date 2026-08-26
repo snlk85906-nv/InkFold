@@ -1,0 +1,407 @@
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+} from "react";
+import { toast } from "sonner";
+import { STORAGE_KEYS, CRO_CONFIG } from "@/config/constants";
+import type { CartItem, CartSummary, AppliedCoupon } from "@/types/cart";
+import type { Product, ProductVariant, BundleConfig } from "@/types/database";
+
+export interface AddItemOptions {
+  product: Pick<Product, "id" | "name" | "slug" | "base_price" | "compare_at_price"> & {
+    primary_image?: string;
+    image_url?: string | null;
+  };
+  variant?: ProductVariant | null;
+  bundle?: BundleConfig | null;
+  quantity?: number;
+  imageUrl?: string;
+}
+
+export type AddItemPayload = CartItem | AddItemOptions;
+
+export interface CartContextType {
+  items: CartItem[];
+  isOpen: boolean;
+  isLoading: boolean;
+  totalItems: number;
+  itemCount: number;
+  subtotal: number;
+  discount: number;
+  savings: number;
+  total: number;
+  summary: CartSummary;
+  appliedCoupon: AppliedCoupon | null;
+
+  // Actions
+  addItem: (
+    itemOrOptions: AddItemPayload,
+    variant?: ProductVariant | null,
+    quantity?: number,
+    bundle?: BundleConfig | null
+  ) => void;
+  removeItem: (id: string) => void;
+  removeFromCart: (id: string) => void;
+  updateQuantity: (id: string, quantity: number) => void;
+  clearCart: () => void;
+  openCart: () => void;
+  closeCart: () => void;
+  toggleDrawer: () => void;
+  toggleCart: () => void;
+  applyCoupon: (code: string) => Promise<{ success: boolean; message: string }>;
+  removeCoupon: () => void;
+}
+
+const CartContext = createContext<CartContextType | undefined>(undefined);
+
+export const useCart = (): CartContextType => {
+  const context = useContext(CartContext);
+  if (!context) {
+    throw new Error("useCart must be used within a CartProvider");
+  }
+  return context;
+};
+
+export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [items, setItems] = useState<CartItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.CART);
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      console.error("Failed to parse cart from localStorage", e);
+      return [];
+    }
+  });
+
+  const [isOpen, setIsOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
+
+  // Sync with localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(items));
+    } catch (e) {
+      console.error("Failed to save cart to localStorage", e);
+    }
+  }, [items]);
+
+  // Compute totalItems / itemCount
+  const totalItems = useMemo(
+    () => items.reduce((acc, item) => acc + item.quantity, 0),
+    [items]
+  );
+
+  // Calculate gross subtotal & original total to determine discounts
+  const { subtotal, originalTotal } = useMemo(() => {
+    return items.reduce(
+      (acc, item) => {
+        acc.subtotal += item.unitPrice * item.quantity;
+        acc.originalTotal += (item.originalPrice || item.unitPrice) * item.quantity;
+        return acc;
+      },
+      { subtotal: 0, originalTotal: 0 }
+    );
+  }, [items]);
+
+  // Calculate Coupon & Savings
+  const couponDiscount = appliedCoupon?.discountAmount || 0;
+  const bundleAndSaleSavings = Math.max(0, originalTotal - subtotal);
+  const totalDiscount = bundleAndSaleSavings + couponDiscount;
+
+  const freeShippingThreshold = CRO_CONFIG.FREE_SHIPPING_THRESHOLD; // ₹999
+  const isFreeShippingEligible = subtotal >= freeShippingThreshold || subtotal === 0;
+  const freeShippingRemaining = Math.max(0, freeShippingThreshold - subtotal);
+  const estimatedShipping = isFreeShippingEligible ? 0 : 99; // Standard ₹99 under threshold
+  const estimatedTax = 0; // Prices are tax-inclusive in D2C India
+  const netTotal = Math.max(0, subtotal - couponDiscount + estimatedShipping + estimatedTax);
+
+  const summary: CartSummary = useMemo(
+    () => ({
+      subtotal,
+      discount: totalDiscount,
+      shipping: estimatedShipping,
+      tax: estimatedTax,
+      total: netTotal,
+      itemCount: totalItems,
+      freeShippingThreshold,
+      freeShippingRemaining,
+      isFreeShippingEligible,
+      appliedCoupon,
+    }),
+    [
+      subtotal,
+      totalDiscount,
+      estimatedShipping,
+      estimatedTax,
+      netTotal,
+      totalItems,
+      freeShippingThreshold,
+      freeShippingRemaining,
+      isFreeShippingEligible,
+      appliedCoupon,
+    ]
+  );
+
+  // Add Item to Cart (Handles multiple overloads: CartItem object OR (product, variant, qty, bundle))
+  const addItem = useCallback(
+    (
+      itemOrOptions: AddItemPayload,
+      optionalVariant?: ProductVariant | null,
+      optionalQuantity = 1,
+      optionalBundle?: BundleConfig | null
+    ) => {
+      let newItem: CartItem;
+
+      // Check if first argument is a full CartItem object
+      if ("productId" in itemOrOptions && "unitPrice" in itemOrOptions) {
+        newItem = itemOrOptions as CartItem;
+      } else if ("product" in itemOrOptions) {
+        // Options format: { product, variant, bundle, quantity, imageUrl }
+        const p = itemOrOptions.product;
+        const v = itemOrOptions.variant;
+        const b = itemOrOptions.bundle;
+        const q = itemOrOptions.quantity || 1;
+
+        let effectiveUnitPrice = Number(p.base_price);
+        let effectiveComparePrice = Number(p.compare_at_price || p.base_price);
+
+        // Variant override
+        if (v && v.price) {
+          effectiveUnitPrice = Number(v.price);
+          effectiveComparePrice = Number(v.compare_at_price || v.price);
+        }
+
+        // Bundle override: bundle price applies for the entire bundle quantity
+        if (b && b.price) {
+          const bundleQty = Number(b.quantity) || 1;
+          effectiveUnitPrice = Number(b.price) / bundleQty;
+          effectiveComparePrice = Number(b.compare_at_price || b.price) / bundleQty;
+        }
+
+        const lineId = [
+          p.id,
+          v?.id || "default",
+          b?.id || "standard",
+        ].join("-");
+
+        const img =
+          itemOrOptions.imageUrl ||
+          p.primary_image ||
+          p.image_url ||
+          "/placeholder-product.webp";
+
+        newItem = {
+          id: lineId,
+          productId: p.id,
+          productSlug: p.slug,
+          productName: p.name,
+          variantId: v?.id || null,
+          variantName: v?.name || null,
+          bundleId: b?.id || null,
+          bundleName: b?.name || null,
+          bundleQuantity: b?.quantity ? Number(b.quantity) : undefined,
+          unitPrice: effectiveUnitPrice,
+          originalPrice: effectiveComparePrice,
+          quantity: q,
+          imageUrl: img,
+          sku: v?.sku || null,
+        };
+      } else {
+        // Positional format: addItem(product, variant, quantity, bundle)
+        const p = itemOrOptions as any;
+        const v = optionalVariant;
+        const b = optionalBundle;
+        const q = optionalQuantity || 1;
+
+        let effectiveUnitPrice = Number(p.base_price || p.price || 0);
+        let effectiveComparePrice = Number(
+          p.compare_at_price || p.originalPrice || p.base_price || p.price || 0
+        );
+
+        if (v && v.price) {
+          effectiveUnitPrice = Number(v.price);
+          effectiveComparePrice = Number(v.compare_at_price || v.price);
+        }
+
+        if (b && b.price) {
+          const bundleQty = Number(b.quantity) || 1;
+          effectiveUnitPrice = Number(b.price) / bundleQty;
+          effectiveComparePrice = Number(b.compare_at_price || b.price) / bundleQty;
+        }
+
+        const lineId = [
+          p.id || "product",
+          v?.id || "default",
+          b?.id || "standard",
+        ].join("-");
+
+        const img =
+          p.primary_image ||
+          p.image_url ||
+          p.images?.[0]?.url ||
+          p.image ||
+          "/placeholder-product.webp";
+
+        newItem = {
+          id: lineId,
+          productId: p.id || "unknown",
+          productSlug: p.slug || p.id || "",
+          productName: p.name || p.title || "Product",
+          variantId: v?.id || null,
+          variantName: v?.name || null,
+          bundleId: b?.id || null,
+          bundleName: b?.name || null,
+          bundleQuantity: b?.quantity ? Number(b.quantity) : undefined,
+          unitPrice: effectiveUnitPrice,
+          originalPrice: effectiveComparePrice,
+          quantity: q,
+          imageUrl: img,
+          sku: v?.sku || null,
+        };
+      }
+
+      setItems((prev) => {
+        const existingIdx = prev.findIndex((item) => item.id === newItem.id);
+        if (existingIdx >= 0) {
+          const updated = [...prev];
+          updated[existingIdx] = {
+            ...updated[existingIdx],
+            quantity: updated[existingIdx].quantity + newItem.quantity,
+          };
+          return updated;
+        }
+        return [...prev, newItem];
+      });
+
+      setIsOpen(true);
+      toast.success(`Added ${newItem.productName} to your cart`, {
+        description: newItem.bundleName ? `Bundle deal: ${newItem.bundleName}` : undefined,
+      });
+    },
+    []
+  );
+
+  const removeItem = useCallback((id: string) => {
+    setItems((prev) => {
+      const removed = prev.find((item) => item.id === id);
+      if (removed) {
+        toast.info(`Removed ${removed.productName} from cart`);
+      }
+      return prev.filter((item) => item.id !== id);
+    });
+  }, []);
+
+  const updateQuantity = useCallback(
+    (id: string, quantity: number) => {
+      if (quantity <= 0) {
+        removeItem(id);
+        return;
+      }
+      setItems((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, quantity } : item))
+      );
+    },
+    [removeItem]
+  );
+
+  const clearCart = useCallback(() => {
+    setItems([]);
+    setAppliedCoupon(null);
+    try {
+      localStorage.removeItem(STORAGE_KEYS.CART);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const openCart = useCallback(() => setIsOpen(true), []);
+  const closeCart = useCallback(() => setIsOpen(false), []);
+  const toggleDrawer = useCallback(() => setIsOpen((prev) => !prev), []);
+
+  const applyCoupon = useCallback(
+    async (code: string): Promise<{ success: boolean; message: string }> => {
+      setIsLoading(true);
+      try {
+        const cleanCode = code.trim().toUpperCase();
+        if (!cleanCode) {
+          return { success: false, message: "Please enter a valid coupon code." };
+        }
+
+        // Built-in standard coupon codes
+        if (cleanCode === "WELCOME10" || cleanCode === "SAVE10") {
+          const disc = Math.round(subtotal * 0.1);
+          const coupon: AppliedCoupon = {
+            code: cleanCode,
+            type: "percentage",
+            value: 10,
+            discountAmount: disc,
+          };
+          setAppliedCoupon(coupon);
+          toast.success(`Coupon ${cleanCode} applied! Saved ₹${disc}`);
+          return { success: true, message: `10% discount applied.` };
+        }
+
+        if (cleanCode === "FREESHIP") {
+          const coupon: AppliedCoupon = {
+            code: cleanCode,
+            type: "fixed_amount",
+            value: 99,
+            discountAmount: 99,
+          };
+          setAppliedCoupon(coupon);
+          toast.success(`Coupon ${cleanCode} applied for Free Shipping!`);
+          return { success: true, message: `Free delivery unlocked.` };
+        }
+
+        toast.error(`Invalid coupon code "${cleanCode}"`);
+        return { success: false, message: `Coupon code "${cleanCode}" is not valid.` };
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [subtotal]
+  );
+
+  const removeCoupon = useCallback(() => {
+    setAppliedCoupon(null);
+    toast.info("Coupon removed");
+  }, []);
+
+  return (
+    <CartContext.Provider
+      value={{
+        items,
+        isOpen,
+        isLoading,
+        totalItems,
+        itemCount: totalItems,
+        subtotal,
+        discount: totalDiscount,
+        savings: totalDiscount,
+        total: netTotal,
+        summary,
+        appliedCoupon,
+        addItem,
+        removeItem,
+        removeFromCart: removeItem,
+        updateQuantity,
+        clearCart,
+        openCart,
+        closeCart,
+        toggleDrawer,
+        toggleCart: toggleDrawer,
+        applyCoupon,
+        removeCoupon,
+      }}
+    >
+      {children}
+    </CartContext.Provider>
+  );
+};
+
+export default CartContext;

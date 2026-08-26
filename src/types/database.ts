@@ -1,0 +1,786 @@
+/**
+ * Cervical Pro v2.0 - Supabase Database Types
+ * Generated and strictly typed according to PRD v2.0 Section 7 (Database Schema).
+ */
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type UserRole = "customer" | "admin" | "manager" | "support";
+
+export type OrderStatus =
+  | "pending"
+  | "confirmed"
+  | "processing"
+  | "shipped"
+  | "out_for_delivery"
+  | "delivered"
+  | "cancelled"
+  | "refunded";
+
+export type PaymentStatus =
+  | "pending"
+  | "paid"
+  | "failed"
+  | "refunded"
+  | "partially_refunded";
+
+export type PaymentMethod = "razorpay" | "stripe" | "cashfree" | "cod";
+
+export type CouponType = "percentage" | "fixed_amount";
+
+export type CouponAppliesTo = "all" | "category" | "product";
+
+// ─── 1. Category ───────────────────────────────────────────
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  image_url: string | null;
+  parent_id: string | null;
+  sort_order: number;
+  is_active: boolean;
+  meta_title: string | null;
+  meta_description: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// ─── 2. Product ────────────────────────────────────────────
+export interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  short_description: string | null;
+  description: string; // HTML content
+  category_id: string | null;
+  base_price: number;
+  compare_at_price: number | null;
+  cost_price: number | null;
+  sku: string | null;
+  barcode: string | null;
+  stock_quantity: number;
+  low_stock_threshold: number;
+  weight_grams: number | null;
+  is_active: boolean;
+  is_featured: boolean;
+  is_taxable: boolean;
+  tax_rate: number;
+  tags: string[];
+  meta_title: string | null;
+  meta_description: string | null;
+  shopify_product_id: string | null;
+  sales_count: number;
+  avg_rating: number;
+  review_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+// ─── 3. Product Variant ────────────────────────────────────
+export interface ProductVariant {
+  id: string;
+  product_id: string;
+  name: string; // e.g. "Blue / L"
+  sku: string | null;
+  price: number;
+  compare_at_price: number | null;
+  stock_quantity: number;
+  options: Record<string, string>; // e.g. { "color": "Blue", "size": "L" }
+  shopify_variant_id: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+// ─── 4. Product Image ──────────────────────────────────────
+export interface ProductImage {
+  id: string;
+  product_id: string;
+  url: string;
+  alt_text: string | null;
+  sort_order: number;
+  is_primary: boolean;
+  created_at: string;
+}
+
+// ─── 5. Bundle Config ──────────────────────────────────────
+export interface BundleConfig {
+  id: string;
+  product_id: string;
+  name: string; // e.g. "2-Pack"
+  quantity: number;
+  price: number;
+  compare_at_price: number | null;
+  badge: string | null; // e.g. "Popular", "Best Value"
+  discount_code: string | null;
+  is_default: boolean;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+// ─── 6. Profile (extends auth.users) ────────────────────────
+export interface Profile {
+  id: string; // = auth.users.id
+  full_name: string | null;
+  phone: string | null;
+  avatar_url: string | null;
+  role: UserRole;
+  created_at: string;
+  updated_at: string;
+}
+
+// ─── 7. Address ────────────────────────────────────────────
+export interface Address {
+  id: string;
+  user_id: string;
+  label: string | null; // e.g. "Home", "Work"
+  full_name: string;
+  phone: string;
+  address_line_1: string;
+  address_line_2: string | null;
+  city: string;
+  state: string;
+  pin_code: string;
+  country: string;
+  is_default: boolean;
+  created_at: string;
+}
+
+// ─── 8. Order ──────────────────────────────────────────────
+export interface OrderAddressJson {
+  full_name: string;
+  phone: string;
+  email?: string;
+  address_line_1: string;
+  address_line_2?: string | null;
+  city: string;
+  state: string;
+  pin_code: string;
+  country: string;
+}
+
+export interface Order {
+  id: string;
+  user_id: string | null; // nullable for guest checkout
+  order_number: string; // e.g. "ORD-12345"
+  email: string;
+  phone: string;
+  status: OrderStatus;
+  payment_status: PaymentStatus;
+  payment_method: PaymentMethod;
+  payment_id: string | null;
+  subtotal: number;
+  discount_amount: number;
+  shipping_amount: number;
+  tax_amount: number;
+  total: number;
+  currency: string; // 'INR'
+  coupon_code: string | null;
+  shipping_address: OrderAddressJson;
+  billing_address: OrderAddressJson | null;
+  tracking_number: string | null;
+  tracking_url: string | null;
+  carrier: string | null;
+  notes: string | null;
+  shopify_order_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// ─── 9. Order Item ─────────────────────────────────────────
+export interface OrderItem {
+  id: string;
+  order_id: string;
+  product_id: string | null;
+  variant_id: string | null;
+  product_name: string; // snapshot
+  variant_name: string | null; // snapshot
+  sku: string | null; // snapshot
+  quantity: number;
+  unit_price: number;
+  total_price: number;
+  image_url: string | null; // snapshot
+  created_at: string;
+}
+
+// ─── 10. Review ────────────────────────────────────────────
+export interface Review {
+  id: string;
+  user_id: string | null;
+  product_id: string;
+  order_id: string | null; // optional, for verified purchase badge
+  rating: number; // 1 to 5
+  title: string | null;
+  body: string;
+  images: string[];
+  is_verified: boolean;
+  is_approved: boolean; // admin moderation
+  helpful_count: number;
+  reviewer_name: string;
+  reviewer_location: string | null;
+  created_at: string;
+}
+
+// ─── 11. Wishlist ──────────────────────────────────────────
+export interface Wishlist {
+  id: string;
+  user_id: string;
+  product_id: string;
+  created_at: string;
+}
+
+// ─── 12. Coupon ────────────────────────────────────────────
+export interface Coupon {
+  id: string;
+  code: string; // unique
+  type: CouponType;
+  value: number;
+  min_order_amount: number;
+  max_uses: number | null;
+  used_count: number;
+  starts_at: string | null;
+  expires_at: string | null;
+  is_active: boolean;
+  applies_to: CouponAppliesTo;
+  target_ids: string[]; // category or product UUIDs
+  created_at: string;
+}
+
+// ─── 13. Store Settings ────────────────────────────────────
+export interface StoreSettings<T = Json> {
+  id: string;
+  key: string;
+  value: T;
+  updated_at: string;
+}
+
+// ─── 14. Page Content ──────────────────────────────────────
+export interface PageContent {
+  id: string;
+  slug: string; // unique, e.g. 'shipping-policy', 'about'
+  title: string;
+  body: string; // HTML or Markdown
+  meta_title: string | null;
+  meta_description: string | null;
+  updated_at: string;
+  updated_by: string | null;
+}
+
+// ─── 15. Product FAQ ───────────────────────────────────────
+export interface ProductFaq {
+  id: string;
+  product_id: string;
+  question: string;
+  answer: string;
+  sort_order: number;
+  created_at: string;
+}
+
+// ─── Supabase Database Type Definitions ────────────────────
+export interface Database {
+  public: {
+    Tables: {
+      categories: {
+        Row: Category;
+        Insert: {
+          id?: string;
+          name: string;
+          slug: string;
+          description?: string | null;
+          image_url?: string | null;
+          parent_id?: string | null;
+          sort_order?: number;
+          is_active?: boolean;
+          meta_title?: string | null;
+          meta_description?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          slug?: string;
+          description?: string | null;
+          image_url?: string | null;
+          parent_id?: string | null;
+          sort_order?: number;
+          is_active?: boolean;
+          meta_title?: string | null;
+          meta_description?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      products: {
+        Row: Product;
+        Insert: {
+          id?: string;
+          name: string;
+          slug: string;
+          short_description?: string | null;
+          description?: string;
+          category_id?: string | null;
+          base_price: number;
+          compare_at_price?: number | null;
+          cost_price?: number | null;
+          sku?: string | null;
+          barcode?: string | null;
+          stock_quantity?: number;
+          low_stock_threshold?: number;
+          weight_grams?: number | null;
+          is_active?: boolean;
+          is_featured?: boolean;
+          is_taxable?: boolean;
+          tax_rate?: number;
+          tags?: string[];
+          meta_title?: string | null;
+          meta_description?: string | null;
+          shopify_product_id?: string | null;
+          sales_count?: number;
+          avg_rating?: number;
+          review_count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          slug?: string;
+          short_description?: string | null;
+          description?: string;
+          category_id?: string | null;
+          base_price?: number;
+          compare_at_price?: number | null;
+          cost_price?: number | null;
+          sku?: string | null;
+          barcode?: string | null;
+          stock_quantity?: number;
+          low_stock_threshold?: number;
+          weight_grams?: number | null;
+          is_active?: boolean;
+          is_featured?: boolean;
+          is_taxable?: boolean;
+          tax_rate?: number;
+          tags?: string[];
+          meta_title?: string | null;
+          meta_description?: string | null;
+          shopify_product_id?: string | null;
+          sales_count?: number;
+          avg_rating?: number;
+          review_count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      product_variants: {
+        Row: ProductVariant;
+        Insert: {
+          id?: string;
+          product_id: string;
+          name: string;
+          sku?: string | null;
+          price: number;
+          compare_at_price?: number | null;
+          stock_quantity?: number;
+          options?: Record<string, string>;
+          shopify_variant_id?: string | null;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          product_id?: string;
+          name?: string;
+          sku?: string | null;
+          price?: number;
+          compare_at_price?: number | null;
+          stock_quantity?: number;
+          options?: Record<string, string>;
+          shopify_variant_id?: string | null;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      product_images: {
+        Row: ProductImage;
+        Insert: {
+          id?: string;
+          product_id: string;
+          url: string;
+          alt_text?: string | null;
+          sort_order?: number;
+          is_primary?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          product_id?: string;
+          url?: string;
+          alt_text?: string | null;
+          sort_order?: number;
+          is_primary?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      bundle_configs: {
+        Row: BundleConfig;
+        Insert: {
+          id?: string;
+          product_id: string;
+          name: string;
+          quantity?: number;
+          price: number;
+          compare_at_price?: number | null;
+          badge?: string | null;
+          discount_code?: string | null;
+          is_default?: boolean;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          product_id?: string;
+          name?: string;
+          quantity?: number;
+          price?: number;
+          compare_at_price?: number | null;
+          badge?: string | null;
+          discount_code?: string | null;
+          is_default?: boolean;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      profiles: {
+        Row: Profile;
+        Insert: {
+          id: string;
+          full_name?: string | null;
+          phone?: string | null;
+          avatar_url?: string | null;
+          role?: UserRole;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          full_name?: string | null;
+          phone?: string | null;
+          avatar_url?: string | null;
+          role?: UserRole;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      addresses: {
+        Row: Address;
+        Insert: {
+          id?: string;
+          user_id: string;
+          label?: string | null;
+          full_name: string;
+          phone: string;
+          address_line_1: string;
+          address_line_2?: string | null;
+          city: string;
+          state: string;
+          pin_code: string;
+          country?: string;
+          is_default?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          label?: string | null;
+          full_name?: string;
+          phone?: string;
+          address_line_1?: string;
+          address_line_2?: string | null;
+          city?: string;
+          state?: string;
+          pin_code?: string;
+          country?: string;
+          is_default?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      orders: {
+        Row: Order;
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          order_number?: string;
+          email: string;
+          phone: string;
+          status?: OrderStatus;
+          payment_status?: PaymentStatus;
+          payment_method: PaymentMethod;
+          payment_id?: string | null;
+          subtotal: number;
+          discount_amount?: number;
+          shipping_amount?: number;
+          tax_amount?: number;
+          total: number;
+          currency?: string;
+          coupon_code?: string | null;
+          shipping_address: OrderAddressJson;
+          billing_address?: OrderAddressJson | null;
+          tracking_number?: string | null;
+          tracking_url?: string | null;
+          carrier?: string | null;
+          notes?: string | null;
+          shopify_order_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string | null;
+          order_number?: string;
+          email?: string;
+          phone?: string;
+          status?: OrderStatus;
+          payment_status?: PaymentStatus;
+          payment_method?: PaymentMethod;
+          payment_id?: string | null;
+          subtotal?: number;
+          discount_amount?: number;
+          shipping_amount?: number;
+          tax_amount?: number;
+          total?: number;
+          currency?: string;
+          coupon_code?: string | null;
+          shipping_address?: OrderAddressJson;
+          billing_address?: OrderAddressJson | null;
+          tracking_number?: string | null;
+          tracking_url?: string | null;
+          carrier?: string | null;
+          notes?: string | null;
+          shopify_order_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      order_items: {
+        Row: OrderItem;
+        Insert: {
+          id?: string;
+          order_id: string;
+          product_id?: string | null;
+          variant_id?: string | null;
+          product_name: string;
+          variant_name?: string | null;
+          sku?: string | null;
+          quantity?: number;
+          unit_price: number;
+          total_price: number;
+          image_url?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          order_id?: string;
+          product_id?: string | null;
+          variant_id?: string | null;
+          product_name?: string;
+          variant_name?: string | null;
+          sku?: string | null;
+          quantity?: number;
+          unit_price?: number;
+          total_price?: number;
+          image_url?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      reviews: {
+        Row: Review;
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          product_id: string;
+          order_id?: string | null;
+          rating: number;
+          title?: string | null;
+          body: string;
+          images?: string[];
+          is_verified?: boolean;
+          is_approved?: boolean;
+          helpful_count?: number;
+          reviewer_name: string;
+          reviewer_location?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string | null;
+          product_id?: string;
+          order_id?: string | null;
+          rating?: number;
+          title?: string | null;
+          body?: string;
+          images?: string[];
+          is_verified?: boolean;
+          is_approved?: boolean;
+          helpful_count?: number;
+          reviewer_name?: string;
+          reviewer_location?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      wishlists: {
+        Row: Wishlist;
+        Insert: {
+          id?: string;
+          user_id: string;
+          product_id: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          product_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      coupons: {
+        Row: Coupon;
+        Insert: {
+          id?: string;
+          code: string;
+          type: CouponType;
+          value: number;
+          min_order_amount?: number;
+          max_uses?: number | null;
+          used_count?: number;
+          starts_at?: string | null;
+          expires_at?: string | null;
+          is_active?: boolean;
+          applies_to?: CouponAppliesTo;
+          target_ids?: string[];
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          code?: string;
+          type?: CouponType;
+          value?: number;
+          min_order_amount?: number;
+          max_uses?: number | null;
+          used_count?: number;
+          starts_at?: string | null;
+          expires_at?: string | null;
+          is_active?: boolean;
+          applies_to?: CouponAppliesTo;
+          target_ids?: string[];
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      store_settings: {
+        Row: StoreSettings;
+        Insert: {
+          id?: string;
+          key: string;
+          value?: Json;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          key?: string;
+          value?: Json;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      page_content: {
+        Row: PageContent;
+        Insert: {
+          id?: string;
+          slug: string;
+          title: string;
+          body?: string;
+          meta_title?: string | null;
+          meta_description?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          title?: string;
+          body?: string;
+          meta_title?: string | null;
+          meta_description?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      product_faqs: {
+        Row: ProductFaq;
+        Insert: {
+          id?: string;
+          product_id: string;
+          question: string;
+          answer: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          product_id?: string;
+          question?: string;
+          answer?: string;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      search_products: {
+        Args: {
+          search_query: string;
+          result_limit?: number;
+          result_offset?: number;
+        };
+        Returns: Product[];
+      };
+    };
+    Enums: {
+      user_role: UserRole;
+      order_status: OrderStatus;
+      payment_status: PaymentStatus;
+      payment_method: PaymentMethod;
+      coupon_type: CouponType;
+      coupon_applies_to: CouponAppliesTo;
+    };
+  };
+}

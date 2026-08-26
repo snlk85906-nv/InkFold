@@ -1,0 +1,150 @@
+import React, { Suspense, lazy } from "react";
+import { createBrowserRouter } from "react-router-dom";
+import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
+import { AdminLayout } from "@/components/layout/AdminLayout";
+import { ProtectedRoute } from "@/guards/ProtectedRoute";
+import { AdminProtectedRoute } from "@/guards/AdminProtectedRoute";
+
+// Loading component for Suspense fallback
+const PageLoader = () => (
+  <div className="flex min-h-[50vh] items-center justify-center">
+    <div className="flex flex-col items-center gap-3">
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-emerald-500/20 border-t-emerald-600" />
+      <span className="text-xs font-medium text-slate-400">Loading page...</span>
+    </div>
+  </div>
+);
+
+// Helper wrapper to enforce Suspense on lazy routes
+function withSuspense(Component: React.LazyExoticComponent<React.ComponentType<any>>) {
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <Component />
+    </Suspense>
+  );
+}
+
+// ─── Storefront Pages ───────────────────────────────────────
+const HomePage = lazy(() => import("@/pages/storefront/HomePage"));
+const AllProductsPage = lazy(() => import("@/pages/storefront/AllProductsPage"));
+const ProductDetailPage = lazy(() => import("@/pages/storefront/ProductDetailPage"));
+const CategoryPage = lazy(() => import("@/pages/storefront/CategoryPage"));
+const SearchResultsPage = lazy(() => import("@/pages/storefront/SearchResultsPage"));
+const CartPage = lazy(() => import("@/pages/storefront/CartPage"));
+const CheckoutPage = lazy(() => import("@/pages/storefront/CheckoutPage"));
+const OrderConfirmationPage = lazy(() => import("@/pages/storefront/OrderConfirmationPage"));
+const TrackOrderPage = lazy(() => import("@/pages/storefront/TrackOrderPage"));
+const ContactPage = lazy(() => import("@/pages/storefront/ContactPage"));
+const AboutPage = lazy(() => import("@/pages/storefront/AboutPage"));
+const ShippingPolicyPage = lazy(() => import("@/pages/storefront/ShippingPolicyPage"));
+const RefundPolicyPage = lazy(() => import("@/pages/storefront/RefundPolicyPage"));
+const PrivacyPolicyPage = lazy(() => import("@/pages/storefront/PrivacyPolicyPage"));
+const TermsPage = lazy(() => import("@/pages/storefront/TermsPage"));
+const NotFoundPage = lazy(() => import("@/pages/storefront/NotFoundPage"));
+
+// ─── Account Pages ──────────────────────────────────────────
+const AccountDashboard = lazy(() => import("@/pages/account/AccountDashboard"));
+const OrderHistory = lazy(() => import("@/pages/account/OrderHistory"));
+const OrderDetail = lazy(() => import("@/pages/account/OrderDetail"));
+const AddressBook = lazy(() => import("@/pages/account/AddressBook"));
+const ProfileSettings = lazy(() => import("@/pages/account/ProfileSettings"));
+
+// ─── Auth Pages ─────────────────────────────────────────────
+const LoginPage = lazy(() => import("@/pages/auth/LoginPage"));
+const RegisterPage = lazy(() => import("@/pages/auth/RegisterPage"));
+const ForgotPasswordPage = lazy(() => import("@/pages/auth/ForgotPasswordPage"));
+const ResetPasswordPage = lazy(() => import("@/pages/auth/ResetPasswordPage"));
+
+// ─── Admin Pages ────────────────────────────────────────────
+const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
+const AdminProducts = lazy(() => import("@/pages/admin/AdminProducts"));
+const AdminProductForm = lazy(() => import("@/pages/admin/AdminProductForm"));
+const AdminCategories = lazy(() => import("@/pages/admin/AdminCategories"));
+const AdminOrders = lazy(() => import("@/pages/admin/AdminOrders"));
+const AdminOrderDetail = lazy(() => import("@/pages/admin/AdminOrderDetail"));
+const AdminCustomers = lazy(() => import("@/pages/admin/AdminCustomers"));
+const AdminCustomerDetail = lazy(() => import("@/pages/admin/AdminCustomerDetail"));
+const AdminReviews = lazy(() => import("@/pages/admin/AdminReviews"));
+const AdminCoupons = lazy(() => import("@/pages/admin/AdminCoupons"));
+const AdminPages = lazy(() => import("@/pages/admin/AdminPages"));
+const AdminSettings = lazy(() => import("@/pages/admin/AdminSettings"));
+
+export const router = createBrowserRouter([
+  // ─── 1. STOREFRONT LAYOUT ──────────────────────────────────
+  {
+    path: "/",
+    element: <StorefrontLayout />,
+    children: [
+      { index: true, element: withSuspense(HomePage) },
+      { path: "products", element: withSuspense(AllProductsPage) },
+      { path: "products/:slug", element: withSuspense(ProductDetailPage) },
+      { path: "category/:slug", element: withSuspense(CategoryPage) },
+      { path: "search", element: withSuspense(SearchResultsPage) },
+      { path: "cart", element: withSuspense(CartPage) },
+      { path: "checkout", element: withSuspense(CheckoutPage) },
+      { path: "order-confirmation", element: withSuspense(OrderConfirmationPage) },
+      { path: "track", element: withSuspense(TrackOrderPage) },
+      { path: "contact", element: withSuspense(ContactPage) },
+      { path: "about", element: withSuspense(AboutPage) },
+      { path: "shipping-policy", element: withSuspense(ShippingPolicyPage) },
+      { path: "refund-policy", element: withSuspense(RefundPolicyPage) },
+      { path: "privacy-policy", element: withSuspense(PrivacyPolicyPage) },
+      { path: "terms", element: withSuspense(TermsPage) },
+
+      // Customer Account Routes (Protected)
+      {
+        path: "account",
+        element: <ProtectedRoute />,
+        children: [
+          { index: true, element: withSuspense(AccountDashboard) },
+          { path: "orders", element: withSuspense(OrderHistory) },
+          { path: "orders/:id", element: withSuspense(OrderDetail) },
+          { path: "addresses", element: withSuspense(AddressBook) },
+          { path: "profile", element: withSuspense(ProfileSettings) },
+        ],
+      },
+
+      // Auth Routes within Storefront Frame
+      { path: "login", element: withSuspense(LoginPage) },
+      { path: "register", element: withSuspense(RegisterPage) },
+      { path: "forgot-password", element: withSuspense(ForgotPasswordPage) },
+      { path: "reset-password", element: withSuspense(ResetPasswordPage) },
+    ],
+  },
+
+  // ─── 2. ADMIN DASHBOARD LAYOUT (Role Protected) ────────────
+  {
+    path: "/admin",
+    element: <AdminProtectedRoute allowedRoles={["admin", "manager"]} />,
+    children: [
+      {
+        element: <AdminLayout />,
+        children: [
+          { index: true, element: withSuspense(AdminDashboard) },
+          { path: "dashboard", element: withSuspense(AdminDashboard) },
+          { path: "products", element: withSuspense(AdminProducts) },
+          { path: "products/new", element: withSuspense(AdminProductForm) },
+          { path: "products/:id/edit", element: withSuspense(AdminProductForm) },
+          { path: "categories", element: withSuspense(AdminCategories) },
+          { path: "orders", element: withSuspense(AdminOrders) },
+          { path: "orders/:id", element: withSuspense(AdminOrderDetail) },
+          { path: "customers", element: withSuspense(AdminCustomers) },
+          { path: "customers/:id", element: withSuspense(AdminCustomerDetail) },
+          { path: "reviews", element: withSuspense(AdminReviews) },
+          { path: "coupons", element: withSuspense(AdminCoupons) },
+          { path: "pages", element: withSuspense(AdminPages) },
+          { path: "settings", element: withSuspense(AdminSettings) },
+        ],
+      },
+    ],
+  },
+
+  // ─── 3. CATCH-ALL 404 ──────────────────────────────────────
+  {
+    path: "*",
+    element: <StorefrontLayout />,
+    children: [{ path: "*", element: withSuspense(NotFoundPage) }],
+  },
+]);
+
+export default router;

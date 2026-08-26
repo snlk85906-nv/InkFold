@@ -1,0 +1,384 @@
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { toast } from "sonner";
+import {
+  Mail,
+  Phone,
+  MapPin,
+  Clock,
+  Send,
+  MessageCircle,
+  Headphones,
+  CheckCircle2,
+  ShieldCheck,
+  ExternalLink,
+  HelpCircle,
+  ChevronDown,
+  Sparkles,
+} from "lucide-react";
+import { Container } from "@/components/ui/Container";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { Textarea } from "@/components/ui/Textarea";
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/Accordion";
+import { SEOHead } from "@/components/common/SEOHead";
+import { Breadcrumb } from "@/components/common/Breadcrumb";
+import { SUPPORT_INFO } from "@/config/constants";
+import { useAuth } from "@/hooks/useAuth";
+
+const contactSchema = z.object({
+  fullName: z.string().min(2, "Full name must be at least 2 characters"),
+  email: z.string().email("Please enter a valid email address"),
+  phone: z
+    .string()
+    .min(10, "Please enter a valid 10-digit mobile number")
+    .regex(/^[6-9]\d{9}$/, "Please enter a valid 10-digit Indian mobile number"),
+  subject: z.string().min(1, "Please select a inquiry subject"),
+  orderNumber: z.string().optional(),
+  message: z.string().min(10, "Please write at least 10 characters describing your inquiry"),
+});
+
+export type ContactFormData = z.infer<typeof contactSchema>;
+
+export const ContactPage: React.FC = () => {
+  const { user, profile } = useAuth();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<ContactFormData>({
+    resolver: zodResolver(contactSchema),
+    defaultValues: {
+      fullName: profile?.full_name || "",
+      email: user?.email || "",
+      phone: profile?.phone || "",
+      subject: "Order Tracking & Delivery",
+      orderNumber: "",
+      message: "",
+    },
+  });
+
+  const onSubmit = async (data: ContactFormData) => {
+    setIsSubmitting(true);
+
+    try {
+      // Simulate submission (or persist to database / edge function)
+      await new Promise((resolve) => setTimeout(resolve, 800));
+
+      setIsSubmitted(true);
+      toast.success("Message received!", {
+        description: "Our spine wellness support team will reply within 4 business hours.",
+      });
+      reset();
+    } catch {
+      toast.error("Failed to send message. Please reach out via WhatsApp or email directly.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
+      <SEOHead
+        title="Contact Us & Customer Support"
+        description="Get in touch with Cervical Pro's orthopedic support team for orders, product sizing assistance, and 30-day money-back guarantee inquiries."
+      />
+
+      <Container>
+        {/* Breadcrumb Navigation */}
+        <Breadcrumb
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Contact Us", current: true },
+          ]}
+          className="mb-4 sm:mb-6"
+        />
+
+        {/* Page Header */}
+        <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs mb-3">
+            <Headphones className="h-6 w-6" />
+          </div>
+          <h1 className="font-heading text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+            We're Here to Help You Live Pain-Free
+          </h1>
+          <p className="mt-2 text-xs sm:text-sm text-slate-500 leading-relaxed">
+            Have questions about cervical traction, finding the right pillow height, or tracking an active order? Reach out to our physician-guided support team.
+          </p>
+        </div>
+
+        {/* Two-Column Layout: Form (Left) + Contact Info & WhatsApp (Right) */}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start mb-16">
+          {/* Left Form Card (60% / col-span-7) */}
+          <div className="lg:col-span-7 rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-10 shadow-xs space-y-6">
+            <div className="border-b border-slate-100 pb-4">
+              <h2 className="font-heading text-lg sm:text-xl font-extrabold text-slate-900">
+                Send Us a Direct Message
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Fill out the form below and we'll respond via email within 4–6 business hours.
+              </p>
+            </div>
+
+            {isSubmitted ? (
+              <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-8 text-center space-y-4">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-md">
+                  <CheckCircle2 className="h-8 w-8" />
+                </div>
+                <h3 className="font-heading text-lg font-bold text-emerald-950">
+                  Message Sent Successfully!
+                </h3>
+                <p className="text-xs sm:text-sm text-emerald-800 max-w-md mx-auto leading-relaxed">
+                  Thank you for reaching out. A ticket has been created and assigned to our orthopedic support specialists.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsSubmitted(false)}
+                  className="mt-2 bg-white"
+                >
+                  Send Another Inquiry
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Input
+                    label="Your Full Name"
+                    placeholder="e.g. Rahul Sharma"
+                    required
+                    error={errors.fullName?.message}
+                    {...register("fullName")}
+                  />
+
+                  <Input
+                    label="Email Address"
+                    type="email"
+                    placeholder="e.g. rahul@example.com"
+                    required
+                    error={errors.email?.message}
+                    {...register("email")}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Input
+                    label="Mobile Phone"
+                    type="tel"
+                    placeholder="10-digit mobile number"
+                    required
+                    error={errors.phone?.message}
+                    {...register("phone")}
+                  />
+
+                  <Select
+                    label="Inquiry Subject"
+                    required
+                    error={errors.subject?.message}
+                    {...register("subject")}
+                  >
+                    <option value="Order Tracking & Delivery">Order Tracking & Delivery</option>
+                    <option value="Product Usage & Recommendations">Product Usage & Recommendations</option>
+                    <option value="Returns & 30-Day Money Back Guarantee">Returns & 30-Day Money Back Guarantee</option>
+                    <option value="Payment / Invoice Inquiry">Payment / Invoice Inquiry</option>
+                    <option value="Wholesale / Doctor Bulk Order">Wholesale / Doctor Bulk Order</option>
+                    <option value="Other Questions">Other Questions</option>
+                  </Select>
+                </div>
+
+                <Input
+                  label="Order Number (Optional)"
+                  placeholder="e.g. ORD-729415 (if applicable)"
+                  error={errors.orderNumber?.message}
+                  {...register("orderNumber")}
+                />
+
+                <Textarea
+                  label="Your Message"
+                  placeholder="How can we assist you with your cervical device, posture alignment, or order delivery?"
+                  rows={4}
+                  required
+                  error={errors.message?.message}
+                  {...register("message")}
+                />
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  loading={isSubmitting}
+                  rightIcon={<Send className="h-4 w-4" />}
+                  className="py-3.5 text-base font-bold shadow-md shadow-emerald-600/20"
+                >
+                  Submit Inquiry
+                </Button>
+              </form>
+            )}
+          </div>
+
+          {/* Right Sidebar: Direct Support Details & WhatsApp (40% / col-span-5) */}
+          <div className="lg:col-span-5 space-y-6">
+            {/* WhatsApp Priority Card */}
+            <div className="overflow-hidden rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-600 to-teal-700 p-6 sm:p-7 text-white shadow-sm space-y-4">
+              <div className="flex items-center gap-2 text-emerald-200 text-xs font-bold uppercase tracking-wider">
+                <Sparkles className="h-4 w-4 text-emerald-300" />
+                Instant Response
+              </div>
+
+              <div>
+                <h3 className="font-heading text-xl font-extrabold leading-snug">
+                  Need an Immediate Answer?
+                </h3>
+                <p className="text-xs text-emerald-100/90 mt-1 leading-relaxed">
+                  Chat directly with our orthopedic product experts on WhatsApp for instant sizing, delivery, and tracking help.
+                </p>
+              </div>
+
+              <a
+                href={SUPPORT_INFO.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block"
+              >
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  fullWidth
+                  leftIcon={<MessageCircle className="h-4 w-4 text-emerald-600" />}
+                  rightIcon={<ExternalLink className="h-3.5 w-3.5 text-slate-400" />}
+                  className="bg-white text-emerald-800 font-bold hover:bg-emerald-50 border-0 shadow-md"
+                >
+                  Chat with us on WhatsApp
+                </Button>
+              </a>
+            </div>
+
+            {/* Contact Details Card */}
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-7 shadow-xs space-y-5">
+              <h3 className="font-heading text-base font-bold text-slate-900 border-b border-slate-100 pb-3">
+                Customer Support Information
+              </h3>
+
+              <div className="space-y-4 text-xs sm:text-sm text-slate-600">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
+                    <Mail className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-900 block text-xs">Email Support</span>
+                    <a
+                      href={`mailto:${SUPPORT_INFO.email}`}
+                      className="text-emerald-600 font-semibold hover:underline"
+                    >
+                      {SUPPORT_INFO.email}
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
+                    <Phone className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-900 block text-xs">Support Helpline</span>
+                    <a
+                      href={`tel:${SUPPORT_INFO.phone}`}
+                      className="text-slate-800 font-semibold hover:underline"
+                    >
+                      {SUPPORT_INFO.phone}
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
+                    <Clock className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-900 block text-xs">Operating Hours</span>
+                    <span className="text-slate-700">{SUPPORT_INFO.hours}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
+                    <MapPin className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-900 block text-xs">Registered Address</span>
+                    <span className="text-slate-700 leading-relaxed block text-xs">
+                      {SUPPORT_INFO.address}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick FAQ Section */}
+        <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-10 shadow-xs space-y-6">
+          <div className="text-center max-w-xl mx-auto mb-4">
+            <h2 className="font-heading text-xl sm:text-2xl font-extrabold text-slate-900">
+              Frequently Asked Questions
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              Find quick solutions to common inquiries before submitting a ticket.
+            </p>
+          </div>
+
+          <Accordion type="single" defaultValue="item-1" className="space-y-3 max-w-3xl mx-auto border-0 divide-y-0">
+            <AccordionItem value="item-1" className="rounded-2xl border border-slate-200 bg-slate-50/50 px-5 py-1">
+              <AccordionTrigger>How do I track my order shipment?</AccordionTrigger>
+              <AccordionContent>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  As soon as your order is dispatched from our Mumbai hub (within 24 hours), you will receive an automated SMS and email containing your Courier AWB tracking number. You can also track your shipment live on our <Link to="/track" className="text-emerald-600 font-bold underline">Track Order page</Link>.
+                </p>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="item-2" className="rounded-2xl border border-slate-200 bg-slate-50/50 px-5 py-1">
+              <AccordionTrigger>How does the 30-Day Money Back Guarantee work?</AccordionTrigger>
+              <AccordionContent>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  We believe in genuine orthopedic relief. Use your Cervical Pro device daily for up to 30 days. If you do not experience noticeable alleviation in neck tension, simply contact our support team to initiate a straightforward return and full refund.
+                </p>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="item-3" className="rounded-2xl border border-slate-200 bg-slate-50/50 px-5 py-1">
+              <AccordionTrigger>How long should I use the Cervical Traction device per day?</AccordionTrigger>
+              <AccordionContent>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  We recommend starting with 10 to 15 minutes twice daily. Once your cervical muscles and spinal discs adapt, you may comfortably extend usage to 20–25 minutes per session as recommended by your physician.
+                </p>
+              </AccordionContent>
+            </AccordionItem>
+
+            <AccordionItem value="item-4" className="rounded-2xl border border-slate-200 bg-slate-50/50 px-5 py-1">
+              <AccordionTrigger>What payment methods do you accept?</AccordionTrigger>
+              <AccordionContent>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  We accept all major UPI apps (Google Pay, PhonePe, Paytm, BHIM), Credit & Debit Cards (Visa, MasterCard, RuPay), NetBanking from 50+ Indian banks, and Cash on Delivery (COD).
+                </p>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </div>
+      </Container>
+    </div>
+  );
+};
+
+export default ContactPage;

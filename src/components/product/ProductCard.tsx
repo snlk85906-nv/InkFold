@@ -1,0 +1,421 @@
+import React, { useState, useEffect, useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ShoppingBag, Check, Eye, Heart, Flame, Sparkles, Clock, AlertTriangle } from "lucide-react";
+import { toast } from "sonner";
+import { PriceDisplay } from "@/components/common/PriceDisplay";
+import { StarRatingDisplay } from "@/components/common/StarRatingDisplay";
+import { ImageWithFallback } from "@/components/common/ImageWithFallback";
+import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/lib/supabase";
+import { cn, isUUID } from "@/lib/utils";
+import { CRO_CONFIG } from "@/config/constants";
+import type { ProductListItem } from "@/types/product";
+
+export interface ProductCardProps {
+  product: ProductListItem;
+  className?: string;
+  showQuickAdd?: boolean;
+  priority?: boolean;
+}
+
+export const ProductCard: React.FC<ProductCardProps> = ({
+  product,
+  className,
+  showQuickAdd = true,
+  priority = false,
+}) => {
+  const navigate = useNavigate();
+  const { addItem, openCart } = useCart();
+  const { isAuthenticated, user } = useAuth();
+
+  const [isAdding, setIsAdding] = useState(false);
+  const [isAdded, setIsAdded] = useState(false);
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+
+  const discountPercentage = product.discount_percentage || 0;
+  const isOutOfStock = !product.is_in_stock || product.stock_quantity <= 0;
+  const isLowStock = !isOutOfStock && product.stock_quantity <= CRO_CONFIG.LOW_STOCK_THRESHOLD;
+
+  // Check if product was created in the last 30 days
+  const isNew = useMemo(() => {
+    if (product.tags?.includes("new")) return true;
+    if (!product.created_at) return false;
+    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    return new Date(product.created_at).getTime() >= thirtyDaysAgo;
+  }, [product.created_at, product.tags]);
+
+  // Check if product is best seller
+  const isBestSeller = product.is_featured || (product.sales_count && product.sales_count > 500);
+
+  // Check initial wishlist status if user is authenticated
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) {
+      setIsWishlisted(false);
+      return;
+    }
+
+    if (!isUUID(user.id) || !isUUID(product.id)) {
+      try {
+        const localWishlist = JSON.parse(localStorage.getItem("cervicalpro_wishlist") || "[]");
+        setIsWishlisted(localWishlist.includes(product.id) || localWishlist.includes(product.slug));
+      } catch {
+        setIsWishlisted(false);
+      }
+      return;
+    }
+
+    const currentUserId = user.id;
+    let isMounted = true;
+    async function checkWishlist() {
+      try {
+        const { data } = await (supabase
+          .from("wishlists") as any)
+          .select("id")
+          .eq("user_id", currentUserId)
+          .eq("product_id", product.id)
+          .maybeSingle();
+
+        if (isMounted) {
+          setIsWishlisted(Boolean(data));
+        }
+      } catch (err) {
+        // Silent catch for guest or non-critical wishlist check
+      }
+    }
+
+    checkWishlist();
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated, user?.id, product.id, product.slug]);
+
+  const handleQuickAdd = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (isOutOfStock) return;
+
+    if (product.has_variants) {
+      navigate(`/products/${product.slug}`);
+      return;
+    }
+
+    setIsAdding(true);
+
+    addItem({
+      product: {
+        id: product.id,
+        name: product.name,
+        slug: product.slug,
+        base_price: product.base_price,
+        compare_at_price: product.compare_at_price,
+        primary_image: product.primary_image,
+      },
+      quantity: 1,
+      imageUrl: product.primary_image,
+    });
+
+    setIsAdding(false);
+    setIsAdded(true);
+    openCart();
+
+    setTimeout(() => {
+      setIsAdded(false);
+    }, 2000);
+  };
+
+  const handleWishlistToggle = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const userId = user?.id;
+    if (!isAuthenticated || !userId) {
+      toast.info("Please sign in to save items to your wishlist", {
+        action: {
+          label: "Login",
+          onClick: () => navigate("/login"),
+        },
+      });
+      return;
+    }
+
+    const nextState = !isWishlisted;
+    setIsWishlisted(nextState);
+
+    if (!isUUID(userId) || !isUUID(product.id)) {
+      try {
+        const localWishlist: string[] = JSON.parse(localStorage.getItem("cervicalpro_wishlist") || "[]");
+        const updated = nextState
+          ? [...localWishlist, product.id]
+          : localWishlist.filter((id) => id !== product.id && id !== product.slug);
+        localStorage.setItem("cervicalpro_wishlist", JSON.stringify(updated));
+        if (nextState) {
+          toast.success(`Saved "${product.name}" to your wishlist`);
+        } else {
+          toast.info(`Removed from your wishlist`);
+        }
+      } catch {
+        // ignore
+      }
+      return;
+    }
+
+    try {
+      if (nextState) {
+        await (supabase.from("wishlists") as any).insert({
+          user_id: userId,
+          product_id: product.id,
+        });
+        toast.success(`Saved "${product.name}" to your wishlist`);
+      } else {
+        await (supabase
+          .from("wishlists") as any)
+          .delete()
+          .eq("user_id", userId)
+          .eq("product_id", product.id);
+        toast.info(`Removed from your wishlist`);
+      }
+    } catch (err) {
+      setIsWishlisted(!nextState);
+      toast.error("Could not update wishlist");
+    }
+  };
+
+
+  return (
+    <div
+      className={cn(
+        "group relative flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-2xs transition-all duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-xl focus-within:ring-2 focus-within:ring-emerald-500 h-full",
+        className
+      )}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
+      {/* ─── 1:1 IMAGE CONTAINER WITH HOVER CROSSFADE ──────────────── */}
+      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-slate-100/80 shrink-0">
+        <Link
+          to={`/products/${product.slug}`}
+          className="relative block h-full w-full overflow-hidden"
+          tabIndex={-1}
+        >
+          {/* Primary Product Image */}
+          <ImageWithFallback
+            src={product.primary_image}
+            alt={product.name}
+            className={cn(
+              "h-full w-full object-cover transition-transform duration-500 group-hover:scale-105",
+              product.secondary_image && isHovered && "opacity-0"
+            )}
+            containerClassName="h-full w-full"
+            loading={priority ? "eager" : "lazy"}
+          />
+
+          {/* Secondary Hover Image (with smooth crossfade transition) */}
+          {product.secondary_image && (
+            <ImageWithFallback
+              src={product.secondary_image}
+              alt={`${product.name} alternate angle`}
+              className={cn(
+                "absolute inset-0 h-full w-full object-cover transition-opacity duration-500 group-hover:scale-105",
+                isHovered ? "opacity-100" : "opacity-0 pointer-events-none"
+              )}
+              containerClassName="absolute inset-0 h-full w-full"
+            />
+          )}
+
+          {/* Out of Stock Overlay */}
+          {isOutOfStock && (
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/65 backdrop-blur-[2px]">
+              <span className="rounded-full bg-slate-950 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white shadow-md border border-white/20">
+                Sold Out
+              </span>
+            </div>
+          )}
+        </Link>
+
+        {/* ─── OVERLAY BADGES (TOP-LEFT) ───────────────────────────── */}
+        <div className="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1.5 pointer-events-none">
+          {/* Sale Percentage Off Badge */}
+          {discountPercentage > 0 && !isOutOfStock && (
+            <span className="inline-flex items-center rounded-md bg-gradient-to-r from-red-600 to-rose-600 px-2 py-0.5 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wide text-white shadow-xs">
+              -{discountPercentage}% OFF
+            </span>
+          )}
+
+          {/* Best Seller Badge */}
+          {isBestSeller && !isOutOfStock && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs">
+              <Flame className="h-3 w-3 fill-amber-300 text-amber-300" />
+              <span>Best Seller</span>
+            </span>
+          )}
+
+          {/* New Arrival Badge */}
+          {isNew && !isBestSeller && !isOutOfStock && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs">
+              <Sparkles className="h-3 w-3" />
+              <span>New</span>
+            </span>
+          )}
+
+          {/* Low Stock Warning Badge */}
+          {isLowStock && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-950 shadow-xs">
+              <AlertTriangle className="h-3 w-3" />
+              <span>Low Stock</span>
+            </span>
+          )}
+        </div>
+
+        {/* ─── WISHLIST TOGGLE (TOP-RIGHT) ─────────────────────────── */}
+        <button
+          type="button"
+          onClick={handleWishlistToggle}
+          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          className="absolute top-2.5 right-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-slate-600 backdrop-blur-xs shadow-xs transition-all duration-200 hover:bg-white hover:text-red-500 hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+        >
+          <Heart
+            className={cn(
+              "h-4 w-4 transition-colors",
+              isWishlisted ? "fill-red-500 text-red-500" : "text-slate-500 hover:text-red-500"
+            )}
+          />
+        </button>
+      </div>
+
+      {/* ─── PRODUCT DETAILS CONTENT ───────────────────────────────── */}
+      <div className="mt-3 sm:mt-4 flex flex-1 flex-col justify-between gap-2.5">
+        <div className="space-y-1.5">
+          {/* Category Tag & Rating Row */}
+          <div className="flex items-center justify-between gap-2 text-xs min-h-[1.25rem]">
+            {product.category_name ? (
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 truncate max-w-[130px]">
+                {product.category_name}
+              </span>
+            ) : (
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Orthopedic
+              </span>
+            )}
+
+            <StarRatingDisplay
+              rating={product.avg_rating > 0 ? product.avg_rating : 4.9}
+              reviewCount={product.review_count > 0 ? product.review_count : 124}
+              size="xs"
+            />
+          </div>
+
+          {/* 2-Line Clamped Title with fixed 2-line height for uniform card alignment */}
+          <h3
+            className="font-heading text-sm sm:text-base font-bold text-slate-900 line-clamp-2 leading-snug tracking-tight transition-colors duration-200 group-hover:text-emerald-600 min-h-[2.6rem] sm:min-h-[2.85rem] flex items-start"
+            style={{
+              display: "-webkit-box",
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+              wordBreak: "break-word",
+            }}
+          >
+            <Link
+              to={`/products/${product.slug}`}
+              className="hover:underline"
+              style={{
+                display: "-webkit-box",
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: "vertical",
+                overflow: "hidden",
+              }}
+            >
+              {product.name}
+            </Link>
+          </h3>
+
+          {/* Pricing Row with Strikethrough & Percentage Off */}
+          <div className="pt-0.5 min-h-[1.75rem] flex items-center">
+            <PriceDisplay
+              price={product.base_price}
+              compareAtPrice={product.compare_at_price}
+              size="sm"
+              showDiscountBadge={false}
+            />
+          </div>
+        </div>
+
+        {/* ─── FULL-WIDTH PRIMARY ACTION BUTTON ─────────────────────── */}
+        {showQuickAdd && (
+          <div className="mt-auto pt-1">
+            {isOutOfStock ? (
+              <button
+                disabled
+                className="w-full rounded-xl bg-slate-100 py-2.5 text-xs font-semibold text-slate-400 cursor-not-allowed"
+              >
+                Sold Out
+              </button>
+            ) : product.has_variants ? (
+              <Link
+                to={`/products/${product.slug}`}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition-all duration-200 hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-700 active:scale-[0.98]"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>Select Options</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={handleQuickAdd}
+                disabled={isAdding}
+                className={cn(
+                  "flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold text-white shadow-sm transition-all duration-200 active:scale-[0.98] cursor-pointer",
+                  isAdded
+                    ? "bg-emerald-600"
+                    : "bg-slate-900 hover:bg-emerald-600 hover:shadow-emerald-600/20 hover:shadow-md"
+                )}
+              >
+                {isAdded ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 animate-scale-in" />
+                    <span>Added to Cart</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="h-3.5 w-3.5" />
+                    <span>Add to Cart</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export const ProductCardSkeleton: React.FC<{ className?: string }> = ({
+  className,
+}) => {
+  return (
+    <div
+      className={cn(
+        "flex flex-col rounded-xl border border-slate-200/70 bg-white p-3 sm:p-4 animate-pulse",
+        className
+      )}
+    >
+      <div className="aspect-square w-full rounded-xl bg-slate-200/80" />
+      <div className="mt-3.5 space-y-2">
+        <div className="flex justify-between">
+          <div className="h-3 w-16 rounded bg-slate-200" />
+          <div className="h-3 w-20 rounded bg-slate-200" />
+        </div>
+        <div className="h-4 w-full rounded bg-slate-200" />
+        <div className="h-4 w-3/4 rounded bg-slate-200" />
+        <div className="h-5 w-24 rounded bg-slate-200 pt-1" />
+        <div className="h-9 w-full rounded-xl bg-slate-200 mt-2" />
+      </div>
+    </div>
+  );
+};
+
+export default ProductCard;

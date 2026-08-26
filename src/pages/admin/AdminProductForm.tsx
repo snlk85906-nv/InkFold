@@ -1,0 +1,1314 @@
+import React, { useState, useEffect } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { useForm, useFieldArray, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import {
+  ArrowLeft,
+  Save,
+  Package,
+  Layers,
+  Sparkles,
+  HelpCircle,
+  Search,
+  DollarSign,
+  Boxes,
+  Image as ImageIcon,
+  CheckCircle2,
+  Lock,
+  Unlock,
+  Plus,
+  Trash2,
+  ChevronRight,
+  ExternalLink,
+  Loader2,
+  Tag as TagIcon,
+  X,
+  Sliders,
+} from "lucide-react";
+import { ImageUploader, type UploadedImageItem } from "@/components/admin/ImageUploader";
+import {
+  useAdminProductDetail,
+  useUpsertProduct,
+  useSetSpotlightProduct,
+  type FullProductFormData,
+} from "@/hooks/useAdminProducts";
+import { useAllAdminSettings } from "@/hooks/useAdminSettings";
+import { useCategories } from "@/hooks/useCategories";
+import { slugify, formatPrice, calculateDiscount, cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { Flame } from "lucide-react";
+
+// ── Zod Validation Schema ──
+const variantSchema = z.object({
+  name: z.string().min(1, "Variant name is required"),
+  sku: z.string().optional().nullable(),
+  price: z.number().min(0, "Price must be positive"),
+  compare_at_price: z.number().optional().nullable(),
+  stock_quantity: z.number().min(0, "Stock must be positive"),
+  options: z.record(z.string()).default({}),
+  shopify_variant_id: z.string().optional().nullable(),
+  sort_order: z.number().default(0),
+  is_active: z.boolean().default(true),
+});
+
+const bundleSchema = z.object({
+  name: z.string().min(1, "Bundle tier name is required"),
+  quantity: z.number().min(1, "Quantity must be at least 1"),
+  price: z.number().min(0, "Price must be positive"),
+  compare_at_price: z.number().optional().nullable(),
+  badge: z.string().optional().nullable(),
+  discount_code: z.string().optional().nullable(),
+  is_default: z.boolean().default(false),
+  sort_order: z.number().default(0),
+  is_active: z.boolean().default(true),
+});
+
+const faqSchema = z.object({
+  question: z.string().min(1, "Question cannot be empty"),
+  answer: z.string().min(1, "Answer cannot be empty"),
+  sort_order: z.number().default(0),
+});
+
+const productSchema = z.object({
+  name: z.string().min(2, "Product name must be at least 2 characters"),
+  slug: z.string().min(2, "Slug must be at least 2 characters"),
+  short_description: z.string().optional().nullable(),
+  description: z.string().min(5, "Full description must be at least 5 characters"),
+  category_id: z.string().optional().nullable(),
+  base_price: z.number().min(1, "Base price is required and must be greater than 0"),
+  compare_at_price: z.number().optional().nullable(),
+  cost_price: z.number().optional().nullable(),
+  sku: z.string().optional().nullable(),
+  barcode: z.string().optional().nullable(),
+  stock_quantity: z.number().min(0, "Stock quantity cannot be negative"),
+  low_stock_threshold: z.number().min(0, "Low stock threshold cannot be negative").default(5),
+  weight_grams: z.number().optional().nullable(),
+  is_active: z.boolean().default(true),
+  is_featured: z.boolean().default(false),
+  is_taxable: z.boolean().default(true),
+  tax_rate: z.number().min(0).default(18),
+  tags: z.array(z.string()).default([]),
+  meta_title: z.string().optional().nullable(),
+  meta_description: z.string().optional().nullable(),
+  variants: z.array(variantSchema).default([]),
+  bundles: z.array(bundleSchema).default([]),
+  faqs: z.array(faqSchema).default([]),
+});
+
+type FormValues = z.infer<typeof productSchema>;
+
+type TabKey = "basic" | "pricing" | "inventory" | "images" | "variants" | "bundles" | "faqs" | "seo";
+
+export default function AdminProductForm() {
+  const { id } = useParams<{ id: string }>();
+  const isEditing = Boolean(id && id !== "new");
+  const navigate = useNavigate();
+
+  const [activeTab, setActiveTab] = useState<TabKey>("basic");
+  const [slugLocked, setSlugLocked] = useState(!isEditing);
+  const [images, setImages] = useState<UploadedImageItem[]>([]);
+  const [tagInput, setTagInput] = useState("");
+
+  const { data: categories = [] } = useCategories();
+  const { data: existingProduct, isLoading: isLoadingProduct } = useAdminProductDetail(id);
+  const upsertMutation = useUpsertProduct();
+  const { data: adminSettings } = useAllAdminSettings();
+  const currentSpotlightId = adminSettings?.homepage_config?.spotlight_product_id;
+  const setSpotlightMutation = useSetSpotlightProduct();
+
+  // Form setup
+  const {
+    register,
+    handleSubmit,
+    control,
+    setValue,
+    watch,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<FormValues>({
+    resolver: zodResolver(productSchema),
+    defaultValues: {
+      name: "",
+      slug: "",
+      short_description: "",
+      description: "",
+      category_id: "",
+      base_price: 1499,
+      compare_at_price: 2999,
+      cost_price: 500,
+      sku: "",
+      barcode: "",
+      stock_quantity: 50,
+      low_stock_threshold: 5,
+      weight_grams: 400,
+      is_active: true,
+      is_featured: false,
+      is_taxable: true,
+      tax_rate: 18,
+      tags: [],
+      meta_title: "",
+      meta_description: "",
+      variants: [],
+      bundles: [],
+      faqs: [],
+    },
+  });
+
+  const {
+    fields: variantFields,
+    append: appendVariant,
+    remove: removeVariant,
+  } = useFieldArray({ control, name: "variants" });
+
+  const {
+    fields: bundleFields,
+    append: appendBundle,
+    remove: removeBundle,
+  } = useFieldArray({ control, name: "bundles" });
+
+  const {
+    fields: faqFields,
+    append: appendFaq,
+    remove: removeFaq,
+  } = useFieldArray({ control, name: "faqs" });
+
+  const watchedName = watch("name");
+  const watchedBasePrice = watch("base_price");
+  const watchedComparePrice = watch("compare_at_price");
+  const watchedCostPrice = watch("cost_price");
+  const watchedTags = watch("tags") || [];
+  const watchedSlug = watch("slug");
+  const watchedMetaTitle = watch("meta_title");
+  const watchedMetaDesc = watch("meta_description");
+
+  // Populate data when editing existing product
+  useEffect(() => {
+    if (existingProduct) {
+      reset({
+        name: existingProduct.name,
+        slug: existingProduct.slug,
+        short_description: existingProduct.short_description || "",
+        description: existingProduct.description || "",
+        category_id: existingProduct.category_id || "",
+        base_price: Number(existingProduct.base_price),
+        compare_at_price: existingProduct.compare_at_price
+          ? Number(existingProduct.compare_at_price)
+          : null,
+        cost_price: existingProduct.cost_price ? Number(existingProduct.cost_price) : null,
+        sku: existingProduct.sku || "",
+        barcode: existingProduct.barcode || "",
+        stock_quantity: Number(existingProduct.stock_quantity),
+        low_stock_threshold: Number(existingProduct.low_stock_threshold || 5),
+        weight_grams: existingProduct.weight_grams ? Number(existingProduct.weight_grams) : null,
+        is_active: existingProduct.is_active,
+        is_featured: existingProduct.is_featured,
+        is_taxable: existingProduct.is_taxable,
+        tax_rate: Number(existingProduct.tax_rate || 18),
+        tags: existingProduct.tags || [],
+        meta_title: existingProduct.meta_title || "",
+        meta_description: existingProduct.meta_description || "",
+        variants: existingProduct.variants || [],
+        bundles: existingProduct.bundles || [],
+        faqs: existingProduct.faqs || [],
+      });
+
+      setImages(existingProduct.images || []);
+      setSlugLocked(false);
+    }
+  }, [existingProduct, reset]);
+
+  // Auto-slugify product name if slug lock is on
+  useEffect(() => {
+    if (slugLocked && watchedName) {
+      setValue("slug", slugify(watchedName), { shouldValidate: true });
+    }
+  }, [watchedName, slugLocked, setValue]);
+
+  // Tag addition handler
+  const handleAddTag = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      const val = tagInput.trim().toLowerCase().replace(/,/g, "");
+      if (val && !watchedTags.includes(val)) {
+        setValue("tags", [...watchedTags, val], { shouldValidate: true });
+      }
+      setTagInput("");
+    }
+  };
+
+  const handleRemoveTag = (tagToRemove: string) => {
+    setValue(
+      "tags",
+      watchedTags.filter((t) => t !== tagToRemove),
+      { shouldValidate: true }
+    );
+  };
+
+  // Submit Handler
+  const onSubmit = async (values: FormValues, saveAsDraft = false) => {
+    try {
+      const payload: FullProductFormData = {
+        id: isEditing ? id : undefined,
+        name: values.name,
+        slug: values.slug || slugify(values.name),
+        short_description: values.short_description || null,
+        description: values.description,
+        category_id: values.category_id || null,
+        base_price: Number(values.base_price),
+        compare_at_price: values.compare_at_price ? Number(values.compare_at_price) : null,
+        cost_price: values.cost_price ? Number(values.cost_price) : null,
+        sku: values.sku || null,
+        barcode: values.barcode || null,
+        stock_quantity: Number(values.stock_quantity),
+        low_stock_threshold: Number(values.low_stock_threshold || 5),
+        weight_grams: values.weight_grams ? Number(values.weight_grams) : null,
+        is_active: saveAsDraft ? false : values.is_active,
+        is_featured: values.is_featured,
+        is_taxable: values.is_taxable,
+        tax_rate: Number(values.tax_rate || 18),
+        tags: values.tags,
+        meta_title: values.meta_title || null,
+        meta_description: values.meta_description || null,
+        images,
+        variants: values.variants.map((v, i) => ({
+          name: v.name,
+          sku: v.sku ?? null,
+          price: Number(v.price),
+          compare_at_price: v.compare_at_price ? Number(v.compare_at_price) : null,
+          stock_quantity: Number(v.stock_quantity),
+          options: v.options || {},
+          shopify_variant_id: v.shopify_variant_id ?? null,
+          sort_order: i,
+          is_active: v.is_active !== false,
+        })),
+        bundles: values.bundles.map((b, i) => ({
+          name: b.name,
+          quantity: Number(b.quantity),
+          price: Number(b.price),
+          compare_at_price: b.compare_at_price ? Number(b.compare_at_price) : null,
+          badge: b.badge ?? null,
+          discount_code: b.discount_code ?? null,
+          is_default: Boolean(b.is_default),
+          sort_order: i,
+          is_active: b.is_active !== false,
+        })),
+        faqs: values.faqs.map((f, i) => ({
+          question: f.question,
+          answer: f.answer,
+          sort_order: i,
+        })),
+      };
+
+      const res = await upsertMutation.mutateAsync(payload);
+      toast.success(
+        isEditing
+          ? `Product "${values.name}" updated successfully.`
+          : `Product "${values.name}" created successfully.`
+      );
+      navigate("/admin/products");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save product.");
+    }
+  };
+
+  // Discount & Margin Calculations for Buy Box preview
+  const discountPercent = calculateDiscount(
+    watchedComparePrice ? Number(watchedComparePrice) : 0,
+    Number(watchedBasePrice)
+  );
+
+  const grossMarginPercent =
+    watchedCostPrice && Number(watchedCostPrice) > 0 && watchedBasePrice
+      ? Math.round(
+          ((Number(watchedBasePrice) - Number(watchedCostPrice)) / Number(watchedBasePrice)) * 100
+        )
+      : null;
+
+  if (isEditing && isLoadingProduct) {
+    return (
+      <div className="flex min-h-[400px] flex-col items-center justify-center gap-3">
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
+        <p className="text-xs text-slate-500 font-medium">Loading product data...</p>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit((values) => onSubmit(values, false))} className="space-y-6">
+      {/* ── 1. Top Action Header ── */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200/80 pb-4">
+        <div className="flex items-center gap-3">
+          <Link
+            to="/admin/products"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition shadow-2xs"
+            title="Back to products"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-extrabold font-heading text-slate-900 tracking-tight">
+              {isEditing ? `Edit: ${watchedName || "Product"}` : "Create New Product"}
+            </h1>
+            <p className="text-xs text-slate-500">
+              {isEditing
+                ? `Product ID: ${id}`
+                : "Fill out the fields below to add a new SKU to the store."}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleSubmit((values) => onSubmit(values, true))}
+            disabled={upsertMutation.isPending || isSubmitting}
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50"
+          >
+            Save as Draft
+          </button>
+          <button
+            type="submit"
+            disabled={upsertMutation.isPending || isSubmitting}
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-sm shadow-emerald-700/20 hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
+          >
+            {upsertMutation.isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Saving...</span>
+              </>
+            ) : (
+              <>
+                <Save className="h-4 w-4" />
+                <span>{isEditing ? "Update Product" : "Publish Product"}</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* ── 2. Navigation Tabs ── */}
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 pb-px scrollbar-none">
+        {(
+          [
+            { id: "basic", label: "Basic Details", icon: Package },
+            { id: "pricing", label: "Pricing & Tax", icon: DollarSign },
+            { id: "inventory", label: "Inventory", icon: Boxes },
+            { id: "images", label: `Media (${images.length})`, icon: ImageIcon },
+            { id: "variants", label: `Variants (${variantFields.length})`, icon: Layers },
+            { id: "bundles", label: `Bundles (${bundleFields.length})`, icon: Sparkles },
+            { id: "faqs", label: `FAQs (${faqFields.length})`, icon: HelpCircle },
+            { id: "seo", label: "SEO & Search", icon: Search },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-bold transition-all whitespace-nowrap cursor-pointer",
+                isActive
+                  ? "border-emerald-600 text-emerald-600 bg-emerald-50/40 rounded-t-xl"
+                  : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-900"
+              )}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ── 3. Tab Content Containers ── */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Main Left Form Pane (2 cols) */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* TAB 1: BASIC DETAILS */}
+          {activeTab === "basic" && (
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
+              <h2 className="text-base font-bold font-heading text-slate-900">
+                General Product Information
+              </h2>
+
+              {/* Name */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Product Name <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  {...register("name")}
+                  placeholder="e.g. Cervical Traction Device Pro Max"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-emerald-500 focus:outline-hidden"
+                />
+                {errors.name && (
+                  <p className="mt-1 text-xs text-rose-500 font-semibold">{errors.name.message}</p>
+                )}
+              </div>
+
+              {/* Slug */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    URL Slug <span className="text-rose-500">*</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setSlugLocked(!slugLocked)}
+                    className="flex items-center gap-1 text-[11px] text-slate-500 hover:text-slate-800 cursor-pointer"
+                  >
+                    {slugLocked ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />}
+                    <span>{slugLocked ? "Locked (Auto-generate)" : "Manual Editing"}</span>
+                  </button>
+                </div>
+                <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
+                  <span className="px-3 text-xs text-slate-400 font-mono">/products/</span>
+                  <input
+                    type="text"
+                    {...register("slug")}
+                    disabled={slugLocked}
+                    className="flex-1 bg-transparent py-2.5 pr-3 text-xs font-mono text-slate-800 focus:outline-hidden disabled:text-slate-500"
+                  />
+                </div>
+                {errors.slug && (
+                  <p className="mt-1 text-xs text-rose-500 font-semibold">{errors.slug.message}</p>
+                )}
+              </div>
+
+              {/* Short Description */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Short Description (Sub-headline for Buy Box)
+                </label>
+                <input
+                  type="text"
+                  {...register("short_description")}
+                  placeholder="Doctor-recommended cervical decompression device for rapid neck pain relief."
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-emerald-500 focus:outline-hidden"
+                />
+              </div>
+
+              {/* Full Description */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Full Description (HTML or Markdown) <span className="text-rose-500">*</span>
+                </label>
+                <textarea
+                  rows={8}
+                  {...register("description")}
+                  placeholder="<p>Detailed product description, clinical benefits, materials, and usage directions...</p>"
+                  className="w-full rounded-xl border border-slate-200 p-3.5 text-xs font-mono text-slate-800 placeholder-slate-400 focus:border-emerald-500 focus:outline-hidden leading-relaxed"
+                />
+                {errors.description && (
+                  <p className="mt-1 text-xs text-rose-500 font-semibold">
+                    {errors.description.message}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: PRICING */}
+          {activeTab === "pricing" && (
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
+              <h2 className="text-base font-bold font-heading text-slate-900">
+                Pricing & Margin Calculation
+              </h2>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {/* Base Price */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Sale Price (₹) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    {...register("base_price", { valueAsNumber: true })}
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                  {errors.base_price && (
+                    <p className="mt-1 text-xs text-rose-500 font-semibold">
+                      {errors.base_price.message}
+                    </p>
+                  )}
+                </div>
+
+                {/* Compare At Price */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Original / Strikethrough (₹)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    {...register("compare_at_price", {
+                      setValueAs: (v) => (v === "" ? null : Number(v)),
+                    })}
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-600 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+
+                {/* Cost Price */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Cost per Item (₹)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    {...register("cost_price", {
+                      setValueAs: (v) => (v === "" ? null : Number(v)),
+                    })}
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-600 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+              </div>
+
+              {/* Calculated Metrics Card */}
+              <div className="grid grid-cols-2 gap-4 rounded-xl bg-slate-50 p-4 border border-slate-200/70">
+                <div>
+                  <span className="text-[11px] font-semibold text-slate-400 block">
+                    Customer Discount
+                  </span>
+                  <span className="text-lg font-bold text-emerald-600">
+                    {discountPercent > 0 ? `${discountPercent}% OFF` : "None (0%)"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] font-semibold text-slate-400 block">
+                    Gross Margin
+                  </span>
+                  <span className="text-lg font-bold text-slate-800">
+                    {grossMarginPercent !== null ? `${grossMarginPercent}%` : "N/A"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Tax Settings */}
+              <div className="pt-3 border-t border-slate-100 space-y-3">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="is_taxable"
+                    {...register("is_taxable")}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <label htmlFor="is_taxable" className="text-xs font-bold text-slate-800 cursor-pointer">
+                    Charge GST / Sales Tax on this product
+                  </label>
+                </div>
+
+                <div className="w-48">
+                  <label className="block text-xs text-slate-500 mb-1">Tax Rate (%)</label>
+                  <input
+                    type="number"
+                    {...register("tax_rate", { valueAsNumber: true })}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: INVENTORY */}
+          {activeTab === "inventory" && (
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
+              <h2 className="text-base font-bold font-heading text-slate-900">
+                Inventory & Warehouse
+              </h2>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {/* SKU */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Stock Keeping Unit (SKU)
+                  </label>
+                  <input
+                    type="text"
+                    {...register("sku")}
+                    placeholder="CP-TRAC-01"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-mono text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+
+                {/* Barcode */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Barcode / EAN / UPC
+                  </label>
+                  <input
+                    type="text"
+                    {...register("barcode")}
+                    placeholder="8901234567890"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-mono text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+
+                {/* Stock Quantity */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Current Stock Quantity <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    {...register("stock_quantity", { valueAsNumber: true })}
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                  {errors.stock_quantity && (
+                    <p className="mt-1 text-xs text-rose-500 font-semibold">
+                      {errors.stock_quantity.message}
+                    </p>
+                  )}
+                </div>
+
+                {/* Low Stock Threshold */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Low Stock Threshold (Triggers Alert)
+                  </label>
+                  <input
+                    type="number"
+                    {...register("low_stock_threshold", { valueAsNumber: true })}
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+
+                {/* Weight */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Weight (grams)
+                  </label>
+                  <input
+                    type="number"
+                    {...register("weight_grams", {
+                      setValueAs: (v) => (v === "" ? null : Number(v)),
+                    })}
+                    placeholder="450"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: IMAGES */}
+          {activeTab === "images" && (
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
+              <div>
+                <h2 className="text-base font-bold font-heading text-slate-900">
+                  Product Gallery & Media
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Upload multiple angles, packaging photos, and lifestyle imagery.
+                </p>
+              </div>
+
+              <ImageUploader
+                productId={id || "new"}
+                images={images}
+                onChange={setImages}
+                maxImages={10}
+              />
+            </div>
+          )}
+
+          {/* TAB 5: VARIANTS */}
+          {activeTab === "variants" && (
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-bold font-heading text-slate-900">
+                    Product Variants (Color, Size, Options)
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Optional variations for color, dimensions, or models.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    appendVariant({
+                      name: "Blue / Large",
+                      sku: "",
+                      price: watchedBasePrice || 1499,
+                      compare_at_price: watchedComparePrice || null,
+                      stock_quantity: 20,
+                      options: { color: "Blue", size: "Large" },
+                      shopify_variant_id: null,
+                      sort_order: variantFields.length,
+                      is_active: true,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200/70 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Variant</span>
+                </button>
+              </div>
+
+              {variantFields.length === 0 ? (
+                <div className="rounded-xl bg-slate-50 p-8 text-center text-xs text-slate-400">
+                  No variants added. This product will be sold as a single SKU.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {variantFields.map((field, idx) => (
+                    <div
+                      key={field.id}
+                      className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-800">
+                          Variant #{idx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeVariant(idx)}
+                          className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
+                          title="Remove variant"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                        <div className="sm:col-span-2">
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Variant Title (e.g. Black / L)
+                          </label>
+                          <input
+                            type="text"
+                            {...register(`variants.${idx}.name`)}
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Variant SKU
+                          </label>
+                          <input
+                            type="text"
+                            {...register(`variants.${idx}.sku`)}
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-mono text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Price (₹)
+                          </label>
+                          <input
+                            type="number"
+                            {...register(`variants.${idx}.price`, { valueAsNumber: true })}
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Stock Qty
+                          </label>
+                          <input
+                            type="number"
+                            {...register(`variants.${idx}.stock_quantity`, {
+                              valueAsNumber: true,
+                            })}
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 6: BUNDLES (CRO) */}
+          {activeTab === "bundles" && (
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-bold font-heading text-slate-900">
+                    Tiered Bundle Configurations (CRO Feature)
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Offers shown in the PDP Buy Box (1-Pack, 2-Pack, Family Pack).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    appendBundle({
+                      name: "2-Pack (Double)",
+                      quantity: 2,
+                      price: Math.round((watchedBasePrice || 1499) * 1.7),
+                      compare_at_price: (watchedComparePrice || 2999) * 2,
+                      badge: "Most Popular",
+                      discount_code: "",
+                      is_default: false,
+                      sort_order: bundleFields.length,
+                      is_active: true,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200/70 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Bundle Tier</span>
+                </button>
+              </div>
+
+              {bundleFields.length === 0 ? (
+                <div className="rounded-xl bg-slate-50 p-8 text-center text-xs text-slate-400">
+                  No bundle tiers added. Customers will select quantity normally.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {bundleFields.map((field, idx) => (
+                    <div
+                      key={field.id}
+                      className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-800">
+                          Tier #{idx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeBundle(idx)}
+                          className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
+                          title="Remove tier"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
+                        <div className="sm:col-span-2">
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Tier Title (e.g. 2-Pack)
+                          </label>
+                          <input
+                            type="text"
+                            {...register(`bundles.${idx}.name`)}
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Units / Qty
+                          </label>
+                          <input
+                            type="number"
+                            {...register(`bundles.${idx}.quantity`, { valueAsNumber: true })}
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Bundle Price (₹)
+                          </label>
+                          <input
+                            type="number"
+                            {...register(`bundles.${idx}.price`, { valueAsNumber: true })}
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Badge (e.g. Popular)
+                          </label>
+                          <input
+                            type="text"
+                            {...register(`bundles.${idx}.badge`)}
+                            placeholder="Best Value"
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-1">
+                        <input
+                          type="checkbox"
+                          id={`bundle_def_${idx}`}
+                          {...register(`bundles.${idx}.is_default`)}
+                          className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                        />
+                        <label
+                          htmlFor={`bundle_def_${idx}`}
+                          className="text-xs text-slate-600 cursor-pointer"
+                        >
+                          Default pre-selected tier on PDP
+                        </label>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 7: FAQS */}
+          {activeTab === "faqs" && (
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-bold font-heading text-slate-900">
+                    Product-Specific FAQs
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Frequently asked questions shown in accordion on this product's detail page.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    appendFaq({
+                      question: "",
+                      answer: "",
+                      sort_order: faqFields.length,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200/70 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add FAQ</span>
+                </button>
+              </div>
+
+              {faqFields.length === 0 ? (
+                <div className="rounded-xl bg-slate-50 p-8 text-center text-xs text-slate-400">
+                  No FAQs added for this product yet.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {faqFields.map((field, idx) => (
+                    <div
+                      key={field.id}
+                      className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-800">
+                          FAQ #{idx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeFaq(idx)}
+                          className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
+                          title="Remove FAQ"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Question
+                        </label>
+                        <input
+                          type="text"
+                          {...register(`faqs.${idx}.question`)}
+                          placeholder="e.g. How long should I use this device daily?"
+                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Answer
+                        </label>
+                        <textarea
+                          rows={2}
+                          {...register(`faqs.${idx}.answer`)}
+                          placeholder="e.g. We recommend starting with 10-15 minutes twice daily..."
+                          className="w-full rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 8: SEO & SEARCH */}
+          {activeTab === "seo" && (
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
+              <div>
+                <h2 className="text-base font-bold font-heading text-slate-900">
+                  Search Engine Optimization (SEO)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Customize title tag and meta description for Google search indexing.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Page Title Tag
+                </label>
+                <input
+                  type="text"
+                  {...register("meta_title")}
+                  placeholder={`${watchedName || "Product"} | Buy Online at Cervical Pro`}
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Meta Description
+                </label>
+                <textarea
+                  rows={3}
+                  {...register("meta_description")}
+                  placeholder="Doctor-recommended orthopedic cervical therapy device with free shipping & COD in India."
+                  className="w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden leading-relaxed"
+                />
+              </div>
+
+              {/* Google SERP Preview Card */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1">
+                <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 block mb-1">
+                  Google Search Snippet Preview
+                </span>
+                <span className="text-xs text-emerald-800 truncate block">
+                  https://cervicalpro.in/products/{watchedSlug || "product-slug"}
+                </span>
+                <p className="text-sm font-semibold text-blue-700 hover:underline cursor-pointer truncate">
+                  {watchedMetaTitle || `${watchedName || "Product Name"} | Cervical Pro`}
+                </p>
+                <p className="text-xs text-slate-600 line-clamp-2">
+                  {watchedMetaDesc ||
+                    "Doctor-recommended cervical decompression and posture correction devices engineered for lasting pain relief."}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right Sidebar Form Pane (1 col) */}
+        <div className="space-y-6">
+          {/* Status & Visibility */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
+              Status & Visibility
+            </h3>
+
+            {/* Active Toggle */}
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-xs font-bold text-slate-800 block">Product Status</span>
+                <span className="text-[11px] text-slate-400">
+                  {watch("is_active") ? "Visible in live storefront" : "Saved as Draft"}
+                </span>
+              </div>
+              <Controller
+                control={control}
+                name="is_active"
+                render={({ field }) => (
+                  <button
+                    type="button"
+                    onClick={() => field.onChange(!field.value)}
+                    className={cn(
+                      "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
+                      field.value ? "bg-emerald-600" : "bg-slate-300"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+                        field.value ? "translate-x-5" : "translate-x-0"
+                      )}
+                    />
+                  </button>
+                )}
+              />
+            </div>
+
+            {/* Featured Toggle */}
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+              <div>
+                <span className="text-xs font-bold text-slate-800 block">Featured Product</span>
+                <span className="text-[11px] text-slate-400">
+                  Highlights in Best Sellers & Collections
+                </span>
+              </div>
+              <Controller
+                control={control}
+                name="is_featured"
+                render={({ field }) => (
+                  <button
+                    type="button"
+                    onClick={() => field.onChange(!field.value)}
+                    className={cn(
+                      "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
+                      field.value ? "bg-emerald-600" : "bg-slate-300"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+                        field.value ? "translate-x-5" : "translate-x-0"
+                      )}
+                    />
+                  </button>
+                )}
+              />
+            </div>
+
+            {/* Spotlight Hero Toggle */}
+            {isEditing && id && (
+              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                <div>
+                  <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <Flame className="h-3.5 w-3.5 text-amber-500 fill-amber-400" />
+                    Homepage Spotlight Hero
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    Flagship hero buy box on Homepage
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const isCurrentlySpotlight = currentSpotlightId === id;
+                      const nextId = isCurrentlySpotlight ? null : id;
+                      await setSpotlightMutation.mutateAsync(nextId);
+                      toast.success(
+                        isCurrentlySpotlight
+                          ? "Removed product from Homepage Spotlight."
+                          : "⭐ Set as Homepage Spotlight Hero Product!"
+                      );
+                    } catch (err: any) {
+                      toast.error(err.message || "Failed to update spotlight.");
+                    }
+                  }}
+                  className={cn(
+                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
+                    currentSpotlightId === id ? "bg-amber-500" : "bg-slate-300"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+                      currentSpotlightId === id ? "translate-x-5" : "translate-x-0"
+                    )}
+                  />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Category Assignment */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
+              Category
+            </h3>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1.5">
+                Assign Category
+              </label>
+              <select
+                {...register("category_id")}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
+              >
+                <option value="">-- No Category --</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Product Tags */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
+              Tags & Badges
+            </h3>
+
+            <div>
+              <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5">
+                <TagIcon className="h-3.5 w-3.5 text-slate-400" />
+                <input
+                  type="text"
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  onKeyDown={handleAddTag}
+                  placeholder="Type tag & press Enter..."
+                  className="w-full bg-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden"
+                />
+              </div>
+
+              {watchedTags.length > 0 && (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {watchedTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center gap-1 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-xs text-slate-700 font-medium"
+                    >
+                      <span>{tag}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveTag(tag)}
+                        className="text-slate-400 hover:text-rose-600"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Quick Preview Card */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
+              Listing Summary
+            </h3>
+
+            <div className="flex items-center gap-3">
+              {images[0]?.url ? (
+                <img
+                  src={images[0].url}
+                  alt={watchedName || "Product"}
+                  className="h-12 w-12 shrink-0 rounded-xl object-cover border border-slate-200"
+                />
+              ) : (
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400 font-bold text-xs">
+                  CP
+                </div>
+              )}
+              <div className="overflow-hidden">
+                <p className="truncate text-xs font-bold text-slate-900">
+                  {watchedName || "Untitled Product"}
+                </p>
+                <p className="text-xs font-extrabold text-emerald-600">
+                  {formatPrice(watchedBasePrice || 0)}
+                  {watchedComparePrice && (
+                    <span className="ml-1 text-[11px] text-slate-400 font-normal line-through">
+                      {formatPrice(watchedComparePrice)}
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  );
+}

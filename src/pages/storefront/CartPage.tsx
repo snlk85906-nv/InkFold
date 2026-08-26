@@ -1,0 +1,565 @@
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  ShoppingBag,
+  Trash2,
+  Plus,
+  Minus,
+  ArrowRight,
+  ShieldCheck,
+  Truck,
+  RotateCcw,
+  Tag,
+  CheckCircle2,
+  X,
+  Lock,
+  Sparkles,
+  ArrowLeft,
+  Headphones,
+  Check,
+  Percent,
+} from "lucide-react";
+import { Container } from "@/components/ui/Container";
+import { Button } from "@/components/ui/Button";
+import { SEOHead } from "@/components/common/SEOHead";
+import { Breadcrumb } from "@/components/common/Breadcrumb";
+import { EmptyState } from "@/components/common/EmptyState";
+import { PriceDisplay } from "@/components/common/PriceDisplay";
+import { ImageWithFallback } from "@/components/common/ImageWithFallback";
+import { ProductCard } from "@/components/product/ProductCard";
+import { useCart } from "@/hooks/useCart";
+import { useFeaturedProducts } from "@/hooks/useProducts";
+import { formatPrice, cn } from "@/lib/utils";
+import { CRO_CONFIG } from "@/config/constants";
+
+export const CartPage: React.FC = () => {
+  const navigate = useNavigate();
+  const {
+    items,
+    itemCount,
+    subtotal,
+    savings,
+    total,
+    summary,
+    appliedCoupon,
+    updateQuantity,
+    removeItem,
+    clearCart,
+    applyCoupon,
+    removeCoupon,
+    isLoading: isCartLoading,
+  } = useCart();
+
+  const [couponInput, setCouponInput] = useState("");
+  const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
+
+  // Fetch upsell / recommended products
+  const { data: featuredProducts = [], isLoading: isUpsellLoading } = useFeaturedProducts(8);
+
+  // Filter out products currently in cart from the upsell list
+  const upsellProducts = featuredProducts
+    .filter((product) => !items.some((item) => item.productId === product.id))
+    .slice(0, 4);
+
+  const { freeShippingThreshold, freeShippingRemaining, isFreeShippingEligible } = summary;
+  const progressPercent = Math.min(
+    100,
+    Math.round(((freeShippingThreshold - freeShippingRemaining) / freeShippingThreshold) * 100)
+  );
+
+  const handleApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!couponInput.trim()) return;
+
+    setCouponError(null);
+    setIsApplyingCoupon(true);
+
+    try {
+      const res = await applyCoupon(couponInput.trim());
+      if (res.success) {
+        setCouponInput("");
+      } else {
+        setCouponError(res.message);
+      }
+    } catch {
+      setCouponError("Failed to apply discount code. Please try again.");
+    } finally {
+      setIsApplyingCoupon(false);
+    }
+  };
+
+  const handleProceedToCheckout = () => {
+    navigate("/checkout");
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
+      <SEOHead
+        title="Your Cart"
+        description="Review items in your shopping cart, apply promo codes, and proceed to secure checkout for physician-approved orthopedic pain relief."
+      />
+
+      <Container>
+        {/* Breadcrumb Navigation */}
+        <Breadcrumb
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Products", href: "/products" },
+            { label: "Shopping Cart", current: true },
+          ]}
+          className="mb-4 sm:mb-6"
+        />
+
+        {/* Page Header */}
+        <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="font-heading text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+              Shopping Cart
+            </h1>
+            <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+              {itemCount > 0 ? (
+                <>
+                  You have <span className="font-bold text-slate-800">{itemCount}</span> {itemCount === 1 ? "item" : "items"} in your cart.
+                </>
+              ) : (
+                "Your cart is currently empty."
+              )}
+            </p>
+          </div>
+
+          {items.length > 0 && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={clearCart}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-red-600 transition-colors py-1.5 px-3 rounded-lg hover:bg-red-50 cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Clear Entire Cart
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Empty State */}
+        {items.length === 0 ? (
+          <div className="space-y-12">
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-8 sm:p-12 shadow-xs">
+              <EmptyState
+                icon={ShoppingBag}
+                title="Your Cart is Empty"
+                description="Looks like you haven't added any cervical traction devices or posture wellness essentials yet. Explore our bestsellers for pain-free living."
+                action={{
+                  label: "Explore All Products",
+                  href: "/products",
+                  variant: "primary",
+                  icon: <ArrowRight className="h-4 w-4" />,
+                }}
+                size="lg"
+              />
+            </div>
+
+            {/* Popular Products Carousel / Discovery when cart is empty */}
+            {featuredProducts.length > 0 && (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-heading text-lg font-bold text-slate-900 sm:text-xl">
+                      Explore Best Selling Essentials
+                    </h2>
+                    <p className="text-xs text-slate-500 sm:text-sm">
+                      Top clinically tested orthopedic devices chosen by our customers
+                    </p>
+                  </div>
+                  <Link
+                    to="/products"
+                    className="text-xs sm:text-sm font-bold text-emerald-600 hover:text-emerald-700 inline-flex items-center gap-1"
+                  >
+                    View All <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 sm:gap-6">
+                  {featuredProducts.slice(0, 4).map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          /* Active Cart Two-Column Layout */
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+            {/* Left 65% Column: Line Items List & Shipping Progress */}
+            <div className="space-y-6 lg:col-span-7 xl:col-span-8">
+              {/* Free Shipping Progress Indicator */}
+              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 sm:p-5">
+                <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800 mb-2">
+                  <div className="flex items-center gap-2">
+                    <Truck className="h-4 w-4 text-emerald-600" />
+                    {isFreeShippingEligible ? (
+                      <span className="text-emerald-800">
+                        🎉 Great news! You've unlocked <strong className="font-extrabold text-emerald-950">FREE Express Delivery</strong>.
+                      </span>
+                    ) : (
+                      <span>
+                        Add <strong className="text-emerald-700">{formatPrice(freeShippingRemaining)}</strong> more to unlock <strong className="text-emerald-700">FREE Express Delivery</strong>!
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-xs font-extrabold text-emerald-800">{progressPercent}%</span>
+                </div>
+
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-emerald-200/60">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500 ease-out"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Line Items Container */}
+              <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs">
+                <div className="border-b border-slate-100 bg-slate-50/50 px-6 py-4">
+                  <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-slate-600">
+                    Cart Items ({itemCount})
+                  </h2>
+                </div>
+
+                <div className="divide-y divide-slate-100">
+                  {items.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-col gap-4 p-4 sm:p-6 sm:flex-row sm:items-center sm:justify-between transition-colors hover:bg-slate-50/40"
+                    >
+                      {/* Product Thumbnail & Main Details */}
+                      <div className="flex items-start gap-4 min-w-0 flex-1">
+                        <Link
+                          to={`/products/${item.productSlug}`}
+                          className="relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-2xl bg-slate-100 border border-slate-200/80 group"
+                        >
+                          <ImageWithFallback
+                            src={item.imageUrl}
+                            alt={item.productName}
+                            aspectRatio="square"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                        </Link>
+
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <Link
+                            to={`/products/${item.productSlug}`}
+                            className="font-heading text-sm sm:text-base font-bold text-slate-900 hover:text-emerald-600 transition line-clamp-2 leading-snug"
+                          >
+                            {item.productName}
+                          </Link>
+
+                          {/* Variant & Bundle Badges */}
+                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                            {item.bundleName && (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200/60">
+                                <Sparkles className="h-3 w-3" />
+                                {item.bundleName}
+                              </span>
+                            )}
+                            {item.variantName && (
+                              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 border border-slate-200/60">
+                                {item.variantName}
+                              </span>
+                            )}
+                            {item.sku && (
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                SKU: {item.sku}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Unit Price on Mobile / Subtitle */}
+                          <div className="text-xs text-slate-500 pt-0.5">
+                            Unit Price: <span className="font-semibold text-slate-800">{formatPrice(item.unitPrice)}</span>
+                            {item.originalPrice > item.unitPrice && (
+                              <span className="ml-1.5 text-slate-400 line-through">
+                                {formatPrice(item.originalPrice)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Controls & Price Block */}
+                      <div className="flex items-center justify-between sm:justify-end sm:gap-6 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                        {/* Inline Quantity Stepper */}
+                        <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 shadow-2xs">
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                            aria-label="Decrease quantity"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 transition active:scale-90"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="w-9 text-center text-xs sm:text-sm font-bold text-slate-900">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                            aria-label="Increase quantity"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 transition active:scale-90"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        {/* Total Price for this Line Item */}
+                        <div className="text-right sm:min-w-[100px]">
+                          <div className="font-heading text-sm sm:text-base font-extrabold text-slate-900">
+                            {formatPrice(item.unitPrice * item.quantity)}
+                          </div>
+                          {item.originalPrice > item.unitPrice && (
+                            <div className="text-[11px] text-slate-400 line-through">
+                              {formatPrice(item.originalPrice * item.quantity)}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Remove Button */}
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.id)}
+                          aria-label={`Remove ${item.productName} from cart`}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 transition cursor-pointer"
+                          title="Remove item"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Bottom Card Footer Actions */}
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-slate-100 bg-slate-50/50 p-4 sm:px-6">
+                  <Link
+                    to="/products"
+                    className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-emerald-600 transition"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    Continue Shopping
+                  </Link>
+
+                  <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                    <span>Prices include all applicable GST & taxes</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Cart Upsell / Frequently Bought Together Section */}
+              {upsellProducts.length > 0 && (
+                <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="font-heading text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-amber-500" />
+                        Frequently Bought Together
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Customers who bought these items also added:
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+                    {upsellProducts.slice(0, 3).map((product) => (
+                      <ProductCard key={product.id} product={product} />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Right 35% Column: Sticky Order Summary Card */}
+            <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24 space-y-4">
+              <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-6">
+                <h2 className="font-heading text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-4 flex items-center justify-between">
+                  <span>Order Summary</span>
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                    {itemCount} {itemCount === 1 ? "Item" : "Items"}
+                  </span>
+                </h2>
+
+                {/* Coupon Code Section */}
+                <div className="space-y-2">
+                  <label htmlFor="coupon-input" className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                    <Tag className="h-3.5 w-3.5 text-emerald-600" />
+                    Have a promo coupon?
+                  </label>
+
+                  {appliedCoupon ? (
+                    <div className="flex items-center justify-between rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <Percent className="h-4 w-4 text-emerald-600" />
+                        <div>
+                          <div className="text-xs font-bold text-emerald-900 font-mono">
+                            {appliedCoupon.code}
+                          </div>
+                          <div className="text-[11px] text-emerald-700 font-medium">
+                            Saved {formatPrice(appliedCoupon.discountAmount)}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={removeCoupon}
+                        className="text-xs text-red-600 hover:text-red-700 font-bold p-1 rounded-md hover:bg-red-50 cursor-pointer"
+                        title="Remove coupon"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleApplyCoupon} className="space-y-2">
+                      <div className="flex gap-2">
+                        <input
+                          id="coupon-input"
+                          type="text"
+                          value={couponInput}
+                          onChange={(e) => {
+                            setCouponInput(e.target.value.toUpperCase());
+                            setCouponError(null);
+                          }}
+                          placeholder="e.g. WELCOME10"
+                          disabled={isApplyingCoupon || isCartLoading}
+                          className="flex-1 uppercase font-mono rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition"
+                        />
+                        <Button
+                          type="submit"
+                          size="sm"
+                          variant="secondary"
+                          loading={isApplyingCoupon}
+                          disabled={!couponInput.trim()}
+                          className="px-4"
+                        >
+                          Apply
+                        </Button>
+                      </div>
+
+                      {couponError && (
+                        <p className="text-xs font-medium text-red-600">{couponError}</p>
+                      )}
+
+                      <div className="flex items-center justify-between text-[11px] text-slate-400 pt-0.5">
+                        <span>Hint: Use code <strong className="text-emerald-600 font-mono">WELCOME10</strong> for 10% off</span>
+                      </div>
+                    </form>
+                  )}
+                </div>
+
+                {/* Cost Calculations Breakdown */}
+                <div className="space-y-3 border-t border-slate-100 pt-4 text-sm text-slate-600">
+                  <div className="flex justify-between">
+                    <span>Subtotal</span>
+                    <span className="font-semibold text-slate-900">{formatPrice(subtotal)}</span>
+                  </div>
+
+                  {savings > 0 && (
+                    <div className="flex justify-between text-emerald-600 font-medium">
+                      <span className="flex items-center gap-1">
+                        <Tag className="h-3.5 w-3.5" />
+                        Discounts & Deals
+                      </span>
+                      <span>-{formatPrice(savings)}</span>
+                    </div>
+                  )}
+
+                  <div className="flex justify-between">
+                    <span className="flex items-center gap-1">
+                      <Truck className="h-3.5 w-3.5 text-slate-400" />
+                      Estimated Shipping
+                    </span>
+                    <span>
+                      {isFreeShippingEligible ? (
+                        <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-extrabold uppercase text-emerald-800">
+                          FREE
+                        </span>
+                      ) : (
+                        <span className="font-semibold text-slate-900">{formatPrice(summary.shipping)}</span>
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between text-xs text-slate-500">
+                    <span>Estimated Tax (GST Included)</span>
+                    <span className="font-medium text-slate-700">₹0</span>
+                  </div>
+
+                  {/* Net Payable Total */}
+                  <div className="border-t border-slate-200 pt-4">
+                    <div className="flex items-baseline justify-between">
+                      <div>
+                        <span className="font-heading text-base font-extrabold text-slate-900">Total Payable</span>
+                        <p className="text-[11px] text-slate-400">Includes all taxes</p>
+                      </div>
+                      <span className="font-heading text-2xl sm:text-3xl font-extrabold text-emerald-700">
+                        {formatPrice(total)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Primary Proceed to Checkout CTA */}
+                <div className="space-y-3 pt-2">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="lg"
+                    fullWidth
+                    onClick={handleProceedToCheckout}
+                    rightIcon={<ArrowRight className="h-5 w-5" />}
+                    className="py-4 text-base font-bold shadow-lg shadow-emerald-600/20"
+                  >
+                    Proceed to Checkout
+                  </Button>
+
+                  <p className="text-center text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
+                    <Lock className="h-3 w-3 text-emerald-600" />
+                    Encrypted with 256-bit bank-grade SSL security
+                  </p>
+                </div>
+
+                {/* Trust Badges List */}
+                <div className="border-t border-slate-100 pt-5 space-y-3">
+                  <div className="grid grid-cols-2 gap-3 text-xs text-slate-600">
+                    <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-2.5 border border-slate-100">
+                      <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <span className="font-medium text-[11px] leading-tight">100% Genuine Certified</span>
+                    </div>
+
+                    <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-2.5 border border-slate-100">
+                      <RotateCcw className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <span className="font-medium text-[11px] leading-tight">30-Day Money Back</span>
+                    </div>
+
+                    <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-2.5 border border-slate-100">
+                      <Truck className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <span className="font-medium text-[11px] leading-tight">Fast All-India Dispatch</span>
+                    </div>
+
+                    <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-2.5 border border-slate-100">
+                      <Headphones className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <span className="font-medium text-[11px] leading-tight">24/7 Expert Support</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </Container>
+    </div>
+  );
+};
+
+export default CartPage;

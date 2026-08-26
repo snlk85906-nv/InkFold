@@ -1,0 +1,168 @@
+import React, { useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import { cn } from '@/lib/utils';
+import { X } from 'lucide-react';
+
+export interface SheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  side?: 'left' | 'right' | 'top' | 'bottom';
+  title?: React.ReactNode;
+  description?: React.ReactNode;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+  closeOnOverlayClick?: boolean;
+  closeOnEsc?: boolean;
+  showCloseButton?: boolean;
+  className?: string;
+  overlayClassName?: string;
+}
+
+export const Sheet: React.FC<SheetProps> = ({
+  isOpen,
+  onClose,
+  side = 'right',
+  title,
+  description,
+  children,
+  footer,
+  size = 'md',
+  closeOnOverlayClick = true,
+  closeOnEsc = true,
+  showCloseButton = true,
+  className,
+  overlayClassName,
+}) => {
+  const [mounted, setMounted] = React.useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (closeOnEsc && e.key === 'Escape') {
+        onClose();
+      }
+    },
+    [closeOnEsc, onClose]
+  );
+
+  useEffect(() => {
+    if (isOpen) {
+      document.addEventListener('keydown', handleKeyDown);
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.removeEventListener('keydown', handleKeyDown);
+        document.body.style.overflow = originalOverflow;
+      };
+    }
+  }, [isOpen, handleKeyDown]);
+
+  if (!mounted || !isOpen) return null;
+
+  const sideClasses = {
+    right: 'inset-y-0 right-0 h-full border-l border-slate-200 animate-slide-in-right',
+    left: 'inset-y-0 left-0 h-full border-r border-slate-200 animate-slide-in-left',
+    top: 'inset-x-0 top-0 w-full border-b border-slate-200',
+    bottom: 'inset-x-0 bottom-0 w-full border-t border-slate-200',
+  };
+
+  const horizontalSizeClasses = {
+    sm: 'w-full sm:max-w-sm',
+    md: 'w-full sm:max-w-md',
+    lg: 'w-full sm:max-w-lg',
+    xl: 'w-full sm:max-w-xl',
+    full: 'w-full',
+  };
+
+  const verticalSizeClasses = {
+    sm: 'max-h-[30vh]',
+    md: 'max-h-[50vh]',
+    lg: 'max-h-[70vh]',
+    xl: 'max-h-[85vh]',
+    full: 'h-full',
+  };
+
+  const sizeClass =
+    side === 'left' || side === 'right'
+      ? horizontalSizeClasses[size]
+      : verticalSizeClasses[size];
+
+  const sheetContent = (
+    <div
+      className="fixed inset-0 z-modal overflow-hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={title ? 'sheet-title' : undefined}
+      aria-describedby={description ? 'sheet-description' : undefined}
+    >
+      {/* Backdrop */}
+      <div
+        className={cn(
+          'fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity duration-300 animate-fade-in',
+          overlayClassName
+        )}
+        onClick={closeOnOverlayClick ? onClose : undefined}
+        aria-hidden="true"
+      />
+
+      {/* Slide Drawer Box */}
+      <div
+        className={cn(
+          'fixed bg-white shadow-2xl transition-transform duration-300 ease-in-out z-10 flex flex-col',
+          sideClasses[side],
+          sizeClass,
+          className
+        )}
+      >
+        {/* Header */}
+        {(title || showCloseButton) && (
+          <div className="flex items-start justify-between p-5 border-b border-slate-100 shrink-0">
+            <div className="space-y-1 pr-6">
+              {title && (
+                <h3 id="sheet-title" className="font-heading text-lg font-bold text-slate-900 leading-snug">
+                  {title}
+                </h3>
+              )}
+              {description && (
+                <p id="sheet-description" className="text-xs text-slate-500">
+                  {description}
+                </p>
+              )}
+            </div>
+
+            {showCloseButton && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close drawer"
+                className="rounded-xl p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer -mr-2 -mt-2 shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Body */}
+        <div className="p-5 overflow-y-auto flex-1 text-slate-700 text-sm leading-relaxed">
+          {children}
+        </div>
+
+        {/* Footer */}
+        {footer && (
+          <div className="p-5 border-t border-slate-100 bg-slate-50/50 shrink-0">
+            {footer}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return createPortal(sheetContent, document.body);
+};
+
+export default Sheet;
