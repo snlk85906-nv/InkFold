@@ -35,6 +35,7 @@ import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { useCart } from "@/hooks/useCart";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/lib/supabase";
+import { integrationManager, getPaymentProvider, resendProvider } from "@/integrations";
 import { formatPrice, cn, generateId } from "@/lib/utils";
 import type { TablesInsert } from "@/lib/supabase";
 
@@ -113,8 +114,31 @@ export const CheckoutPage: React.FC = () => {
     if (items.length === 0) {
       toast.info("Your shopping cart is empty. Please add items before checking out.");
       navigate("/cart", { replace: true });
+    } else {
+      // Track Begin Checkout event (GA4, Meta Pixel)
+      try {
+        integrationManager.trackBeginCheckout({
+          items: items.map((i) => ({
+            id: i.productId,
+            sku: i.sku || i.productId,
+            name: i.productName,
+            productName: i.productName,
+            price: i.unitPrice,
+            unitPrice: i.unitPrice,
+            quantity: i.quantity,
+            variantName: i.variantName || undefined,
+            bundleName: i.bundleName || undefined,
+          })),
+          total,
+          subtotal,
+          itemCount,
+          coupon_code: appliedCoupon?.code || null,
+        });
+      } catch (err) {
+        console.warn("[CheckoutPage] trackBeginCheckout error:", err);
+      }
     }
-  }, [items.length, navigate]);
+  }, []);
 
   const {
     register,
@@ -203,13 +227,15 @@ export const CheckoutPage: React.FC = () => {
       country: data.country || "India",
     };
 
+    const isCod = data.paymentMethod === "cod";
+
     const orderPayload: TablesInsert<"orders"> = {
       order_number: orderNumber,
       user_id: user?.id || null,
       email: data.email,
       phone: data.phone,
-      status: "confirmed",
-      payment_status: data.paymentMethod === "cod" ? "pending" : "paid",
+      status: isCod ? "confirmed" : "pending",
+      payment_status: "pending",
       payment_method: data.paymentMethod,
       subtotal: summary.subtotal,
       discount_amount: summary.discount,
@@ -271,61 +297,99 @@ export const CheckoutPage: React.FC = () => {
         console.warn("[Checkout] Supabase insert warning or offline mode:", orderError?.message);
       }
 
-      // Prepare order summary object for confirmation receipt
-      const completedOrderData = {
+      // 4. Retrieve Payment Provider
+      const provider = getPaymentProvider(data.paymentMethod) || getPaymentProvider("cod");
+
+      if (!provider) {
+        throw new Error(`Payment method "${data.paymentMethod}" is not configured.`);
+      }
+
+      // 5. Create Payment Session
+      const session = await provider.createPaymentSession({
         id: createdOrderId,
         order_number: orderNumber,
+        amount: summary.total,
+        currency: "INR",
         email: data.email,
         phone: data.phone,
+        customer_name: data.fullName,
         items: [...items],
-        subtotal: summary.subtotal,
-        discount: summary.discount,
-        shipping: summary.shipping,
-        total: summary.total,
-        payment_method: data.paymentMethod,
-        payment_status: data.paymentMethod === "cod" ? "pending" : "paid",
         shipping_address: orderShippingAddress,
-        created_at: new Date().toISOString(),
-      };
-
-      // Clear the shopping cart
-      clearCart();
-
-      toast.success("Order placed successfully!", {
-        description: `Order #${orderNumber} has been received.`,
       });
 
-      // Redirect to Order Confirmation page with order details
-      navigate("/order-confirmation", {
-        state: { order: completedOrderData },
-        replace: true,
+      // 6. Open Provider Checkout (Modal for Razorpay, Instant for COD, Redirect for Stripe)
+      await provider.openCheckout(session, {
+        onSuccess: async (paymentRes) => {
+          // Verify payment signature
+          try {
+            await provider.verifyPayment(paymentRes);
+            // Update order status in Supabase
+            await (supabase.from("orders") as any)
+              .update({
+                status: "confirmed",
+                payment_status: isCod ? "pending" : "paid",
+                payment_id: paymentRes.paymentId,
+              })
+              .eq("id", createdOrderId);
+          } catch (vErr) {
+            console.warn("[Checkout] Verification note:", vErr);
+          }
+
+          const completedOrderData = {
+            id: createdOrderId,
+            order_number: orderNumber,
+            email: data.email,
+            phone: data.phone,
+            items: [...items],
+            subtotal: summary.subtotal,
+            discount: summary.discount,
+            shipping: summary.shipping,
+            total: summary.total,
+            payment_method: data.paymentMethod,
+            payment_status: isCod ? "pending" : "paid",
+            payment_id: paymentRes.paymentId,
+            shipping_address: orderShippingAddress,
+            created_at: new Date().toISOString(),
+          };
+
+          // Dispatch transactional order confirmation receipt
+          try {
+            resendProvider.sendOrderConfirmation(createdOrderId, completedOrderData);
+          } catch (eErr) {
+            console.warn("[Checkout] Email receipt trigger note:", eErr);
+          }
+
+          clearCart();
+          setIsSubmitting(false);
+
+          toast.success("Order placed successfully!", {
+            description: `Order #${orderNumber} has been received.`,
+          });
+
+          navigate("/order-confirmation", {
+            state: { order: completedOrderData },
+            replace: true,
+          });
+        },
+        onFailure: (err) => {
+          setIsSubmitting(false);
+          const errorMsg = err.message || err.description || "Payment was declined or cancelled.";
+          setSubmissionError(errorMsg);
+          toast.error("Payment Failed", {
+            description: errorMsg,
+          });
+        },
+        onDismiss: () => {
+          setIsSubmitting(false);
+          toast.info("Payment window closed. You can retry or choose another payment method.");
+        },
       });
     } catch (err: any) {
-      console.error("[Checkout] Error placing order:", err);
-      // Fallback for demo / offline environment so checkout never gets stuck
-      const fallbackOrderData = {
-        id: createdOrderId,
-        order_number: orderNumber,
-        email: data.email,
-        phone: data.phone,
-        items: [...items],
-        subtotal: summary.subtotal,
-        discount: summary.discount,
-        shipping: summary.shipping,
-        total: summary.total,
-        payment_method: data.paymentMethod,
-        payment_status: data.paymentMethod === "cod" ? "pending" : "paid",
-        shipping_address: orderShippingAddress,
-        created_at: new Date().toISOString(),
-      };
-
-      clearCart();
-      navigate("/order-confirmation", {
-        state: { order: fallbackOrderData },
-        replace: true,
-      });
-    } finally {
+      console.error("[Checkout] Error processing order payment:", err);
       setIsSubmitting(false);
+      const errorMsg = err.message || "Failed to process order payment. Please try again.";
+      setSubmissionError(errorMsg);
+      toast.error(errorMsg);
     }
   };
 

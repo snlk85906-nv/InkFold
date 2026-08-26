@@ -28,12 +28,16 @@ import { PriceDisplay } from "@/components/common/PriceDisplay";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { ProductCard } from "@/components/product/ProductCard";
 import { useCart } from "@/hooks/useCart";
+import { useIntegrationsSettings } from "@/hooks/useStoreSettings";
 import { useFeaturedProducts } from "@/hooks/useProducts";
+import { shopifyCheckout } from "@/integrations";
 import { formatPrice, cn } from "@/lib/utils";
 import { CRO_CONFIG } from "@/config/constants";
 
 export const CartPage: React.FC = () => {
   const navigate = useNavigate();
+  const { integrations } = useIntegrationsSettings();
+  const [isRedirectingShopify, setIsRedirectingShopify] = useState(false);
   const {
     items,
     itemCount,
@@ -89,7 +93,26 @@ export const CartPage: React.FC = () => {
     }
   };
 
-  const handleProceedToCheckout = () => {
+  const handleProceedToCheckout = async () => {
+    if (integrations?.shopify?.enabled && integrations?.shopify?.checkout_mode === "shopify") {
+      setIsRedirectingShopify(true);
+      try {
+        const cart = await shopifyCheckout.createShopifyCart(
+          items,
+          integrations.shopify.shop_domain,
+          integrations.shopify.storefront_access_token
+        );
+        if (cart?.checkoutUrl) {
+          shopifyCheckout.redirectToShopifyCheckout(cart.checkoutUrl);
+          return;
+        }
+      } catch (err) {
+        console.warn("[CartPage] Shopify checkout redirect note:", err);
+      } finally {
+        setIsRedirectingShopify(false);
+      }
+    }
+
     navigate("/checkout");
   };
 

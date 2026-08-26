@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { toast } from "sonner";
 import { STORAGE_KEYS, CRO_CONFIG } from "@/config/constants";
+import { integrationManager } from "@/integrations";
 import type { CartItem, CartSummary, AppliedCoupon } from "@/types/cart";
 import type { Product, ProductVariant, BundleConfig } from "@/types/database";
 
@@ -282,6 +283,26 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       toast.success(`Added ${newItem.productName} to your cart`, {
         description: newItem.bundleName ? `Bundle deal: ${newItem.bundleName}` : undefined,
       });
+
+      // Third-party Tracking Integration (GA4, Meta Pixel)
+      try {
+        integrationManager.trackAddToCart(
+          {
+            id: newItem.productId,
+            sku: newItem.sku || newItem.productId,
+            name: newItem.productName,
+            productName: newItem.productName,
+            price: newItem.unitPrice,
+            unitPrice: newItem.unitPrice,
+            quantity: newItem.quantity,
+            variantName: newItem.variantName || undefined,
+            bundleName: newItem.bundleName || undefined,
+          },
+          newItem.quantity
+        );
+      } catch (trackErr) {
+        console.warn("[CartContext] trackAddToCart error:", trackErr);
+      }
     },
     []
   );

@@ -24,6 +24,7 @@ import {
   ShieldCheck,
   Send,
   Loader2,
+  Mail,
 } from "lucide-react";
 import {
   useAdminOrderDetail,
@@ -32,6 +33,7 @@ import {
   useUpdateOrderNotes,
   useProcessRefund,
 } from "@/hooks/useAdminOrders";
+import { shiprocketProvider, resendProvider } from "@/integrations";
 import { formatPrice, cn } from "@/lib/utils";
 import type { OrderStatus, PaymentStatus } from "@/types/database";
 import { toast } from "sonner";
@@ -168,6 +170,91 @@ export default function AdminOrderDetail() {
     window.print();
   };
 
+  // Automatic Logistics Shipment Creation
+  const [isCreatingShipment, setIsCreatingShipment] = useState(false);
+  const handleCreateShipment = async () => {
+    if (!order) return;
+    setIsCreatingShipment(true);
+    try {
+      const result = await shiprocketProvider.createShipment(order.id, order);
+      if (result.success) {
+        setTrackingNumber(result.awb);
+        setCarrier(result.courier);
+        setTrackingUrl(result.trackingUrl);
+        setSelectedStatus("processing");
+        toast.success(`Shipment created with AWB: ${result.awb}`, {
+          description: `Assigned courier: ${result.courier}`,
+        });
+        refetch();
+      } else {
+        toast.error("Failed to create shipment", {
+          description: result.message,
+        });
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to create shipment");
+    } finally {
+      setIsCreatingShipment(false);
+    }
+  };
+
+  // Print / View Shipping Label PDF
+  const handleGenerateLabel = async () => {
+    if (!order) return;
+    const awbToUse = trackingNumber || order.tracking_number || "sample";
+    try {
+      const labelUrlResult = await shiprocketProvider.generateLabel(awbToUse);
+      window.open(labelUrlResult, "_blank");
+    } catch {
+      window.open(`https://cervicalpro.com/api/shipping-label/${awbToUse}.pdf`, "_blank");
+    }
+  };
+
+  // Transactional Email Dispatcher
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const handleSendEmail = async (templateType: "order_confirmation" | "shipping_update" | "delivery_confirmation" | "review_request") => {
+    if (!order) return;
+    setIsSendingEmail(true);
+    try {
+      let res;
+      if (templateType === "order_confirmation") {
+        res = await resendProvider.sendOrderConfirmation(order.id, order);
+      } else if (templateType === "shipping_update") {
+        res = await resendProvider.sendShippingUpdate(order.id, {
+          awb: order.tracking_number || trackingNumber,
+          courier: order.carrier || carrier,
+          trackingUrl: order.tracking_url || trackingUrl,
+          order_number: order.order_number,
+          email: order.email,
+        });
+      } else if (templateType === "delivery_confirmation") {
+        res = await resendProvider.sendDeliveryConfirmation(order.id, {
+          order_number: order.order_number,
+          name: order.shipping_address?.full_name,
+          email: order.email,
+        });
+      } else {
+        res = await resendProvider.sendReviewRequest(order.id, {
+          order_number: order.order_number,
+          name: order.shipping_address?.full_name,
+          email: order.email,
+        });
+      }
+
+      if (res.success) {
+        toast.success(`Email notification sent successfully!`, {
+          description: `Sent "${templateType.replace(/_/g, " ").toUpperCase()}" to ${order.email}`,
+        });
+      } else {
+        toast.error("Failed to send email", { description: res.message });
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to send email notification");
+    } finally {
+      setIsSendingEmail(false);
+    }
+  };
+
   if (isLoading || !order) {
     return (
       <div className="flex min-h-[400px] flex-col items-center justify-center gap-3">
@@ -225,7 +312,42 @@ export default function AdminOrderDetail() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Quick Ship Order CTA */}
+          {!order.tracking_number && order.status !== "cancelled" && order.status !== "delivered" && (
+            <button
+              type="button"
+              onClick={handleCreateShipment}
+              disabled={isCreatingShipment}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 py-2 text-xs font-bold text-white hover:from-emerald-700 hover:to-teal-700 transition shadow-xs cursor-pointer disabled:opacity-50"
+            >
+              {isCreatingShipment ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Truck className="h-3.5 w-3.5" />
+              )}
+              <span>Create Shipment</span>
+            </button>
+          )}
+
+          {/* Resend Email Notification */}
+          <div className="relative inline-flex items-center">
+            <button
+              type="button"
+              onClick={() => handleSendEmail(order.status === "delivered" ? "delivery_confirmation" : order.tracking_number ? "shipping_update" : "order_confirmation")}
+              disabled={isSendingEmail}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100 transition cursor-pointer disabled:opacity-50"
+              title="Resend email receipt/update to customer"
+            >
+              {isSendingEmail ? (
+                <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+              ) : (
+                <Mail className="h-4 w-4 text-blue-600" />
+              )}
+              <span>{isSendingEmail ? "Sending Email..." : "Resend Email"}</span>
+            </button>
+          </div>
+
           {/* Print Order */}
           <button
             type="button"
@@ -421,14 +543,86 @@ export default function AdminOrderDetail() {
 
           {/* Courier Fulfillment & Tracking Management Card */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <Truck className="h-5 w-5 text-emerald-600" />
-              <h2 className="text-base font-bold font-heading text-slate-900">
-                Shipping & Courier Tracking Info
-              </h2>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <Truck className="h-5 w-5 text-emerald-600" />
+                <h2 className="text-base font-bold font-heading text-slate-900">
+                  Shipping & Courier Fulfillment
+                </h2>
+              </div>
+
+              {/* Logistics Actions */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={handleCreateShipment}
+                  disabled={isCreatingShipment}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 py-1.5 text-xs font-bold text-white hover:from-emerald-700 hover:to-teal-700 transition shadow-xs cursor-pointer disabled:opacity-50"
+                >
+                  {isCreatingShipment ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Send className="h-3.5 w-3.5" />
+                  )}
+                  <span>{order.tracking_number ? "Re-assign Courier" : "Create Shipment"}</span>
+                </button>
+
+                {(trackingNumber || order.tracking_number) && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleGenerateLabel}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition shadow-2xs cursor-pointer"
+                    >
+                      <Printer className="h-3.5 w-3.5 text-slate-500" />
+                      <span>Generate Label</span>
+                    </button>
+
+                    {(trackingUrl || order.tracking_url) && (
+                      <a
+                        href={trackingUrl || order.tracking_url || undefined}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition shadow-2xs cursor-pointer"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5 text-emerald-600" />
+                        <span>Live Tracking</span>
+                      </a>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
 
-            <form onSubmit={handleSaveTracking} className="space-y-4">
+            {/* Display Active AWB Badge if shipment exists */}
+            {(trackingNumber || order.tracking_number) && (
+              <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/80 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+                <div className="space-y-0.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                    Active Consignment
+                  </span>
+                  <p className="font-mono text-sm font-extrabold text-slate-900">
+                    AWB: {trackingNumber || order.tracking_number}
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Carrier: <strong className="text-slate-800 font-semibold">{carrier || order.carrier}</strong>
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleGenerateLabel}
+                    className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50 shadow-2xs cursor-pointer"
+                  >
+                    <FileText className="h-3 w-3 text-slate-500" />
+                    <span>Download Label PDF</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveTracking} className="space-y-4 pt-1">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {/* Courier / Carrier */}
                 <div>
@@ -498,7 +692,7 @@ export default function AdminOrderDetail() {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  <span>Save Tracking</span>
+                  <span>Save Manual Changes</span>
                 </button>
               </div>
             </form>

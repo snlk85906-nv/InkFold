@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { useCart } from "@/hooks/useCart";
+import { useIntegrationsSettings } from "@/hooks/useStoreSettings";
+import { shopifyCheckout } from "@/integrations";
 import { PriceDisplay } from "@/components/common/PriceDisplay";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { formatPrice, cn } from "@/lib/utils";
@@ -32,6 +34,8 @@ export const CartDrawer: React.FC = () => {
   } = useCart();
 
   const navigate = useNavigate();
+  const { integrations } = useIntegrationsSettings();
+  const [isRedirecting, setIsRedirecting] = React.useState(false);
 
   const { freeShippingThreshold, freeShippingRemaining, isFreeShippingEligible } = summary;
   const progressPercent = Math.min(
@@ -39,7 +43,26 @@ export const CartDrawer: React.FC = () => {
     Math.round(((freeShippingThreshold - freeShippingRemaining) / freeShippingThreshold) * 100)
   );
 
-  const handleCheckout = () => {
+  const handleCheckout = async () => {
+    if (integrations?.shopify?.enabled && integrations?.shopify?.checkout_mode === "shopify") {
+      setIsRedirecting(true);
+      try {
+        const cart = await shopifyCheckout.createShopifyCart(
+          items,
+          integrations.shopify.shop_domain,
+          integrations.shopify.storefront_access_token
+        );
+        if (cart?.checkoutUrl) {
+          shopifyCheckout.redirectToShopifyCheckout(cart.checkoutUrl);
+          return;
+        }
+      } catch (err) {
+        console.warn("[CartDrawer] Shopify checkout redirect note:", err);
+      } finally {
+        setIsRedirecting(false);
+      }
+    }
+
     closeCart();
     navigate("/checkout");
   };

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   CheckCircle2,
@@ -21,6 +21,7 @@ import { SEOHead } from "@/components/common/SEOHead";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { formatPrice, formatDate } from "@/lib/utils";
 import { SUPPORT_INFO } from "@/config/constants";
+import { integrationManager } from "@/integrations";
 import type { CartItem } from "@/types/cart";
 
 interface LocationStateOrder {
@@ -95,6 +96,38 @@ export const OrderConfirmationPage: React.FC = () => {
   const estDeliveryStart = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
   const estDeliveryEnd = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
   const formattedDeliveryWindow = `${formatDate(estDeliveryStart, "short")} – ${formatDate(estDeliveryEnd, "short")}`;
+
+  // Track Purchase Event (GA4, Meta Pixel)
+  const hasTrackedPurchase = useRef(false);
+  useEffect(() => {
+    if (hasTrackedPurchase.current) return;
+    hasTrackedPurchase.current = true;
+
+    try {
+      integrationManager.trackPurchase({
+        order_number: orderNumber,
+        id: order?.id || orderNumber,
+        total,
+        subtotal,
+        discount_amount: discount,
+        shipping_amount: shipping,
+        payment_method: paymentMethod,
+        currency: "INR",
+        items: items.map((i) => ({
+          sku: i.sku || i.productId,
+          product_id: i.productId,
+          product_name: i.productName,
+          name: i.productName,
+          unit_price: i.unitPrice,
+          price: i.unitPrice,
+          quantity: i.quantity,
+          variant_name: i.variantName || i.bundleName || undefined,
+        })),
+      });
+    } catch (err) {
+      console.warn("[OrderConfirmationPage] trackPurchase error:", err);
+    }
+  }, [orderNumber, total, subtotal, discount, shipping, paymentMethod, items, order?.id]);
 
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-6 sm:pt-10">

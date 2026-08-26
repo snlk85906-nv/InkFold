@@ -69,11 +69,21 @@ const AdminCoupons = lazy(() => import("@/pages/admin/AdminCoupons"));
 const AdminPages = lazy(() => import("@/pages/admin/AdminPages"));
 const AdminSettings = lazy(() => import("@/pages/admin/AdminSettings"));
 
+import { Outlet } from "react-router-dom";
+import { IntegrationProvider } from "@/context/IntegrationContext";
+
 export const router = createBrowserRouter([
-  // ─── 1. STOREFRONT LAYOUT ──────────────────────────────────
   {
-    path: "/",
-    element: <StorefrontLayout />,
+    element: (
+      <IntegrationProvider>
+        <Outlet />
+      </IntegrationProvider>
+    ),
+    children: [
+      // ─── 1. STOREFRONT LAYOUT ──────────────────────────────────
+      {
+        path: "/",
+        element: <StorefrontLayout />,
     children: [
       { index: true, element: withSuspense(HomePage) },
       { path: "products", element: withSuspense(AllProductsPage) },
@@ -139,12 +149,13 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // ─── 3. CATCH-ALL 404 ──────────────────────────────────────
-  {
-    path: "*",
-    element: <StorefrontLayout />,
-    children: [{ path: "*", element: withSuspense(NotFoundPage) }],
-  },
-]);
+    // ─── 3. CATCH-ALL 404 ──────────────────────────────────────
+    {
+      path: "*",
+      element: <StorefrontLayout />,
+      children: [{ path: "*", element: withSuspense(NotFoundPage) }],
+    },
+  ],
+}]);
 
 export default router;

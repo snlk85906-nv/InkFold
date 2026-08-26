@@ -91,7 +91,7 @@ export const Footer: React.FC = () => {
       </div>
 
       {/* ─── MAIN 4-COLUMN FOOTER ─── */}
-      <div className="container-custom py-14 sm:py-16">
+      <div className="container-custom sm:py-16" style={{padding:"14px 0"}}>
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-12">
           {/* COLUMN 1: Brand & Official Socials */}
           <div className="space-y-4">

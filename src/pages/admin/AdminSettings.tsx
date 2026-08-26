@@ -20,6 +20,7 @@ import {
   HelpCircle,
   ExternalLink,
   ShieldCheck,
+  RefreshCw,
 } from "lucide-react";
 import {
   useAllAdminSettings,
@@ -29,6 +30,7 @@ import {
   type AnnouncementItem,
 } from "@/hooks/useAdminSettings";
 import { useProducts } from "@/hooks/useProducts";
+import { shopifySync } from "@/integrations";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -52,6 +54,7 @@ export default function AdminSettings() {
 
   const [activeTab, setActiveTab] = useState<SettingsTab>("store_info");
   const [formData, setFormData] = useState<AllAdminSettings | null>(null);
+  const [isSyncingShopify, setIsSyncingShopify] = useState(false);
 
   // Password masking state for integrations
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
@@ -64,6 +67,38 @@ export default function AdminSettings() {
 
   const toggleSecret = (key: string) => {
     setShowSecrets((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handleTriggerShopifySync = async () => {
+    setIsSyncingShopify(true);
+    try {
+      const res = await shopifySync.triggerFullSync();
+      if (res.success) {
+        toast.success("Shopify catalog synchronized!", {
+          description: `Reconciled ${res.syncedCount} products from Shopify.`,
+        });
+        if (formData) {
+          setFormData({
+            ...formData,
+            integrations: {
+              ...formData.integrations,
+              shopify: {
+                ...formData.integrations.shopify,
+                last_sync_at: res.lastSyncAt,
+              },
+            },
+          });
+        }
+      } else {
+        toast.error("Shopify sync failed", {
+          description: res.message,
+        });
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to trigger Shopify sync");
+    } finally {
+      setIsSyncingShopify(false);
+    }
   };
 
   const handleSaveTab = async (key: SettingsTab) => {
@@ -1194,6 +1229,260 @@ export default function AdminSettings() {
                       }
                       className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono text-slate-800"
                     />
+                  </div>
+                </div>
+              </div>
+
+              {/* Shopify Deep Integration Card */}
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-base font-bold font-heading text-slate-900">
+                        Shopify Deep Integration & Catalog Sync
+                      </h3>
+                      {formData.integrations.shopify.enabled && (
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                          Connected
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      Bidirectional synchronization for products, prices, stock levels, and draft orders.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={handleTriggerShopifySync}
+                      disabled={isSyncingShopify}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition shadow-xs cursor-pointer disabled:opacity-50"
+                    >
+                      {isSyncingShopify ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" />
+                      ) : (
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      )}
+                      <span>{isSyncingShopify ? "Syncing Catalog..." : "Full Sync Now"}</span>
+                    </button>
+
+                    <input
+                      type="checkbox"
+                      checked={formData.integrations.shopify.enabled}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          integrations: {
+                            ...formData.integrations,
+                            shopify: {
+                              ...formData.integrations.shopify,
+                              enabled: e.target.checked,
+                            },
+                          },
+                        })
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                {/* Last Sync Info & Checkout Mode Banner */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-slate-50 border border-slate-100 p-3 text-xs space-y-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                      Catalog Sync Status
+                    </span>
+                    <p className="text-slate-800 font-semibold">
+                      Last Synced:{" "}
+                      <strong className="text-slate-900">
+                        {formData.integrations.shopify.last_sync_at
+                          ? new Date(formData.integrations.shopify.last_sync_at).toLocaleString("en-IN", {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })
+                          : "Never synced"}
+                      </strong>
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl bg-slate-50 border border-slate-100 p-3 text-xs space-y-1.5">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                      Storefront Checkout Mode
+                    </span>
+                    <div className="flex items-center gap-4">
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="shopify_checkout_mode"
+                          value="native"
+                          checked={formData.integrations.shopify.checkout_mode === "native"}
+                          onChange={() =>
+                            setFormData({
+                              ...formData,
+                              integrations: {
+                                ...formData.integrations,
+                                shopify: {
+                                  ...formData.integrations.shopify,
+                                  checkout_mode: "native",
+                                },
+                              },
+                            })
+                          }
+                          className="h-3.5 w-3.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                        />
+                        <span className="text-xs font-semibold text-slate-800">Native (Razorpay/Stripe)</span>
+                      </label>
+
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="shopify_checkout_mode"
+                          value="shopify"
+                          checked={formData.integrations.shopify.checkout_mode === "shopify"}
+                          onChange={() =>
+                            setFormData({
+                              ...formData,
+                              integrations: {
+                                ...formData.integrations,
+                                shopify: {
+                                  ...formData.integrations.shopify,
+                                  checkout_mode: "shopify",
+                                },
+                              },
+                            })
+                          }
+                          className="h-3.5 w-3.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                        />
+                        <span className="text-xs font-semibold text-slate-800">Shopify Redirect</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Shop Domain (e.g. yourstore.myshopify.com)
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.integrations.shopify.shop_domain}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          integrations: {
+                            ...formData.integrations,
+                            shopify: {
+                              ...formData.integrations.shopify,
+                              shop_domain: e.target.value,
+                            },
+                          },
+                        })
+                      }
+                      placeholder="store.myshopify.com"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Webhook Verification Secret
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.integrations.shopify.webhook_secret}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          integrations: {
+                            ...formData.integrations,
+                            shopify: {
+                              ...formData.integrations.shopify,
+                              webhook_secret: e.target.value,
+                            },
+                          },
+                        })
+                      }
+                      placeholder="shpss_xxxxxxxxxxxxxx"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono text-slate-800"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Admin API Access Token (shpat_xxx)
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showSecrets["shopify_admin_token"] ? "text" : "password"}
+                        value={formData.integrations.shopify.admin_access_token}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            integrations: {
+                              ...formData.integrations,
+                              shopify: {
+                                ...formData.integrations.shopify,
+                                admin_access_token: e.target.value,
+                              },
+                            },
+                          })
+                        }
+                        placeholder="shpat_xxxxxxxxxxxx"
+                        className="w-full rounded-xl border border-slate-200 px-3 py-2 pr-9 text-xs font-mono text-slate-800"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => toggleSecret("shopify_admin_token")}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      >
+                        {showSecrets["shopify_admin_token"] ? (
+                          <EyeOff className="h-3.5 w-3.5" />
+                        ) : (
+                          <Eye className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Storefront Access Token
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showSecrets["shopify_sf_token"] ? "text" : "password"}
+                        value={formData.integrations.shopify.storefront_access_token}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            integrations: {
+                              ...formData.integrations,
+                              shopify: {
+                                ...formData.integrations.shopify,
+                                storefront_access_token: e.target.value,
+                              },
+                            },
+                          })
+                        }
+                        placeholder="xxxxxxxxxxxxxxxx"
+                        className="w-full rounded-xl border border-slate-200 px-3 py-2 pr-9 text-xs font-mono text-slate-800"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => toggleSecret("shopify_sf_token")}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      >
+                        {showSecrets["shopify_sf_token"] ? (
+                          <EyeOff className="h-3.5 w-3.5" />
+                        ) : (
+                          <Eye className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
