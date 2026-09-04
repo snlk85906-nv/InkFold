@@ -40,59 +40,169 @@ export interface UseAdminCustomersOptions {
 
 const MOCK_CUSTOMERS: AdminCustomerListItem[] = [
   {
-    id: "user-cust-001",
-    full_name: "Aarav Sharma",
-    email: "aarav.sharma@example.com",
-    phone: "+91 98765 43210",
-    role: "customer",
-    total_orders: 4,
-    total_spent: 11496,
-    joined_date: new Date(Date.now() - 90 * 86400000).toISOString(),
+    id: "a0000000-0000-0000-0000-000000000001",
+    full_name: "Dr. Rajesh Sharma",
+    email: "rajesh.sharma@mumbaiortho.com",
+    phone: "+91 98201 12233",
+    role: "admin",
+    total_orders: 6,
+    total_spent: 14990,
+    joined_date: new Date(Date.now() - 340 * 86400000).toISOString(),
     last_order_date: new Date(Date.now() - 2 * 3600000).toISOString(),
   },
   {
-    id: "user-cust-002",
-    full_name: "Priya Patel",
-    email: "priya.patel@example.com",
-    phone: "+91 98234 56789",
+    id: "a0000000-0000-0000-0000-000000000002",
+    full_name: "Priya Nair",
+    email: "priya.nair.blr@gmail.com",
+    phone: "+91 98450 12345",
     role: "customer",
-    total_orders: 2,
-    total_spent: 4298,
-    joined_date: new Date(Date.now() - 60 * 86400000).toISOString(),
+    total_orders: 4,
+    total_spent: 9596,
+    joined_date: new Date(Date.now() - 280 * 86400000).toISOString(),
     last_order_date: new Date(Date.now() - 5 * 3600000).toISOString(),
   },
   {
-    id: "user-cust-003",
-    full_name: "Vikram Malhotra",
-    email: "vikram.m@example.com",
-    phone: "+91 97112 34567",
+    id: "a0000000-0000-0000-0000-000000000003",
+    full_name: "Amitabh Sen",
+    email: "amitabh.sen.delhi@outlook.com",
+    phone: "+91 98110 23456",
     role: "customer",
-    total_orders: 3,
-    total_spent: 8597,
-    joined_date: new Date(Date.now() - 45 * 86400000).toISOString(),
+    total_orders: 5,
+    total_spent: 11995,
+    joined_date: new Date(Date.now() - 310 * 86400000).toISOString(),
     last_order_date: new Date(Date.now() - 14 * 3600000).toISOString(),
   },
   {
-    id: "user-cust-004",
-    full_name: "Ananya Iyer",
-    email: "ananya.iyer@example.com",
-    phone: "+91 96500 12345",
+    id: "a0000000-0000-0000-0000-000000000004",
+    full_name: "Sunita Deshmukh",
+    email: "sunita.deshmukh@pune.ac.in",
+    phone: "+91 98220 34567",
     role: "customer",
-    total_orders: 1,
-    total_spent: 2199,
-    joined_date: new Date(Date.now() - 30 * 86400000).toISOString(),
+    total_orders: 3,
+    total_spent: 6497,
+    joined_date: new Date(Date.now() - 190 * 86400000).toISOString(),
     last_order_date: new Date(Date.now() - 24 * 3600000).toISOString(),
   },
   {
-    id: "user-cust-005",
-    full_name: "Rohan Verma",
-    email: "rohan.v@example.com",
-    phone: "+91 99887 76655",
+    id: "a0000000-0000-0000-0000-000000000005",
+    full_name: "Karthik Sundaram",
+    email: "karthik.sundaram@tcs.com",
+    phone: "+91 98400 45678",
+    role: "customer",
+    total_orders: 4,
+    total_spent: 8796,
+    joined_date: new Date(Date.now() - 220 * 86400000).toISOString(),
+    last_order_date: new Date(Date.now() - 36 * 3600000).toISOString(),
+  },
+  {
+    id: "a0000000-0000-0000-0000-000000000006",
+    full_name: "Ananya Mukherjee",
+    email: "ananya.mukherjee@kolkata.gov.in",
+    phone: "+91 98300 56789",
+    role: "customer",
+    total_orders: 3,
+    total_spent: 6297,
+    joined_date: new Date(Date.now() - 160 * 86400000).toISOString(),
+    last_order_date: new Date(Date.now() - 48 * 3600000).toISOString(),
+  },
+  {
+    id: "a0000000-0000-0000-0000-000000000007",
+    full_name: "Vikram Rathore",
+    email: "vikram.rathore.jpr@gmail.com",
+    phone: "+91 98290 67890",
+    role: "customer",
+    total_orders: 2,
+    total_spent: 4998,
+    joined_date: new Date(Date.now() - 120 * 86400000).toISOString(),
+    last_order_date: new Date(Date.now() - 72 * 3600000).toISOString(),
+  },
+  {
+    id: "a0000000-0000-0000-0000-000000000008",
+    full_name: "Gurpreet Singh",
+    email: "gurpreet.singh.chd@yahoo.com",
+    phone: "+91 98720 78901",
+    role: "customer",
+    total_orders: 3,
+    total_spent: 7197,
+    joined_date: new Date(Date.now() - 145 * 86400000).toISOString(),
+    last_order_date: new Date(Date.now() - 96 * 3600000).toISOString(),
+  },
+  {
+    id: "a0000000-0000-0000-0000-000000000009",
+    full_name: "Rohan Mehta",
+    email: "rohan.mehta.ahd@gmail.com",
+    phone: "+91 87501 23456",
+    role: "customer",
+    total_orders: 2,
+    total_spent: 3998,
+    joined_date: new Date(Date.now() - 25 * 86400000).toISOString(),
+    last_order_date: new Date(Date.now() - 120 * 3600000).toISOString(),
+  },
+  {
+    id: "a0000000-0000-0000-0000-000000000010",
+    full_name: "Neha Gupta",
+    email: "neha.gupta.lko@yahoo.co.in",
+    phone: "+91 87652 34567",
+    role: "customer",
+    total_orders: 3,
+    total_spent: 5697,
+    joined_date: new Date(Date.now() - 60 * 86400000).toISOString(),
+    last_order_date: new Date(Date.now() - 140 * 3600000).toISOString(),
+  },
+  {
+    id: "a0000000-0000-0000-0000-000000000011",
+    full_name: "Suresh Reddy",
+    email: "suresh.reddy.hyd@gmail.com",
+    phone: "+91 87903 45678",
+    role: "customer",
+    total_orders: 4,
+    total_spent: 8996,
+    joined_date: new Date(Date.now() - 85 * 86400000).toISOString(),
+    last_order_date: new Date(Date.now() - 160 * 3600000).toISOString(),
+  },
+  {
+    id: "a0000000-0000-0000-0000-000000000012",
+    full_name: "Divya Patel",
+    email: "divya.patel.surat@outlook.com",
+    phone: "+91 87004 56789",
+    role: "customer",
+    total_orders: 2,
+    total_spent: 4298,
+    joined_date: new Date(Date.now() - 45 * 86400000).toISOString(),
+    last_order_date: new Date(Date.now() - 180 * 3600000).toISOString(),
+  },
+  {
+    id: "a0000000-0000-0000-0000-000000000013",
+    full_name: "Alok Tiwari",
+    email: "alok.tiwari.knp@rediffmail.com",
+    phone: "+91 87125 67890",
+    role: "customer",
+    total_orders: 3,
+    total_spent: 6597,
+    joined_date: new Date(Date.now() - 70 * 86400000).toISOString(),
+    last_order_date: new Date(Date.now() - 200 * 3600000).toISOString(),
+  },
+  {
+    id: "a0000000-0000-0000-0000-000000000014",
+    full_name: "Meenakshi Joshi",
+    email: "meenakshi.joshi.ddn@gmail.com",
+    phone: "+91 87446 78901",
     role: "customer",
     total_orders: 1,
-    total_spent: 1499,
-    joined_date: new Date(Date.now() - 15 * 86400000).toISOString(),
-    last_order_date: new Date(Date.now() - 36 * 3600000).toISOString(),
+    total_spent: 2499,
+    joined_date: new Date(Date.now() - 18 * 86400000).toISOString(),
+    last_order_date: new Date(Date.now() - 220 * 3600000).toISOString(),
+  },
+  {
+    id: "a0000000-0000-0000-0000-000000000015",
+    full_name: "Vikas Yadav",
+    email: "vikas.yadav.patna@gmail.com",
+    phone: "+91 76123 45678",
+    role: "customer",
+    total_orders: 5,
+    total_spent: 10495,
+    joined_date: new Date(Date.now() - 40 * 86400000).toISOString(),
+    last_order_date: new Date(Date.now() - 240 * 3600000).toISOString(),
   },
 ];
 
@@ -233,7 +343,7 @@ export function useAdminCustomers(options: UseAdminCustomersOptions = {}) {
           .select("*", { count: "exact" });
 
         if (search) {
-          query = query.or(`full_name.ilike.%${search}%,phone.ilike.%${search}%`);
+          query = query.or(`full_name.ilike.%${search}%,phone.ilike.%${search}%,email.ilike.%${search}%`);
         }
 
         const from = (page - 1) * limit;
@@ -261,32 +371,45 @@ export function useAdminCustomers(options: UseAdminCustomersOptions = {}) {
           };
         }
 
-        // Fetch orders for customer stats
+        // Fetch orders for customer stats & contact info
         const userIds = profiles.map((p: any) => p.id);
         const { data: orders } = await supabase
           .from("orders")
-          .select("user_id, total, created_at")
-          .in("user_id", userIds);
+          .select("user_id, total, created_at, email, phone")
+          .in("user_id", userIds)
+          .order("created_at", { ascending: false });
 
-        const orderStatsMap: Record<string, { count: number; spent: number; lastOrder: string | null }> = {};
+        const orderStatsMap: Record<
+          string,
+          { count: number; spent: number; lastOrder: string | null; latestEmail: string | null; latestPhone: string | null }
+        > = {};
         (orders || []).forEach((o: any) => {
           if (!orderStatsMap[o.user_id]) {
-            orderStatsMap[o.user_id] = { count: 0, spent: 0, lastOrder: null };
+            orderStatsMap[o.user_id] = { count: 0, spent: 0, lastOrder: null, latestEmail: null, latestPhone: null };
           }
           orderStatsMap[o.user_id].count += 1;
           orderStatsMap[o.user_id].spent += Number(o.total || 0);
+          if (!orderStatsMap[o.user_id].latestEmail && o.email) {
+            orderStatsMap[o.user_id].latestEmail = o.email;
+          }
+          if (!orderStatsMap[o.user_id].latestPhone && o.phone) {
+            orderStatsMap[o.user_id].latestPhone = o.phone;
+          }
           if (!orderStatsMap[o.user_id].lastOrder || o.created_at > orderStatsMap[o.user_id].lastOrder!) {
             orderStatsMap[o.user_id].lastOrder = o.created_at;
           }
         });
 
         const mapped: AdminCustomerListItem[] = profiles.map((p: any) => {
-          const stats = orderStatsMap[p.id] || { count: 0, spent: 0, lastOrder: null };
+          const stats = orderStatsMap[p.id] || { count: 0, spent: 0, lastOrder: null, latestEmail: null, latestPhone: null };
+          const actualEmail = p.email || stats.latestEmail || "";
+          const actualPhone = p.phone || stats.latestPhone || null;
+
           return {
             id: p.id,
             full_name: p.full_name || "Customer",
-            email: `${(p.full_name || "user").toLowerCase().replace(/\s+/g, ".")}@example.com`,
-            phone: p.phone || null,
+            email: actualEmail,
+            phone: actualPhone,
             role: p.role || "customer",
             total_orders: stats.count,
             total_spent: stats.spent,
@@ -367,12 +490,14 @@ export function useAdminCustomerDetail(customerId?: string) {
         const rawReviews = (reviews || []) as unknown as Review[];
 
         const totalSpent = rawOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+        const latestOrderEmail = rawOrders.find((o) => o.email)?.email;
+        const latestOrderPhone = rawOrders.find((o) => o.phone)?.phone;
 
         return {
           id: profile.id,
           full_name: profile.full_name || "Customer",
-          email: `${(profile.full_name || "user").toLowerCase().replace(/\s+/g, ".")}@example.com`,
-          phone: profile.phone || null,
+          email: profile.email || latestOrderEmail || "",
+          phone: profile.phone || latestOrderPhone || null,
           avatar_url: profile.avatar_url,
           role: profile.role || "customer",
           admin_notes: profile.admin_notes || null,

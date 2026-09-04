@@ -55,7 +55,7 @@ export default function AdminProducts() {
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
 
   // Queries & Mutations
-  const { data, isLoading, isFetching, refetch } = useAdminProducts({
+  const { data, isLoading, isFetching, isError, refetch } = useAdminProducts({
     search,
     categoryId,
     status,
@@ -64,6 +64,7 @@ export default function AdminProducts() {
     page: currentPage,
     limit: pageSize,
   });
+
 
   const { data: adminSettings } = useAllAdminSettings();
   const currentSpotlightId = adminSettings?.homepage_config?.spotlight_product_id;
@@ -298,6 +299,56 @@ export default function AdminProducts() {
       render: (product) => (
         <span className="font-semibold text-slate-700">{product.sales_count}</span>
       ),
+    },
+    {
+      key: "cod_enabled",
+      label: "COD",
+      sortable: true,
+      align: "center",
+      render: (product) => (
+        <span
+          className={cn(
+            "inline-flex items-center justify-center h-6 w-6 rounded-full text-xs font-bold",
+            product.cod_enabled !== false
+              ? "bg-emerald-100 text-emerald-700"
+              : "bg-rose-100 text-rose-700"
+          )}
+          title={product.cod_enabled !== false ? "COD Enabled" : "COD Disabled (Prepaid Only)"}
+        >
+          {product.cod_enabled !== false ? (
+            <CheckCircle2 className="h-4 w-4" />
+          ) : (
+            <XCircle className="h-4 w-4" />
+          )}
+        </span>
+      ),
+    },
+    {
+      key: "rto_percentage",
+      label: "RTO%",
+      sortable: true,
+      align: "center",
+      render: (product) => {
+        const rate = product.rto_percentage ?? 0;
+        const isLow = rate < 10;
+        const isMedium = rate >= 10 && rate <= 20;
+
+        return (
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold border",
+              isLow
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                : isMedium
+                ? "bg-amber-50 text-amber-700 border-amber-200"
+                : "bg-rose-50 text-rose-700 border-rose-200"
+            )}
+            title={`Historical RTO Rate: ${rate}%`}
+          >
+            {rate.toFixed(1)}%
+          </span>
+        );
+      },
     },
     {
       key: "is_active",
@@ -616,9 +667,13 @@ export default function AdminProducts() {
         columns={columns}
         data={products}
         isLoading={isLoading}
+        isError={isError}
+        errorMessage="Unable to load product records. Please check your Supabase connection and try again."
+        onRetry={() => refetch()}
         selectable
         selectedIds={selectedIds}
         onSelectRow={handleSelectRow}
+
         onSelectAll={handleSelectAll}
         sortKey={sortField}
         sortDirection={sortDirection}

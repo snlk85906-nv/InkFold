@@ -38,13 +38,14 @@ export default function AdminReviews() {
   const [reviewToDelete, setReviewToDelete] = useState<AdminReviewItem | null>(null);
   const [expandedReviewId, setExpandedReviewId] = useState<string | null>(null);
 
-  const { data, isLoading } = useAdminReviews({
+  const { data, isLoading, isError, refetch } = useAdminReviews({
     search,
     status,
     rating: ratingFilter,
     page: currentPage,
     limit: pageSize,
   });
+
 
   const updateStatusMutation = useUpdateReviewStatus();
   const bulkUpdateMutation = useBulkUpdateReviewStatus();
@@ -384,9 +385,13 @@ export default function AdminReviews() {
         columns={columns}
         data={reviews}
         isLoading={isLoading}
+        isError={isError}
+        errorMessage="Unable to load customer reviews. Please check your Supabase connection and try again."
+        onRetry={() => refetch()}
         selectable
         selectedIds={selectedIds}
         onSelectRow={handleSelectRow}
+
         onSelectAll={handleSelectAll}
         pagination={{
           currentPage,

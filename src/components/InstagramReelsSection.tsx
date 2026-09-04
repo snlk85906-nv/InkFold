@@ -132,11 +132,11 @@ function ReelCard({ reel }: ReelCardProps) {
       onMouseLeave={() => setIsHovered(false)}
     >
       <div className="relative aspect-[9/16] rounded-lg sm:rounded-xl lg:rounded-2xl overflow-hidden bg-gray-100 shadow-md sm:shadow-lg group-hover:shadow-xl transition-shadow">
-        {/* Thumbnail */}
+        {/* Thumbnail with Cover Object-Fit */}
         <img
           src={reel.thumbnail}
           alt={reel.caption}
-          className={`w-full h-full object-cover transition-transform duration-500 ${
+          className={`absolute inset-0 w-full h-full object-cover transition-transform duration-500 ${
             isHovered ? 'scale-110' : 'scale-100'
           }`}
         />

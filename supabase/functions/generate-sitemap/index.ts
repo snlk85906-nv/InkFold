@@ -1,12 +1,7 @@
 // @ts-nocheck
-// Follow this setup guide for Supabase Edge Functions: https://supabase.com/docs/guides/functions
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { supabase } from "../_shared/supabaseClient.ts";
+import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
 
 interface SitemapUrl {
   loc: string;
@@ -17,21 +12,11 @@ interface SitemapUrl {
 
 serve(async (req: Request) => {
   // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  const corsResponse = handleCors(req);
+  if (corsResponse) return corsResponse;
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-    const supabaseServiceKey =
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
-    const siteUrl = (Deno.env.get("SITE_URL") || "https://cervicalpro.com").replace(/\/$/, "");
-
-    if (!supabaseUrl || !supabaseServiceKey) {
-      throw new Error("Missing Supabase credentials in Edge Function environment.");
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const siteUrl = (Deno.env.get("SITE_URL") || Deno.env.get("VITE_APP_URL") || "https://cervicalpro.com").replace(/\/$/, "");
     const urls: SitemapUrl[] = [];
     const today = new Date().toISOString().split("T")[0];
 
@@ -99,7 +84,7 @@ serve(async (req: Request) => {
       });
     }
 
-    // 4. Custom CMS Pages (page_content table if exists)
+    // 4. Custom CMS Pages
     try {
       const { data: pages } = await supabase
         .from("page_content")
@@ -120,8 +105,8 @@ serve(async (req: Request) => {
           }
         });
       }
-    } catch {
-      // CMS pages table optional
+    } catch (pageErr) {
+      console.warn("CMS page query notice:", pageErr);
     }
 
     // 5. Generate XML Sitemap Content
@@ -142,47 +127,32 @@ ${xmlEntries}
 </urlset>`;
 
     // 6. Upload sitemap.xml to Supabase Storage in "brand-assets" bucket
-    const { error: uploadError } = await supabase.storage
-      .from("brand-assets")
-      .upload("sitemap.xml", sitemapXml, {
-        contentType: "application/xml",
-        upsert: true,
-      });
+    try {
+      const { error: uploadError } = await supabase.storage
+        .from("brand-assets")
+        .upload("sitemap.xml", sitemapXml, {
+          contentType: "application/xml",
+          upsert: true,
+        });
 
-    if (uploadError) {
-      console.warn("Storage upload notice:", uploadError.message);
+      if (uploadError) {
+        console.warn("Storage upload notice:", uploadError.message);
+      }
+    } catch (storageErr) {
+      console.warn("Storage upload error:", storageErr);
     }
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        message: "Sitemap generated and updated successfully.",
-        urlCount: urls.length,
-        sitemapUrl: `${siteUrl}/sitemap.xml`,
-        storagePath: "brand-assets/sitemap.xml",
-        generatedAt: new Date().toISOString(),
-      }),
-      {
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "application/json",
-        },
-        status: 200,
-      }
-    );
+    return jsonResponse({
+      success: true,
+      message: "Sitemap generated and updated successfully.",
+      urlCount: urls.length,
+      sitemapUrl: `${siteUrl}/sitemap.xml`,
+      storagePath: "brand-assets/sitemap.xml",
+      generatedAt: new Date().toISOString(),
+      xml: sitemapXml,
+    });
   } catch (error: any) {
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: error.message || "Failed to generate sitemap",
-      }),
-      {
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "application/json",
-        },
-        status: 500,
-      }
-    );
+    console.error("Generate sitemap error:", error);
+    return errorResponse(error.message || "Failed to generate sitemap", 500);
   }
 });

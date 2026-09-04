@@ -29,6 +29,7 @@ import { SEOHead } from "@/components/common/SEOHead";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { SUPPORT_INFO } from "@/config/constants";
 import { useAuth } from "@/hooks/useAuth";
+import { usePageContent } from "@/hooks/usePageContent";
 
 const contactSchema = z.object({
   fullName: z.string().min(2, "Full name must be at least 2 characters"),
@@ -46,6 +47,7 @@ export type ContactFormData = z.infer<typeof contactSchema>;
 
 export const ContactPage: React.FC = () => {
   const { user, profile } = useAuth();
+  const { data: pageData } = usePageContent("contact");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
@@ -88,8 +90,12 @@ export const ContactPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
-        title="Contact Us & Customer Support"
-        description="Get in touch with Cervical Pro's orthopedic support team for orders, product sizing assistance, and 30-day money-back guarantee inquiries."
+        title={pageData?.meta_title || "Contact Us & Customer Support | Cervical Pro"}
+        description={
+          pageData?.meta_description ||
+          "Get in touch with Cervical Pro's orthopedic support team for orders, product sizing assistance, and 30-day money-back guarantee inquiries."
+        }
+        canonicalUrl="https://cervicalpro.com/contact"
       />
 
       <Container>

@@ -12,8 +12,11 @@ import {
 } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { SEOHead } from "@/components/common/SEOHead";
 import { EmptyState } from "@/components/common/EmptyState";
+import { ErrorState } from "@/components/common/ErrorState";
 import { Pagination } from "@/components/common/Pagination";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { RecentlyViewed } from "@/components/product/RecentlyViewed";
@@ -22,6 +25,7 @@ import { useProducts } from "@/hooks/useProducts";
 import { SORT_OPTIONS, ITEMS_PER_PAGE } from "@/config/constants";
 import { cn } from "@/lib/utils";
 import type { ProductFilterState, ProductSortOption, ProductListItem } from "@/types/product";
+
 
 // ============================================================================
 // FALLBACK CATALOG DATA (Ensures instant visual WOW before DB seeding)
@@ -309,19 +313,28 @@ export function AllProductsPage() {
     [searchParams]
   );
 
+  const queryClient = useQueryClient();
+
   // Fetch paginated products from Supabase Query Hook
-  const { data, isLoading, isError } = useProducts(
+  const { data, isLoading, isError, refetch } = useProducts(
     filters,
     page,
     sort,
     ITEMS_PER_PAGE
   );
 
+  useEffect(() => {
+    if (isError) {
+      toast.error("Failed to load products. Please try again.");
+    }
+  }, [isError]);
+
   const products = data?.products && data.products.length > 0
     ? data.products
     : isLoading || (data && data.totalCount === 0)
     ? (data?.products || [])
     : FALLBACK_ALL_PRODUCTS;
+
 
   const totalCount = data?.totalCount ?? (products.length > 0 ? products.length : 0);
   const totalPages = data?.totalPages ?? Math.ceil(totalCount / ITEMS_PER_PAGE);
@@ -367,8 +380,9 @@ export function AllProductsPage() {
     <div className="min-h-screen bg-slate-50/50 pb-16 sm:pb-24">
       {/* SEO Head */}
       <SEOHead
-        title="All Products — Doctor-Approved Orthopedic Care"
+        title="All Products — Buy Online | Cervical Pro"
         description="Browse our complete range of physician-recommended cervical traction devices, posture correctors, memory foam pillows, and deep tissue recovery tools."
+        canonicalUrl="https://cervicalpro.com/products"
       />
 
       {/* Top Header & Breadcrumb Container */}

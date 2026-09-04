@@ -1,11 +1,7 @@
 // @ts-nocheck
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { supabase } from "../_shared/supabaseClient.ts";
+import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
 
 /**
  * Base email layout wrapper with modern typography, dark accents, and branding.
@@ -54,19 +50,12 @@ function wrapEmailHtml(title: string, bodyContent: string): string {
 
 serve(async (req: Request) => {
   // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  const corsResponse = handleCors(req);
+  if (corsResponse) return corsResponse;
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-    const supabaseServiceKey =
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-    const body = await req.json();
-    const { template_type = "order_confirmation", order_id, user_id, to, data = {} } = body;
+    const body = await req.json().catch(() => ({}));
+    const { template_type = "order_confirmation", order_id, to, data = {} } = body;
 
     // 1. Fetch Store Settings for Resend API key
     let emailConfig: any = null;
@@ -78,8 +67,8 @@ serve(async (req: Request) => {
         .maybeSingle();
 
       emailConfig = settingsRow?.value?.email?.resend;
-    } catch {
-      // Use environment variables fallback
+    } catch (err) {
+      console.warn("Store settings fetch notice:", err);
     }
 
     const apiKey = emailConfig?.api_key || Deno.env.get("RESEND_API_KEY") || "";
@@ -273,29 +262,15 @@ serve(async (req: Request) => {
       }
     }
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        id: resendId,
-        template: template_type,
-        recipient: recipientEmail,
-        message: `Email "${template_type}" processed successfully.`,
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      }
-    );
+    return jsonResponse({
+      success: true,
+      id: resendId,
+      template: template_type,
+      recipient: recipientEmail,
+      message: `Email "${template_type}" processed successfully.`,
+    });
   } catch (error: any) {
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: error.message || "Failed to send email",
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 400,
-      }
-    );
+    console.error("Send order email error:", error);
+    return errorResponse(error.message || "Failed to send email", 400);
   }
 });

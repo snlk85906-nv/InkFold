@@ -91,3 +91,34 @@ export function useIntegrationsSettings() {
     refetch,
   };
 }
+
+export interface CheckoutStoreSettings {
+  cod_enabled: boolean;
+  cod_surcharge: number;
+  guest_checkout_enabled: boolean;
+}
+
+export const DEFAULT_CHECKOUT_SETTINGS: CheckoutStoreSettings = {
+  cod_enabled: true,
+  cod_surcharge: 0,
+  guest_checkout_enabled: true,
+};
+
+/**
+ * Convenience hook to fetch checkout settings (e.g. guest checkout allowed, COD).
+ */
+export function useCheckoutSettings() {
+  const { data, isLoading, error, refetch } = useStoreSettings<CheckoutStoreSettings>("checkout");
+
+  const checkoutSettings: CheckoutStoreSettings = {
+    ...DEFAULT_CHECKOUT_SETTINGS,
+    ...((data as Partial<CheckoutStoreSettings>) || {}),
+  };
+
+  return {
+    checkoutSettings,
+    isLoading,
+    error,
+    refetch,
+  };
+}

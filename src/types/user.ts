@@ -15,31 +15,69 @@ export interface UserProfile extends Profile {
 }
 
 /**
- * Global authentication state structure managed by AuthContext.
+ * Multi-step authentication state machine steps (PRD Section 19.6.1).
+ */
+export type AuthStep =
+  | "idle"              // No auth action in progress
+  | "choosing"          // Auth choice screen (phone vs Google)
+  | "entering_phone"    // Phone number input
+  | "sending_otp"       // OTP being sent (loading)
+  | "verifying_otp"     // OTP input screen
+  | "completing_profile" // New user: name/email input
+  | "linking_phone"     // Google user: mandatory phone link
+  | "linking_otp"       // Google user: OTP verification for phone link
+  | "authenticated"     // Fully authenticated
+  | "error";            // Error state
+
+/**
+ * Global authentication state structure managed by AuthContext (PRD Section 19.6.1).
  */
 export interface AuthState {
+  step: AuthStep;
   user: User | null;
   profile: Profile | null;
   session: Session | null;
   isLoading: boolean;
+  error: string | null;
+  phone: string;
+  otpAttempts: number;
+  maxOtpAttempts: number;       // 3
+  resendCooldown: number;       // seconds remaining
+  redirectUrl: string | null;   // where to go after auth
+  isCheckoutGate: boolean;      // was auth triggered from checkout?
   isAuthenticated: boolean;
   isAdmin: boolean;
   isManager: boolean;
 }
 
 /**
- * Authentication context methods and properties.
+ * Authentication context methods and properties (PRD Section 19.6.1 & Prompt 5.5).
  */
 export interface AuthContextType extends AuthState {
-  signInWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signUpWithEmail: (
+  startPhoneAuth: (phone: string) => Promise<{ success: boolean; error?: string; rateLimited?: boolean }>;
+  verifyOtp: (code: string) => Promise<{ success: boolean; error?: string; isNewUser?: boolean }>;
+  startGoogleAuth: (options?: { redirectUrl?: string }) => Promise<{ error: Error | null }>;
+  linkPhone: (phone: string) => Promise<{ success: boolean; error?: string; rateLimited?: boolean }>;
+  verifyLinkedPhone: (code: string) => Promise<{ success: boolean; error?: string }>;
+  completeProfile: (fullName: string, email?: string) => Promise<{ success: boolean; error?: string }>;
+  resendOtp: () => Promise<{ success: boolean; error?: string }>;
+  setRedirectUrl: (url: string | null) => void;
+  setStep: (step: AuthStep) => void;
+  setPhone: (phone: string) => void;
+  clearError: () => void;
+  setIsCheckoutGate: (isGate: boolean) => void;
+  signOut: () => Promise<{ error: Error | null }>;
+
+  // Helper & backward-compatibility methods
+  signInWithOAuth: (provider: any) => Promise<{ error: Error | null }>;
+  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signUp: (
     email: string,
     password: string,
     fullName: string,
     phone?: string
   ) => Promise<{ error: Error | null; user: User | null }>;
-  signOut: () => Promise<{ error: Error | null }>;
-  sendPasswordResetEmail: (email: string) => Promise<{ error: Error | null }>;
+  resetPassword: (email: string) => Promise<{ error: Error | null }>;
   updatePassword: (newPassword: string) => Promise<{ error: Error | null }>;
   updateProfile: (updates: Partial<Omit<Profile, "id">>) => Promise<{ error: Error | null }>;
   refreshProfile: () => Promise<void>;
@@ -49,17 +87,18 @@ export interface AuthContextType extends AuthState {
  * Input schemas for authentication and profile management forms.
  */
 export interface LoginFormData {
-  email: string;
-  password: string;
+  email?: string;
+  phone?: string;
+  password?: string;
   rememberMe?: boolean;
 }
 
 export interface RegisterFormData {
   fullName: string;
-  email: string;
-  phone?: string;
-  password: string;
-  confirmPassword: string;
+  email?: string;
+  phone: string;
+  password?: string;
+  confirmPassword?: string;
   acceptTerms: boolean;
 }
 
@@ -75,5 +114,6 @@ export interface ResetPasswordFormData {
 export interface UpdateProfileFormData {
   fullName: string;
   phone?: string;
+  email?: string;
   avatarUrl?: string;
 }

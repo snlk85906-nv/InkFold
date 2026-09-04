@@ -43,3 +43,7 @@ export type { ProductFAQProps } from "./ProductFAQ";
 export { PricingDisplay } from "./PricingDisplay";
 export { StarRating } from "./StarRating";
 export { ProductSection } from "./ProductSection";
+export { ProductDetailSkeleton } from "./ProductDetailSkeleton";
+export { CodAvailabilityBadge } from "./CodAvailabilityBadge";
+export type { CodAvailabilityBadgeProps } from "./CodAvailabilityBadge";
+

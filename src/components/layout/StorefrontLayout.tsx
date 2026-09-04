@@ -6,11 +6,20 @@ import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { CartDrawer } from "./CartDrawer";
 import { WhatsAppFloat } from "@/components/cro/WhatsAppFloat";
+import { ExitIntentPopup } from "@/components/cro/ExitIntentPopup";
 import { ScrollToTop } from "@/components/common/ScrollToTop";
 
 export function StorefrontLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900 selection:bg-emerald-500 selection:text-white">
+      {/* Skip to Content Link (Accessibility WCAG 2.4.1) */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:rounded-xl focus:bg-slate-900 focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white focus:shadow-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+      >
+        Skip to main content
+      </a>
+
       {/* 0. Scroll to top on route change */}
       <ScrollToTop />
 
@@ -21,9 +30,10 @@ export function StorefrontLayout() {
       <Header />
 
       {/* 3. Routed Main Page Content */}
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-hidden">
         <Outlet />
       </main>
+
 
       {/* 4. Responsive 4-Column Storefront Footer */}
       <Footer />
@@ -34,7 +44,10 @@ export function StorefrontLayout() {
       {/* 6. Slide-Over Mini-Cart Drawer with Free Shipping Progress */}
       <CartDrawer />
 
-      {/* 7. Notification Toaster */}
+      {/* 7. Exit-Intent Discount Capture Modal */}
+      <ExitIntentPopup />
+
+      {/* 8. Notification Toaster */}
       <Toaster position="top-right" richColors closeButton />
     </div>
   );

@@ -109,7 +109,7 @@ export function useProducts(
           .from("products")
           .select(
             `
-            *,
+            id, name, slug, short_description, base_price, compare_at_price, category_id, stock_quantity, is_featured, sales_count, avg_rating, review_count, tags, is_active, created_at,
             categories ( id, name, slug ),
             product_images ( id, url, sort_order, is_primary ),
             product_variants ( id )
@@ -397,7 +397,7 @@ export function useFeaturedProducts(limit = 8) {
           .from("products")
           .select(
             `
-            *,
+            id, name, slug, short_description, base_price, compare_at_price, category_id, stock_quantity, is_featured, sales_count, avg_rating, review_count, tags, is_active, created_at,
             categories ( id, name, slug ),
             product_images ( id, url, sort_order, is_primary ),
             product_variants ( id )
@@ -419,6 +419,7 @@ export function useFeaturedProducts(limit = 8) {
       }
     },
     staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 15,
   });
 }
 
@@ -434,7 +435,7 @@ export function useNewArrivals(limit = 8) {
           .from("products")
           .select(
             `
-            *,
+            id, name, slug, short_description, base_price, compare_at_price, category_id, stock_quantity, is_featured, sales_count, avg_rating, review_count, tags, is_active, created_at,
             categories ( id, name, slug ),
             product_images ( id, url, sort_order, is_primary ),
             product_variants ( id )

@@ -78,36 +78,36 @@ export const Header: React.FC = () => {
           isScrolled ? "py-2 shadow-sm" : "py-3.5 shadow-2xs"
         )}
       >
-        <div className="container-custom flex items-center justify-between gap-1 sm:gap-4">
+        <div className="container-custom px-2 xs:px-3 sm:px-4 md:px-6 flex items-center justify-between gap-1 sm:gap-4">
           {/* ─── LEFT: MOBILE MENU TRIGGER & BRAND LOGO ─── */}
-          <div className="flex items-center gap-1.5 xs:gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1 xs:gap-2 sm:gap-3 shrink-0">
             {/* Mobile Hamburger Toggle */}
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
-              aria-label="Open mobile menu"
-              className="lg:hidden flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+              aria-label="Open mobile navigation menu"
+              className="lg:hidden flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-lg xs:rounded-xl text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-4 w-4 xs:h-5 xs:w-5" />
             </button>
 
             {/* Brand Logo with Lucide Medical Cross */}
             <Link
               to="/"
-              className="group flex items-center gap-1.5 sm:gap-2 font-heading tracking-tight"
+              className="group flex items-center gap-1 xs:gap-1.5 sm:gap-2 font-heading tracking-tight shrink-0"
             >
-              <span className="relative flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform duration-200 shrink-0">
-                <Plus className="h-4 w-4 sm:h-5 sm:w-5 stroke-[3]" />
-                <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
+              <span className="relative flex h-6 w-6 xs:h-7 xs:w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg xs:rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform duration-200 shrink-0">
+                <Plus className="h-3.5 w-3.5 xs:h-4 xs:w-4 sm:h-5 sm:w-5 stroke-[3]" />
+                <span className="absolute -top-0.5 -right-0.5 flex h-1.5 w-1.5 xs:h-2 xs:w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 xs:h-2 xs:w-2 bg-emerald-500" />
                 </span>
               </span>
               <div className="flex flex-col">
-                <span className="font-heading text-base xs:text-lg sm:text-xl font-black tracking-tight text-slate-900 leading-none">
+                <span className="font-heading text-sm xs:text-base sm:text-xl font-black tracking-tight text-slate-900 leading-none">
                   Cervical<span className="text-emerald-600">Pro</span>
                 </span>
-                <span className="text-[8px] sm:text-[9px] font-bold uppercase tracking-wider sm:tracking-widest text-slate-400 leading-none mt-0.5">
+                <span className="hidden xs:block text-[8px] sm:text-[9px] font-bold uppercase tracking-wider sm:tracking-widest text-slate-400 leading-none mt-0.5">
                   Orthopedic Tech
                 </span>
               </div>
@@ -216,27 +216,27 @@ export const Header: React.FC = () => {
               <Link
                 to="/account"
                 title={`Account: ${profile?.full_name || user?.email}`}
-                className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 hover:text-emerald-600 transition-colors"
+                className="flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 hover:text-emerald-600 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
                 aria-label="My Account"
               >
                 <div className="relative">
-                  <User className="h-4 w-4 sm:h-5 sm:w-5 text-emerald-600" />
-                  <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
+                  <User className="h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5 text-emerald-600" />
+                  <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
                 </div>
               </Link>
             ) : (
               <div className="flex items-center">
                 <Link
                   to="/login"
-                  className="hidden sm:inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition whitespace-nowrap"
+                  className="hidden sm:inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 transition whitespace-nowrap"
                 >
                   <User className="h-3.5 w-3.5" />
                   <span>Sign In</span>
                 </Link>
                 <Link
                   to="/login"
-                  aria-label="Sign In"
-                  className="sm:hidden flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
+                  aria-label="Sign In to your account"
+                  className="sm:hidden flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
                 >
                   <User className="h-4 w-4" />
                 </Link>
@@ -248,15 +248,16 @@ export const Header: React.FC = () => {
               type="button"
               onClick={openCart}
               aria-label={`Shopping Cart with ${itemCount} items`}
-              className="relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+              className="relative flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors cursor-pointer"
             >
-              <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" />
+              <ShoppingBag className="h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5" />
               {itemCount > 0 && (
-                <span className="absolute top-0 right-0 flex h-3.5 min-w-3.5 sm:h-4 sm:min-w-4 items-center justify-center rounded-full bg-emerald-600 px-0.5 sm:px-1 text-[9px] sm:text-[10px] font-black text-white shadow-xs animate-in zoom-in-50 duration-150">
+                <span className="absolute top-0.5 right-0.5 sm:top-0 sm:right-0 flex h-3.5 min-w-3.5 sm:h-4 sm:min-w-4 items-center justify-center rounded-full bg-emerald-600 px-0.5 sm:px-1 text-[8px] sm:text-[10px] font-black text-white shadow-xs animate-in zoom-in-50 duration-150">
                   {itemCount > 99 ? "99+" : itemCount}
                 </span>
               )}
             </button>
+
           </div>
         </div>
       </header>

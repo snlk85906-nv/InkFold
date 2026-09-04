@@ -1,10 +1,20 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
-import { ShoppingBag, Check, Zap, Eye } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import {
+  ShoppingCart,
+  Zap,
+  Check,
+  Truck,
+  ShieldCheck,
+  Eye,
+} from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
+import { CheckoutAuthGate } from "@/components/checkout";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/hooks/useAuth";
 import { notifyStickyBuyBar } from "@/hooks/useStickyBuyBar";
+import { useCROSettings } from "@/hooks/useCROSettings";
 import { cn, formatPrice } from "@/lib/utils";
 import type { ProductDetail } from "@/types/product";
 
@@ -23,46 +33,90 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
   targetBuyBoxId = "product-buy-box",
   className,
 }) => {
+  const navigate = useNavigate();
+  const { cro, isLoading: isCroLoading } = useCROSettings();
   const { addItem, openCart } = useCart();
+  const { isAuthenticated } = useAuth();
   const barRef = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
+  const [isBuyingNow, setIsBuyingNow] = useState(false);
+  const [showAuthGate, setShowAuthGate] = useState(false);
 
   const displayPrice = price ?? product.base_price;
   const displayCompareAt = compareAtPrice ?? product.compare_at_price;
   const isOutOfStock = product.stock_quantity <= 0;
 
-  // Track scroll position to toggle visibility
+  const savings =
+    displayCompareAt && displayCompareAt > displayPrice
+      ? displayCompareAt - displayPrice
+      : 0;
+
+  const discountPercent =
+    displayCompareAt && displayCompareAt > displayPrice
+      ? Math.round(((displayCompareAt - displayPrice) / displayCompareAt) * 100)
+      : product.discount_percentage || 0;
+
+  const kitLabel =
+    product.bundles && product.bundles.length > 0
+      ? product.bundles.find((b) => b.is_default)?.name || product.bundles[0]?.name || "2x kit"
+      : "2x kit";
+
+  // IntersectionObserver to detect when the main buy box scrolls out of view
   useEffect(() => {
-    const handleScroll = () => {
-      const buyBox = document.getElementById(targetBuyBoxId);
+    if (!cro.stickyBarEnabled && !isCroLoading) {
+      setIsVisible(false);
+      return;
+    }
 
-      if (buyBox) {
-        const rect = buyBox.getBoundingClientRect();
-        // Visible when buy box's bottom passes above the top viewport threshold
-        if (rect.bottom < 150) {
-          setIsVisible(true);
+    const buyBox = document.getElementById(targetBuyBoxId);
+
+    // Fallback if target element is not present or IntersectionObserver unavailable
+    if (!buyBox || typeof IntersectionObserver === "undefined") {
+      const handleScrollFallback = () => {
+        if (buyBox) {
+          const rect = buyBox.getBoundingClientRect();
+          setIsVisible(rect.bottom < 150);
         } else {
-          setIsVisible(false);
+          setIsVisible(window.scrollY > 450);
         }
-      } else {
-        // Fallback: show after 450px of scroll
-        if (window.scrollY > 450) {
-          setIsVisible(true);
-        } else {
-          setIsVisible(false);
-        }
+      };
+
+      window.addEventListener("scroll", handleScrollFallback, { passive: true });
+      handleScrollFallback();
+      return () => window.removeEventListener("scroll", handleScrollFallback);
+    }
+
+    // High performance IntersectionObserver
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setIsVisible(false);
+          } else {
+            if (entry.boundingClientRect.top < 100) {
+              setIsVisible(true);
+            } else {
+              setIsVisible(false);
+            }
+          }
+        });
+      },
+      {
+        root: null,
+        rootMargin: "-60px 0px 0px 0px",
+        threshold: 0,
       }
+    );
+
+    observer.observe(buyBox);
+
+    return () => {
+      observer.disconnect();
     };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    handleScroll();
-
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [targetBuyBoxId]);
+  }, [targetBuyBoxId, cro.stickyBarEnabled, isCroLoading]);
 
   // Synchronize bar visibility and exact measured height with floating components (e.g. WhatsAppFloat)
-  // Handles landscape/portrait orientation switches, window resize, and safe unmount
   useEffect(() => {
     const updateBarState = () => {
       const height = barRef.current?.offsetHeight || 76;
@@ -92,6 +146,11 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
     };
   }, [isVisible]);
 
+  // Respect admin disable toggle
+  if (!cro.stickyBarEnabled && !isCroLoading) {
+    return null;
+  }
+
   const handleQuickAdd = () => {
     if (isOutOfStock) return;
 
@@ -116,11 +175,32 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
     }, 2000);
   };
 
-  const handleScrollToBuyBox = () => {
-    const elem = document.getElementById(targetBuyBoxId);
-    if (elem) {
-      elem.scrollIntoView({ behavior: "smooth" });
+  const executeBuyNow = () => {
+    setIsBuyingNow(true);
+    addItem({
+      product: {
+        id: product.id,
+        name: product.name,
+        slug: product.slug,
+        base_price: displayPrice,
+        compare_at_price: displayCompareAt,
+        primary_image: product.primary_image,
+      },
+      quantity: 1,
+      imageUrl: product.primary_image,
+    });
+    navigate("/checkout");
+  };
+
+  const handleBuyNow = () => {
+    if (isOutOfStock || isBuyingNow) return;
+
+    if (!isAuthenticated) {
+      setShowAuthGate(true);
+      return;
     }
+
+    executeBuyNow();
   };
 
   return (
@@ -134,10 +214,10 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
         className
       )}
     >
-      <Container className="px-3 sm:px-6 flex items-center justify-between gap-2.5 sm:gap-4">
-        {/* Left: Thumbnail & Title */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-          <div className="relative h-10 w-10 sm:h-12 sm:w-12 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+      <Container className="px-3 sm:px-6 flex items-center justify-between gap-3 sm:gap-6">
+        {/* Left: Thumbnail, Title, and Desktop Trust Info Bar */}
+        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+          <div className="relative h-10 w-10 sm:h-12 sm:w-12 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-2xs">
             <ImageWithFallback
               src={product.primary_image}
               alt={product.name}
@@ -150,12 +230,29 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
             <h4 className="font-heading text-xs sm:text-sm font-bold text-slate-900 truncate">
               {product.name}
             </h4>
-            <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5">
-              <span className="font-heading text-xs sm:text-base font-extrabold text-slate-900">
+
+            {/* Desktop Only: Kit / Free Shipping / Secure Checkout Info Bar */}
+            <div className="hidden md:inline-flex items-center divide-x divide-slate-200 rounded-md border border-slate-200 bg-slate-50/70 px-2 py-0.5 text-[11px] text-slate-600 mt-1">
+              <span className="pr-2 font-bold text-emerald-700">
+                {kitLabel}
+              </span>
+              <span className="px-2 flex items-center gap-1 text-slate-600 font-medium">
+                <Truck className="h-3 w-3 text-emerald-600 shrink-0" />
+                <span>Free Shipping</span>
+              </span>
+              <span className="pl-2 flex items-center gap-1 text-slate-600 font-medium">
+                <ShieldCheck className="h-3 w-3 text-emerald-600 shrink-0" />
+                <span>Secure Checkout</span>
+              </span>
+            </div>
+
+            {/* Mobile Only: Inline Price */}
+            <div className="flex items-center gap-1.5 mt-0.5 md:hidden">
+              <span className="font-heading text-xs font-extrabold text-slate-900">
                 {formatPrice(displayPrice)}
               </span>
               {displayCompareAt && displayCompareAt > displayPrice && (
-                <span className="text-[10px] sm:text-xs text-slate-400 line-through">
+                <span className="text-[10px] text-slate-400 line-through">
                   {formatPrice(displayCompareAt)}
                 </span>
               )}
@@ -163,50 +260,94 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
           </div>
         </div>
 
-        {/* Right: Actions */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          {isOutOfStock ? (
-            <button
-              disabled
-              className="rounded-xl bg-slate-100 px-3 sm:px-4 py-2 sm:py-2.5 text-xs font-bold text-slate-400 cursor-not-allowed shrink-0"
-            >
-              Sold Out
-            </button>
-          ) : product.variants && product.variants.length > 1 ? (
-            <button
-              type="button"
-              onClick={handleScrollToBuyBox}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 sm:px-4 py-2 sm:py-2.5 text-xs font-bold text-slate-800 shadow-2xs hover:bg-slate-50 active:scale-98 cursor-pointer shrink-0"
-            >
-              <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-slate-500 shrink-0" />
-              <span>Select Options</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleQuickAdd}
-              className={cn(
-                "flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-3.5 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-md transition-all duration-200 active:scale-98 cursor-pointer shrink-0 whitespace-nowrap",
-                isAdded
-                  ? "bg-emerald-600 shadow-emerald-900/20"
-                  : "bg-slate-900 hover:bg-emerald-600 hover:shadow-emerald-600/30"
+        {/* Right: Pricing (Desktop) & Action Buttons */}
+        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+          {/* Desktop Pricing & Savings */}
+          <div className="hidden md:flex flex-col items-end">
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-heading text-lg lg:text-xl font-extrabold text-slate-900">
+                {formatPrice(displayPrice)}
+              </span>
+              {displayCompareAt && displayCompareAt > displayPrice && (
+                <span className="text-xs text-slate-400 line-through">
+                  {formatPrice(displayCompareAt)}
+                </span>
               )}
-            >
-              {isAdded ? (
-                <>
-                  <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4 animate-scale-in shrink-0" />
-                  <span>Added!</span>
-                </>
-              ) : (
-                <>
-                  <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-                  <span>Add to Cart</span>
-                </>
-              )}
-            </button>
-          )}
+            </div>
+            {savings > 0 && (
+              <div className="text-[11px] lg:text-xs font-bold text-emerald-600">
+                Save {formatPrice(savings)} ({discountPercent}% OFF)
+              </div>
+            )}
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex items-center gap-2">
+            {isOutOfStock ? (
+              <button
+                disabled
+                className="min-h-[42px] rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-slate-400 cursor-not-allowed shrink-0"
+              >
+                Sold Out
+              </button>
+            ) : (
+              <>
+                {/* Add to Cart Button (Desktop Only) */}
+                <button
+                  type="button"
+                  onClick={handleQuickAdd}
+                  aria-label={`Add ${product.name} to cart`}
+                  className={cn(
+                    "hidden md:flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border-2 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold transition-all duration-200 active:scale-98 cursor-pointer shrink-0 shadow-2xs",
+                    isAdded
+                      ? "border-emerald-600 bg-emerald-600 text-white"
+                      : "border-slate-900 bg-white text-slate-900 hover:bg-slate-900 hover:text-white"
+                  )}
+                >
+                  {isAdded ? (
+                    <>
+                      <Check className="h-4 w-4 text-white animate-scale-in shrink-0" />
+                      <span>Added!</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingCart className="h-4 w-4 shrink-0" />
+                      <span>Add to Cart</span>
+                    </>
+                  )}
+                </button>
+
+                {/* Buy Now Button (Sole CTA on mobile, dual CTA on desktop) */}
+                <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  disabled={isBuyingNow}
+                  aria-label={`Buy ${product.name} now`}
+                  className="min-h-[42px] flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 sm:px-5 py-2 text-xs sm:text-sm font-extrabold text-white shadow-md shadow-emerald-900/15 transition-all duration-200 active:scale-98 cursor-pointer shrink-0 disabled:opacity-75 whitespace-nowrap"
+                >
+                  <Zap className="h-4 w-4 fill-amber-300 text-amber-300 shrink-0" />
+                  <span>{isBuyingNow ? "Redirecting..." : "Buy Now"}</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </Container>
+
+      {/* Checkout Authentication Gate Modal */}
+      <CheckoutAuthGate
+        isOpen={showAuthGate}
+        onClose={() => setShowAuthGate(false)}
+        onAuthSuccess={() => {
+          setShowAuthGate(false);
+          executeBuyNow();
+        }}
+        onGuestContinue={() => {
+          setShowAuthGate(false);
+          executeBuyNow();
+        }}
+        redirectUrl="/checkout"
+      />
     </div>
   );
 };

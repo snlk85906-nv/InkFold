@@ -1,31 +1,20 @@
 // @ts-nocheck
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { supabase } from "../_shared/supabaseClient.ts";
+import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
 
 serve(async (req: Request) => {
   // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  const corsResponse = handleCors(req);
+  if (corsResponse) return corsResponse;
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-    const supabaseServiceKey =
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const { order_id, orderId } = body;
     const targetOrderId = order_id || orderId;
 
     if (!targetOrderId) {
-      throw new Error("Missing order_id for Shopify order sync.");
+      return errorResponse("Missing order_id for Shopify order sync.", 400);
     }
 
     // 1. Fetch order details from Supabase
@@ -36,7 +25,7 @@ serve(async (req: Request) => {
       .maybeSingle();
 
     if (orderErr || !order) {
-      throw new Error(orderErr?.message || `Order with ID ${targetOrderId} not found.`);
+      return errorResponse(orderErr?.message || `Order with ID ${targetOrderId} not found.`, 404);
     }
 
     // 2. Fetch Store Settings for Shopify credentials
@@ -49,8 +38,8 @@ serve(async (req: Request) => {
         .maybeSingle();
 
       shopifyConfig = settingsRow?.value?.shopify;
-    } catch {
-      // Use environment variables fallback
+    } catch (err) {
+      console.warn("Store settings fetch notice:", err);
     }
 
     const shopDomain =
@@ -95,7 +84,7 @@ serve(async (req: Request) => {
           },
         };
 
-        const rzpRes = await fetch(`https://${shopDomain}/admin/api/2024-01/draft_orders.json`, {
+        const shopifyRes = await fetch(`https://${shopDomain}/admin/api/2024-01/draft_orders.json`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -104,9 +93,9 @@ serve(async (req: Request) => {
           body: JSON.stringify(draftOrderPayload),
         });
 
-        const rzpData = await rzpRes.json();
-        if (rzpData?.draft_order?.id) {
-          generatedShopifyOrderId = String(rzpData.draft_order.id);
+        const shopifyData = await shopifyRes.json();
+        if (shopifyData?.draft_order?.id) {
+          generatedShopifyOrderId = String(shopifyData.draft_order.id);
         }
       } catch (apiErr) {
         console.warn("Shopify draft order creation warning:", apiErr);
@@ -124,34 +113,14 @@ serve(async (req: Request) => {
       })
       .eq("id", targetOrderId);
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        orderId: targetOrderId,
-        shopifyOrderId: generatedShopifyOrderId,
-        message: `Order #${order.order_number} synchronized to Shopify draft order.`,
-      }),
-      {
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "application/json",
-        },
-        status: 200,
-      }
-    );
+    return jsonResponse({
+      success: true,
+      orderId: targetOrderId,
+      shopifyOrderId: generatedShopifyOrderId,
+      message: `Order #${order.order_number} synchronized to Shopify draft order.`,
+    });
   } catch (error: any) {
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: error.message || "Failed to sync order to Shopify",
-      }),
-      {
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "application/json",
-        },
-        status: 400,
-      }
-    );
+    console.error("Sync order to Shopify error:", error);
+    return errorResponse(error.message || "Failed to sync order to Shopify", 400);
   }
 });

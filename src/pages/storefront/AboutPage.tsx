@@ -30,6 +30,7 @@ export const AboutPage: React.FC = () => {
           pageData?.meta_description ||
           "Learn how Cervical Pro collaborates with orthopedic physical therapists to engineer doctor-approved cervical traction and posture wellness solutions."
         }
+        canonicalUrl="https://cervicalpro.com/about"
       />
 
       <Container>

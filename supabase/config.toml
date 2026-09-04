@@ -1,0 +1,115 @@
+# Supabase Project Configuration for Cervical Pro (v2.0)
+# Reference: https://supabase.com/docs/guides/cli/config
+
+project_id = "cervicalpro-app"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 15
+
+[db.pooler]
+enabled = false
+port = 54329
+pool_mode = "transaction"
+default_pool_size = 20
+max_client_conn = 100
+
+[studio]
+enabled = true
+port = 54323
+api_url = "http://127.0.0.1"
+
+[inbucket]
+enabled = true
+port = 54324
+smtp_port = 54325
+pop3_port = 54326
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+# Pre-defined Storage Buckets matching PRD Section 7.2
+[storage.buckets.product-images]
+public = true
+file_size_limit = "10MiB"
+allowed_mime_types = ["image/webp", "image/jpeg", "image/png", "image/svg+xml"]
+
+[storage.buckets.category-images]
+public = true
+file_size_limit = "10MiB"
+allowed_mime_types = ["image/webp", "image/jpeg", "image/png", "image/svg+xml"]
+
+[storage.buckets.review-images]
+public = true
+file_size_limit = "10MiB"
+allowed_mime_types = ["image/webp", "image/jpeg", "image/png"]
+
+[storage.buckets.brand-assets]
+public = true
+file_size_limit = "20MiB"
+allowed_mime_types = ["image/webp", "image/jpeg", "image/png", "image/svg+xml", "application/xml", "text/xml"]
+
+[storage.buckets.documents]
+public = false
+file_size_limit = "25MiB"
+allowed_mime_types = ["application/pdf", "text/html", "text/csv"]
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["https://cervicalpro.com", "http://localhost:5173", "http://localhost:3000"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false
+
+[edge_runtime]
+enabled = true
+port = 54328
+inspector_port = 8083
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Edge Function Runtime Configurations & JWT Verification Flags
+# ─────────────────────────────────────────────────────────────────────────────
+
+[functions.create-payment-session]
+verify_jwt = false
+
+[functions.create-shipment]
+verify_jwt = false
+
+[functions.generate-invoice]
+verify_jwt = false
+
+[functions.generate-sitemap]
+verify_jwt = false
+
+[functions.handle-payment-webhook]
+verify_jwt = false
+
+[functions.handle-shipping-webhook]
+verify_jwt = false
+
+[functions.handle-shopify-webhook]
+verify_jwt = false
+
+[functions.send-order-email]
+verify_jwt = false
+
+[functions.sync-order-to-shopify]
+verify_jwt = false
+
+[functions.sync-shopify-products]
+verify_jwt = false

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,6 +15,7 @@ import {
   ShoppingBag,
   Sparkles,
   AlertCircle,
+  AlertTriangle,
   HelpCircle,
   MapPin,
   Mail,
@@ -23,6 +24,7 @@ import {
   Building,
   RotateCcw,
   Check,
+  Zap,
 } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
@@ -34,6 +36,16 @@ import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { useCart } from "@/hooks/useCart";
 import { useAuth } from "@/hooks/useAuth";
+import { useCartRtoValidation } from "@/hooks/useCartRtoValidation";
+import {
+  RtoValidationStep,
+  OtpVerificationModal,
+  PrepaidIncentiveBanner,
+  PartialDepositFlow,
+  CodRestrictionNotice,
+  CheckoutAuthGate,
+} from "@/components/checkout";
+import { useCheckoutSettings } from "@/hooks/useStoreSettings";
 import { supabase } from "@/lib/supabase";
 import { integrationManager, getPaymentProvider, resendProvider } from "@/integrations";
 import { formatPrice, cn, generateId } from "@/lib/utils";
@@ -105,9 +117,26 @@ export const CheckoutPage: React.FC = () => {
   const { items, itemCount, subtotal, savings, total, summary, appliedCoupon, clearCart } =
     useCart();
   const { user, profile, isAuthenticated } = useAuth();
+  const { checkoutSettings, isLoading: isSettingsLoading } = useCheckoutSettings();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [showAuthGateModal, setShowAuthGateModal] = useState(false);
+
+  // Prepaid Incentive State
+  const [isPrepaidDiscountApplied, setIsPrepaidDiscountApplied] = useState(false);
+
+  // RTO Modal States (for Medium/High Risk COD)
+  const [showOtpModal, setShowOtpModal] = useState(false);
+  const [showDepositModal, setShowDepositModal] = useState(false);
+  const [pendingFormData, setPendingFormData] = useState<CheckoutFormData | null>(null);
+
+  // Checkout Gating: If not authenticated and guest checkout is disabled, open CheckoutAuthGate
+  useEffect(() => {
+    if (!isSettingsLoading && !isAuthenticated && !checkoutSettings.guest_checkout_enabled) {
+      setShowAuthGateModal(true);
+    }
+  }, [isSettingsLoading, isAuthenticated, checkoutSettings.guest_checkout_enabled]);
 
   // Redirect if cart is empty
   useEffect(() => {
@@ -164,20 +193,50 @@ export const CheckoutPage: React.FC = () => {
   });
 
   const selectedPaymentMethod = watch("paymentMethod");
+  const watchPhone = watch("phone");
+  const watchPinCode = watch("pinCode");
+  const watchState = watch("state");
 
-  // Pre-fill profile data if logged in
+  // RTO Validation Hook (PRD Section 18.5)
+  const rtoValidation = useCartRtoValidation({
+    items,
+    cartTotal: summary.total,
+    phone: watchPhone,
+    pinCode: watchPinCode,
+    state: watchState,
+    paymentMethod: selectedPaymentMethod,
+  });
+
+  // Calculate Prepaid Incentive Discount Amount
+  const prepaidDiscountValue = useMemo(() => {
+    if (!rtoValidation.prepaidIncentive?.eligible) {
+      return 50;
+    }
+    return rtoValidation.prepaidIncentive.discountAmount || 50;
+  }, [rtoValidation.prepaidIncentive]);
+
+  // Net payable total factoring in dynamic prepaid discount
+  const finalPayableTotal = useMemo(() => {
+    const discounted = summary.total - (isPrepaidDiscountApplied && selectedPaymentMethod === "razorpay" ? prepaidDiscountValue : 0);
+    return Math.max(0, discounted);
+  }, [summary.total, isPrepaidDiscountApplied, selectedPaymentMethod, prepaidDiscountValue]);
+
+  // Pre-fill profile and default address data when authenticated
   useEffect(() => {
-    if (user?.email) {
-      setValue("email", user.email);
+    const activeEmail = user?.email || profile?.email;
+    if (activeEmail) {
+      setValue("email", activeEmail);
     }
     if (profile?.full_name) {
       setValue("fullName", profile.full_name);
     }
-    if (profile?.phone) {
-      setValue("phone", profile.phone);
+    const activePhone = profile?.phone || user?.phone;
+    if (activePhone) {
+      const clean = activePhone.replace(/\D/g, "").slice(-10);
+      setValue("phone", clean);
     }
 
-    // Try to fetch default saved address for authenticated user
+    // Fetch default saved address for authenticated user
     if (user?.id) {
       async function loadSavedAddress() {
         try {
@@ -192,7 +251,10 @@ export const CheckoutPage: React.FC = () => {
           if (data && !error) {
             const addr = data as any;
             if (addr.full_name) setValue("fullName", addr.full_name);
-            if (addr.phone) setValue("phone", addr.phone);
+            if (addr.phone) {
+              const cleanPhone = addr.phone.replace(/\D/g, "").slice(-10);
+              setValue("phone", cleanPhone);
+            }
             if (addr.address_line_1) setValue("addressLine1", addr.address_line_1);
             if (addr.address_line_2) setValue("addressLine2", addr.address_line_2);
             if (addr.city) setValue("city", addr.city);
@@ -207,11 +269,67 @@ export const CheckoutPage: React.FC = () => {
     }
   }, [user, profile, setValue]);
 
+  // Handle Switch to UPI / Online Prepaid Discount
+  const handleSwitchToPrepaid = () => {
+    setValue("paymentMethod", "razorpay");
+    setIsPrepaidDiscountApplied(true);
+    toast.success("Prepaid discount applied!", {
+      description: `Saved ₹${prepaidDiscountValue} by choosing online payment.`,
+    });
+  };
+
+  // Form Submission Handler
   const onSubmit = async (data: CheckoutFormData) => {
+    setSubmissionError(null);
+
+    // If COD is blocked by RTO validation, reject
+    if (data.paymentMethod === "cod" && !rtoValidation.allowed) {
+      const errMsg =
+        rtoValidation.blockReason ||
+        "Cash on Delivery is unavailable for this order. Please select an online payment method.";
+      setSubmissionError(errMsg);
+      toast.error("COD Restricted", { description: errMsg });
+      return;
+    }
+
+    // If COD requires Partial Deposit (Score 51-70 or SKU deposit)
+    if (data.paymentMethod === "cod" && rtoValidation.requiresDeposit) {
+      setPendingFormData(data);
+      setShowDepositModal(true);
+      return;
+    }
+
+    // If COD requires OTP Verification (Score 31-50)
+    if (data.paymentMethod === "cod" && rtoValidation.requiresOtp) {
+      setPendingFormData(data);
+      setShowOtpModal(true);
+      return;
+    }
+
+    // Standard Order Execution (Prepaid or Auto-Approved Low-Risk COD)
+    await processOrderExecution(data, {
+      isVerifiedCod: data.paymentMethod === "cod",
+      isPartialDeposit: false,
+    });
+  };
+
+  // Core Order Processing Pipeline
+  const processOrderExecution = async (
+    data: CheckoutFormData,
+    options: {
+      isVerifiedCod?: boolean;
+      isPartialDeposit?: boolean;
+      depositAmountPaid?: number;
+      verificationType?: string;
+    } = {}
+  ) => {
     setIsSubmitting(true);
     setSubmissionError(null);
 
-    // Format a clean Order Number (e.g. ORD-682194)
+    const isCod = data.paymentMethod === "cod";
+    const isPartial = Boolean(options.isPartialDeposit);
+
+    // Format Order Number (ORD-XXXXXX)
     const randomDigits = Math.floor(100000 + Math.random() * 900000);
     const orderNumber = `ORD-${randomDigits}`;
 
@@ -227,31 +345,51 @@ export const CheckoutPage: React.FC = () => {
       country: data.country || "India",
     };
 
-    const isCod = data.paymentMethod === "cod";
+    const isDiscountActive = isPrepaidDiscountApplied && !isCod;
+    const finalPayable = isDiscountActive ? finalPayableTotal : summary.total;
+    const finalDiscount = summary.discount + (isDiscountActive ? prepaidDiscountValue : 0);
 
-    const orderPayload: TablesInsert<"orders"> = {
+    // Determine order status
+    let initialStatus: TablesInsert<"orders">["status"] = "pending";
+    if (isCod) {
+      initialStatus = options.isVerifiedCod ? "confirmed" : "pending_verification";
+    }
+
+    let initialPaymentStatus: TablesInsert<"orders">["payment_status"] = "pending";
+    if (isPartial) {
+      initialPaymentStatus = "partial";
+    }
+
+    const orderPayload: any = {
       order_number: orderNumber,
       user_id: user?.id || null,
       email: data.email,
       phone: data.phone,
-      status: isCod ? "confirmed" : "pending",
-      payment_status: "pending",
+      status: initialStatus,
+      payment_status: initialPaymentStatus,
       payment_method: data.paymentMethod,
       subtotal: summary.subtotal,
-      discount_amount: summary.discount,
+      discount_amount: finalDiscount,
       shipping_amount: summary.shipping,
       tax_amount: summary.tax,
-      total: summary.total,
+      total: finalPayable,
       currency: "INR",
-      coupon_code: summary.appliedCoupon?.code || null,
+      coupon_code: summary.appliedCoupon?.code || (isDiscountActive ? "PREPAID50" : null),
       shipping_address: orderShippingAddress,
       billing_address: orderShippingAddress,
+      risk_score: isCod ? rtoValidation.riskScore : 0,
+      risk_tier: isCod ? rtoValidation.riskTier : "low",
+      notes: isPartial
+        ? `Partial deposit of ₹${options.depositAmountPaid || 99} paid via Razorpay. Balance ₹${
+            finalPayable - (options.depositAmountPaid || 99)
+          } due on delivery.`
+        : null,
     };
 
     let createdOrderId = generateId("order");
 
     try {
-      // 1. Attempt to insert order into Supabase
+      // 1. Insert order into Supabase
       const { data: orderResult, error: orderError } = await (supabase
         .from("orders") as any)
         .insert(orderPayload)
@@ -261,7 +399,7 @@ export const CheckoutPage: React.FC = () => {
       if (!orderError && orderResult?.id) {
         createdOrderId = orderResult.id;
 
-        // 2. Insert order items into order_items table
+        // 2. Insert order items
         const orderItemsPayload = items.map((item) => ({
           order_id: createdOrderId,
           product_id: item.productId && item.productId.length === 36 ? item.productId : null,
@@ -277,7 +415,7 @@ export const CheckoutPage: React.FC = () => {
 
         await (supabase.from("order_items") as any).insert(orderItemsPayload);
 
-        // 3. If saveToAddressBook is checked and user is logged in, save to addresses table
+        // 3. Save address if requested
         if (data.saveToAddressBook && user?.id) {
           await (supabase.from("addresses") as any).insert({
             user_id: user.id,
@@ -293,22 +431,68 @@ export const CheckoutPage: React.FC = () => {
             is_default: false,
           });
         }
-      } else {
-        console.warn("[Checkout] Supabase insert warning or offline mode:", orderError?.message);
+
+        // 4. Log RTO verification record if applicable
+        if (isCod && options.verificationType) {
+          await (supabase.from("rto_verifications") as any).insert({
+            order_id: createdOrderId,
+            phone: data.phone,
+            verification_type: options.verificationType,
+            status: "verified",
+            verified_at: new Date().toISOString(),
+            response_data: { risk_score: rtoValidation.riskScore, tier: rtoValidation.riskTier },
+          });
+        }
       }
 
-      // 4. Retrieve Payment Provider
-      const provider = getPaymentProvider(data.paymentMethod) || getPaymentProvider("cod");
+      // If COD with full amount or verified COD
+      if (isCod) {
+        const completedOrderData = {
+          id: createdOrderId,
+          order_number: orderNumber,
+          email: data.email,
+          phone: data.phone,
+          items: [...items],
+          subtotal: summary.subtotal,
+          discount: finalDiscount,
+          shipping: summary.shipping,
+          total: finalPayable,
+          payment_method: "cod",
+          payment_status: isPartial ? "partial" : "pending",
+          shipping_address: orderShippingAddress,
+          created_at: new Date().toISOString(),
+        };
 
+        try {
+          resendProvider.sendOrderConfirmation(createdOrderId, completedOrderData);
+        } catch {
+          // Non-blocking
+        }
+
+        clearCart();
+        setIsSubmitting(false);
+
+        toast.success("Order Placed Successfully!", {
+          description: `Order #${orderNumber} has been received.`,
+        });
+
+        navigate("/order-confirmation", {
+          state: { order: completedOrderData },
+          replace: true,
+        });
+        return;
+      }
+
+      // Online Payment via Razorpay
+      const provider = getPaymentProvider("razorpay") || getPaymentProvider("cod");
       if (!provider) {
-        throw new Error(`Payment method "${data.paymentMethod}" is not configured.`);
+        throw new Error("Payment gateway is not configured.");
       }
 
-      // 5. Create Payment Session
       const session = await provider.createPaymentSession({
         id: createdOrderId,
         order_number: orderNumber,
-        amount: summary.total,
+        amount: finalPayable,
         currency: "INR",
         email: data.email,
         phone: data.phone,
@@ -317,17 +501,14 @@ export const CheckoutPage: React.FC = () => {
         shipping_address: orderShippingAddress,
       });
 
-      // 6. Open Provider Checkout (Modal for Razorpay, Instant for COD, Redirect for Stripe)
       await provider.openCheckout(session, {
         onSuccess: async (paymentRes) => {
-          // Verify payment signature
           try {
             await provider.verifyPayment(paymentRes);
-            // Update order status in Supabase
             await (supabase.from("orders") as any)
               .update({
                 status: "confirmed",
-                payment_status: isCod ? "pending" : "paid",
+                payment_status: "paid",
                 payment_id: paymentRes.paymentId,
               })
               .eq("id", createdOrderId);
@@ -342,28 +523,27 @@ export const CheckoutPage: React.FC = () => {
             phone: data.phone,
             items: [...items],
             subtotal: summary.subtotal,
-            discount: summary.discount,
+            discount: finalDiscount,
             shipping: summary.shipping,
-            total: summary.total,
-            payment_method: data.paymentMethod,
-            payment_status: isCod ? "pending" : "paid",
+            total: finalPayable,
+            payment_method: "razorpay",
+            payment_status: "paid",
             payment_id: paymentRes.paymentId,
             shipping_address: orderShippingAddress,
             created_at: new Date().toISOString(),
           };
 
-          // Dispatch transactional order confirmation receipt
           try {
             resendProvider.sendOrderConfirmation(createdOrderId, completedOrderData);
-          } catch (eErr) {
-            console.warn("[Checkout] Email receipt trigger note:", eErr);
+          } catch {
+            // Non-blocking
           }
 
           clearCart();
           setIsSubmitting(false);
 
-          toast.success("Order placed successfully!", {
-            description: `Order #${orderNumber} has been received.`,
+          toast.success("Payment Received & Order Placed!", {
+            description: `Order #${orderNumber} is confirmed.`,
           });
 
           navigate("/order-confirmation", {
@@ -375,19 +555,17 @@ export const CheckoutPage: React.FC = () => {
           setIsSubmitting(false);
           const errorMsg = err.message || err.description || "Payment was declined or cancelled.";
           setSubmissionError(errorMsg);
-          toast.error("Payment Failed", {
-            description: errorMsg,
-          });
+          toast.error("Payment Failed", { description: errorMsg });
         },
         onDismiss: () => {
           setIsSubmitting(false);
-          toast.info("Payment window closed. You can retry or choose another payment method.");
+          toast.info("Payment window closed. You can retry or select another payment option.");
         },
       });
     } catch (err: any) {
-      console.error("[Checkout] Error processing order payment:", err);
+      console.error("[Checkout] Error:", err);
       setIsSubmitting(false);
-      const errorMsg = err.message || "Failed to process order payment. Please try again.";
+      const errorMsg = err.message || "Failed to process order. Please try again.";
       setSubmissionError(errorMsg);
       toast.error(errorMsg);
     }
@@ -400,8 +578,10 @@ export const CheckoutPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
-        title="Checkout"
+        title="Secure Checkout | Cervical Pro"
         description="Complete your purchase with encrypted SSL checkout. Instant order confirmation for Cervical Pro orthopedic devices."
+        canonicalUrl="https://cervicalpro.com/checkout"
+        noIndex={true}
       />
 
       <Container>
@@ -436,6 +616,45 @@ export const CheckoutPage: React.FC = () => {
           </Link>
         </div>
 
+        {/* Dynamic Prepaid Conversion Nudge Banner */}
+        {selectedPaymentMethod === "cod" && rtoValidation.prepaidIncentive?.eligible && (
+          <div className="mb-6">
+            <PrepaidIncentiveBanner
+              discountAmount={prepaidDiscountValue}
+              message={rtoValidation.prepaidIncentive.message}
+              onSwitchToPrepaid={handleSwitchToPrepaid}
+            />
+          </div>
+        )}
+
+        {/* Guest Checkout Login Prompt Banner */}
+        {!isAuthenticated && checkoutSettings.guest_checkout_enabled && (
+          <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 sm:p-5 shadow-xs animate-in fade-in">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shrink-0 shadow-xs">
+                <Lock className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-heading text-sm sm:text-base font-bold text-slate-900">
+                  Log in for faster checkout &amp; saved addresses
+                </h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Pre-fill shipping details and get live WhatsApp delivery tracking updates.
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowAuthGateModal(true)}
+              className="shrink-0 border-emerald-600 text-emerald-700 hover:bg-emerald-600 hover:text-white font-bold"
+            >
+              Log In / Sign Up
+            </Button>
+          </div>
+        )}
+
         {/* Two-Column Grid: Form (Left 65%) + Order Summary (Right 35%) */}
         <form onSubmit={handleSubmit(onSubmit)}>
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
@@ -457,12 +676,13 @@ export const CheckoutPage: React.FC = () => {
                   </div>
 
                   {!isAuthenticated && (
-                    <Link
-                      to="/login?redirect=/checkout"
-                      className="text-xs font-bold text-emerald-600 hover:text-emerald-700"
+                    <button
+                      type="button"
+                      onClick={() => setShowAuthGateModal(true)}
+                      className="text-xs font-bold text-emerald-600 hover:text-emerald-700 cursor-pointer"
                     >
                       Log In for Faster Checkout
-                    </Link>
+                    </button>
                   )}
                 </div>
 
@@ -485,7 +705,7 @@ export const CheckoutPage: React.FC = () => {
                     required
                     leftIcon={<Phone className="h-4 w-4" />}
                     error={errors.phone?.message}
-                    helperText="For order updates & tracking SMS"
+                    helperText="For order updates, dispatch & delivery SMS"
                     {...register("phone")}
                   />
                 </div>
@@ -613,6 +833,11 @@ export const CheckoutPage: React.FC = () => {
                             <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
                               Recommended
                             </span>
+                            {isPrepaidDiscountApplied && (
+                              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
+                                Save ₹{prepaidDiscountValue}
+                              </span>
+                            )}
                           </div>
                           <p className="text-xs text-slate-500 mt-0.5">
                             UPI (Google Pay, PhonePe, Paytm), Credit/Debit Cards, NetBanking
@@ -624,12 +849,12 @@ export const CheckoutPage: React.FC = () => {
                     </div>
 
                     {selectedPaymentMethod === "razorpay" && (
-                      <div className="mt-1 rounded-xl bg-white border border-emerald-100 p-3 text-xs text-slate-600 flex items-center justify-between">
+                      <div className="mt-1 rounded-xl bg-white border border-emerald-100 p-3 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                           <span>Instant order dispatch & 100% buyer protection guaranteed.</span>
                         </div>
-                        <div className="flex items-center gap-1.5 font-semibold text-[11px] text-slate-700">
+                        <div className="flex items-center gap-1.5 font-semibold text-[11px] text-slate-700 shrink-0">
                           <span className="bg-slate-100 px-1.5 py-0.5 rounded">UPI</span>
                           <span className="bg-slate-100 px-1.5 py-0.5 rounded">Cards</span>
                           <span className="bg-slate-100 px-1.5 py-0.5 rounded">NetBanking</span>
@@ -638,45 +863,79 @@ export const CheckoutPage: React.FC = () => {
                     )}
                   </label>
 
-                  {/* Option 2: Cash on Delivery (COD) */}
-                  <label
-                    className={cn(
-                      "flex cursor-pointer flex-col gap-3 rounded-2xl border p-4 sm:p-5 transition-all",
-                      selectedPaymentMethod === "cod"
-                        ? "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/20 shadow-xs"
-                        : "border-slate-200 bg-white hover:border-slate-300"
-                    )}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <input
-                          type="radio"
-                          value="cod"
-                          className="h-4 w-4 text-emerald-600 focus:ring-emerald-500"
-                          {...register("paymentMethod")}
-                        />
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-heading text-sm sm:text-base font-bold text-slate-900">
-                              Cash on Delivery (COD)
-                            </span>
+                  {/* Option 2: Cash on Delivery (COD) - RTO Controlled */}
+                  <div className="space-y-3">
+                    <label
+                      className={cn(
+                        "flex cursor-pointer flex-col gap-3 rounded-2xl border p-4 sm:p-5 transition-all",
+                        selectedPaymentMethod === "cod"
+                          ? "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/20 shadow-xs"
+                          : "border-slate-200 bg-white hover:border-slate-300"
+                      )}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="radio"
+                            value="cod"
+                            className="h-4 w-4 text-emerald-600 focus:ring-emerald-500"
+                            {...register("paymentMethod")}
+                          />
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-heading text-sm sm:text-base font-bold text-slate-900">
+                                Cash on Delivery (COD)
+                              </span>
+
+                              {/* RTO Status Badges */}
+                              {rtoValidation.requiresOtp && rtoValidation.allowed && (
+                                <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1">
+                                  <AlertTriangle className="h-3 w-3" />
+                                  Verification Required
+                                </span>
+                              )}
+
+                              {rtoValidation.requiresDeposit && rtoValidation.allowed && (
+                                <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-blue-800">
+                                  ₹{rtoValidation.depositAmount} Advance
+                                </span>
+                              )}
+
+                              {!rtoValidation.allowed && (
+                                <span className="rounded-md bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-800">
+                                  Restricted
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              Pay in cash or UPI to delivery executive at your doorstep
+                            </p>
                           </div>
-                          <p className="text-xs text-slate-500 mt-0.5">
-                            Pay in cash or UPI to delivery executive at your doorstep
-                          </p>
                         </div>
+
+                        <Banknote className="h-5 w-5 text-slate-500 shrink-0 hidden sm:block" />
                       </div>
+                    </label>
 
-                      <Banknote className="h-5 w-5 text-slate-500 shrink-0 hidden sm:block" />
-                    </div>
-
+                    {/* RTO Validation Step Container */}
                     {selectedPaymentMethod === "cod" && (
-                      <div className="mt-1 rounded-xl bg-amber-50/80 border border-amber-200/80 p-3 text-xs text-amber-800 flex items-center gap-2">
-                        <AlertCircle className="h-4 w-4 text-amber-600 shrink-0" />
-                        <span>Please keep exact change ready during delivery for a contactless experience.</span>
+                      <div className="pt-1">
+                        <RtoValidationStep
+                          cartItems={items}
+                          cartTotal={summary.total}
+                          phone={watchPhone}
+                          pincode={watchPinCode}
+                          state={watchState}
+                          onSwitchToPrepaid={handleSwitchToPrepaid}
+                          onRequestDeposit={() => {
+                            setPendingFormData(watch());
+                            setShowDepositModal(true);
+                          }}
+                        />
                       </div>
                     )}
-                  </label>
+                  </div>
                 </div>
               </div>
             </div>
@@ -738,6 +997,17 @@ export const CheckoutPage: React.FC = () => {
                   </div>
                 )}
 
+                {/* Prepaid Online Discount Tag */}
+                {isPrepaidDiscountApplied && selectedPaymentMethod === "razorpay" && (
+                  <div className="flex items-center justify-between rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-800">
+                    <span className="flex items-center gap-1.5">
+                      <Zap className="h-3.5 w-3.5 text-amber-600 fill-amber-600" />
+                      Prepaid Online Discount:
+                    </span>
+                    <span>-{formatPrice(prepaidDiscountValue)}</span>
+                  </div>
+                )}
+
                 {/* Pricing Breakdown */}
                 <div className="space-y-2.5 border-t border-slate-100 pt-4 text-xs sm:text-sm text-slate-600">
                   <div className="flex justify-between">
@@ -778,7 +1048,7 @@ export const CheckoutPage: React.FC = () => {
                         <p className="text-[11px] text-slate-400">All taxes included</p>
                       </div>
                       <span className="font-heading text-2xl sm:text-3xl font-extrabold text-emerald-700">
-                        {formatPrice(total)}
+                        {formatPrice(finalPayableTotal)}
                       </span>
                     </div>
                   </div>
@@ -792,10 +1062,15 @@ export const CheckoutPage: React.FC = () => {
                     size="lg"
                     fullWidth
                     loading={isSubmitting}
+                    disabled={selectedPaymentMethod === "cod" && !rtoValidation.allowed}
                     rightIcon={<Check className="h-5 w-5" />}
                     className="py-4 text-base font-bold shadow-lg shadow-emerald-600/20"
                   >
-                    Place Order — {formatPrice(total)}
+                    {selectedPaymentMethod === "cod" && rtoValidation.requiresDeposit
+                      ? `Pay ₹${rtoValidation.depositAmount} Deposit & Order`
+                      : selectedPaymentMethod === "cod" && rtoValidation.requiresOtp
+                      ? `Verify & Place COD Order`
+                      : `Place Order — ${formatPrice(finalPayableTotal)}`}
                   </Button>
 
                   <p className="text-center text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
@@ -819,6 +1094,63 @@ export const CheckoutPage: React.FC = () => {
           </div>
         </form>
       </Container>
+
+      {/* ─── MODULAR OTP VERIFICATION MODAL ─── */}
+      <OtpVerificationModal
+        isOpen={showOtpModal}
+        phone={pendingFormData?.phone || watchPhone}
+        onClose={() => setShowOtpModal(false)}
+        onSuccess={async () => {
+          setShowOtpModal(false);
+          if (pendingFormData) {
+            await processOrderExecution(pendingFormData, {
+              isVerifiedCod: true,
+              verificationType: "otp_whatsapp",
+            });
+          }
+        }}
+        onSwitchToPrepaid={handleSwitchToPrepaid}
+        prepaidDiscount={prepaidDiscountValue}
+      />
+
+      {/* ─── MODULAR PARTIAL DEPOSIT MODAL ─── */}
+      <PartialDepositFlow
+        isOpen={showDepositModal}
+        depositAmount={rtoValidation.depositAmount || 99}
+        totalPayable={finalPayableTotal}
+        phone={pendingFormData?.phone || watchPhone}
+        email={pendingFormData?.email || watch("email")}
+        fullName={pendingFormData?.fullName || watch("fullName")}
+        cartItems={items}
+        onClose={() => setShowDepositModal(false)}
+        onDepositSuccess={async (paymentDetails) => {
+          setShowDepositModal(false);
+          if (pendingFormData) {
+            await processOrderExecution(pendingFormData, {
+              isVerifiedCod: true,
+              isPartialDeposit: true,
+              depositAmountPaid: paymentDetails.depositAmount,
+              verificationType: "admin_override",
+            });
+          }
+        }}
+        onSwitchToFullPrepaid={handleSwitchToPrepaid}
+        prepaidDiscount={prepaidDiscountValue}
+      />
+
+      {/* ─── CHECKOUT AUTHENTICATION GATE MODAL ─── */}
+      <CheckoutAuthGate
+        isOpen={showAuthGateModal}
+        onClose={() => setShowAuthGateModal(false)}
+        onAuthSuccess={() => {
+          setShowAuthGateModal(false);
+          toast.success("Successfully logged in!");
+        }}
+        allowGuest={checkoutSettings.guest_checkout_enabled}
+        onGuestContinue={() => {
+          setShowAuthGateModal(false);
+        }}
+      />
     </div>
   );
 };

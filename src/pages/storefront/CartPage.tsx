@@ -27,7 +27,10 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { PriceDisplay } from "@/components/common/PriceDisplay";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { ProductCard } from "@/components/product/ProductCard";
+import { CartUpsell } from "@/components/cro/CartUpsell";
+import { CheckoutAuthGate } from "@/components/checkout";
 import { useCart } from "@/hooks/useCart";
+import { useAuth } from "@/hooks/useAuth";
 import { useIntegrationsSettings } from "@/hooks/useStoreSettings";
 import { useFeaturedProducts } from "@/hooks/useProducts";
 import { shopifyCheckout } from "@/integrations";
@@ -36,8 +39,10 @@ import { CRO_CONFIG } from "@/config/constants";
 
 export const CartPage: React.FC = () => {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const { integrations } = useIntegrationsSettings();
   const [isRedirectingShopify, setIsRedirectingShopify] = useState(false);
+  const [showAuthGate, setShowAuthGate] = useState(false);
   const {
     items,
     itemCount,
@@ -113,14 +118,21 @@ export const CartPage: React.FC = () => {
       }
     }
 
+    if (!isAuthenticated) {
+      setShowAuthGate(true);
+      return;
+    }
+
     navigate("/checkout");
   };
 
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
-        title="Your Cart"
+        title="Your Cart | Cervical Pro"
         description="Review items in your shopping cart, apply promo codes, and proceed to secure checkout for physician-approved orthopedic pain relief."
+        canonicalUrl="https://cervicalpro.com/cart"
+        noIndex={true}
       />
 
       <Container>
@@ -216,31 +228,30 @@ export const CartPage: React.FC = () => {
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
             {/* Left 65% Column: Line Items List & Shipping Progress */}
             <div className="space-y-6 lg:col-span-7 xl:col-span-8">
-              {/* Free Shipping Progress Indicator */}
-              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 sm:p-5">
-                <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800 mb-2">
-                  <div className="flex items-center gap-2">
-                    <Truck className="h-4 w-4 text-emerald-600" />
-                    {isFreeShippingEligible ? (
-                      <span className="text-emerald-800">
-                        🎉 Great news! You've unlocked <strong className="font-extrabold text-emerald-950">FREE Express Delivery</strong>.
+              {/* Free Shipping Progress Indicator & Cart Upsell */}
+              {!isFreeShippingEligible ? (
+                <CartUpsell />
+              ) : (
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 sm:p-5 shadow-2xs">
+                  <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800 mb-2">
+                    <div className="flex items-center gap-2">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                        <Truck className="h-4 w-4" />
+                      </div>
+                      <span className="text-emerald-900">
+                        🎉 Great news! You've unlocked <strong className="font-extrabold text-emerald-950">100% FREE Express Delivery</strong>!
                       </span>
-                    ) : (
-                      <span>
-                        Add <strong className="text-emerald-700">{formatPrice(freeShippingRemaining)}</strong> more to unlock <strong className="text-emerald-700">FREE Express Delivery</strong>!
-                      </span>
-                    )}
+                    </div>
+                    <span className="rounded-md bg-emerald-200/80 px-2 py-0.5 text-xs font-black text-emerald-800">
+                      100%
+                    </span>
                   </div>
-                  <span className="text-xs font-extrabold text-emerald-800">{progressPercent}%</span>
-                </div>
 
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-emerald-200/60">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500 ease-out"
-                    style={{ width: `${progressPercent}%` }}
-                  />
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-emerald-200/60">
+                    <div className="h-full rounded-full bg-emerald-600 w-full transition-all duration-500 ease-out" />
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Line Items Container */}
               <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs">
@@ -581,6 +592,21 @@ export const CartPage: React.FC = () => {
           </div>
         )}
       </Container>
+      
+      {/* Checkout Authentication Gate Modal */}
+      <CheckoutAuthGate
+        isOpen={showAuthGate}
+        onClose={() => setShowAuthGate(false)}
+        onAuthSuccess={() => {
+          setShowAuthGate(false);
+          navigate("/checkout");
+        }}
+        onGuestContinue={() => {
+          setShowAuthGate(false);
+          navigate("/checkout");
+        }}
+        redirectUrl="/checkout"
+      />
     </div>
   );
 };

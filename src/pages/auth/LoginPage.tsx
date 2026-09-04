@@ -74,21 +74,20 @@ export default function LoginPage() {
       const { error } = await signIn(values.email, values.password);
 
       if (error) {
-        let msg = "Invalid email or password. Please try again.";
-        if (error.message.includes("Invalid login credentials")) {
-          msg = "Invalid email or password. Please check your credentials.";
-        } else if (error.message.includes("Email not confirmed")) {
+        let msg = "Invalid email or password";
+        if (error.message.includes("Email not confirmed")) {
           msg = "Please verify your email address before signing in.";
-        } else {
-          msg = error.message;
         }
         setServerError(msg);
-        toast.error(msg);
+        toast.error("Invalid email or password", {
+          description: "Please check your credentials and try again.",
+        });
         return;
       }
 
       toast.success("Welcome back! Signed in successfully.");
       navigate(from, { replace: true });
+
     } catch (err: unknown) {
       const msg =
         err instanceof Error

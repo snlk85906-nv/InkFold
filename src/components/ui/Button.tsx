@@ -67,10 +67,11 @@ export const Button = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, Bu
     };
 
     const sizeStyles = {
-      sm: 'px-3.5 py-1.5 text-xs sm:text-sm gap-1.5 h-8 sm:h-9',
-      md: 'px-5 py-2.5 text-sm sm:text-base gap-2 h-10 sm:h-11',
-      lg: 'px-7 py-3.5 text-base sm:text-lg gap-2.5 h-12 sm:h-14',
+      sm: 'px-3.5 py-1.5 text-xs sm:text-sm gap-1.5 min-h-[36px]',
+      md: 'px-5 py-2.5 text-sm sm:text-base gap-2 min-h-[44px]',
+      lg: 'px-7 py-3.5 text-base sm:text-lg gap-2.5 min-h-[48px] sm:min-h-[52px]',
     };
+
 
     const iconSizes = {
       sm: 16,

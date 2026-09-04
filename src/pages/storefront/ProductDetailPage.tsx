@@ -8,16 +8,19 @@ import {
   CheckCircle2,
   Package,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Container } from "@/components/ui/Container";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { SEOHead } from "@/components/common/SEOHead";
 import { EmptyState } from "@/components/common/EmptyState";
+import { ErrorState } from "@/components/common/ErrorState";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductInfo } from "@/components/product/ProductInfo";
 import { RelatedProducts } from "@/components/product/RelatedProducts";
 import { StickyBuyBar } from "@/components/product/StickyBuyBar";
 import { ProductFAQ } from "@/components/product/ProductFAQ";
+import { ProductDetailSkeleton } from "@/components/product/ProductDetailSkeleton";
 import { RecentlyViewed, recordRecentlyViewed } from "@/components/product/RecentlyViewed";
 import { ReviewSection } from "@/components/review/ReviewSection";
 import { useProduct } from "@/hooks/useProducts";
@@ -26,12 +29,12 @@ import type { ProductDetail } from "@/types/product";
 
 export default function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const queryClient = useQueryClient();
 
   // Fetch product from Supabase Query Hook
-  const { data: dbProduct, isLoading, isError } = useProduct(slug);
+  const { data: dbProduct, isLoading, isError, refetch } = useProduct(slug);
 
   const product: ProductDetail | null = dbProduct || null;
-
 
   // Track product in Recently Viewed localStorage
   useEffect(() => {
@@ -65,19 +68,22 @@ export default function ProductDetailPage() {
   };
 
   if (isLoading) {
+    return <ProductDetailSkeleton />;
+  }
+
+  if (isError) {
     return (
-      <div className="min-h-screen bg-slate-50/50 py-10 sm:py-16 animate-pulse">
-        <Container>
-          <div className="h-4 w-48 bg-slate-200 rounded mb-8" />
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14">
-            <div className="lg:col-span-7 aspect-[4/5] bg-slate-200 rounded-3xl" />
-            <div className="lg:col-span-5 space-y-4">
-              <div className="h-6 w-32 bg-slate-200 rounded" />
-              <div className="h-10 w-full bg-slate-200 rounded" />
-              <div className="h-20 w-full bg-slate-200 rounded" />
-              <div className="h-32 w-full bg-slate-200 rounded-2xl" />
-            </div>
-          </div>
+      <div className="min-h-[70vh] flex items-center justify-center bg-slate-50/50 py-16">
+        <Container size="narrow">
+          <ErrorState
+            title="Failed to Load Product Details"
+            message="We were unable to load the product information from our medical catalog. Please verify your connection and try again."
+            onRetry={() => {
+              queryClient.invalidateQueries();
+              refetch();
+            }}
+            homeLink="/products"
+          />
         </Container>
       </div>
     );
@@ -101,16 +107,80 @@ export default function ProductDetailPage() {
     );
   }
 
+
   const categoryName = product.category?.name || "Orthopedic Care";
   const categorySlug = product.category?.slug || "cervical-devices";
 
+  const pdpTitle =
+    product.meta_title ||
+    (product.short_description
+      ? `${product.name} — ${product.short_description} | Cervical Pro`
+      : `${product.name} | Cervical Pro`);
+
+  const pdpDescription =
+    product.meta_description ||
+    product.short_description ||
+    `Buy ${product.name} online at Cervical Pro. Physician-approved orthopedic pain relief with fast shipping and 30-day money-back guarantee.`;
+
+  const canonicalUrl = `https://cervicalpro.com/products/${product.slug}`;
+  const primaryImage =
+    product.primary_image ||
+    (product.gallery_images && product.gallery_images[0]) ||
+    "https://cervicalpro.com/og-image.jpg";
+  const galleryImages =
+    product.gallery_images && product.gallery_images.length > 0
+      ? product.gallery_images
+      : [primaryImage];
+
+  // Google Product Structured Data (JSON-LD)
+  const productSchema = {
+    "@context": "https://schema.org/",
+    "@type": "Product",
+    name: product.name,
+    image: galleryImages,
+    description: product.short_description || product.description || product.name,
+    sku: product.sku || product.slug,
+    brand: {
+      "@type": "Brand",
+      name: "Cervical Pro",
+    },
+    offers: {
+      "@type": "Offer",
+      url: canonicalUrl,
+      priceCurrency: "INR",
+      price: product.base_price,
+      priceValidUntil: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365).toISOString().split("T")[0],
+      availability:
+        product.stock_quantity > 0
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+    },
+    ...(product.rating_breakdown?.totalReviews || product.avg_rating
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue:
+              product.rating_breakdown?.avgRating || product.avg_rating || 4.8,
+            reviewCount:
+              product.rating_breakdown?.totalReviews || product.review_count || 1,
+            bestRating: "5",
+            worstRating: "1",
+          },
+        }
+      : {}),
+  };
+
   return (
     <div className="min-h-screen bg-slate-50/50 pb-20">
-      {/* ─── DYNAMIC SEO HEAD ──────────────────────────────────────── */}
+      {/* ─── DYNAMIC SEO HEAD WITH JSON-LD ─────────────────────────── */}
       <SEOHead
-        title={product.meta_title || `${product.name} — Cervical Pro`}
-        description={product.meta_description || product.short_description || product.name}
-        ogImage={product.primary_image}
+        title={pdpTitle}
+        description={pdpDescription}
+        ogImage={primaryImage}
+        canonicalUrl={canonicalUrl}
+        ogType="product"
+        jsonLd={productSchema}
       />
 
       {/* ─── TOP BREADCRUMBS ────────────────────────────────────────── */}
@@ -126,12 +196,12 @@ export default function ProductDetailPage() {
         </Container>
       </div>
 
-      {/* ─── ABOVE THE FOLD: GALLERY (55%) + BUY BOX (45%) ─────────── */}
+      {/* ─── ABOVE THE FOLD: GALLERY (50%) + BUY BOX (50%) ─────────── */}
       <section className="py-6 sm:py-10">
         <Container>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Left: Product Gallery (Sticky on Desktop) */}
-            <div className="lg:col-span-7 lg:sticky lg:top-24 lg:self-start">
+            <div className="lg:col-span-6 lg:sticky lg:top-24 lg:self-start">
               <ProductGallery
                 images={
                   product.gallery_images && product.gallery_images.length > 0
@@ -145,7 +215,7 @@ export default function ProductDetailPage() {
             </div>
 
             {/* Right: Buy Box Info */}
-            <div id="product-buy-box" className="lg:col-span-5">
+            <div id="product-buy-box" className="lg:col-span-6">
               <ProductInfo product={product} onReviewClick={handleScrollToReviews} />
             </div>
           </div>

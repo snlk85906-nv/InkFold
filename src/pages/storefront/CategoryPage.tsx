@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
+
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import {
   SlidersHorizontal,
@@ -9,10 +10,13 @@ import {
   ChevronDown,
   Sparkles,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Container } from "@/components/ui/Container";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { SEOHead } from "@/components/common/SEOHead";
 import { EmptyState } from "@/components/common/EmptyState";
+import { ErrorState } from "@/components/common/ErrorState";
 import { Pagination } from "@/components/common/Pagination";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { ProductGrid } from "@/components/product/ProductGrid";
@@ -22,6 +26,7 @@ import { useCategory } from "@/hooks/useCategories";
 import { useProducts } from "@/hooks/useProducts";
 import { SORT_OPTIONS, ITEMS_PER_PAGE } from "@/config/constants";
 import { cn } from "@/lib/utils";
+
 import type { ProductFilterState, ProductSortOption, ProductListItem } from "@/types/product";
 import type { CategoryWithProductCount } from "@/hooks/useCategories";
 
@@ -286,16 +291,25 @@ export function CategoryPage() {
     [filters, slug]
   );
 
-  const { data, isLoading, isError } = useProducts(
+  const queryClient = useQueryClient();
+
+  const { data, isLoading, isError, refetch } = useProducts(
     activeFiltersWithCategory,
     page,
     sort,
     ITEMS_PER_PAGE
   );
 
+  useEffect(() => {
+    if (isError) {
+      toast.error("Failed to load category products. Please try again.");
+    }
+  }, [isError]);
+
   const fallbackList = slug && FALLBACK_CATEGORY_PRODUCTS[slug]
     ? FALLBACK_CATEGORY_PRODUCTS[slug]
     : [];
+
 
   const products = data?.products && data.products.length > 0
     ? data.products
@@ -344,8 +358,13 @@ export function CategoryPage() {
     <div className="min-h-screen bg-slate-50/50 pb-16 sm:pb-24">
       {/* Dynamic SEO Head */}
       <SEOHead
-        title={category.meta_title || `${category.name} — Orthopedic Collection`}
-        description={category.meta_description || category.description || `Browse ${category.name} products at Cervical Pro.`}
+        title={category.meta_title || `${category.name} — Buy Online | Cervical Pro`}
+        description={
+          category.meta_description ||
+          category.description ||
+          `Browse doctor-approved ${category.name} products at Cervical Pro with free shipping and 30-day money-back guarantee.`
+        }
+        canonicalUrl={`https://cervicalpro.com/category/${category.slug}`}
       />
 
       {/* ─── CATEGORY HERO BANNER ───────────────────────────────────── */}

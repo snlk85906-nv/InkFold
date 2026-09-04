@@ -1,61 +1,21 @@
 // @ts-nocheck
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-razorpay-signature, stripe-signature",
-};
-
-/**
- * Helper to verify HMAC-SHA256 signature in Deno Edge Runtime.
- */
-async function verifyHmacSha256(secret: string, payload: string, expectedSignature: string): Promise<boolean> {
-  try {
-    const encoder = new TextEncoder();
-    const key = await crypto.subtle.importKey(
-      "raw",
-      encoder.encode(secret),
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["sign"]
-    );
-    const signatureBuffer = await crypto.subtle.sign(
-      "HMAC",
-      key,
-      encoder.encode(payload)
-    );
-    const signatureArray = Array.from(new Uint8Array(signatureBuffer));
-    const calculatedHex = signatureArray
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-
-    return calculatedHex.toLowerCase() === expectedSignature.toLowerCase();
-  } catch (err) {
-    console.warn("HMAC verification error:", err);
-    return false;
-  }
-}
+import { supabase } from "../_shared/supabaseClient.ts";
+import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
+import { verifyRazorpaySignature, verifyStripeSignature } from "../_shared/verifyWebhook.ts";
 
 serve(async (req: Request) => {
   // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  const corsResponse = handleCors(req);
+  if (corsResponse) return corsResponse;
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-    const supabaseServiceKey =
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
     const rawBody = await req.text();
     let body: any = {};
     try {
       body = JSON.parse(rawBody);
     } catch {
-      // Body not JSON
+      // Non-JSON payload
     }
 
     const rzpSignature = req.headers.get("x-razorpay-signature");
@@ -71,8 +31,8 @@ serve(async (req: Request) => {
         .maybeSingle();
 
       paymentConfig = settingsRow?.value?.payment;
-    } catch {
-      // Ignore settings fetch failure
+    } catch (err) {
+      console.warn("Store settings fetch notice:", err);
     }
 
     // 2. Client verification call from frontend (e.g. event: 'payment.verify')
@@ -84,7 +44,11 @@ serve(async (req: Request) => {
 
       let isValid = true;
       if (secret && signature && providerOrderId && paymentId) {
-        isValid = await verifyHmacSha256(secret, `${providerOrderId}|${paymentId}`, signature);
+        isValid = await verifyRazorpaySignature(
+          `${providerOrderId}|${paymentId}`,
+          signature,
+          secret
+        );
       }
 
       if (orderId) {
@@ -100,17 +64,11 @@ serve(async (req: Request) => {
           .eq("id", orderId);
       }
 
-      return new Response(
-        JSON.stringify({
-          success: true,
-          verified: isValid,
-          message: "Payment verified and order updated.",
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 200,
-        }
-      );
+      return jsonResponse({
+        success: true,
+        verified: isValid,
+        message: "Payment verified and order updated.",
+      });
     }
 
     // 3. Webhook from Razorpay Server
@@ -119,9 +77,10 @@ serve(async (req: Request) => {
         paymentConfig?.razorpay?.webhook_secret || Deno.env.get("RAZORPAY_WEBHOOK_SECRET") || "";
 
       if (webhookSecret) {
-        const isLegit = await verifyHmacSha256(webhookSecret, rawBody, rzpSignature);
+        const isLegit = await verifyRazorpaySignature(rawBody, rzpSignature, webhookSecret);
         if (!isLegit) {
-          return new Response("Invalid signature", { status: 400, headers: corsHeaders });
+          console.error("Razorpay webhook signature verification failed.");
+          return errorResponse("Invalid Razorpay signature", 401);
         }
       }
 
@@ -147,8 +106,8 @@ serve(async (req: Request) => {
           await supabase.functions.invoke("send-order-email", {
             body: { template_type: "order_confirmation", order_id: orderId },
           });
-        } catch {
-          // Non-blocking email trigger
+        } catch (emailErr) {
+          console.warn("Order email trigger notice:", emailErr);
         }
 
         // Decrement stock for order items
@@ -168,32 +127,59 @@ serve(async (req: Request) => {
               }
             }
           }
-        } catch {
-          // RPC may not exist or triggers handle automatically
+        } catch (rpcErr) {
+          console.warn("Stock decrement RPC notice:", rpcErr);
         }
       }
 
-      return new Response(JSON.stringify({ received: true, event }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      });
+      return jsonResponse({ received: true, event });
     }
 
-    // 4. Default catch-all
-    return new Response(JSON.stringify({ received: true }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 200,
-    });
-  } catch (error: any) {
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: error.message || "Webhook processing error",
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 400,
+    // 4. Webhook from Stripe Server
+    if (stripeSignature) {
+      const webhookSecret =
+        paymentConfig?.stripe?.webhook_secret || Deno.env.get("STRIPE_WEBHOOK_SECRET") || "";
+
+      if (webhookSecret) {
+        const isLegit = await verifyStripeSignature(rawBody, stripeSignature, webhookSecret);
+        if (!isLegit) {
+          console.error("Stripe webhook signature verification failed.");
+          return errorResponse("Invalid Stripe signature", 401);
+        }
       }
-    );
+
+      const eventType = body.type;
+      const session = body.data?.object;
+      const orderId = session?.client_reference_id || session?.metadata?.order_id;
+      const paymentId = session?.payment_intent || session?.id;
+
+      if (eventType === "checkout.session.completed" && orderId) {
+        await supabase
+          .from("orders")
+          .update({
+            payment_status: "paid",
+            status: "confirmed",
+            payment_id: paymentId,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", orderId);
+
+        try {
+          await supabase.functions.invoke("send-order-email", {
+            body: { template_type: "order_confirmation", order_id: orderId },
+          });
+        } catch (emailErr) {
+          console.warn("Order email trigger notice:", emailErr);
+        }
+      }
+
+      return jsonResponse({ received: true, event: eventType });
+    }
+
+    // 5. Default catch-all
+    return jsonResponse({ received: true });
+  } catch (error: any) {
+    console.error("Payment webhook error:", error);
+    return errorResponse(error.message || "Webhook processing error", 400);
   }
 });

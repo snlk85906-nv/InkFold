@@ -33,6 +33,8 @@ export const STORAGE_KEYS = {
   SEARCH_HISTORY: "cervicalpro_search_history",
   ANNOUNCEMENT_DISMISSED: "cervicalpro_announcement_dismissed",
   THEME_MODE: "cervicalpro_theme_mode",
+  COUNTDOWN_TIMER_END: "cervicalpro_countdown_timer_end",
+  EXIT_INTENT_SHOWN: "cervicalpro_exit_intent_shown",
 } as const;
 
 // Product Sorting Options

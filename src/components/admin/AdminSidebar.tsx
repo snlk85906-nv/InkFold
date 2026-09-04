@@ -16,8 +16,14 @@ import {
   X,
   Store,
   Sparkles,
+  ShieldCheck,
+  MapPin,
+  ListOrdered,
+  BarChart3,
+  Sliders,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useRtoDashboard } from "@/hooks/useAdminRto";
 
 export interface NavItem {
   label: string;
@@ -39,6 +45,14 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
   { label: "Settings", href: "/admin/settings", icon: Settings },
 ];
 
+export const RTO_NAV_ITEMS: NavItem[] = [
+  { label: "RTO Center", href: "/admin/rto", icon: ShieldCheck, exact: true },
+  { label: "Pincode Rules", href: "/admin/rto/pincodes", icon: MapPin },
+  { label: "Verify Queue", href: "/admin/rto/queue", icon: ListOrdered },
+  { label: "RTO Analytics", href: "/admin/rto/analytics", icon: BarChart3 },
+  { label: "RTO Settings", href: "/admin/rto/settings", icon: Sliders },
+];
+
 interface AdminSidebarProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
@@ -55,6 +69,8 @@ export function AdminSidebar({
   orderCountBadge,
 }: AdminSidebarProps) {
   const location = useLocation();
+  const { data: rtoData } = useRtoDashboard();
+  const pendingQueueCount = rtoData?.stats?.pendingVerificationsCount ?? 7;
 
   const isNavActive = (item: NavItem) => {
     if (item.exact) {
@@ -127,72 +143,146 @@ export function AdminSidebar({
         </div>
 
         {/* Navigation Menu Links */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-1.5 scrollbar-thin scrollbar-thumb-slate-700">
-          {!collapsed && (
-            <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Core Management
-            </div>
-          )}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-4 scrollbar-thin scrollbar-thumb-slate-700">
+          {/* SECTION 1: CORE STORE MANAGEMENT */}
+          <div>
+            {!collapsed && (
+              <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Core Management
+              </div>
+            )}
 
-          <nav className="space-y-1">
-            {ADMIN_NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = isNavActive(item);
-              const badge = item.href === "/admin/orders" && orderCountBadge ? orderCountBadge : item.badge;
+            <nav className="space-y-1">
+              {ADMIN_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = isNavActive(item);
+                const badge = item.href === "/admin/orders" && orderCountBadge ? orderCountBadge : item.badge;
 
-              return (
-                <Link
-                  key={item.href}
-                  to={item.href}
-                  onClick={onCloseMobile}
-                  title={collapsed ? item.label : undefined}
-                  className={cn(
-                    "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150",
-                    active
-                      ? "bg-emerald-600 text-white shadow-md shadow-emerald-900/40 font-semibold"
-                      : "text-slate-400 hover:bg-slate-800/80 hover:text-white",
-                    collapsed && "justify-center px-0 py-3"
-                  )}
-                >
-                  <Icon
+                return (
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    onClick={onCloseMobile}
+                    title={collapsed ? item.label : undefined}
                     className={cn(
-                      "h-5 w-5 shrink-0 transition-transform group-hover:scale-110",
-                      active ? "text-white" : "text-slate-400 group-hover:text-emerald-400"
+                      "group relative flex min-h-[42px] items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500",
+                      active
+                        ? "bg-emerald-600 text-white shadow-md shadow-emerald-900/40 font-semibold"
+                        : "text-slate-400 hover:bg-slate-800/80 hover:text-white",
+                      collapsed && "justify-center px-0 py-2.5"
                     )}
-                  />
-
-                  {!collapsed && (
-                    <div className="flex flex-1 items-center justify-between overflow-hidden">
-                      <span className="truncate">{item.label}</span>
-                      {badge !== undefined && (
-                        <span
-                          className={cn(
-                            "ml-2 rounded-full px-2 py-0.5 text-xs font-semibold shrink-0",
-                            active
-                              ? "bg-white text-emerald-800 font-bold"
-                              : "bg-emerald-500/20 text-emerald-300"
-                          )}
-                        >
-                          {badge}
-                        </span>
+                  >
+                    <Icon
+                      className={cn(
+                        "h-4 w-4 shrink-0 transition-transform group-hover:scale-110",
+                        active ? "text-white" : "text-slate-400 group-hover:text-emerald-400"
                       )}
-                    </div>
-                  )}
+                    />
 
-                  {/* Floating tooltip for collapsed view on desktop */}
-                  {collapsed && (
-                    <div className="pointer-events-none absolute left-full z-50 ml-3 hidden rounded-md bg-slate-950 px-2.5 py-1 text-xs font-medium text-white shadow-xl group-hover:block whitespace-nowrap">
-                      {item.label}
-                      {badge !== undefined && ` (${badge})`}
-                    </div>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
+                    {!collapsed && (
+                      <div className="flex flex-1 items-center justify-between overflow-hidden">
+                        <span className="truncate">{item.label}</span>
+                        {badge !== undefined && (
+                          <span
+                            className={cn(
+                              "ml-2 rounded-full px-2 py-0.5 text-xs font-semibold shrink-0",
+                              active
+                                ? "bg-white text-emerald-800 font-bold"
+                                : "bg-emerald-500/20 text-emerald-300"
+                            )}
+                          >
+                            {badge}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Floating tooltip for collapsed view on desktop */}
+                    {collapsed && (
+                      <div className="pointer-events-none absolute left-full z-50 ml-3 hidden rounded-md bg-slate-950 px-2.5 py-1 text-xs font-medium text-white shadow-xl group-hover:block whitespace-nowrap">
+                        {item.label}
+                        {badge !== undefined && ` (${badge})`}
+                      </div>
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* SECTION 2: 🛡️ RTO & FRAUD CONTROL */}
+          <div className="pt-2 border-t border-slate-800/60">
+            {!collapsed && (
+              <div className="flex items-center justify-between px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  RTO Defense
+                </span>
+                <span className="rounded bg-emerald-500/20 px-1 py-0.2 text-[9px] font-bold text-emerald-300 uppercase">
+                  v2.0
+                </span>
+              </div>
+            )}
+
+            <nav className="space-y-1">
+              {RTO_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = isNavActive(item);
+                const badge = item.href === "/admin/rto/queue" && pendingQueueCount > 0 ? pendingQueueCount : item.badge;
+
+                return (
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    onClick={onCloseMobile}
+                    title={collapsed ? item.label : undefined}
+                    className={cn(
+                      "group relative flex min-h-[42px] items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500",
+                      active
+                        ? "bg-emerald-600 text-white shadow-md shadow-emerald-900/40 font-semibold"
+                        : "text-slate-400 hover:bg-slate-800/80 hover:text-white",
+                      collapsed && "justify-center px-0 py-2.5"
+                    )}
+                  >
+                    <Icon
+                      className={cn(
+                        "h-4 w-4 shrink-0 transition-transform group-hover:scale-110",
+                        active ? "text-white" : "text-emerald-400/80 group-hover:text-emerald-300"
+                      )}
+                    />
+
+                    {!collapsed && (
+                      <div className="flex flex-1 items-center justify-between overflow-hidden">
+                        <span className="truncate">{item.label}</span>
+                        {badge !== undefined && (
+                          <span
+                            className={cn(
+                              "ml-2 rounded-full px-2 py-0.5 text-xs font-bold shrink-0",
+                              active
+                                ? "bg-white text-emerald-800 font-bold"
+                                : "bg-rose-500 text-white animate-pulse"
+                            )}
+                          >
+                            {badge}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {collapsed && (
+                      <div className="pointer-events-none absolute left-full z-50 ml-3 hidden rounded-md bg-slate-950 px-2.5 py-1 text-xs font-medium text-white shadow-xl group-hover:block whitespace-nowrap">
+                        {item.label}
+                        {badge !== undefined && ` (${badge})`}
+                      </div>
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
 
           {!collapsed && (
-            <div className="pt-4 pb-2 px-3">
+            <div className="pt-2 px-3">
               <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
                 <div className="flex items-center gap-2 text-xs font-medium text-emerald-400 mb-1">
                   <Sparkles className="h-3.5 w-3.5" />

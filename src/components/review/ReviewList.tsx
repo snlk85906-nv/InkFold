@@ -25,6 +25,7 @@ export interface ReviewListProps {
   onSortChange: (sort: ReviewSort) => void;
   onLoadMore?: () => void;
   isLoadingMore?: boolean;
+  isFetching?: boolean;
   onImageClick?: (imageUrl: string) => void;
   className?: string;
 }
@@ -40,6 +41,7 @@ export const ReviewList: React.FC<ReviewListProps> = ({
   onSortChange,
   onLoadMore,
   isLoadingMore = false,
+  isFetching = false,
   onImageClick,
   className,
 }) => {
@@ -129,17 +131,46 @@ export const ReviewList: React.FC<ReviewListProps> = ({
         </div>
       </div>
 
-      {/* Review Cards Grid or Empty State */}
+      {/* Review Cards Masonry Grid or Empty State */}
       {reviews.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+        <div
+          className={cn(
+            "columns-1 md:columns-2 lg:columns-3 gap-5 sm:gap-6 transition-opacity duration-200",
+            isFetching && currentPage === 1 && "opacity-60"
+          )}
+        >
           {reviews.map((review) => (
-            <ReviewCard
-              key={review.id}
-              review={review}
-              onImageClick={onImageClick}
-              onToggleHelpful={(id, count) => toggleVote(id, count)}
-              isHelpfulVoted={hasVoted(review.id)}
-            />
+            <div key={review.id} className="break-inside-avoid mb-5 sm:mb-6 animate-fade-in">
+              <ReviewCard
+                review={review}
+                onImageClick={onImageClick}
+                onToggleHelpful={(id, count) => toggleVote(id, count)}
+                isHelpfulVoted={hasVoted(review.id)}
+              />
+            </div>
+          ))}
+        </div>
+      ) : isFetching ? (
+        /* Smooth skeleton when loading */
+        <div className="columns-1 md:columns-2 lg:columns-3 gap-5 sm:gap-6">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="break-inside-avoid mb-5 sm:mb-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xs animate-pulse space-y-4"
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full bg-slate-200" />
+                <div className="space-y-2 flex-1">
+                  <div className="h-4 w-24 bg-slate-200 rounded" />
+                  <div className="h-3 w-32 bg-slate-100 rounded" />
+                </div>
+              </div>
+              <div className="h-4 w-3/4 bg-slate-200 rounded" />
+              <div className="space-y-2">
+                <div className="h-3 w-full bg-slate-100 rounded" />
+                <div className="h-3 w-5/6 bg-slate-100 rounded" />
+              </div>
+            </div>
           ))}
         </div>
       ) : (
@@ -174,7 +205,10 @@ export const ReviewList: React.FC<ReviewListProps> = ({
         <div className="flex flex-col items-center justify-center pt-4 sm:pt-6 space-y-2">
           <button
             type="button"
-            onClick={onLoadMore}
+            onClick={(e) => {
+              e.preventDefault();
+              onLoadMore();
+            }}
             disabled={isLoadingMore}
             className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-slate-900 bg-white px-7 py-2.5 text-xs sm:text-sm font-bold text-slate-900 hover:bg-slate-900 hover:text-white transition-all cursor-pointer shadow-xs disabled:opacity-50"
           >

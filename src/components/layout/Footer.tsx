@@ -9,15 +9,10 @@ import {
   ShieldCheck,
   Truck,
   RotateCcw,
-  Banknote,
 } from "lucide-react";
 import { useCategories } from "@/hooks/useCategories";
 import { SOCIAL_LINKS, SUPPORT_INFO } from "@/config/constants";
 import {
-  UpiIcon,
-  VisaIcon,
-  MastercardIcon,
-  RuPayIcon,
   InstagramBrandIcon,
   FacebookBrandIcon,
   YoutubeBrandIcon,
@@ -46,7 +41,7 @@ export const Footer: React.FC = () => {
       {/* ─── TRUST HIGHLIGHTS BAR ─── */}
       <div className="border-b border-slate-800/80 bg-slate-900/60 py-6">
         <div className="container-custom">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:gap-8">
+          <div className="grid grid-cols-1 xs:grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
                 <Truck className="h-5 w-5" />
@@ -56,6 +51,7 @@ export const Footer: React.FC = () => {
                 <p className="text-[11px] text-slate-400">On all orders over ₹999</p>
               </div>
             </div>
+
 
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
@@ -262,44 +258,11 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        {/* ─── BOTTOM BAR: COPYRIGHT & OFFICIAL PAYMENT BRAND BADGES ─── */}
-        <div className="mt-12 sm:mt-16 border-t border-slate-800/90 pt-8 flex flex-col items-center justify-between gap-4 md:flex-row text-xs text-slate-500">
-          <div>
+        {/* ─── BOTTOM BAR: COPYRIGHT ONLY (CENTERED) ─── */}
+        <div className="mt-12 sm:mt-16 border-t border-slate-800/90 pt-8 text-center text-xs text-slate-500">
+          <p>
             &copy; {new Date().getFullYear()} Cervical Pro (Netrava Wellness Labs Pvt Ltd). All rights reserved.
-          </div>
-
-          {/* Official Payment Method Logos */}
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 mr-1">
-              Guaranteed Safe Checkout:
-            </span>
-
-            {/* Official UPI Badge */}
-            <div className="inline-flex items-center justify-center rounded-lg border border-slate-800 bg-white px-2.5 py-1 shadow-2xs">
-              <UpiIcon size={16} className="text-slate-900" />
-            </div>
-
-            {/* Official Visa Badge */}
-            <div className="inline-flex items-center justify-center rounded-lg border border-slate-800 bg-white px-2.5 py-1 shadow-2xs">
-              <VisaIcon size={14} />
-            </div>
-
-            {/* Official Mastercard Badge */}
-            <div className="inline-flex items-center justify-center rounded-lg border border-slate-800 bg-white px-2 py-1 shadow-2xs">
-              <MastercardIcon size={16} />
-            </div>
-
-            {/* Official RuPay Badge */}
-            <div className="inline-flex items-center justify-center rounded-lg border border-slate-800 bg-white px-2.5 py-1 shadow-2xs">
-              <RuPayIcon size={14} />
-            </div>
-
-            {/* Cash on Delivery Badge */}
-            <div className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-emerald-400 shadow-2xs">
-              <Banknote className="h-3.5 w-3.5" />
-              <span>COD</span>
-            </div>
-          </div>
+          </p>
         </div>
       </div>
     </footer>

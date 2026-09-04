@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Icon, IconName } from './icons/Icon';
 import { Container } from './ui/Container';
 import { Button } from './ui/Button';
+import { ImageWithFallback } from './common/ImageWithFallback';
 import { siteConfig } from '../config/siteConfig';
 import { fetchProduct, ShopifyProduct, shopifyConfig } from '../services/shopify';
 
@@ -172,17 +173,12 @@ export function HeroSection() {
 
               {/* Image Container */}
               <div className="relative rounded-2xl md:rounded-3xl overflow-hidden bg-white shadow-2xl">
-                {!imageLoaded && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
-                    <div className="w-10 h-10 md:w-12 md:h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-                  </div>
-                )}
-                <img
+                <ImageWithFallback
                   src={heroImage}
                   alt={heroImageAlt}
-                  className={`w-full h-full object-cover transition-opacity duration-500 ${imageLoaded ? 'opacity-100' : 'opacity-0'
-                    }`}
-                  onLoad={() => setImageLoaded(true)}
+                  className="w-full h-full object-cover"
+                  containerClassName="w-full h-full aspect-square"
+                  loading="eager"
                 />
               </div>
 

@@ -50,8 +50,8 @@ const AddressBook = lazy(() => import("@/pages/account/AddressBook"));
 const ProfileSettings = lazy(() => import("@/pages/account/ProfileSettings"));
 
 // ─── Auth Pages ─────────────────────────────────────────────
-const LoginPage = lazy(() => import("@/pages/auth/LoginPage"));
-const RegisterPage = lazy(() => import("@/pages/auth/RegisterPage"));
+const AuthPage = lazy(() => import("@/pages/auth/AuthPage"));
+const AuthCallbackPage = lazy(() => import("@/pages/auth/AuthCallbackPage"));
 const ForgotPasswordPage = lazy(() => import("@/pages/auth/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("@/pages/auth/ResetPasswordPage"));
 
@@ -62,12 +62,20 @@ const AdminProductForm = lazy(() => import("@/pages/admin/AdminProductForm"));
 const AdminCategories = lazy(() => import("@/pages/admin/AdminCategories"));
 const AdminOrders = lazy(() => import("@/pages/admin/AdminOrders"));
 const AdminOrderDetail = lazy(() => import("@/pages/admin/AdminOrderDetail"));
+const AdminOrderForm = lazy(() => import("@/pages/admin/AdminOrderForm"));
 const AdminCustomers = lazy(() => import("@/pages/admin/AdminCustomers"));
 const AdminCustomerDetail = lazy(() => import("@/pages/admin/AdminCustomerDetail"));
 const AdminReviews = lazy(() => import("@/pages/admin/AdminReviews"));
 const AdminCoupons = lazy(() => import("@/pages/admin/AdminCoupons"));
 const AdminPages = lazy(() => import("@/pages/admin/AdminPages"));
 const AdminSettings = lazy(() => import("@/pages/admin/AdminSettings"));
+
+// ─── Admin RTO Control Pages ─────────────────────────────────
+const AdminRtoDashboard = lazy(() => import("@/pages/admin/AdminRtoDashboard"));
+const AdminPincodeManager = lazy(() => import("@/pages/admin/AdminPincodeManager"));
+const AdminVerificationQueue = lazy(() => import("@/pages/admin/AdminVerificationQueue"));
+const AdminRtoAnalytics = lazy(() => import("@/pages/admin/AdminRtoAnalytics"));
+const AdminRtoSettings = lazy(() => import("@/pages/admin/AdminRtoSettings"));
 
 import { Outlet } from "react-router-dom";
 import { IntegrationProvider } from "@/context/IntegrationContext";
@@ -115,8 +123,12 @@ export const router = createBrowserRouter([
       },
 
       // Auth Routes within Storefront Frame
-      { path: "login", element: withSuspense(LoginPage) },
-      { path: "register", element: withSuspense(RegisterPage) },
+      { path: "login", element: withSuspense(AuthPage) },
+      { path: "register", element: withSuspense(AuthPage) },
+      { path: "verify-otp", element: withSuspense(AuthPage) },
+      { path: "complete-profile", element: withSuspense(AuthPage) },
+      { path: "link-phone", element: withSuspense(AuthPage) },
+      { path: "auth/callback", element: withSuspense(AuthCallbackPage) },
       { path: "forgot-password", element: withSuspense(ForgotPasswordPage) },
       { path: "reset-password", element: withSuspense(ResetPasswordPage) },
     ],
@@ -137,17 +149,27 @@ export const router = createBrowserRouter([
           { path: "products/:id/edit", element: withSuspense(AdminProductForm) },
           { path: "categories", element: withSuspense(AdminCategories) },
           { path: "orders", element: withSuspense(AdminOrders) },
+          { path: "orders/new", element: withSuspense(AdminOrderForm) },
           { path: "orders/:id", element: withSuspense(AdminOrderDetail) },
+          { path: "orders/:id/edit", element: withSuspense(AdminOrderForm) },
           { path: "customers", element: withSuspense(AdminCustomers) },
           { path: "customers/:id", element: withSuspense(AdminCustomerDetail) },
           { path: "reviews", element: withSuspense(AdminReviews) },
           { path: "coupons", element: withSuspense(AdminCoupons) },
           { path: "pages", element: withSuspense(AdminPages) },
           { path: "settings", element: withSuspense(AdminSettings) },
+
+          // RTO Control System Routes (Prompt 27.5 / PRD Section 18.7)
+          { path: "rto", element: withSuspense(AdminRtoDashboard) },
+          { path: "rto/pincodes", element: withSuspense(AdminPincodeManager) },
+          { path: "rto/queue", element: withSuspense(AdminVerificationQueue) },
+          { path: "rto/analytics", element: withSuspense(AdminRtoAnalytics) },
+          { path: "rto/settings", element: withSuspense(AdminRtoSettings) },
         ],
       },
     ],
   },
+
 
     // ─── 3. CATCH-ALL 404 ──────────────────────────────────────
     {

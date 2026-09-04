@@ -27,7 +27,9 @@ import {
   type AddressInput,
 } from "@/hooks/useUserAddresses";
 import { AccountLayout } from "@/components/account/AccountLayout";
+import { ErrorState } from "@/components/common/ErrorState";
 import type { Address } from "@/types/database";
+
 
 const INDIAN_STATES = [
   "Andhra Pradesh",
@@ -84,8 +86,9 @@ const addressSchema = z.object({
 type AddressFormValues = z.infer<typeof addressSchema>;
 
 export default function AddressBook() {
-  const { data: addresses = [], isLoading } = useUserAddresses();
+  const { data: addresses = [], isLoading, isError, refetch } = useUserAddresses();
   const { mutateAsync: addAddress, isPending: isAdding } = useAddAddress();
+
   const { mutateAsync: updateAddress, isPending: isUpdating } = useUpdateAddress();
   const { mutateAsync: deleteAddress, isPending: isDeleting } = useDeleteAddress();
   const { mutateAsync: setDefaultAddress } = useSetDefaultAddress();
@@ -231,9 +234,35 @@ export default function AddressBook() {
 
       <div>
         {isLoading ? (
-          <div className="rounded-3xl border border-slate-200/80 bg-white p-12 text-center shadow-xs">
-            <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-emerald-500/20 border-t-emerald-600 mb-3" />
-            <p className="text-xs font-medium text-slate-400">Loading saved addresses...</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse">
+            {[1, 2].map((i) => (
+              <div
+                key={i}
+                className="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-4"
+              >
+                <div className="flex justify-between items-center pb-3 border-b border-slate-100">
+                  <div className="h-5 w-24 bg-slate-200 rounded-md" />
+                  <div className="h-5 w-16 bg-slate-200 rounded-full" />
+                </div>
+                <div className="space-y-2">
+                  <div className="h-4 w-3/4 bg-slate-200 rounded" />
+                  <div className="h-4 w-full bg-slate-200 rounded" />
+                  <div className="h-4 w-1/2 bg-slate-200 rounded" />
+                </div>
+                <div className="flex gap-2 pt-2 border-t border-slate-100">
+                  <div className="h-8 w-20 bg-slate-200 rounded-lg" />
+                  <div className="h-8 w-20 bg-slate-200 rounded-lg" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : isError ? (
+          <div className="rounded-3xl border border-slate-200/80 bg-white py-12 px-4 shadow-xs">
+            <ErrorState
+              title="Failed to Load Addresses"
+              message="We were unable to retrieve your saved address book. Please check your connection and try again."
+              onRetry={() => refetch()}
+            />
           </div>
         ) : addresses.length === 0 ? (
           /* Empty State */
@@ -242,6 +271,7 @@ export default function AddressBook() {
               <MapPin className="h-8 w-8" />
             </div>
             <h3 className="font-heading text-lg font-bold text-slate-900">
+
               No saved addresses yet
             </h3>
             <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto mt-1 mb-6 leading-relaxed">

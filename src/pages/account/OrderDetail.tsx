@@ -21,10 +21,13 @@ import {
   X,
   FileText,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useUserOrder, useRequestOrderRefund } from "@/hooks/useUserOrders";
 import { AccountLayout } from "@/components/account/AccountLayout";
+import { ErrorState } from "@/components/common/ErrorState";
 import { formatPrice, formatDate, cn } from "@/lib/utils";
 import type { OrderStatus } from "@/types/database";
+
 
 const TIMELINE_STAGES = [
   { key: "placed", label: "Order Placed", desc: "Order details received" },
@@ -86,14 +89,28 @@ const STATUS_BADGES: Record<
     text: "text-slate-700",
     border: "border-slate-300",
   },
+  pending_verification: {
+    label: "Verification Pending",
+    bg: "bg-amber-50",
+    text: "text-amber-800",
+    border: "border-amber-200",
+  },
+  rto: {
+    label: "RTO Returned",
+    bg: "bg-rose-50",
+    text: "text-rose-700",
+    border: "border-rose-200",
+  },
 };
 
 export default function OrderDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { data: order, isLoading } = useUserOrder(id);
+  const queryClient = useQueryClient();
+  const { data: order, isLoading, isError, refetch } = useUserOrder(id);
   const { mutateAsync: requestRefund, isPending: isRefundPending } =
     useRequestOrderRefund();
+
 
   const [isRefundModalOpen, setIsRefundModalOpen] = useState(false);
   const [refundReason, setRefundReason] = useState("Defective / Damaged device");
@@ -160,9 +177,48 @@ export default function OrderDetail() {
   if (isLoading) {
     return (
       <AccountLayout activeTab="orders" breadcrumbItems={breadcrumbs}>
-        <div className="rounded-3xl border border-slate-200/80 bg-white p-16 text-center shadow-xs">
-          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-emerald-500/20 border-t-emerald-600 mb-3" />
-          <p className="text-xs font-medium text-slate-400">Loading order details...</p>
+        <div className="space-y-6 animate-pulse">
+          {/* Top Banner Skeleton */}
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 space-y-4">
+            <div className="flex justify-between items-center pb-4 border-b border-slate-100">
+              <div className="h-6 w-36 bg-slate-200 rounded-md" />
+              <div className="h-6 w-24 bg-slate-200 rounded-full" />
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
+              <div className="h-10 bg-slate-200 rounded-xl" />
+              <div className="h-10 bg-slate-200 rounded-xl" />
+              <div className="h-10 bg-slate-200 rounded-xl" />
+              <div className="h-10 bg-slate-200 rounded-xl" />
+            </div>
+          </div>
+
+          {/* Timeline Skeleton */}
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 space-y-4">
+            <div className="h-5 w-40 bg-slate-200 rounded-md" />
+            <div className="h-16 bg-slate-100 rounded-2xl" />
+          </div>
+
+          {/* Line Items Skeleton */}
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 space-y-4">
+            <div className="h-5 w-32 bg-slate-200 rounded-md" />
+            <div className="h-20 bg-slate-100 rounded-2xl" />
+            <div className="h-20 bg-slate-100 rounded-2xl" />
+          </div>
+        </div>
+      </AccountLayout>
+    );
+  }
+
+  if (isError) {
+    return (
+      <AccountLayout activeTab="orders" breadcrumbItems={breadcrumbs}>
+        <div className="rounded-3xl border border-slate-200/80 bg-white py-12 px-4 shadow-xs">
+          <ErrorState
+            title="Failed to Load Order Details"
+            message="We were unable to retrieve the requested order information. Please check your connection and try again."
+            onRetry={() => refetch()}
+            homeLink="/account/orders"
+          />
         </div>
       </AccountLayout>
     );
@@ -178,6 +234,7 @@ export default function OrderDetail() {
           <h3 className="font-heading text-lg font-bold text-slate-900">
             Order Not Found
           </h3>
+
           <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto mt-1 mb-6">
             The order you are trying to view does not exist or does not belong to your account.
           </p>

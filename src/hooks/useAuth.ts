@@ -1,8 +1,11 @@
 import { useContext } from "react";
-import { AuthContext, type AuthContextType } from "@/context/AuthContext";
+import { AuthContext } from "@/context/AuthContext";
+import type { AuthContextType, AuthState, AuthStep } from "@/types/user";
+
+export type { AuthContextType, AuthState, AuthStep };
 
 /**
- * Custom hook to consume the Supabase authentication context.
+ * Custom hook to consume the complete Mobile OTP + Google OAuth authentication context.
  *
  * @throws Error if used outside of an `<AuthProvider>`
  */
@@ -15,3 +18,5 @@ export function useAuth(): AuthContextType {
 
   return context;
 }
+
+export default useAuth;

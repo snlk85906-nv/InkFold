@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/lib/supabase";
 import { cn, isUUID } from "@/lib/utils";
 import { CRO_CONFIG } from "@/config/constants";
+import { CodAvailabilityBadge } from "./CodAvailabilityBadge";
 import type { ProductListItem } from "@/types/product";
 
 export interface ProductCardProps {
@@ -19,7 +20,7 @@ export interface ProductCardProps {
   priority?: boolean;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({
+export const ProductCardComponent: React.FC<ProductCardProps> = ({
   product,
   className,
   showQuickAdd = true,
@@ -204,25 +205,27 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <ImageWithFallback
             src={product.primary_image}
             alt={product.name}
-            className={cn(
-              "h-full w-full object-cover transition-transform duration-500 group-hover:scale-105",
-              product.secondary_image && isHovered && "opacity-0"
-            )}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             containerClassName="h-full w-full"
             loading={priority ? "eager" : "lazy"}
           />
 
           {/* Secondary Hover Image (with smooth crossfade transition) */}
           {product.secondary_image && (
-            <ImageWithFallback
-              src={product.secondary_image}
-              alt={`${product.name} alternate angle`}
+            <div
               className={cn(
-                "absolute inset-0 h-full w-full object-cover transition-opacity duration-500 group-hover:scale-105",
+                "absolute inset-0 h-full w-full transition-opacity duration-500 z-5",
                 isHovered ? "opacity-100" : "opacity-0 pointer-events-none"
               )}
-              containerClassName="absolute inset-0 h-full w-full"
-            />
+            >
+              <ImageWithFallback
+                src={product.secondary_image}
+                alt={`${product.name} alternate angle`}
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                containerClassName="h-full w-full bg-transparent"
+                loading="lazy"
+              />
+            </div>
           )}
 
           {/* Out of Stock Overlay */}
@@ -269,12 +272,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           )}
         </div>
 
-        {/* ─── WISHLIST TOGGLE (TOP-RIGHT) ─────────────────────────── */}
+        {/* ─── WISHLIST TOGGLE (TOP-RIGHT with 44px touch target) ─── */}
         <button
           type="button"
           onClick={handleWishlistToggle}
-          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          className="absolute top-2.5 right-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-slate-600 backdrop-blur-xs shadow-xs transition-all duration-200 hover:bg-white hover:text-red-500 hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+          className="absolute top-2.5 right-2.5 z-10 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-white/90 text-slate-600 backdrop-blur-xs shadow-xs transition-all duration-200 hover:bg-white hover:text-red-500 hover:scale-110 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
         >
           <Heart
             className={cn(
@@ -320,7 +323,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           >
             <Link
               to={`/products/${product.slug}`}
-              className="hover:underline"
+              className="hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
               style={{
                 display: "-webkit-box",
                 WebkitLineClamp: 2,
@@ -333,30 +336,35 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </h3>
 
           {/* Pricing Row with Strikethrough & Percentage Off */}
-          <div className="pt-0.5 min-h-[1.75rem] flex items-center">
+          <div className="pt-0.5 min-h-[1.75rem] flex items-center justify-between gap-2 flex-wrap">
             <PriceDisplay
               price={product.base_price}
               compareAtPrice={product.compare_at_price}
               size="sm"
               showDiscountBadge={false}
             />
+            <CodAvailabilityBadge
+              productId={product.id}
+              size="xs"
+              variant="pill"
+            />
           </div>
         </div>
 
-        {/* ─── FULL-WIDTH PRIMARY ACTION BUTTON ─────────────────────── */}
+        {/* ─── FULL-WIDTH PRIMARY ACTION BUTTON (44px min touch target) ─── */}
         {showQuickAdd && (
           <div className="mt-auto pt-1">
             {isOutOfStock ? (
               <button
                 disabled
-                className="w-full rounded-xl bg-slate-100 py-2.5 text-xs font-semibold text-slate-400 cursor-not-allowed"
+                className="w-full min-h-[44px] rounded-xl bg-slate-100 py-2.5 text-xs font-semibold text-slate-400 cursor-not-allowed"
               >
                 Sold Out
               </button>
             ) : product.has_variants ? (
               <Link
                 to={`/products/${product.slug}`}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition-all duration-200 hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-700 active:scale-[0.98]"
+                className="flex w-full min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition-all duration-200 hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-700 active:scale-[0.98] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
                 <Eye className="h-3.5 w-3.5" />
                 <span>Select Options</span>
@@ -366,8 +374,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 type="button"
                 onClick={handleQuickAdd}
                 disabled={isAdding}
+                aria-label={`Add ${product.name} to cart`}
                 className={cn(
-                  "flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold text-white shadow-sm transition-all duration-200 active:scale-[0.98] cursor-pointer",
+                  "flex w-full min-h-[44px] items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold text-white shadow-sm transition-all duration-200 active:scale-[0.98] cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500",
                   isAdded
                     ? "bg-emerald-600"
                     : "bg-slate-900 hover:bg-emerald-600 hover:shadow-emerald-600/20 hover:shadow-md"
@@ -388,10 +397,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             )}
           </div>
         )}
+
       </div>
     </div>
   );
 };
+
+export const ProductCard = React.memo(ProductCardComponent);
 
 export const ProductCardSkeleton: React.FC<{ className?: string }> = ({
   className,

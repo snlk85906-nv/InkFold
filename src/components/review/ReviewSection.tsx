@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { PenSquare, X, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -8,6 +8,7 @@ import { ReviewList } from "./ReviewList";
 import { ReviewForm } from "./ReviewForm";
 import { useProductReviews, useReviewStats } from "@/hooks/useReviews";
 import { cn } from "@/lib/utils";
+import type { Review } from "@/types/database";
 import type { ReviewFilter, ReviewSort } from "@/types/review";
 
 export interface ReviewSectionProps {
@@ -27,11 +28,11 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({
   const [isWriteReviewModalOpen, setIsWriteReviewModalOpen] = useState(false);
   const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null);
 
-  // TanStack Query Hooks
+  // TanStack Query Hooks with keepPreviousData
   const {
     data: reviewsData,
     isLoading: isReviewsLoading,
-    isFetching: isFetchingMore,
+    isFetching,
   } = useProductReviews(productId, page, filter, sort, 6);
 
   const { data: statsData } = useReviewStats(productId);
@@ -44,13 +45,32 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({
     starPercentages: { 5: 78, 4: 15, 3: 5, 2: 1, 1: 1 },
   };
 
-  const reviews = reviewsData?.reviews || [];
-  const totalCount = reviewsData?.totalCount || reviews.length;
-  const totalPages = reviewsData?.totalPages || 1;
+  // State to accumulate reviews when user clicks "Load More"
+  const [accumulatedReviews, setAccumulatedReviews] = useState<Review[]>([]);
+
+  useEffect(() => {
+    if (reviewsData?.reviews) {
+      if (page === 1) {
+        // Replace with new page 1 reviews on initial load or filter/sort change
+        setAccumulatedReviews(reviewsData.reviews);
+      } else {
+        // Append newly fetched reviews to the existing list without removing previous items
+        setAccumulatedReviews((prev) => {
+          const existingIds = new Set(prev.map((r) => r.id));
+          const newItems = reviewsData.reviews.filter((r) => !existingIds.has(r.id));
+          return [...prev, ...newItems];
+        });
+      }
+    }
+  }, [reviewsData, page]);
+
+  const displayedReviews = accumulatedReviews.length > 0 ? accumulatedReviews : (reviewsData?.reviews || []);
+  const totalCount = reviewsData?.totalCount ?? displayedReviews.length;
+  const totalPages = reviewsData?.totalPages ?? 1;
 
   // Star bar click handler from Breakdown
   const handleRatingFilterSelect = (newFilter: ReviewFilter) => {
-    setFilter(newFilter);
+    setFilter((prev) => (prev === newFilter ? "all" : newFilter));
     setPage(1);
   };
 
@@ -68,7 +88,7 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({
 
   // Load more
   const handleLoadMore = () => {
-    if (page < totalPages) {
+    if (page < totalPages && !isFetching) {
       setPage((prev) => prev + 1);
     }
   };
@@ -117,7 +137,7 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({
         {/* 2. Review List with Tabs, Sort, and Cards */}
         <div>
           <ReviewList
-            reviews={reviews}
+            reviews={displayedReviews}
             totalCount={totalCount}
             currentPage={page}
             totalPages={totalPages}
@@ -126,7 +146,8 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({
             onFilterChange={handleFilterChange}
             onSortChange={handleSortChange}
             onLoadMore={handleLoadMore}
-            isLoadingMore={isFetchingMore && page > 1}
+            isLoadingMore={isFetching && page > 1}
+            isFetching={isFetching}
             onImageClick={(url) => setLightboxImageUrl(url)}
           />
         </div>

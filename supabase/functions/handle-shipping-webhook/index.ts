@@ -1,26 +1,16 @@
 // @ts-nocheck
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-webhook-token",
-};
+import { supabase } from "../_shared/supabaseClient.ts";
+import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
+import { verifyShiprocketToken } from "../_shared/verifyWebhook.ts";
 
 serve(async (req: Request) => {
   // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  const corsResponse = handleCors(req);
+  if (corsResponse) return corsResponse;
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-    const supabaseServiceKey =
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
 
     const incomingToken =
       req.headers.get("x-webhook-token") ||
@@ -37,15 +27,16 @@ serve(async (req: Request) => {
         .maybeSingle();
 
       shiprocketConfig = settingsRow?.value?.logistics?.shiprocket;
-    } catch {
-      // Ignore settings fetch failure
+    } catch (err) {
+      console.warn("Store settings fetch notice:", err);
     }
 
     const expectedToken =
       shiprocketConfig?.webhook_token || Deno.env.get("SHIPROCKET_WEBHOOK_TOKEN") || "";
 
-    if (expectedToken && incomingToken && incomingToken !== expectedToken) {
-      return new Response("Unauthorized webhook token", { status: 401, headers: corsHeaders });
+    if (expectedToken && !verifyShiprocketToken(incomingToken, expectedToken)) {
+      console.error("Shiprocket webhook token mismatch.");
+      return errorResponse("Unauthorized webhook token", 401);
     }
 
     // 2. Extract shipment tracking payload
@@ -127,34 +118,20 @@ serve(async (req: Request) => {
               },
             });
           }
-        } catch {
-          // Non-blocking email trigger
+        } catch (emailErr) {
+          console.warn("Shipping notification email notice:", emailErr);
         }
       }
     }
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        received: true,
-        mappedStatus,
-        awb,
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      }
-    );
+    return jsonResponse({
+      success: true,
+      received: true,
+      mappedStatus,
+      awb,
+    });
   } catch (error: any) {
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: error.message || "Webhook handling error",
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 400,
-      }
-    );
+    console.error("Shipping webhook error:", error);
+    return errorResponse(error.message || "Webhook handling error", 400);
   }
 });

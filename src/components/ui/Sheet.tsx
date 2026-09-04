@@ -139,11 +139,12 @@ export const Sheet: React.FC<SheetProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close drawer"
-                className="rounded-xl p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer -mr-2 -mt-2 shrink-0"
+                className="rounded-xl min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer -mr-2 -mt-2 shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             )}
+
           </div>
         )}
 

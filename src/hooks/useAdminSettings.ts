@@ -60,13 +60,19 @@ export interface CheckoutSettings {
 
 export interface CROSettings {
   countdown_end_time: string;
+  countdown_enabled?: boolean;
+  countdown_timer_minutes?: number;
   live_viewers_min: number;
   live_viewers_max: number;
+  live_viewers_enabled?: boolean;
   stock_urgency_threshold: number;
+  sticky_bar_enabled?: boolean;
+  cart_upsell_enabled?: boolean;
   exit_intent: {
     enabled: boolean;
     delay_seconds: number;
     discount_text: string;
+    coupon_code?: string;
   };
 }
 
@@ -83,9 +89,109 @@ export interface SEODefaultsSettings {
   og_image_url: string;
 }
 
+export interface ReelItem {
+  id: string;
+  title: string;
+  views: string;
+  likes: string;
+  thumbnail: string;
+  creator: string;
+  creatorRole: string;
+  caption: string;
+  productName: string;
+  productPrice: string;
+  productUrl?: string;
+  videoUrl: string;
+  enabled?: boolean;
+}
+
+export interface ReelsConfigSettings {
+  enabled: boolean;
+  section_label: string;
+  section_title: string;
+  section_subtitle: string;
+  instagram_handle: string;
+  instagram_url: string;
+  reels: ReelItem[];
+}
+
+export const DEFAULT_REELS: ReelItem[] = [
+  {
+    id: "reel-1",
+    title: "10-Minute Tech Neck Reset Routine",
+    views: "184K",
+    likes: "12.4K",
+    thumbnail: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=600&h=1067&q=80",
+    creator: "@dr.sneha_ortho",
+    creatorRole: "Senior Orthopedic Physiotherapist",
+    caption: "Stuck at a desk all day? Try this 3-step cervical traction reset routine to release trap tension and realign your neck curve in under 10 minutes! 🧘‍♀️✨",
+    productName: "CervicalPro™ Traction Device (Pro Max)",
+    productPrice: "₹1,499",
+    productUrl: "/category/neck-care",
+    videoUrl: "https://instagram.com",
+    enabled: true,
+  },
+  {
+    id: "reel-2",
+    title: "Unboxing Cervical Pro Traction Pillow",
+    views: "295K",
+    likes: "21.8K",
+    thumbnail: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=600&h=1067&q=80",
+    creator: "@wellnesswitharjun",
+    creatorRole: "Fitness & Mobility Coach",
+    caption: "Finally unboxing the viral Cervical Pro traction pillow! 📦 The ergonomic C-curve shape and acupressure nodes give instant relief right out of the box. 10/10 recommended! 🙌",
+    productName: "CervicalPro™ Traction Pillow",
+    productPrice: "₹999",
+    productUrl: "/category/neck-care",
+    videoUrl: "https://instagram.com",
+    enabled: true,
+  },
+  {
+    id: "reel-3",
+    title: "How to fix forward head posture in 14 days",
+    views: "410K",
+    likes: "34.1K",
+    thumbnail: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=600&h=1067&q=80",
+    creator: "@fitspine_india",
+    creatorRole: "Posture & Spine Specialist",
+    caption: "If your head sits 2 inches in front of your shoulders, that puts 30+ lbs of extra load on your cervical spine! Here is how 10 minutes of daily alignment reversed 3 years of slouching. 📐",
+    productName: "SpineAlign™ Lumbar Support",
+    productPrice: "₹1,299",
+    productUrl: "/category/neck-care",
+    videoUrl: "https://instagram.com",
+    enabled: true,
+  },
+  {
+    id: "reel-4",
+    title: "Deep tissue massage gun vs stiff shoulders",
+    views: "152K",
+    likes: "9.7K",
+    thumbnail: "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?auto=format&fit=crop&w=600&h=1067&q=80",
+    creator: "@ortho_tips_daily",
+    creatorRole: "Sports Rehabilitation Doctor",
+    caption: "Demonstrating targeted percussion therapy on chronic shoulder & upper trap knots. Notice how myofascial trigger points immediately release stiffness and boost blood flow! 🎯",
+    productName: "Deep Tissue Mini Massage Gun",
+    productPrice: "₹2,199",
+    productUrl: "/category/neck-care",
+    videoUrl: "https://instagram.com",
+    enabled: true,
+  },
+];
+
+export const DEFAULT_REELS_CONFIG: ReelsConfigSettings = {
+  enabled: true,
+  section_label: "@CervicalPro On Instagram",
+  section_title: "Real Relief. Real People.",
+  section_subtitle: "Watch how physical therapists, fitness trainers, and desk workers relieve pain with Cervical Pro.",
+  instagram_handle: "@CervicalPro",
+  instagram_url: "https://instagram.com",
+  reels: DEFAULT_REELS,
+};
+
 export interface AllAdminSettings {
   store_info: StoreInfoSettings;
   homepage_config: HomepageConfigSettings;
+  reels_config: ReelsConfigSettings;
   shipping: ShippingSettings;
   tax: TaxSettings;
   checkout: CheckoutSettings;
@@ -126,6 +232,7 @@ export const DEFAULT_ALL_ADMIN_SETTINGS: AllAdminSettings = {
       image_url: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?auto=format&fit=crop&w=1200&q=80",
     },
   },
+  reels_config: DEFAULT_REELS_CONFIG,
   shipping: {
     free_shipping_threshold: 999,
     zones: {
@@ -150,13 +257,19 @@ export const DEFAULT_ALL_ADMIN_SETTINGS: AllAdminSettings = {
   },
   cro: {
     countdown_end_time: "2026-12-31T23:59:59",
+    countdown_enabled: true,
+    countdown_timer_minutes: 15,
     live_viewers_min: 14,
     live_viewers_max: 38,
+    live_viewers_enabled: true,
     stock_urgency_threshold: 5,
+    sticky_bar_enabled: true,
+    cart_upsell_enabled: true,
     exit_intent: {
       enabled: true,
-      delay_seconds: 5,
-      discount_text: "Wait! Get an extra ₹200 OFF on your first orthopedic order with code RELIEF200",
+      delay_seconds: 30,
+      discount_text: "Wait! Get 10% Off Your First Order",
+      coupon_code: "WELCOME10",
     },
   },
   social_links: {
@@ -197,6 +310,13 @@ export function mergeAdminSettings(rawMap?: Record<string, any> | null): AllAdmi
       announcements: Array.isArray(rawMap.homepage_config?.announcements)
         ? rawMap.homepage_config.announcements
         : d.homepage_config.announcements,
+    },
+    reels_config: {
+      ...d.reels_config,
+      ...(rawMap.reels_config || {}),
+      reels: Array.isArray(rawMap.reels_config?.reels)
+        ? rawMap.reels_config.reels
+        : d.reels_config.reels,
     },
     shipping: {
       ...d.shipping,

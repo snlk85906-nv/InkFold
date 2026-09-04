@@ -1,0 +1,152 @@
+import React, { useState, useEffect } from "react";
+import { Banknote, CreditCard, ShieldCheck, Check } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
+import type { ProductRtoSettings } from "@/types/rto";
+
+export interface CodAvailabilityBadgeProps {
+  productId?: string;
+  codEnabled?: boolean;
+  requirePartialDeposit?: boolean;
+  partialDepositAmount?: number;
+  size?: "xs" | "sm" | "md";
+  variant?: "pill" | "badge" | "inline" | "card-overlay";
+  className?: string;
+}
+
+export const CodAvailabilityBadge: React.FC<CodAvailabilityBadgeProps> = ({
+  productId,
+  codEnabled: propCodEnabled,
+  requirePartialDeposit: propRequireDeposit,
+  partialDepositAmount: propDepositAmount,
+  size = "sm",
+  variant = "pill",
+  className,
+}) => {
+  const [settings, setSettings] = useState<ProductRtoSettings | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // If productId is provided and explicit props not passed, fetch from DB
+  useEffect(() => {
+    if (!productId || typeof propCodEnabled === "boolean") return;
+
+    let isMounted = true;
+    async function loadSettings() {
+      setIsLoading(true);
+      try {
+        const { data, error } = await (supabase
+          .from("product_rto_settings") as any)
+          .select("*")
+          .eq("product_id", productId)
+          .maybeSingle();
+
+        if (!error && data && isMounted) {
+          setSettings(data as unknown as ProductRtoSettings);
+        }
+      } catch {
+        // fail silently
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    }
+
+    loadSettings();
+    return () => {
+      isMounted = false;
+    };
+  }, [productId, propCodEnabled]);
+
+  const isCodEnabled =
+    typeof propCodEnabled === "boolean"
+      ? propCodEnabled
+      : settings
+      ? settings.cod_enabled
+      : true;
+
+  const requiresDeposit =
+    typeof propRequireDeposit === "boolean"
+      ? propRequireDeposit
+      : settings
+      ? settings.require_partial_deposit
+      : false;
+
+  const depositAmount =
+    propDepositAmount || (settings ? settings.partial_deposit_amount : 99) || 99;
+
+  if (isLoading) {
+    return null;
+  }
+
+  // Size styling tokens
+  const sizeClasses = {
+    xs: "text-[10px] px-1.5 py-0.5 gap-1",
+    sm: "text-[11px] px-2 py-0.5 gap-1.5",
+    md: "text-xs px-2.5 py-1 gap-2",
+  }[size];
+
+  // 1. Partial Deposit Required
+  if (isCodEnabled && requiresDeposit) {
+    return (
+      <span
+        title={`Advance deposit of ₹${depositAmount} required for COD confirmation`}
+        className={cn(
+          "inline-flex items-center font-bold tracking-tight rounded-md transition-colors",
+          variant === "card-overlay"
+            ? "bg-blue-600 text-white shadow-xs"
+            : variant === "pill"
+            ? "rounded-full bg-blue-50 text-blue-800 border border-blue-200/80"
+            : "bg-blue-100/90 text-blue-900 border border-blue-200",
+          sizeClasses,
+          className
+        )}
+      >
+        <ShieldCheck className={size === "xs" ? "h-3 w-3" : "h-3.5 w-3.5 text-blue-600"} />
+        <span>₹{depositAmount} Advance COD</span>
+      </span>
+    );
+  }
+
+  // 2. Prepaid Only (COD Disabled)
+  if (!isCodEnabled) {
+    return (
+      <span
+        title="This product is available exclusively with online payment"
+        className={cn(
+          "inline-flex items-center font-bold tracking-tight rounded-md transition-colors",
+          variant === "card-overlay"
+            ? "bg-indigo-600 text-white shadow-xs"
+            : variant === "pill"
+            ? "rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200/80"
+            : "bg-indigo-100/90 text-indigo-900 border border-indigo-200",
+          sizeClasses,
+          className
+        )}
+      >
+        <CreditCard className={size === "xs" ? "h-3 w-3" : "h-3.5 w-3.5 text-indigo-600"} />
+        <span>Prepaid Only 💳</span>
+      </span>
+    );
+  }
+
+  // 3. COD Available
+  return (
+    <span
+      title="Cash on Delivery is available for this product"
+      className={cn(
+        "inline-flex items-center font-bold tracking-tight rounded-md transition-colors",
+        variant === "card-overlay"
+          ? "bg-emerald-600 text-white shadow-xs"
+          : variant === "pill"
+          ? "rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80"
+          : "bg-emerald-100/80 text-emerald-900 border border-emerald-200",
+        sizeClasses,
+        className
+      )}
+    >
+      <Banknote className={size === "xs" ? "h-3 w-3" : "h-3.5 w-3.5 text-emerald-600"} />
+      <span>COD Available ✅</span>
+    </span>
+  );
+};
+
+export default CodAvailabilityBadge;

@@ -42,10 +42,11 @@ import { slugify, cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 export default function AdminCategories() {
-  const { data: categories = [], isLoading, isFetching } = useAdminCategories();
+  const { data: categories = [], isLoading, isFetching, isError, refetch } = useAdminCategories();
   const upsertMutation = useUpsertCategory();
   const deleteMutation = useDeleteCategory();
   const reorderMutation = useReorderCategories();
+
 
   // Search & Filter
   const [searchTerm, setSearchTerm] = useState("");
@@ -315,6 +316,23 @@ export default function AdminCategories() {
               </div>
             ))}
           </div>
+        ) : isError ? (
+          <div className="p-12 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 mb-3">
+              <FolderTree className="h-6 w-6" />
+            </div>
+            <p className="text-sm font-bold text-slate-900">Failed to Load Categories</p>
+            <p className="text-xs text-slate-500 mt-1">
+              Unable to load category hierarchy from Supabase. Please check your connection.
+            </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 transition cursor-pointer"
+            >
+              <span>Retry Loading</span>
+            </button>
+          </div>
         ) : filteredTree.length === 0 ? (
           <div className="p-12 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 mb-3">
@@ -325,6 +343,7 @@ export default function AdminCategories() {
               {searchTerm ? "No categories match your search keyword." : "Get started by adding your first category."}
             </p>
           </div>
+
         ) : (
           <div className="divide-y divide-slate-100">
             {filteredTree.map((root, rootIndex) => {

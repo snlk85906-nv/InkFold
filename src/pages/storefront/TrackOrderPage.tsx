@@ -189,8 +189,9 @@ export const TrackOrderPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
-        title="Track Your Order"
-        description="Check real-time shipping status and delivery tracking updates for your Cervical Pro order."
+        title="Track Your Order | Cervical Pro"
+        description="Check real-time shipping status, courier partner tracking numbers, and delivery updates for your Cervical Pro order."
+        canonicalUrl="https://cervicalpro.com/track"
       />
 
       <Container className="max-w-4xl">
@@ -220,7 +221,7 @@ export const TrackOrderPage: React.FC = () => {
         <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs mb-8">
           <form onSubmit={handleSearchSubmit} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-end">
-              <div className="sm:col-span-6">
+              <div className="sm:col-span-5">
                 <Input
                   label="Order Number"
                   placeholder="e.g. ORD-729415"
@@ -234,7 +235,7 @@ export const TrackOrderPage: React.FC = () => {
                 />
               </div>
 
-              <div className="sm:col-span-4">
+              <div className="sm:col-span-5">
                 <Input
                   label="Phone or Email (Optional)"
                   placeholder="e.g. 9876543210"
@@ -254,7 +255,7 @@ export const TrackOrderPage: React.FC = () => {
                   fullWidth
                   loading={isLoading}
                   leftIcon={<Search className="h-4 w-4" />}
-                  className="h-11 sm:h-10 text-sm font-bold"
+                  className="h-11 text-sm font-bold shadow-sm"
                 >
                   Track
                 </Button>
@@ -268,9 +269,9 @@ export const TrackOrderPage: React.FC = () => {
               </p>
             )}
 
-            <div className="flex flex-wrap items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-3 border-t border-slate-100">
               <span>Your Order ID was sent to your registered email & SMS during checkout.</span>
-              <div className="flex items-center gap-2 mt-1 sm:mt-0">
+              <div className="flex items-center gap-1.5">
                 <span className="font-semibold text-slate-500">Quick Test:</span>
                 <button
                   type="button"
@@ -278,7 +279,7 @@ export const TrackOrderPage: React.FC = () => {
                     setOrderNumberInput("ORD-729415");
                     fetchOrder("ORD-729415");
                   }}
-                  className="text-emerald-600 hover:underline font-mono font-bold cursor-pointer"
+                  className="inline-flex items-center font-mono font-bold text-emerald-600 bg-emerald-50/80 hover:bg-emerald-100/80 border border-emerald-200/60 px-2 py-0.5 rounded transition-colors cursor-pointer"
                 >
                   ORD-729415
                 </button>
@@ -294,34 +295,38 @@ export const TrackOrderPage: React.FC = () => {
             <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs p-6 sm:p-8 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-6">
                 <div>
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <h2 className="font-heading text-lg sm:text-xl font-extrabold text-slate-900">
                       Order #{orderResult.order_number}
                     </h2>
-                    <span className="rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-extrabold uppercase text-emerald-800">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-0.5 text-xs font-extrabold uppercase tracking-wide text-emerald-800">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                       {orderResult.status?.replace("_", " ")}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-slate-500 mt-1.5 flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5 text-slate-400" />
                     Placed on {orderResult.created_at ? formatDate(orderResult.created_at, "long") : "Recent"}
                   </p>
                 </div>
 
                 {orderResult.tracking_number && (
-                  <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-xs sm:text-right">
+                  <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 text-xs sm:text-right">
                     <span className="text-slate-400 block text-[10px] font-bold uppercase tracking-wider">
                       Carrier & AWB Tracking
                     </span>
-                    <span className="font-bold text-slate-800">
+                    <span className="font-bold text-slate-800 mt-0.5 block">
                       {orderResult.carrier || "Courier Partner"}:{" "}
-                      <strong className="font-mono text-emerald-700">{orderResult.tracking_number}</strong>
+                      <strong className="font-mono text-emerald-700 bg-emerald-50/80 px-1.5 py-0.5 rounded border border-emerald-200/60 ml-1">
+                        {orderResult.tracking_number}
+                      </strong>
                     </span>
                     {orderResult.tracking_url && (
                       <a
                         href={orderResult.tracking_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-1 inline-flex items-center gap-1 font-bold text-emerald-600 hover:text-emerald-700 block text-[11px]"
+                        className="mt-1.5 inline-flex items-center gap-1 font-bold text-emerald-600 hover:text-emerald-700 block text-[11px]"
                       >
                         Open Live Courier Portal <ExternalLink className="h-3 w-3" />
                       </a>
@@ -331,16 +336,23 @@ export const TrackOrderPage: React.FC = () => {
               </div>
 
               {/* Visual Multi-Step Progress Timeline */}
-              <div className="py-4">
-                <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-slate-400 mb-6">
-                  Shipment Progress Timeline
-                </h3>
+              <div className="rounded-2xl bg-slate-50/80 border border-slate-200/70 p-5 sm:p-7">
+                <div className="flex items-center justify-between mb-6 sm:mb-8">
+                  <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-emerald-600" />
+                    Shipment Progress Timeline
+                  </h3>
+                  <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2.5 py-0.5 rounded-full">
+                    Step {Math.min(currentStageIndex + 1, TIMELINE_STAGES.length)} of {TIMELINE_STAGES.length}
+                  </span>
+                </div>
 
-                <div className="relative">
-                  {/* Connecting Line (Desktop) */}
-                  <div className="hidden sm:block absolute top-1/2 left-6 right-6 -translate-y-1/2 h-1 bg-slate-200 z-0">
+                {/* Desktop View (Horizontal Stepper with properly aligned connector bar at circle center) */}
+                <div className="hidden sm:block relative py-2">
+                  {/* Connecting Line Track & Progress (Aligned with center of 40px/h-10 circle at top-5) */}
+                  <div className="absolute top-5 left-[10%] right-[10%] -translate-y-1/2 h-1.5 bg-slate-200 rounded-full z-0">
                     <div
-                      className="h-full bg-emerald-500 transition-all duration-500"
+                      className="h-full bg-emerald-500 rounded-full transition-all duration-500 ease-out"
                       style={{
                         width: `${(currentStageIndex / (TIMELINE_STAGES.length - 1)) * 100}%`,
                       }}
@@ -348,7 +360,7 @@ export const TrackOrderPage: React.FC = () => {
                   </div>
 
                   {/* Stage Points */}
-                  <div className="grid grid-cols-1 sm:grid-cols-5 gap-4 relative z-10">
+                  <div className="grid grid-cols-5 relative z-10">
                     {TIMELINE_STAGES.map((stage, idx) => {
                       const isCompleted = idx < currentStageIndex;
                       const isCurrent = idx === currentStageIndex;
@@ -356,7 +368,7 @@ export const TrackOrderPage: React.FC = () => {
                       return (
                         <div
                           key={stage.key}
-                          className="flex sm:flex-col items-center sm:text-center gap-3 sm:gap-2"
+                          className="flex flex-col items-center text-center px-1.5"
                         >
                           {/* Node Icon */}
                           <div
@@ -365,7 +377,7 @@ export const TrackOrderPage: React.FC = () => {
                               isCompleted
                                 ? "border-emerald-600 bg-emerald-600 text-white"
                                 : isCurrent
-                                ? "border-emerald-600 bg-emerald-50 text-emerald-700 ring-4 ring-emerald-500/20"
+                                ? "border-emerald-600 bg-white text-emerald-700 ring-4 ring-emerald-500/20 shadow-sm"
                                 : "border-slate-300 bg-white text-slate-400"
                             )}
                           >
@@ -377,10 +389,10 @@ export const TrackOrderPage: React.FC = () => {
                           </div>
 
                           {/* Node Details */}
-                          <div className="min-w-0">
+                          <div className="mt-3.5 space-y-1 w-full">
                             <h4
                               className={cn(
-                                "font-heading text-xs sm:text-sm font-bold",
+                                "font-heading text-xs lg:text-sm font-bold leading-tight",
                                 isCurrent
                                   ? "text-emerald-700"
                                   : isCompleted
@@ -390,7 +402,7 @@ export const TrackOrderPage: React.FC = () => {
                             >
                               {stage.label}
                             </h4>
-                            <p className="text-[11px] text-slate-500 hidden sm:block mt-0.5">
+                            <p className="text-[11px] text-slate-500 leading-snug">
                               {stage.desc}
                             </p>
                           </div>
@@ -398,6 +410,73 @@ export const TrackOrderPage: React.FC = () => {
                       );
                     })}
                   </div>
+                </div>
+
+                {/* Mobile View (Vertical Connected Stepper) */}
+                <div className="sm:hidden space-y-0 pt-2">
+                  {TIMELINE_STAGES.map((stage, idx) => {
+                    const isCompleted = idx < currentStageIndex;
+                    const isCurrent = idx === currentStageIndex;
+                    const isLast = idx === TIMELINE_STAGES.length - 1;
+
+                    return (
+                      <div key={stage.key} className="flex items-start gap-3.5 relative">
+                        {/* Timeline Node & Vertical Connector */}
+                        <div className="flex flex-col items-center">
+                          <div
+                            className={cn(
+                              "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition-all z-10 shadow-xs",
+                              isCompleted
+                                ? "border-emerald-600 bg-emerald-600 text-white"
+                                : isCurrent
+                                ? "border-emerald-600 bg-white text-emerald-700 ring-4 ring-emerald-500/20"
+                                : "border-slate-300 bg-white text-slate-400"
+                            )}
+                          >
+                            {isCompleted ? (
+                              <CheckCircle2 className="h-4 w-4" />
+                            ) : (
+                              <span className="font-heading text-xs font-bold">{idx + 1}</span>
+                            )}
+                          </div>
+
+                          {/* Vertical line connecting to next step */}
+                          {!isLast && (
+                            <div
+                              className={cn(
+                                "w-0.5 my-1 min-h-[36px] flex-1",
+                                isCompleted ? "bg-emerald-500" : "bg-slate-200"
+                              )}
+                            />
+                          )}
+                        </div>
+
+                        {/* Step details */}
+                        <div className={cn("min-w-0 flex-1 pt-1", !isLast && "pb-6")}>
+                          <div className="flex items-center gap-2">
+                            <h4
+                              className={cn(
+                                "font-heading text-sm font-bold",
+                                isCurrent
+                                  ? "text-emerald-700"
+                                  : isCompleted
+                                  ? "text-slate-900"
+                                  : "text-slate-400"
+                              )}
+                            >
+                              {stage.label}
+                            </h4>
+                            {isCurrent && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                Current
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-500 mt-0.5">{stage.desc}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>

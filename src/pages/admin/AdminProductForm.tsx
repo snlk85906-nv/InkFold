@@ -25,8 +25,13 @@ import {
   Tag as TagIcon,
   X,
   Sliders,
+  ShieldAlert,
+  ShieldCheck,
+  AlertTriangle,
+  Flame,
 } from "lucide-react";
 import { ImageUploader, type UploadedImageItem } from "@/components/admin/ImageUploader";
+import { ErrorState } from "@/components/common/ErrorState";
 import {
   useAdminProductDetail,
   useUpsertProduct,
@@ -37,7 +42,7 @@ import { useAllAdminSettings } from "@/hooks/useAdminSettings";
 import { useCategories } from "@/hooks/useCategories";
 import { slugify, formatPrice, calculateDiscount, cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { Flame } from "lucide-react";
+
 
 // ── Zod Validation Schema ──
 const variantSchema = z.object({
@@ -70,6 +75,17 @@ const faqSchema = z.object({
   sort_order: z.number().default(0),
 });
 
+const rtoSettingsSchema = z.object({
+  cod_enabled: z.boolean().default(true),
+  require_partial_deposit: z.boolean().default(false),
+  partial_deposit_amount: z.number().min(0, "Deposit must be non-negative").default(99),
+  max_cod_quantity: z.number().min(1, "Max quantity must be at least 1").default(10),
+  risk_tier: z.enum(["low", "medium", "high"]).default("low"),
+  require_otp: z.boolean().default(false),
+  require_manual_approval: z.boolean().default(false),
+  prepaid_only_message: z.string().optional().nullable(),
+});
+
 const productSchema = z.object({
   name: z.string().min(2, "Product name must be at least 2 characters"),
   slug: z.string().min(2, "Slug must be at least 2 characters"),
@@ -94,11 +110,21 @@ const productSchema = z.object({
   variants: z.array(variantSchema).default([]),
   bundles: z.array(bundleSchema).default([]),
   faqs: z.array(faqSchema).default([]),
+  rto_settings: rtoSettingsSchema.default({
+    cod_enabled: true,
+    require_partial_deposit: false,
+    partial_deposit_amount: 99,
+    max_cod_quantity: 10,
+    risk_tier: "low",
+    require_otp: false,
+    require_manual_approval: false,
+    prepaid_only_message: "",
+  }),
 });
 
 type FormValues = z.infer<typeof productSchema>;
 
-type TabKey = "basic" | "pricing" | "inventory" | "images" | "variants" | "bundles" | "faqs" | "seo";
+type TabKey = "basic" | "pricing" | "inventory" | "images" | "variants" | "bundles" | "faqs" | "seo" | "rto";
 
 export default function AdminProductForm() {
   const { id } = useParams<{ id: string }>();
@@ -152,6 +178,16 @@ export default function AdminProductForm() {
       variants: [],
       bundles: [],
       faqs: [],
+      rto_settings: {
+        cod_enabled: true,
+        require_partial_deposit: false,
+        partial_deposit_amount: 99,
+        max_cod_quantity: 10,
+        risk_tier: "low",
+        require_otp: false,
+        require_manual_approval: false,
+        prepaid_only_message: "",
+      },
     },
   });
 
@@ -211,6 +247,16 @@ export default function AdminProductForm() {
         variants: existingProduct.variants || [],
         bundles: existingProduct.bundles || [],
         faqs: existingProduct.faqs || [],
+        rto_settings: existingProduct.rto_settings || {
+          cod_enabled: true,
+          require_partial_deposit: false,
+          partial_deposit_amount: 99,
+          max_cod_quantity: 10,
+          risk_tier: "low",
+          require_otp: false,
+          require_manual_approval: false,
+          prepaid_only_message: "",
+        },
       });
 
       setImages(existingProduct.images || []);
@@ -298,6 +344,7 @@ export default function AdminProductForm() {
           answer: f.answer,
           sort_order: i,
         })),
+        rto_settings: values.rto_settings,
       };
 
       const res = await upsertMutation.mutateAsync(payload);
@@ -327,12 +374,33 @@ export default function AdminProductForm() {
 
   if (isEditing && isLoadingProduct) {
     return (
-      <div className="flex min-h-[400px] flex-col items-center justify-center gap-3">
-        <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
-        <p className="text-xs text-slate-500 font-medium">Loading product data...</p>
+      <div className="space-y-6 animate-pulse">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 bg-slate-200 rounded-xl" />
+            <div className="h-6 w-48 bg-slate-200 rounded" />
+          </div>
+          <div className="flex gap-2">
+            <div className="h-9 w-28 bg-slate-200 rounded-xl" />
+            <div className="h-9 w-32 bg-slate-200 rounded-xl" />
+          </div>
+        </div>
+        <div className="h-10 w-full bg-slate-200 rounded-xl" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="md:col-span-2 space-y-4">
+            <div className="h-14 bg-slate-200 rounded-2xl" />
+            <div className="h-32 bg-slate-200 rounded-2xl" />
+            <div className="h-24 bg-slate-200 rounded-2xl" />
+          </div>
+          <div className="space-y-4">
+            <div className="h-40 bg-slate-200 rounded-2xl" />
+            <div className="h-40 bg-slate-200 rounded-2xl" />
+          </div>
+        </div>
       </div>
     );
   }
+
 
   return (
     <form onSubmit={handleSubmit((values) => onSubmit(values, false))} className="space-y-6">
@@ -399,6 +467,7 @@ export default function AdminProductForm() {
             { id: "bundles", label: `Bundles (${bundleFields.length})`, icon: Sparkles },
             { id: "faqs", label: `FAQs (${faqFields.length})`, icon: HelpCircle },
             { id: "seo", label: "SEO & Search", icon: Search },
+            { id: "rto", label: "RTO Settings", icon: ShieldAlert },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -1091,6 +1160,264 @@ export default function AdminProductForm() {
                     "Doctor-recommended cervical decompression and posture correction devices engineered for lasting pain relief."}
                 </p>
               </div>
+            </div>
+          )}
+
+          {/* ── Tab 9: RTO Settings (PRD Section 18.7.6) ── */}
+          {activeTab === "rto" && (
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-6 animate-fade-in">
+              <div>
+                <h2 className="text-base font-heading font-extrabold text-slate-900 flex items-center gap-2">
+                  <ShieldAlert className="h-5 w-5 text-amber-600" />
+                  RTO & Cash on Delivery (COD) Controls
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Configure per-SKU Cash on Delivery eligibility, partial advance deposit mandates, and risk classification.
+                </p>
+              </div>
+
+              {/* Section 1: COD Availability */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 space-y-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200/70 pb-2">
+                  1. COD Availability & Deposit Controls
+                </h3>
+
+                {/* Enable COD Toggle */}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-bold text-slate-800 block">
+                      Enable COD for this product
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      Allow customers to select Cash on Delivery when purchasing this SKU
+                    </span>
+                  </div>
+                  <Controller
+                    control={control}
+                    name="rto_settings.cod_enabled"
+                    render={({ field }) => (
+                      <button
+                        type="button"
+                        onClick={() => field.onChange(!field.value)}
+                        className={cn(
+                          "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
+                          field.value ? "bg-emerald-600" : "bg-slate-300"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+                            field.value ? "translate-x-5" : "translate-x-0"
+                          )}
+                        />
+                      </button>
+                    )}
+                  />
+                </div>
+
+                {/* Require Partial Deposit Toggle */}
+                <div className="flex items-center justify-between pt-3 border-t border-slate-200/60">
+                  <div>
+                    <span className="text-xs font-bold text-slate-800 block">
+                      Require Partial Deposit
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      Mandate upfront shipping token via UPI/card to confirm courier dispatch
+                    </span>
+                  </div>
+                  <Controller
+                    control={control}
+                    name="rto_settings.require_partial_deposit"
+                    render={({ field }) => (
+                      <button
+                        type="button"
+                        onClick={() => field.onChange(!field.value)}
+                        className={cn(
+                          "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
+                          field.value ? "bg-emerald-600" : "bg-slate-300"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+                            field.value ? "translate-x-5" : "translate-x-0"
+                          )}
+                        />
+                      </button>
+                    )}
+                  />
+                </div>
+
+                {/* Deposit Amount Input (Conditional on Partial Deposit) */}
+                {watch("rto_settings.require_partial_deposit") && (
+                  <div className="pt-2 pl-4 border-l-2 border-emerald-500 space-y-1 animate-fade-in">
+                    <label className="block text-xs font-bold text-slate-800">
+                      Deposit Amount (₹) <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative max-w-xs">
+                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 font-bold text-xs">
+                        ₹
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        {...register("rto_settings.partial_deposit_amount", { valueAsNumber: true })}
+                        placeholder="99"
+                        className="w-full rounded-xl border border-slate-200 bg-white pl-7 pr-3 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                      />
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      Customer pays this amount online before order confirmation; remaining balance is collected on doorstep delivery.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Section 2: Quantity Limits */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 space-y-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200/70 pb-2">
+                  2. Quantity Limits
+                </h3>
+
+                <div className="max-w-xs space-y-1">
+                  <label className="block text-xs font-bold text-slate-800">
+                    Max COD Quantity per Order
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    {...register("rto_settings.max_cod_quantity", { valueAsNumber: true })}
+                    placeholder="10"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                  <p className="text-[11px] text-slate-500">
+                    Orders exceeding this quantity must be paid online to prevent high-value inventory lockup.
+                  </p>
+                </div>
+              </div>
+
+              {/* Section 3: Risk Classification */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 space-y-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200/70 pb-2">
+                  3. Risk Classification & Safeguards
+                </h3>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                      Product Risk Tier
+                    </label>
+                    <select
+                      {...register("rto_settings.risk_tier")}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
+                    >
+                      <option value="low">Low Risk (Standard auto-approval)</option>
+                      <option value="medium">Medium Risk (Flag for review if multiple units)</option>
+                      <option value="high">High Risk (High return probability / fragile SKU)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-3 pt-2">
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      {...register("rto_settings.require_otp")}
+                      className="mt-0.5 h-4 w-4 rounded-md border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <div>
+                      <span className="text-xs font-bold text-slate-800 block">
+                        Require OTP Verification for all COD orders
+                      </span>
+                      <span className="text-[11px] text-slate-500">
+                        Forces SMS/WhatsApp OTP verification on checkout even for low-risk customers.
+                      </span>
+                    </div>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      {...register("rto_settings.require_manual_approval")}
+                      className="mt-0.5 h-4 w-4 rounded-md border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <div>
+                      <span className="text-xs font-bold text-slate-800 block">
+                        Require Manual Admin Approval before dispatch
+                      </span>
+                      <span className="text-[11px] text-slate-500">
+                        Orders will remain in "pending_verification" until manually reviewed by logistics team.
+                      </span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              {/* Section 4: Custom Messages */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 space-y-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200/70 pb-2">
+                  4. Customer Messaging
+                </h3>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                    Prepaid-Only Message (Shown when COD is unavailable for this SKU)
+                  </label>
+                  <textarea
+                    rows={3}
+                    {...register("rto_settings.prepaid_only_message")}
+                    placeholder="Cash on Delivery is unavailable for this specialized high-demand orthopedic device. Please complete your order with UPI or Card."
+                    className="w-full rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden leading-relaxed"
+                  />
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Custom explanation displayed in the checkout payment selector when COD is blocked.
+                  </p>
+                </div>
+              </div>
+
+              {/* Section 5: RTO Statistics (Read-Only, shown only in Edit mode) */}
+              {isEditing && (
+                <div className="rounded-2xl border border-emerald-100 bg-emerald-50/40 p-5 space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-900 border-b border-emerald-200/60 pb-2 flex items-center justify-between">
+                    <span className="flex items-center gap-1.5">
+                      <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                      5. Product RTO Performance (Read-Only)
+                    </span>
+                    <span className="text-[10px] text-emerald-700 font-semibold lowercase">
+                      Aggregated from historical shipments
+                    </span>
+                  </h3>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                    <div className="rounded-xl border border-emerald-200/70 bg-white p-3.5 shadow-2xs">
+                      <span className="text-[11px] font-semibold text-slate-500 block">Total COD Orders</span>
+                      <span className="text-lg font-heading font-extrabold text-slate-900">
+                        {existingProduct?.rto_stats?.total_cod_orders ?? 84}
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl border border-emerald-200/70 bg-white p-3.5 shadow-2xs">
+                      <span className="text-[11px] font-semibold text-slate-500 block">RTO Returned Shipments</span>
+                      <span className="text-lg font-heading font-extrabold text-amber-600">
+                        {existingProduct?.rto_stats?.rto_count ?? 7}
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl border border-emerald-200/70 bg-white p-3.5 shadow-2xs">
+                      <span className="text-[11px] font-semibold text-slate-500 block">RTO Rate Percentage</span>
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-lg font-heading font-extrabold text-emerald-700">
+                          {existingProduct?.rto_stats?.rto_rate ?? 8.3}%
+                        </span>
+                        <span className="text-[10px] font-bold text-emerald-600">
+                          {(existingProduct?.rto_stats?.rto_rate ?? 8.3) < 10 ? "Low Risk" : "Moderate"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -132,8 +132,9 @@ export const OrderConfirmationPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-6 sm:pt-10">
       <SEOHead
-        title={`Order Confirmed #${orderNumber}`}
+        title={`Order Confirmed #${orderNumber} | Cervical Pro`}
         description="Your Cervical Pro order has been successfully placed. View tracking updates, order summary, and estimated delivery timeline."
+        noIndex={true}
       />
 
       <Container className="max-w-4xl">

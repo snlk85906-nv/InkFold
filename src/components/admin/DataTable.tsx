@@ -8,6 +8,8 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Inbox,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +37,9 @@ export interface DataTableProps<T> {
   data: T[];
   keyExtractor?: (item: T, index: number) => string;
   isLoading?: boolean;
+  isError?: boolean;
+  errorMessage?: string;
+  onRetry?: () => void;
   onRowClick?: (item: T) => void;
   sortKey?: string;
   sortDirection?: "asc" | "desc";
@@ -53,11 +58,15 @@ export interface DataTableProps<T> {
   className?: string;
 }
 
+
 export function DataTable<T extends Record<string, any>>({
   columns,
   data,
   keyExtractor = (item, idx) => item.id || String(idx),
   isLoading = false,
+  isError = false,
+  errorMessage = "Failed to load table records. Please try again.",
+  onRetry,
   onRowClick,
   sortKey,
   sortDirection = "asc",
@@ -98,7 +107,7 @@ export function DataTable<T extends Record<string, any>>({
           {/* Header */}
           <thead
             className={cn(
-              "bg-slate-50/90 text-slate-500 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200",
+              "bg-slate-50 text-slate-600 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200",
               stickyHeader && "sticky top-0 z-10 backdrop-blur-xs"
             )}
           >
@@ -189,6 +198,32 @@ export function DataTable<T extends Record<string, any>>({
                   ))}
                 </tr>
               ))
+            ) : isError ? (
+              // Error State Row
+              <tr>
+                <td
+                  colSpan={columns.length + (selectable ? 1 : 0)}
+                  className="py-12 px-4 text-center text-slate-400"
+                >
+                  <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 border border-rose-100">
+                      <AlertCircle className="h-6 w-6" />
+                    </div>
+                    <p className="text-sm font-bold text-slate-900">Failed to Load Records</p>
+                    <p className="text-xs text-slate-500">{errorMessage}</p>
+                    {onRetry && (
+                      <button
+                        type="button"
+                        onClick={onRetry}
+                        className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-slate-800 transition cursor-pointer"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        <span>Retry Loading</span>
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
             ) : data.length === 0 ? (
               // Empty State
               <tr>
@@ -207,6 +242,7 @@ export function DataTable<T extends Record<string, any>>({
                 </td>
               </tr>
             ) : (
+
               // Data Rows
               data.map((item, idx) => {
                 const id = keyExtractor(item, idx);

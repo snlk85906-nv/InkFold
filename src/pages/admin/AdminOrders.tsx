@@ -2,29 +2,40 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ShoppingCart,
+  Plus,
   Search,
   Filter,
   Calendar,
   Eye,
+  Edit,
+  Trash2,
   CreditCard,
   Truck,
   CheckCircle2,
   Clock,
   XCircle,
   AlertCircle,
+  AlertTriangle,
   RotateCcw,
   RefreshCw,
   X,
   ArrowUpDown,
   Download,
+  MoreVertical,
+  Layers,
+  Loader2,
 } from "lucide-react";
 import { DataTable, type ColumnDef } from "@/components/admin/DataTable";
 import {
   useAdminOrders,
+  useDeleteAdminOrder,
+  useBulkDeleteAdminOrders,
+  useBulkUpdateOrderStatus,
   type AdminOrderListItem,
 } from "@/hooks/useAdminOrders";
 import { formatPrice, cn } from "@/lib/utils";
 import type { OrderStatus, PaymentStatus } from "@/types/database";
+import { toast } from "sonner";
 
 export default function AdminOrders() {
   const navigate = useNavigate();
@@ -39,7 +50,15 @@ export default function AdminOrders() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 25;
 
-  const { data, isLoading, isFetching, refetch } = useAdminOrders({
+  // Bulk Selection State
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  // Delete Modals
+  const [orderToDelete, setOrderToDelete] = useState<AdminOrderListItem | null>(null);
+  const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
+
+  // Queries & Mutations
+  const { data, isLoading, isFetching, isError, refetch } = useAdminOrders({
     search,
     status,
     paymentStatus,
@@ -49,6 +68,10 @@ export default function AdminOrders() {
     page: currentPage,
     limit: pageSize,
   });
+
+  const deleteOrderMutation = useDeleteAdminOrder();
+  const bulkDeleteMutation = useBulkDeleteAdminOrders();
+  const bulkUpdateStatusMutation = useBulkUpdateOrderStatus();
 
   const orders = data?.orders || [];
   const totalCount = data?.totalCount || 0;
@@ -62,6 +85,125 @@ export default function AdminOrders() {
       setSortField(field);
       setSortDirection("desc");
     }
+  };
+
+  // Selection handlers
+  const handleSelectRow = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
+    );
+  };
+
+  const handleSelectAll = () => {
+    const allIds = orders.map((o) => o.id);
+    if (selectedIds.length === allIds.length && allIds.length > 0) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(allIds);
+    }
+  };
+
+  // Bulk status update
+  const handleBulkStatusChange = async (newStatus: OrderStatus) => {
+    if (selectedIds.length === 0) return;
+    try {
+      await bulkUpdateStatusMutation.mutateAsync({
+        orderIds: selectedIds,
+        status: newStatus,
+      });
+      toast.success(`Updated ${selectedIds.length} orders to "${newStatus.toUpperCase()}"`);
+      setSelectedIds([]);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update orders");
+    }
+  };
+
+  // Confirm single delete
+  const handleConfirmSingleDelete = async () => {
+    if (!orderToDelete) return;
+    try {
+      await deleteOrderMutation.mutateAsync(orderToDelete.id);
+      toast.success(`Order ${orderToDelete.order_number} deleted successfully.`);
+      setOrderToDelete(null);
+      setSelectedIds((prev) => prev.filter((id) => id !== orderToDelete.id));
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete order.");
+    }
+  };
+
+  // Confirm bulk delete
+  const handleConfirmBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    try {
+      await bulkDeleteMutation.mutateAsync(selectedIds);
+      toast.success(`Deleted ${selectedIds.length} orders.`);
+      setSelectedIds([]);
+      setShowBulkDeleteModal(false);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete orders.");
+    }
+  };
+
+  // Export to CSV
+  const handleExportCSV = () => {
+    if (orders.length === 0) {
+      toast.error("No orders to export.");
+      return;
+    }
+
+    const headers = [
+      "Order Number",
+      "Date",
+      "Customer Name",
+      "Customer Email",
+      "Customer Phone",
+      "Items Count",
+      "Subtotal",
+      "Discount",
+      "Shipping",
+      "Tax",
+      "Total Amount",
+      "Payment Method",
+      "Payment Status",
+      "Order Status",
+      "Tracking Number",
+      "Carrier",
+    ];
+
+    const rows = orders.map((o) => [
+      `"${o.order_number}"`,
+      `"${new Date(o.created_at).toISOString()}"`,
+      `"${(o.customer_name || "").replace(/"/g, '""')}"`,
+      `"${(o.customer_email || "").replace(/"/g, '""')}"`,
+      `"${(o.customer_phone || "").replace(/"/g, '""')}"`,
+      o.items_count,
+      o.subtotal,
+      o.discount_amount,
+      o.shipping_amount,
+      o.tax_amount,
+      o.total,
+      `"${o.payment_method}"`,
+      `"${o.payment_status}"`,
+      `"${o.status}"`,
+      `"${o.tracking_number || ""}"`,
+      `"${(o.carrier || "").replace(/"/g, '""')}"`,
+    ]);
+
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute(
+      "download",
+      `orders-export-${new Date().toISOString().slice(0, 10)}.csv`
+    );
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success(`Exported ${orders.length} orders to CSV.`);
   };
 
   // Status Badge Rendering Helper
@@ -244,14 +386,33 @@ export default function AdminOrders() {
       label: "Actions",
       align: "right",
       render: (order) => (
-        <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
           <Link
             to={`/admin/orders/${order.id}`}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-emerald-600 transition"
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-emerald-600 transition"
+            title="View Order Details"
           >
             <Eye className="h-3.5 w-3.5" />
-            <span>Manage</span>
+            <span className="hidden sm:inline">View</span>
           </Link>
+
+          <Link
+            to={`/admin/orders/${order.id}/edit`}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-blue-600 transition"
+            title="Edit Order"
+          >
+            <Edit className="h-3.5 w-3.5 text-slate-500" />
+            <span className="hidden sm:inline">Edit</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setOrderToDelete(order)}
+            className="rounded-xl border border-slate-200 bg-white p-1.5 text-slate-400 shadow-2xs hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
+            title="Delete Order"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
         </div>
       ),
     },
@@ -266,11 +427,33 @@ export default function AdminOrders() {
             Orders Management
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Track order fulfillment, assign courier tracking numbers, and manage refunds.
+            Manage customer orders, create manual draft orders, track logistics, and handle fulfillments.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Create Order Button */}
+          <Link
+            to="/admin/orders/new"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:from-emerald-700 hover:to-teal-700 transition"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Create Order</span>
+          </Link>
+
+          {/* Export CSV Button */}
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            disabled={orders.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900 transition disabled:opacity-50 cursor-pointer"
+            title="Export orders to CSV"
+          >
+            <Download className="h-3.5 w-3.5 text-slate-500" />
+            <span className="hidden sm:inline">Export CSV</span>
+          </button>
+
+          {/* Refresh Button */}
           <button
             type="button"
             onClick={() => refetch()}
@@ -339,7 +522,7 @@ export default function AdminOrders() {
                 setSearch(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Search by Order # (e.g. ORD-10492), customer..."
+              placeholder="Search by Order # (e.g. ORD-10492), customer name, email..."
               className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-1.5 pl-9 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-hidden"
             />
             {search && (
@@ -392,14 +575,88 @@ export default function AdminOrders() {
         </div>
       </div>
 
-      {/* ── 3. Orders DataTable ── */}
+      {/* ── 3. Bulk Actions Toolbar ── */}
+      {selectedIds.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900 p-3.5 text-white shadow-lg animate-in fade-in slide-in-from-top-2 duration-150">
+          <div className="flex items-center gap-2">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-xs font-bold text-white">
+              {selectedIds.length}
+            </span>
+            <span className="text-xs font-semibold">
+              {selectedIds.length === 1 ? "order selected" : "orders selected"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Quick Status Modifiers */}
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => handleBulkStatusChange("confirmed")}
+                className="rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-[11px] font-bold text-blue-300 transition cursor-pointer"
+              >
+                Mark Confirmed
+              </button>
+              <button
+                type="button"
+                onClick={() => handleBulkStatusChange("processing")}
+                className="rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-[11px] font-bold text-amber-300 transition cursor-pointer"
+              >
+                Mark Processing
+              </button>
+              <button
+                type="button"
+                onClick={() => handleBulkStatusChange("shipped")}
+                className="rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-[11px] font-bold text-sky-300 transition cursor-pointer"
+              >
+                Mark Shipped
+              </button>
+              <button
+                type="button"
+                onClick={() => handleBulkStatusChange("delivered")}
+                className="rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-[11px] font-bold text-emerald-300 transition cursor-pointer"
+              >
+                Mark Delivered
+              </button>
+            </div>
+
+            {/* Bulk Delete */}
+            <button
+              type="button"
+              onClick={() => setShowBulkDeleteModal(true)}
+              className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-rose-700 transition cursor-pointer"
+            >
+              <Trash2 className="h-3 w-3" />
+              <span>Delete Selected</span>
+            </button>
+
+            {/* Deselect All */}
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:text-white transition cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── 4. Orders DataTable ── */}
       <DataTable
         columns={columns}
         data={orders}
         isLoading={isLoading}
+        isError={isError}
+        errorMessage="Unable to retrieve order history. Please check your Supabase connection and try again."
+        onRetry={() => refetch()}
         sortKey={sortField}
         sortDirection={sortDirection}
         onSort={handleSort}
+        selectable={true}
+        selectedIds={selectedIds}
+        onSelectRow={handleSelectRow}
+        onSelectAll={handleSelectAll}
         onRowClick={(item) => navigate(`/admin/orders/${item.id}`)}
         pagination={{
           currentPage,
@@ -412,9 +669,98 @@ export default function AdminOrders() {
         emptyDescription={
           search || status !== "all" || paymentStatus !== "all" || dateRange !== "all"
             ? "Try resetting your search query or filter options."
-            : "When customers place orders on your store, they will appear here."
+            : "When customers place orders on your store, or when you create manual orders, they will appear here."
         }
       />
+
+      {/* ── 5. Single Order Delete Confirmation Modal ── */}
+      {orderToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 border border-rose-100">
+              <AlertTriangle className="h-6 w-6" />
+            </div>
+
+            <div>
+              <h3 className="text-lg font-bold font-heading text-slate-900">
+                Delete Order {orderToDelete.order_number}?
+              </h3>
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                Are you sure you want to delete order{" "}
+                <strong className="text-slate-900">{orderToDelete.order_number}</strong> for{" "}
+                <strong className="text-slate-900">{orderToDelete.customer_name}</strong> (Total: {formatPrice(orderToDelete.total)})? This will remove the order and its purchased items permanently.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setOrderToDelete(null)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmSingleDelete}
+                disabled={deleteOrderMutation.isPending}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 transition cursor-pointer disabled:opacity-50"
+              >
+                {deleteOrderMutation.isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" />
+                )}
+                <span>Confirm Delete</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── 6. Bulk Delete Confirmation Modal ── */}
+      {showBulkDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 border border-rose-100">
+              <Trash2 className="h-6 w-6" />
+            </div>
+
+            <div>
+              <h3 className="text-lg font-bold font-heading text-slate-900">
+                Delete {selectedIds.length} Selected Orders?
+              </h3>
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                This action will permanently delete all {selectedIds.length} selected orders and their associated line items. This action cannot be undone.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowBulkDeleteModal(false)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmBulkDelete}
+                disabled={bulkDeleteMutation.isPending}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 transition cursor-pointer disabled:opacity-50"
+              >
+                {bulkDeleteMutation.isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" />
+                )}
+                <span>Delete {selectedIds.length} Orders</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+

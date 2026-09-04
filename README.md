@@ -163,7 +163,102 @@ The application will be running at [http://localhost:5173](http://localhost:5173
 
 ---
 
+## 🔍 Pre-Rendering & SPA SEO Configuration
+
+Because **Cervical Pro** is built as a Single Page Application (SPA) with client-side React 19 routing, search engine crawlers (Googlebot, Bingbot) and social media scrapers (WhatsApp, Meta Pixel, Twitter Cards) benefit from pre-rendered static HTML snapshots for immediate indexing and rich link previews.
+
+### Option A: Cloudflare Workers Pre-Rendering (Recommended)
+
+When routing through Cloudflare DNS / Cloudflare Pages, deploy a lightweight Cloudflare Worker at the edge to detect search crawler User-Agents and return rendered snapshots:
+
+```javascript
+// cloudflare-worker.js
+const BOT_USER_AGENTS = [
+  'googlebot',
+  'bingbot',
+  'yandex',
+  'duckduckbot',
+  'baiduspider',
+  'twitterbot',
+  'facebookexternalhit',
+  'rogerbot',
+  'linkedinbot',
+  'embedly',
+  'quora link preview',
+  'showyoubot',
+  'outbrain',
+  'pinterest/0.',
+  'developers.google.com/+/web/snippet',
+  'slackbot',
+  'vkshare',
+  'w3c_validator',
+  'redditbot',
+  'applebot',
+  'whatsapp',
+  'flipboard',
+  'tumblr',
+  'bitlybot',
+  'skypeuripreview',
+  'nuzzel',
+  'discordbot',
+  'qwantify',
+  'pinterestbot',
+  'bitrix link preview',
+  'xing-contenttabreceiver',
+  'telegrambot'
+];
+
+export default {
+  async fetch(request, env) {
+    const userAgent = (request.headers.get('User-Agent') || '').toLowerCase();
+    const isBot = BOT_USER_AGENTS.some(bot => userAgent.includes(bot));
+    const url = new URL(request.url);
+
+    // Ignore static asset extensions (.js, .css, .jpg, .png, etc.)
+    const isStaticAsset = /\.(js|css|xml|less|png|jpg|jpeg|gif|pdf|doc|txt|ico|rss|zip|mp3|rar|exe|wmv|doc|avi|ppt|mpg|mpeg|tif|wav|mov|psd|ai|xls|mp4|m4a|swf|dat|dmg|iso|flv|m4v|torrent|woff|woff2|ttf|svg|webmanifest)$/i.test(url.pathname);
+
+    if (isBot && !isStaticAsset) {
+      // Proxy to Prerender.io or your self-hosted Rendertron / Puppeteer endpoint
+      const prerenderUrl = `https://service.prerender.io/${request.url}`;
+      const prerenderReq = new Request(prerenderUrl, {
+        headers: {
+          'X-Prerender-Token': env.PRERENDER_TOKEN || 'YOUR_PRERENDER_TOKEN',
+          'User-Agent': request.headers.get('User-Agent') || ''
+        }
+      });
+      return fetch(prerenderReq);
+    }
+
+    // Serve standard SPA bundle to regular human visitors
+    return fetch(request);
+  }
+};
+```
+
+### Option B: Prerender.io with Netlify / Vercel
+
+If hosting on **Netlify**, create or append to `public/_redirects`:
+
+```text
+# Prerender bot traffic
+/*  https://service.prerender.io/:splat  200!  User-Agent:googlebot|bingbot|yandex|duckduckbot|baiduspider|twitterbot|facebookexternalhit|whatsapp|linkedinbot
+
+# Default SPA fallback
+/*  /index.html  200
+```
+
+### How to Verify SPA Pre-Rendering
+
+Test that bot requests receive static HTML containing `<title>`, `<meta>`, and `<script type="application/ld+json">`:
+
+```bash
+curl -A "Googlebot" -I https://cervicalpro.com/products/cervicalpro-traction-device
+```
+
+---
+
 ## 🔒 Security Best Practices
 
 - Never commit `.env` or files containing live secret keys (`SUPABASE_SERVICE_ROLE_KEY`, private API keys) to version control.
 - Ensure Supabase Row Level Security (RLS) is enabled on all tables in production environments.
+

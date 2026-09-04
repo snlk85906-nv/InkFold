@@ -160,8 +160,11 @@ export default function ProfileSettings() {
       if (error) {
         toast.error(error.message);
       } else {
-        toast.success("Profile information updated successfully!");
+        toast.success("Profile updated", {
+          description: "Your account information has been saved successfully.",
+        });
       }
+
     } catch (err: unknown) {
       toast.error(
         err instanceof Error ? err.message : "Failed to update profile."

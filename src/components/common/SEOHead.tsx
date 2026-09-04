@@ -1,30 +1,47 @@
-import React from 'react';
-import { Helmet } from 'react-helmet-async';
+import React from "react";
+import { Helmet } from "react-helmet-async";
 
 export interface SEOHeadProps {
   title?: string;
   description?: string;
   ogImage?: string;
   canonicalUrl?: string;
-  ogType?: 'website' | 'article' | 'product';
+  ogType?: "website" | "article" | "product";
   noIndex?: boolean;
   keywords?: string[];
+  jsonLd?: Record<string, any> | Record<string, any>[];
   children?: React.ReactNode;
 }
 
 export const SEOHead: React.FC<SEOHeadProps> = ({
   title,
-  description = 'Cervical Pro provides physician-approved cervical traction devices, orthopedic pillows, and posture wellness essentials for daily pain relief.',
-  ogImage = 'https://cervicalpro.com/og-image.jpg',
+  description = "Cervical Pro provides physician-approved cervical traction devices, orthopedic pillows, and posture wellness essentials for daily pain relief.",
+  ogImage = "https://cervicalpro.com/og-image.jpg",
   canonicalUrl,
-  ogType = 'website',
+  ogType = "website",
   noIndex = false,
   keywords,
+  jsonLd,
   children,
 }) => {
-  const brandName = 'Cervical Pro';
-  const fullTitle = title ? `${brandName} — ${title}` : `${brandName} — Multi-Category Orthopedic Wellness`;
-  const currentUrl = canonicalUrl || (typeof window !== 'undefined' ? window.location.href : '');
+  const brandName = "Cervical Pro";
+
+  // Format title cleanly
+  let fullTitle: string;
+  if (!title) {
+    fullTitle = "Cervical Pro — Orthopedic Wellness Store";
+  } else if (title.includes(brandName)) {
+    fullTitle = title;
+  } else {
+    fullTitle = `${title} | ${brandName}`;
+  }
+
+  // Derive canonical URL
+  const siteUrl = import.meta.env.VITE_APP_URL || "https://cervicalpro.com";
+  const currentPath = typeof window !== "undefined" ? window.location.pathname : "";
+  const currentUrl =
+    canonicalUrl ||
+    `${siteUrl.replace(/\/$/, "")}${currentPath.startsWith("/") ? currentPath : `/${currentPath}`}`;
 
   return (
     <Helmet>
@@ -33,7 +50,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
       <meta name="title" content={fullTitle} />
       <meta name="description" content={description} />
       {keywords && keywords.length > 0 && (
-        <meta name="keywords" content={keywords.join(', ')} />
+        <meta name="keywords" content={keywords.join(", ")} />
       )}
 
       {/* Robots Indexing */}
@@ -44,7 +61,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
       )}
 
       {/* Canonical Link */}
-      {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+      <link rel="canonical" href={currentUrl} />
 
       {/* Open Graph / Facebook */}
       <meta property="og:type" content={ogType} />
@@ -61,9 +78,17 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
       <meta name="twitter:description" content={description} />
       {ogImage && <meta name="twitter:image" content={ogImage} />}
 
+      {/* Structured Data (JSON-LD) */}
+      {jsonLd && (
+        <script type="application/ld+json">
+          {JSON.stringify(jsonLd)}
+        </script>
+      )}
+
       {children}
     </Helmet>
   );
 };
 
 export default SEOHead;
+

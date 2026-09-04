@@ -1,6 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* ─────────────────────────────────────────────────────────────
    Tailwind CSS v4 Theme Configuration & Design Tokens
    Cervical Pro v2.0 Multi-Product D2C E-Commerce Design System
@@ -196,12 +198,23 @@ textarea:disabled,
   opacity: 0.6;
 }
 
+/* Accessibility Focus-Visible Defaults (WCAG 2.4.7 Focus Visible) */
+:focus-visible {
+  outline: 2px solid var(--color-primary, #00b67a);
+  outline-offset: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
 /* Active micro-interactions */
 a:active,
 button:active,
 [role="button"]:active {
   transform: scale(0.98);
 }
+
 
 /* Custom Scrollbar for Desktop / Fine Pointer */
 @media (min-width: 769px) and (pointer: fine) {

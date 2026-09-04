@@ -48,7 +48,7 @@ function formatReviewDate(dateStr: string): string {
   }
 }
 
-export const ReviewCard: React.FC<ReviewCardProps> = ({
+export const ReviewCardComponent: React.FC<ReviewCardProps> = ({
   review,
   onImageClick,
   onToggleHelpful,
@@ -86,7 +86,7 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
   return (
     <div
       className={cn(
-        "flex flex-col justify-between rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs hover:shadow-md transition-all duration-200",
+        "flex flex-col rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs hover:shadow-md transition-all duration-200",
         className
       )}
     >
@@ -221,4 +221,5 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
   );
 };
 
+export const ReviewCard = React.memo(ReviewCardComponent);
 export default ReviewCard;

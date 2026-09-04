@@ -280,8 +280,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       setIsOpen(true);
-      toast.success(`Added ${newItem.productName} to your cart`, {
-        description: newItem.bundleName ? `Bundle deal: ${newItem.bundleName}` : undefined,
+      toast.success("Added to cart!", {
+        description: newItem.bundleName
+          ? `${newItem.productName} (${newItem.bundleName})`
+          : newItem.productName,
       });
 
       // Third-party Tracking Integration (GA4, Meta Pixel)
@@ -311,11 +313,14 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setItems((prev) => {
       const removed = prev.find((item) => item.id === id);
       if (removed) {
-        toast.info(`Removed ${removed.productName} from cart`);
+        toast.info("Removed from cart", {
+          description: removed.productName,
+        });
       }
       return prev.filter((item) => item.id !== id);
     });
   }, []);
+
 
   const updateQuantity = useCallback(
     (id: string, quantity: number) => {

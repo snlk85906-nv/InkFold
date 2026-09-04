@@ -1,0 +1,294 @@
+import React, { useEffect, useRef } from "react";
+import { Lock, X, Clock, RefreshCw, CheckCircle2, ShieldCheck, Zap, AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { useOtpVerification } from "@/hooks/useOtpVerification";
+import { cn, formatPrice } from "@/lib/utils";
+
+export interface OtpVerificationModalProps {
+  isOpen: boolean;
+  phone: string;
+  orderId?: string;
+  onClose: () => void;
+  onSuccess: (verificationData?: any) => void;
+  onSwitchToPrepaid?: () => void;
+  prepaidDiscount?: number;
+}
+
+export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
+  isOpen,
+  phone,
+  orderId,
+  onClose,
+  onSuccess,
+  onSwitchToPrepaid,
+  prepaidDiscount = 50,
+}) => {
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  const {
+    otpDigits,
+    setDigit,
+    setOtpDigits,
+    enteredCode,
+    isComplete,
+    resendCooldown,
+    canResend,
+    isExpired,
+    remainingAttempts,
+    isSending,
+    isVerifying,
+    isVerified,
+    error,
+    debugOtp,
+    sendOtp,
+    verifyOtp,
+    reset,
+    formattedTimer,
+  } = useOtpVerification({
+    phone,
+    orderId,
+    method: "whatsapp",
+    onSuccess: (data) => {
+      setTimeout(() => {
+        onSuccess(data);
+      }, 1000);
+    },
+    onMaxAttemptsExceeded: () => {
+      // Optional callback
+    },
+  });
+
+  // When modal opens, auto-send OTP and focus first box
+  useEffect(() => {
+    if (isOpen) {
+      reset();
+      sendOtp(phone);
+      setTimeout(() => {
+        inputRefs.current[0]?.focus();
+      }, 200);
+    }
+  }, [isOpen, phone]);
+
+  if (!isOpen) return null;
+
+  const handleInputChange = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawVal = e.target.value;
+    const clean = rawVal.replace(/\D/g, "");
+
+    // Handle paste of full 4-digit code
+    if (clean.length > 1) {
+      const chars = clean.slice(0, 4).split("");
+      const newDigits = ["", "", "", ""];
+      chars.forEach((c, idx) => {
+        if (idx < 4) newDigits[idx] = c;
+      });
+      setOtpDigits(newDigits);
+      const targetFocusIdx = Math.min(chars.length, 3);
+      inputRefs.current[targetFocusIdx]?.focus();
+
+      if (chars.length === 4) {
+        verifyOtp(clean.slice(0, 4));
+      }
+      return;
+    }
+
+    setDigit(index, clean);
+
+    // Auto focus next box
+    if (clean && index < 3) {
+      inputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace" && !otpDigits[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    } else if (e.key === "ArrowLeft" && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    } else if (e.key === "ArrowRight" && index < 3) {
+      inputRefs.current[index + 1]?.focus();
+    } else if (e.key === "Enter" && isComplete) {
+      verifyOtp();
+    }
+  };
+
+  const handleResend = () => {
+    if (canResend) {
+      sendOtp(phone);
+      inputRefs.current[0]?.focus();
+    }
+  };
+
+  const handleManualSubmit = () => {
+    if (isComplete) {
+      verifyOtp();
+    }
+  };
+
+  const cleanDisplayPhone = phone ? phone.replace(/\D/g, "").slice(-10) : "XXXXXXXXXX";
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="otp-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs animate-fade-in"
+    >
+      <div className="relative w-full max-w-md rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs">
+              <Lock className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 id="otp-modal-title" className="font-heading text-lg font-bold text-slate-900">
+                Verify Mobile Number
+              </h3>
+              <p className="text-xs text-slate-500">Required for Cash on Delivery confirmation</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Content Body */}
+        {isVerified ? (
+          /* Success Animation State */
+          <div className="py-6 text-center space-y-4 animate-scale-in">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-md">
+              <CheckCircle2 className="h-10 w-10 animate-bounce" />
+            </div>
+            <div className="space-y-1">
+              <h4 className="font-heading text-lg font-bold text-slate-900">
+                Number Verified Successfully!
+              </h4>
+              <p className="text-xs text-slate-500">Confirming and placing your order now...</p>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <div className="text-center sm:text-left space-y-1">
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                We've sent a 4-digit code via WhatsApp/SMS to:
+              </p>
+              <div className="flex items-center justify-center sm:justify-start gap-1.5 font-mono text-base font-bold text-slate-900 bg-slate-100/80 px-3 py-1.5 rounded-xl w-fit">
+                <span>+91 {cleanDisplayPhone}</span>
+              </div>
+            </div>
+
+            {/* 4-Box OTP Input */}
+            <div className="flex justify-center gap-3 py-1">
+              {[0, 1, 2, 3].map((index) => (
+                <input
+                  key={index}
+                  ref={(el) => {
+                    inputRefs.current[index] = el;
+                  }}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={1}
+                  value={otpDigits[index]}
+                  onChange={(e) => handleInputChange(index, e)}
+                  onKeyDown={(e) => handleKeyDown(index, e)}
+                  disabled={isVerifying || isSending}
+                  className={cn(
+                    "h-14 w-14 rounded-2xl border-2 bg-slate-50/80 text-center font-heading text-2xl font-extrabold text-slate-900 transition-all duration-200 focus:bg-white focus:outline-hidden focus:ring-4",
+                    error
+                      ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/15 text-rose-900"
+                      : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/15"
+                  )}
+                />
+              ))}
+            </div>
+
+            {/* Error Banner */}
+            {error && (
+              <div className="rounded-xl bg-rose-50 border border-rose-200 p-2.5 text-xs text-rose-800 flex items-center gap-2 animate-fade-in">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+                <span className="font-medium">{error}</span>
+              </div>
+            )}
+
+            {/* Timers & Resend Controls */}
+            <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
+              <span className="flex items-center gap-1.5 font-medium">
+                <Clock className="h-3.5 w-3.5 text-slate-400" />
+                <span>
+                  Expires in:{" "}
+                  <strong className={cn("font-mono", isExpired ? "text-rose-600" : "text-slate-800")}>
+                    {formattedTimer}
+                  </strong>
+                </span>
+              </span>
+
+              {canResend ? (
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  disabled={isSending}
+                  className="flex items-center gap-1 font-bold text-emerald-600 hover:text-emerald-700 underline cursor-pointer"
+                >
+                  <RefreshCw className={cn("h-3 w-3", isSending && "animate-spin")} />
+                  <span>Resend Code</span>
+                </button>
+              ) : (
+                <span className="text-slate-400 text-[11px]">Resend in {resendCooldown}s</span>
+              )}
+            </div>
+
+            {/* Demo / Sandbox Helper Badge */}
+            {debugOtp && (
+              <div className="rounded-xl bg-emerald-50/80 border border-emerald-200/80 p-2.5 text-[11px] text-emerald-800 flex items-center justify-between">
+                <span>Demo Code:</span>
+                <span className="font-mono font-extrabold text-emerald-900 bg-white px-2 py-0.5 rounded border border-emerald-200">
+                  {debugOtp}
+                </span>
+              </div>
+            )}
+
+            {/* Modal Actions */}
+            <div className="space-y-2.5 pt-2 border-t border-slate-100">
+              <Button
+                type="button"
+                variant="primary"
+                fullWidth
+                size="lg"
+                loading={isVerifying || isSending}
+                disabled={!isComplete || isExpired}
+                onClick={handleManualSubmit}
+                className="py-3.5 font-bold shadow-md shadow-emerald-600/20"
+              >
+                Verify & Place Order
+              </Button>
+
+              {onSwitchToPrepaid && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onSwitchToPrepaid();
+                  }}
+                  className="w-full text-center text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline py-1.5 flex items-center justify-center gap-1.5"
+                >
+                  <Zap className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
+                  <span>Skip verification: Pay online & save ₹{prepaidDiscount} →</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default OtpVerificationModal;

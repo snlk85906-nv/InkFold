@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { queryKeys } from "@/config/queryKeys";
@@ -258,6 +258,7 @@ export function useProductReviews(
         return processReviewsInMemory(ALL_SEED_REVIEWS, page, filter, sort, limit);
       }
     },
+    placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 5, // 5 minutes cache
   });
 }

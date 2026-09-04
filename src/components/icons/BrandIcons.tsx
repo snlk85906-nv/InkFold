@@ -1,52 +1,55 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 
-interface BrandIconProps extends React.SVGAttributes<SVGElement> {
+export interface BrandIconProps extends React.SVGAttributes<SVGElement> {
   className?: string;
   size?: number;
 }
 
 /**
- * Official UPI (Unified Payments Interface) Logo SVG
+ * Pure Vector UPI (Unified Payments Interface) Logo SVG
  */
-export const UpiIcon: React.FC<BrandIconProps> = ({ className, size = 24, ...props }) => (
+export const UpiIcon: React.FC<BrandIconProps> = ({ className, size = 18, ...props }) => (
   <svg
-    viewBox="0 0 100 32"
+    viewBox="0 0 64 22"
     height={size}
-    width={size ? (size * 100) / 32 : undefined}
+    width={size ? (size * 64) / 22 : undefined}
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
     className={cn("shrink-0", className)}
     role="img"
-    aria-label="UPI - Unified Payments Interface"
+    aria-label="UPI"
     {...props}
   >
-    {/* UPI Green and Orange Arrows */}
-    <path d="M14.5 4L24 16L14.5 28H8L17.5 16L8 4H14.5Z" fill="#097939" />
-    <path d="M21.5 4L31 16L21.5 28H15L24.5 16L15 4H21.5Z" fill="#ED752E" />
-    {/* Text: UPI */}
-    <text
-      x="36"
-      y="22"
-      fontFamily="system-ui, -apple-system, sans-serif"
-      fontWeight="900"
-      fontSize="20"
-      letterSpacing="1"
+    {/* UPI Chevrons */}
+    <path d="M9.5 3.5L16.2 11L9.5 18.5H4.8L11.5 11L4.8 3.5H9.5Z" fill="#00B060" />
+    <path d="M15.5 3.5L22.2 11L15.5 18.5H10.8L17.5 11L10.8 3.5H15.5Z" fill="#F47B20" />
+    {/* Vector Letter 'U' */}
+    <path
+      d="M26.5 4.5V13.8C26.5 16.8 28.5 18.8 31.5 18.8C34.5 18.8 36.5 16.8 36.5 13.8V4.5H33.5V13.6C33.5 15.2 32.7 16.1 31.5 16.1C30.3 16.1 29.5 15.2 29.5 13.6V4.5H26.5Z"
       fill="currentColor"
-    >
-      UPI
-    </text>
+    />
+    {/* Vector Letter 'P' */}
+    <path
+      d="M39.5 4.5V18.5H42.5V14H45.5C48.5 14 50.5 12.2 50.5 9.2C50.5 6.2 48.5 4.5 45.5 4.5H39.5ZM42.5 7.2H45.2C46.8 7.2 47.5 8 47.5 9.2C47.5 10.5 46.8 11.3 45.2 11.3H42.5V7.2Z"
+      fill="currentColor"
+    />
+    {/* Vector Letter 'I' */}
+    <path
+      d="M53.5 4.5H56.5V18.5H53.5V4.5Z"
+      fill="currentColor"
+    />
   </svg>
 );
 
 /**
- * Official Visa Logo SVG
+ * Pure Vector Visa Logo SVG
  */
-export const VisaIcon: React.FC<BrandIconProps> = ({ className, size = 20, ...props }) => (
+export const VisaIcon: React.FC<BrandIconProps> = ({ className, size = 16, ...props }) => (
   <svg
-    viewBox="0 0 48 16"
+    viewBox="0 0 54 18"
     height={size}
-    width={size ? (size * 48) / 16 : undefined}
+    width={size ? (size * 54) / 18 : undefined}
     fill="currentColor"
     xmlns="http://www.w3.org/2000/svg"
     className={cn("shrink-0", className)}
@@ -55,44 +58,56 @@ export const VisaIcon: React.FC<BrandIconProps> = ({ className, size = 20, ...pr
     {...props}
   >
     <path
-      d="M18.87 1.15L12.35 15H8.08L4.93 4.2C4.74 3.47 4.58 3.2 4.02 2.89C3.1 2.39 1.7 1.94 0.44 1.67L0.53 1.15H7.38C8.28 1.15 9.07 1.75 9.27 2.76L11.04 11.95L15.34 1.15H18.87ZM35.34 10.37C35.36 6.84 30.17 6.64 30.2 4.96C30.21 4.45 30.72 3.9 31.81 3.76C32.35 3.69 33.87 3.63 35.47 4.35L36.12 1.48C35.23 1.17 34.09 0.88 32.65 0.88C28.74 0.88 25.99 2.86 25.97 5.72C25.94 7.82 27.91 8.98 29.41 9.68C30.95 10.4 31.47 10.86 31.46 11.51C31.44 12.51 30.2 12.95 29.04 12.97C27.27 13 26.24 12.51 25.43 12.14L24.74 15.19C25.62 15.58 27.23 15.91 28.91 15.94C33.07 15.94 35.8 13.97 35.84 10.9L35.34 10.37ZM46.33 15H49.97L46.84 1.15H43.46C42.69 1.15 42.03 1.57 41.74 2.24L35.65 15H39.87L40.71 12.75H45.86L46.33 15ZM41.88 9.68L44.02 4.09L45.24 9.68H41.88ZM24.47 1.15L21.13 15H17.06L20.4 1.15H24.47Z"
-      fill="#1A1F71"
+      d="M20.2 1.5L13.2 16.5H8.7L5.3 4.8C5.1 4 4.9 3.7 4.3 3.4C3.3 2.8 1.8 2.3 0.5 2L0.6 1.5H8.1C9.1 1.5 9.9 2.1 10.1 3.2L12 13.2L16.6 1.5H20.2Z"
+    />
+    <path
+      d="M5.3 4.8C5.1 4 4.9 3.7 4.3 3.4C3.3 2.8 1.8 2.3 0.5 2L0.6 1.5H8.1C9.1 1.5 9.9 2.1 10.1 3.2L10.9 7.8C9.9 5.8 7.6 4.9 5.3 4.8Z"
+      fill="#F59E0B"
+    />
+    <path
+      d="M26.2 1.5L22.6 16.5H18.3L21.9 1.5H26.2Z"
+    />
+    <path
+      d="M37.8 11.5C37.8 7.6 32.2 7.4 32.2 5.5C32.2 4.9 32.8 4.3 34 4.2C34.6 4.1 36.2 4 38 4.8L38.7 1.6C37.7 1.3 36.5 1 35 1C30.8 1 27.8 3.2 27.8 6.3C27.8 8.6 29.9 9.9 31.5 10.7C33.2 11.5 33.7 12 33.7 12.7C33.7 13.8 32.4 14.3 31.1 14.3C29.2 14.3 28.1 13.8 27.2 13.4L26.5 16.7C27.4 17.1 29.2 17.5 31 17.5C35.5 17.5 38.4 15.3 38.4 11.9L37.8 11.5Z"
+    />
+    <path
+      d="M49.6 16.5H53.5L50.1 1.5H46.5C45.7 1.5 45 1.9 44.7 2.7L38.2 16.5H42.7L43.6 14H49.1L49.6 16.5ZM44.8 10.7L47.1 4.6L48.4 10.7H44.8Z"
     />
   </svg>
 );
 
 /**
- * Official Mastercard Overlapping Circles Logo SVG
+ * Pure Vector Mastercard Overlapping Circles Logo SVG
  */
-export const MastercardIcon: React.FC<BrandIconProps> = ({ className, size = 20, ...props }) => (
+export const MastercardIcon: React.FC<BrandIconProps> = ({ className, size = 18, ...props }) => (
   <svg
-    viewBox="0 0 38 24"
+    viewBox="0 0 36 22"
     height={size}
-    width={size ? (size * 38) / 24 : undefined}
+    width={size ? (size * 36) / 22 : undefined}
+    fill="none"
     xmlns="http://www.w3.org/2000/svg"
     className={cn("shrink-0", className)}
     role="img"
     aria-label="Mastercard"
     {...props}
   >
-    <rect width="38" height="24" rx="3" fill="none" />
-    <circle cx="14" cy="12" r="9" fill="#EB001B" />
-    <circle cx="24" cy="12" r="9" fill="#F79E1B" fillOpacity="0.9" />
+    <circle cx="12" cy="11" r="9" fill="#EB001B" />
+    <circle cx="24" cy="11" r="9" fill="#F79E1B" fillOpacity="0.95" />
     <path
-      d="M19 5.58A8.96 8.96 0 0 1 22.38 12 8.96 8.96 0 0 1 19 18.42 8.96 8.96 0 0 1 15.62 12 8.96 8.96 0 0 1 19 5.58Z"
+      d="M18 4.65A8.96 8.96 0 0 1 21.36 11 8.96 8.96 0 0 1 18 17.35 8.96 8.96 0 0 1 14.64 11 8.96 8.96 0 0 1 18 4.65Z"
       fill="#FF5F00"
     />
   </svg>
 );
 
 /**
- * Official RuPay Logo SVG
+ * Pure Vector RuPay Logo SVG
  */
-export const RuPayIcon: React.FC<BrandIconProps> = ({ className, size = 18, ...props }) => (
+export const RuPayIcon: React.FC<BrandIconProps> = ({ className, size = 16, ...props }) => (
   <svg
-    viewBox="0 0 72 20"
+    viewBox="0 0 68 18"
     height={size}
-    width={size ? (size * 72) / 20 : undefined}
+    width={size ? (size * 68) / 18 : undefined}
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
     className={cn("shrink-0", className)}
@@ -100,31 +115,53 @@ export const RuPayIcon: React.FC<BrandIconProps> = ({ className, size = 18, ...p
     aria-label="RuPay"
     {...props}
   >
-    <text
-      x="2"
-      y="15"
-      fontFamily="system-ui, -apple-system, sans-serif"
-      fontWeight="900"
-      fontSize="16"
-      letterSpacing="0.5"
-      fill="#097939"
-    >
-      Ru
-    </text>
-    <text
-      x="28"
-      y="15"
-      fontFamily="system-ui, -apple-system, sans-serif"
-      fontWeight="900"
-      fontSize="16"
-      letterSpacing="0.5"
-      fill="#005B9F"
-    >
-      Pay
-    </text>
-    {/* RuPay Orange/Cyan Geometric Slashes */}
-    <path d="M58 3L65 10L58 17H53L60 10L53 3H58Z" fill="#F37021" />
-    <path d="M64 3L71 10L64 17H59L66 10L59 3H64Z" fill="#00A5DF" />
+    {/* Ru Vector Paths */}
+    <path
+      d="M3 2.5H9.5C12.2 2.5 14 3.9 14 6.1C14 7.9 12.8 9.2 11 9.6L14.5 15.5H11.2L8.2 10.3H5.8V15.5H3V2.5ZM5.8 8.1H9.2C10.5 8.1 11.2 7.4 11.2 6.2C11.2 5 10.5 4.4 9.2 4.4H5.8V8.1Z"
+      fill="#00B060"
+    />
+    <path
+      d="M15.5 6.8H18.2V12.2C18.2 14.2 19.3 15.5 21.2 15.5C23.1 15.5 24.2 14.2 24.2 12.2V6.8H26.9V12C26.8 15.5 24.6 17.5 21.2 17.5C17.8 17.5 15.5 15.5 15.5 12V6.8Z"
+      fill="#00B060"
+    />
+    {/* Pay Vector Paths */}
+    <path
+      d="M29.5 2.5H35.2C38 2.5 39.8 4.1 39.8 6.7C39.8 9.3 38 10.9 35.2 10.9H32.3V15.5H29.5V2.5ZM32.3 8.7H35C36.4 8.7 37.1 8 37.1 6.7C37.1 5.4 36.4 4.7 35 4.7H32.3V8.7Z"
+      fill="#00A5DF"
+    />
+    <path
+      d="M46.8 6.8V8.2C46 7.3 44.8 6.6 43.2 6.6C40.8 6.6 39.2 8.2 39.2 10.4C39.2 12.8 41.1 13.9 43.8 13.9H46.8V15.2H40.8V16.8H47.2C48.6 16.8 49.4 16 49.4 14.5V6.8H46.8ZM46.8 12.1H43.9C42.4 12.1 41.6 11.5 41.6 10.4C41.6 9.4 42.4 8.6 43.7 8.6C45 8.6 46.2 9.3 46.8 10.1V12.1Z"
+      fill="#00A5DF"
+    />
+    {/* RuPay Orange & Cyan Slashes */}
+    <path d="M52.5 2.5L58.5 9L52.5 15.5H48.5L54.5 9L48.5 2.5H52.5Z" fill="#F47B20" />
+    <path d="M58.5 2.5L64.5 9L58.5 15.5H54.5L60.5 9L54.5 2.5H58.5Z" fill="#00A5DF" />
+  </svg>
+);
+
+/**
+ * Pure Vector Razorpay Logo SVG
+ */
+export const RazorpayIcon: React.FC<BrandIconProps> = ({ className, size = 18, ...props }) => (
+  <svg
+    viewBox="0 0 24 24"
+    width={size}
+    height={size}
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={cn("shrink-0", className)}
+    role="img"
+    aria-label="Razorpay"
+    {...props}
+  >
+    <path
+      d="M22.4 0L10.1 14.1H4.6L1.6 24H7.2L9.3 17.3H14.9L22.4 0Z"
+      fill="#0C2340"
+    />
+    <path
+      d="M13.2 0L5.3 9.1H11.5L8.5 18.8L19.3 6.6H13.1L15.3 0H13.2Z"
+      fill="#3395FF"
+    />
   </svg>
 );
 

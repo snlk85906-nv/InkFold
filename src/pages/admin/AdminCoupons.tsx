@@ -31,8 +31,9 @@ import { toast } from "sonner";
 import type { CouponType, CouponAppliesTo } from "@/types/database";
 
 export default function AdminCoupons() {
-  const { data: coupons = [], isLoading } = useAdminCoupons();
+  const { data: coupons = [], isLoading, isError, refetch } = useAdminCoupons();
   const { data: categories = [] } = useCategories();
+
 
   const upsertMutation = useUpsertCoupon();
   const deleteMutation = useDeleteCoupon();
@@ -306,7 +307,11 @@ export default function AdminCoupons() {
         columns={columns}
         data={coupons}
         isLoading={isLoading}
+        isError={isError}
+        errorMessage="Unable to load store coupons. Please check your Supabase connection and try again."
+        onRetry={() => refetch()}
         emptyMessage="No coupons created"
+
         emptyDescription="Create your first promotional discount coupon code for your storefront."
         emptyAction={
           <button

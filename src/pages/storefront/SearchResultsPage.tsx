@@ -14,9 +14,12 @@ import {
   Activity,
   Layers,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Container } from "@/components/ui/Container";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { SEOHead } from "@/components/common/SEOHead";
+import { ErrorState } from "@/components/common/ErrorState";
 import { Pagination } from "@/components/common/Pagination";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { RecentlyViewed } from "@/components/product/RecentlyViewed";
@@ -26,6 +29,7 @@ import { useCategories } from "@/hooks/useCategories";
 import { trackSearch } from "@/utils/analytics";
 import { SORT_OPTIONS, ITEMS_PER_PAGE } from "@/config/constants";
 import { cn } from "@/lib/utils";
+
 import type { ProductFilterState, ProductSortOption } from "@/types/product";
 
 // ============================================================================
@@ -147,8 +151,10 @@ export function SearchResultsPage() {
     setSearchInput(query);
   }, [query]);
 
+  const queryClient = useQueryClient();
+
   // Fetch search products using the enhanced hook
-  const { data, isLoading, isFetching } = useSearchProducts(
+  const { data, isLoading, isFetching, isError, refetch } = useSearchProducts(
     query,
     filters,
     page,
@@ -156,7 +162,14 @@ export function SearchResultsPage() {
     ITEMS_PER_PAGE
   );
 
+  useEffect(() => {
+    if (isError) {
+      toast.error("Failed to load search results. Please try again.");
+    }
+  }, [isError]);
+
   const { data: categories = [] } = useCategories();
+
 
   const products = data?.products || [];
   const totalCount = data?.totalCount ?? 0;
@@ -225,7 +238,11 @@ export function SearchResultsPage() {
   return (
     <div className="min-h-screen bg-slate-50/50 pb-16 sm:pb-24">
       {/* ─── 1. SEO METADATA ─── */}
-      <SEOHead title={pageTitle} description={metaDescription} />
+      <SEOHead
+        title={pageTitle}
+        description={metaDescription}
+        canonicalUrl={`https://cervicalpro.com/search${query ? `?q=${encodeURIComponent(query)}` : ""}`}
+      />
 
       {/* ─── 2. SEARCH HEADER & BREADCRUMBS ─── */}
       <div className="border-b border-slate-200/80 bg-white py-6 shadow-2xs">

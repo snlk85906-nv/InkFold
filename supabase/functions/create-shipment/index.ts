@@ -1,26 +1,15 @@
 // @ts-nocheck
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { supabase } from "../_shared/supabaseClient.ts";
+import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
 
 serve(async (req: Request) => {
   // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  const corsResponse = handleCors(req);
+  if (corsResponse) return corsResponse;
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-    const supabaseServiceKey =
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const { action = "create_shipment", order_id, orderId, pinCode, weightInKg, awb, shipmentId } = body;
     const targetOrderId = order_id || orderId;
 
@@ -34,8 +23,8 @@ serve(async (req: Request) => {
         .maybeSingle();
 
       shiprocketConfig = settingsRow?.value?.logistics?.shiprocket;
-    } catch {
-      // Use environment variables fallback
+    } catch (err) {
+      console.warn("Store settings fetch notice:", err);
     }
 
     // 2. Action: check_serviceability
@@ -43,85 +32,73 @@ serve(async (req: Request) => {
       const targetPin = String(pinCode || "400001").trim();
       const isServiceable = /^\d{6}$/.test(targetPin);
 
-      return new Response(
-        JSON.stringify({
-          success: true,
-          serviceable: isServiceable,
-          pinCode: targetPin,
-          estimatedDays: 3,
-          codAvailable: true,
-          couriers: [
-            { name: "Delhivery Surface", rate: 65, estimatedDays: 3 },
-            { name: "BlueDart Air Express", rate: 95, estimatedDays: 2 },
-            { name: "Shadowfax Express", rate: 55, estimatedDays: 4 },
-          ],
-        }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
-      );
+      return jsonResponse({
+        success: true,
+        serviceable: isServiceable,
+        pinCode: targetPin,
+        estimatedDays: 3,
+        codAvailable: true,
+        couriers: [
+          { name: "Delhivery Surface", rate: 65, estimatedDays: 3 },
+          { name: "BlueDart Air Express", rate: 95, estimatedDays: 2 },
+          { name: "Shadowfax Express", rate: 55, estimatedDays: 4 },
+        ],
+      });
     }
 
     // 3. Action: get_rates
     if (action === "get_rates") {
-      return new Response(
-        JSON.stringify({
-          success: true,
-          rates: [
-            { courier: "Delhivery Express", rate: 65, estimatedDays: 3, cod_available: true, rating: 4.6 },
-            { courier: "BlueDart Air Express", rate: 95, estimatedDays: 2, cod_available: true, rating: 4.8 },
-            { courier: "Xpressbees Surface", rate: 55, estimatedDays: 4, cod_available: true, rating: 4.3 },
-          ],
-        }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
-      );
+      return jsonResponse({
+        success: true,
+        rates: [
+          { courier: "Delhivery Express", rate: 65, estimatedDays: 3, cod_available: true, rating: 4.6 },
+          { courier: "BlueDart Air Express", rate: 95, estimatedDays: 2, cod_available: true, rating: 4.8 },
+          { courier: "Xpressbees Surface", rate: 55, estimatedDays: 4, cod_available: true, rating: 4.3 },
+        ],
+      });
     }
 
     // 4. Action: track
     if (action === "track" && awb) {
-      return new Response(
-        JSON.stringify({
-          success: true,
-          tracking: {
-            awb,
-            courier: "Delhivery Express (via Shiprocket)",
-            currentStatus: "In Transit",
-            origin: "Mumbai Fulfillment Hub",
-            destination: "Customer Destination Hub",
-            estimatedDeliveryDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
-            trackingUrl: `https://shiprocket.co/tracking/${awb}`,
-            activities: [
-              {
-                date: new Date().toISOString(),
-                status: "In Transit",
-                activity: "Package sorted and in transit to delivery station",
-                location: "Central Logistics Hub, Mumbai",
-              },
-              {
-                date: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(),
-                status: "Picked Up",
-                activity: "Shipment picked up by courier driver",
-                location: "Cervical Pro Warehouse, Mumbai",
-              },
-            ],
-          },
-        }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
-      );
+      return jsonResponse({
+        success: true,
+        tracking: {
+          awb,
+          courier: "Delhivery Express (via Shiprocket)",
+          currentStatus: "In Transit",
+          origin: "Mumbai Fulfillment Hub",
+          destination: "Customer Destination Hub",
+          estimatedDeliveryDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+          trackingUrl: `https://shiprocket.co/tracking/${awb}`,
+          activities: [
+            {
+              date: new Date().toISOString(),
+              status: "In Transit",
+              activity: "Package sorted and in transit to delivery station",
+              location: "Central Logistics Hub, Mumbai",
+            },
+            {
+              date: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(),
+              status: "Picked Up",
+              activity: "Shipment picked up by courier driver",
+              location: "Cervical Pro Warehouse, Mumbai",
+            },
+          ],
+        },
+      });
     }
 
     // 5. Action: generate_label
     if (action === "generate_label") {
-      return new Response(
-        JSON.stringify({
-          success: true,
-          labelUrl: `https://cervicalpro.com/api/shipping-label/${shipmentId || "sample"}.pdf`,
-        }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
-      );
+      return jsonResponse({
+        success: true,
+        labelUrl: `https://cervicalpro.com/api/shipping-label/${shipmentId || "sample"}.pdf`,
+      });
     }
 
     // 6. Action: create_shipment (Default)
     if (!targetOrderId) {
-      throw new Error("Missing order_id for shipment creation.");
+      return errorResponse("Missing order_id for shipment creation.", 400);
     }
 
     // Fetch order details
@@ -132,7 +109,7 @@ serve(async (req: Request) => {
       .maybeSingle();
 
     if (orderFetchError || !order) {
-      throw new Error(orderFetchError?.message || `Order with ID ${targetOrderId} not found.`);
+      return errorResponse(orderFetchError?.message || `Order with ID ${targetOrderId} not found.`, 404);
     }
 
     // If Shiprocket live credentials are set, call official API
@@ -223,7 +200,7 @@ serve(async (req: Request) => {
       .eq("id", targetOrderId);
 
     if (updateError) {
-      console.warn("Order tracking update note:", updateError.message);
+      console.warn("Order tracking update notice:", updateError.message);
     }
 
     // Trigger shipping update email
@@ -241,42 +218,22 @@ serve(async (req: Request) => {
           },
         },
       });
-    } catch {
-      // Non-blocking email trigger
+    } catch (emailErr) {
+      console.warn("Shipping email trigger note:", emailErr);
     }
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        orderId: targetOrderId,
-        shipmentId: generatedShipmentId,
-        awb: generatedAwb,
-        courier: assignedCourier,
-        trackingUrl,
-        labelUrl,
-        message: `Shipment generated successfully with AWB ${generatedAwb}.`,
-      }),
-      {
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "application/json",
-        },
-        status: 200,
-      }
-    );
+    return jsonResponse({
+      success: true,
+      orderId: targetOrderId,
+      shipmentId: generatedShipmentId,
+      awb: generatedAwb,
+      courier: assignedCourier,
+      trackingUrl,
+      labelUrl,
+      message: `Shipment generated successfully with AWB ${generatedAwb}.`,
+    });
   } catch (error: any) {
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: error.message || "Failed to create shipment",
-      }),
-      {
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "application/json",
-        },
-        status: 400,
-      }
-    );
+    console.error("Create shipment error:", error);
+    return errorResponse(error.message || "Failed to create shipment", 400);
   }
 });

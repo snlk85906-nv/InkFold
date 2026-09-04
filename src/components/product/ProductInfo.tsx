@@ -20,7 +20,10 @@ import { StockIndicator } from "./StockIndicator";
 import { VariantSelector } from "./VariantSelector";
 import { BundlePicker } from "./BundlePicker";
 import { QuantitySelector } from "./QuantitySelector";
+import { CodAvailabilityBadge } from "./CodAvailabilityBadge";
+import { CheckoutAuthGate } from "@/components/checkout";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/hooks/useAuth";
 import { cn, formatPrice } from "@/lib/utils";
 import type { ProductDetail, SelectedVariantState, SelectedBundleState } from "@/types/product";
 import type { ProductVariant, BundleConfig } from "@/types/database";
@@ -38,6 +41,8 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
 }) => {
   const navigate = useNavigate();
   const { addItem, openCart } = useCart();
+  const { isAuthenticated } = useAuth();
+  const [showAuthGate, setShowAuthGate] = useState(false);
 
   const variants: ProductVariant[] = product.variants || [];
   const bundles: BundleConfig[] = product.bundles || [];
@@ -139,12 +144,9 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
     }, 2500);
   };
 
-  // Buy Now Handler
-  const handleBuyNow = () => {
-    if (isOutOfStock || isBuyingNow) return;
-
+  // Helper to execute add to cart + checkout redirect
+  const executeBuyNow = () => {
     setIsBuyingNow(true);
-
     addItem({
       product: {
         id: product.id,
@@ -159,8 +161,19 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
       quantity: selectedBundle ? selectedBundle.quantity : quantity,
       imageUrl: selectedVariant?.options?.["image"] || product.primary_image,
     });
-
     navigate("/checkout");
+  };
+
+  // Buy Now Handler
+  const handleBuyNow = () => {
+    if (isOutOfStock || isBuyingNow) return;
+
+    if (!isAuthenticated) {
+      setShowAuthGate(true);
+      return;
+    }
+
+    executeBuyNow();
   };
 
   const handleScrollToReviews = () => {
@@ -233,13 +246,14 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
         </div>
       </div>
 
-      {/* ─── CRO URGENCY ROW ───────────────────────────────────────── */}
+      {/* ─── CRO URGENCY & PAYMENT ROW ───────────────────────────── */}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <LiveViewers />
           <StockIndicator stockQuantity={effectiveStock} />
+          <CodAvailabilityBadge productId={product.id} size="sm" variant="pill" />
         </div>
-        <CountdownTimer />
+        <CountdownTimer metadata={(product as any).metadata} />
       </div>
 
       {/* ─── SELECTION AREA: BUNDLES OR VARIANTS ────────────────────── */}
@@ -361,10 +375,25 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
           </div>
           <div>
             <div className="text-xs font-bold text-slate-900">24/7 Doctor Support</div>
-            <div className="text-[11px] text-slate-500">WhatsApp & Phone care</div>
+            <div className="text-[11px] text-slate-500">WhatsApp &amp; Phone care</div>
           </div>
         </div>
       </div>
+
+      {/* Checkout Authentication Gate Modal */}
+      <CheckoutAuthGate
+        isOpen={showAuthGate}
+        onClose={() => setShowAuthGate(false)}
+        onAuthSuccess={() => {
+          setShowAuthGate(false);
+          executeBuyNow();
+        }}
+        onGuestContinue={() => {
+          setShowAuthGate(false);
+          executeBuyNow();
+        }}
+        redirectUrl="/checkout"
+      />
     </div>
   );
 };

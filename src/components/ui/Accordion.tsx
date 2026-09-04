@@ -139,8 +139,10 @@ export const AccordionTrigger = React.forwardRef<HTMLButtonElement, AccordionTri
       <button
         ref={ref}
         type="button"
+        id={`accordion-trigger-${value}`}
         disabled={disabled}
         aria-expanded={isExpanded}
+        aria-controls={`accordion-panel-${value}`}
         onClick={() => toggleItem(value)}
         className={cn(
           'flex w-full items-center justify-between py-4 text-left font-medium text-slate-900 transition-all hover:text-[var(--color-primary,#00b67a)] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg cursor-pointer group',
@@ -175,11 +177,14 @@ export const AccordionContent = React.forwardRef<HTMLDivElement, AccordionConten
       throw new Error('AccordionContent must be used within an <AccordionItem>');
     }
 
-    const { isExpanded } = item;
+    const { value, isExpanded } = item;
 
     return (
       <div
         ref={ref}
+        id={`accordion-panel-${value}`}
+        role="region"
+        aria-labelledby={`accordion-trigger-${value}`}
         className={cn(
           'grid transition-all duration-200 ease-in-out',
           isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
@@ -195,6 +200,7 @@ export const AccordionContent = React.forwardRef<HTMLDivElement, AccordionConten
     );
   }
 );
+
 AccordionContent.displayName = 'AccordionContent';
 
 export default Accordion;

@@ -21,6 +21,15 @@ import {
   ExternalLink,
   ShieldCheck,
   RefreshCw,
+  Film,
+  Instagram,
+  ArrowUp,
+  ArrowDown,
+  Edit3,
+  X,
+  Check,
+  Play,
+  Video,
 } from "lucide-react";
 import {
   useAllAdminSettings,
@@ -28,6 +37,7 @@ import {
   mergeAdminSettings,
   type AllAdminSettings,
   type AnnouncementItem,
+  type ReelItem,
 } from "@/hooks/useAdminSettings";
 import { useProducts } from "@/hooks/useProducts";
 import { shopifySync } from "@/integrations";
@@ -37,6 +47,7 @@ import { toast } from "sonner";
 type SettingsTab =
   | "store_info"
   | "homepage_config"
+  | "reels_config"
   | "shipping"
   | "tax"
   | "checkout"
@@ -58,6 +69,113 @@ export default function AdminSettings() {
 
   // Password masking state for integrations
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
+
+  // Reel management modal state
+  const [editingReel, setEditingReel] = useState<ReelItem | null>(null);
+  const [isEditingReelModalOpen, setIsEditingReelModalOpen] = useState(false);
+
+  const handleOpenAddReelModal = () => {
+    setEditingReel({
+      id: `reel-${Date.now()}`,
+      title: "",
+      views: "150K",
+      likes: "12K",
+      thumbnail: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=600&h=1067&q=80",
+      creator: "@creator_handle",
+      creatorRole: "Orthopedic Specialist",
+      caption: "",
+      productName: products[0]?.name || "CervicalPro™ Traction Device",
+      productPrice: products[0]?.base_price ? `₹${products[0].base_price}` : "₹1,499",
+      productUrl: "/category/neck-care",
+      videoUrl: "https://instagram.com",
+      enabled: true,
+    });
+    setIsEditingReelModalOpen(true);
+  };
+
+  const handleOpenEditReelModal = (reel: ReelItem) => {
+    setEditingReel({ ...reel });
+    setIsEditingReelModalOpen(true);
+  };
+
+  const handleSaveReel = () => {
+    if (!editingReel || !formData) return;
+    if (!editingReel.title.trim()) {
+      toast.error("Reel title is required");
+      return;
+    }
+    if (!editingReel.thumbnail.trim()) {
+      toast.error("Thumbnail image URL is required");
+      return;
+    }
+
+    const currentReels = formData.reels_config?.reels || [];
+    const index = currentReels.findIndex((r) => r.id === editingReel.id);
+    let updatedReels: ReelItem[];
+
+    if (index >= 0) {
+      updatedReels = currentReels.map((r, i) => (i === index ? editingReel : r));
+    } else {
+      updatedReels = [...currentReels, editingReel];
+    }
+
+    setFormData({
+      ...formData,
+      reels_config: {
+        ...formData.reels_config,
+        reels: updatedReels,
+      },
+    });
+
+    setIsEditingReelModalOpen(false);
+    setEditingReel(null);
+    toast.success("Reel updated! Click 'Save Settings' to persist changes.");
+  };
+
+  const handleDeleteReel = (reelId: string) => {
+    if (!formData) return;
+    const currentReels = formData.reels_config?.reels || [];
+    setFormData({
+      ...formData,
+      reels_config: {
+        ...formData.reels_config,
+        reels: currentReels.filter((r) => r.id !== reelId),
+      },
+    });
+    toast.info("Reel removed. Click 'Save Settings' to persist changes.");
+  };
+
+  const handleToggleReelEnabled = (reelId: string) => {
+    if (!formData) return;
+    const currentReels = formData.reels_config?.reels || [];
+    setFormData({
+      ...formData,
+      reels_config: {
+        ...formData.reels_config,
+        reels: currentReels.map((r) =>
+          r.id === reelId ? { ...r, enabled: r.enabled !== false ? false : true } : r
+        ),
+      },
+    });
+  };
+
+  const handleMoveReel = (index: number, direction: "up" | "down") => {
+    if (!formData) return;
+    const currentReels = [...(formData.reels_config?.reels || [])];
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= currentReels.length) return;
+
+    const [moved] = currentReels.splice(index, 1);
+    currentReels.splice(targetIndex, 0, moved);
+
+    setFormData({
+      ...formData,
+      reels_config: {
+        ...formData.reels_config,
+        reels: currentReels,
+      },
+    });
+  };
 
   useEffect(() => {
     if (initialSettings) {
@@ -126,6 +244,7 @@ export default function AdminSettings() {
   const tabs: { id: SettingsTab; label: string; icon: any }[] = [
     { id: "store_info", label: "Store Information", icon: Store },
     { id: "homepage_config", label: "Homepage & Hero", icon: Home },
+    { id: "reels_config", label: "Instagram Reels", icon: Film },
     { id: "shipping", label: "Shipping & Zones", icon: Truck },
     { id: "tax", label: "Tax & GST", icon: Receipt },
     { id: "checkout", label: "Checkout & COD", icon: ShoppingCart },
@@ -349,10 +468,10 @@ export default function AdminSettings() {
                 </select>
               </div>
 
-              {/* Hero Banner Headline & Subheadline */}
+              {/* Hero Banner Editor */}
               <div className="space-y-4 pt-2 border-t border-slate-100">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-900 block">
-                  Hero Section Copy & Visuals
+                  Hero Banner Content
                 </span>
 
                 <div>
@@ -369,7 +488,7 @@ export default function AdminSettings() {
                         },
                       })
                     }
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-bold"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-semibold"
                   />
                 </div>
 
@@ -452,19 +571,16 @@ export default function AdminSettings() {
                         },
                       });
                     }}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700"
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition cursor-pointer"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-3 w-3" />
                     <span>Add Message</span>
                   </button>
                 </div>
 
                 <div className="space-y-2">
                   {formData.homepage_config.announcements.map((ann, idx) => (
-                    <div
-                      key={ann.id}
-                      className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5"
-                    >
+                    <div key={ann.id} className="flex items-center gap-2 rounded-xl border border-slate-200 p-2.5 bg-slate-50">
                       <input
                         type="text"
                         value={ann.text}
@@ -479,14 +595,12 @@ export default function AdminSettings() {
                             },
                           });
                         }}
-                        className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                        className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
                       />
                       <button
                         type="button"
                         onClick={() => {
-                          const updated = formData.homepage_config.announcements.filter(
-                            (a) => a.id !== ann.id
-                          );
+                          const updated = formData.homepage_config.announcements.filter((_, i) => i !== idx);
                           setFormData({
                             ...formData,
                             homepage_config: {
@@ -502,6 +616,326 @@ export default function AdminSettings() {
                     </div>
                   ))}
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: INSTAGRAM REELS CONFIGURATION */}
+          {activeTab === "reels_config" && (
+            <div className="space-y-6">
+              {/* Card A: Section Header & Visibility Controls */}
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                  <div>
+                    <h2 className="text-base font-bold font-heading text-slate-900 flex items-center gap-2">
+                      <Instagram className="h-5 w-5 text-pink-500" />
+                      <span>Instagram Reels Section Settings</span>
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Configure heading, social links, and video reels displayed on your storefront homepage.
+                    </p>
+                  </div>
+
+                  {/* Section Enabled Toggle */}
+                  <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                    <span className="text-xs font-bold text-slate-700">Section Enabled:</span>
+                    <input
+                      type="checkbox"
+                      checked={formData.reels_config?.enabled !== false}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          reels_config: {
+                            ...formData.reels_config,
+                            enabled: e.target.checked,
+                          },
+                        })
+                      }
+                      className="h-4 w-4 rounded-md border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                    />
+                    <span
+                      className={cn(
+                        "rounded-full px-2.5 py-0.5 text-xs font-bold",
+                        formData.reels_config?.enabled !== false
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                          : "bg-slate-100 text-slate-500 border border-slate-200"
+                      )}
+                    >
+                      {formData.reels_config?.enabled !== false ? "Visible on Homepage" : "Hidden"}
+                    </span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                      Section Tag / Label
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.reels_config?.section_label || ""}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          reels_config: {
+                            ...formData.reels_config,
+                            section_label: e.target.value,
+                          },
+                        })
+                      }
+                      placeholder="@CervicalPro On Instagram"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                      Main Section Title
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.reels_config?.section_title || ""}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          reels_config: {
+                            ...formData.reels_config,
+                            section_title: e.target.value,
+                          },
+                        })
+                      }
+                      placeholder="Real Relief. Real People."
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-semibold"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Section Subtitle Description
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formData.reels_config?.section_subtitle || ""}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        reels_config: {
+                          ...formData.reels_config,
+                          section_subtitle: e.target.value,
+                        },
+                      })
+                    }
+                    placeholder="Watch how physical therapists, fitness trainers, and desk workers relieve pain with Cervical Pro."
+                    className="w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2 border-t border-slate-100">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                      Instagram Profile Handle
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.reels_config?.instagram_handle || ""}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          reels_config: {
+                            ...formData.reels_config,
+                            instagram_handle: e.target.value,
+                          },
+                        })
+                      }
+                      placeholder="@CervicalPro"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                      Instagram Profile Link URL
+                    </label>
+                    <input
+                      type="url"
+                      value={formData.reels_config?.instagram_url || ""}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          reels_config: {
+                            ...formData.reels_config,
+                            instagram_url: e.target.value,
+                          },
+                        })
+                      }
+                      placeholder="https://instagram.com/cervicalpro.in"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Card B: Individual Reels Management */}
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                  <div>
+                    <h3 className="text-sm font-bold font-heading text-slate-900 flex items-center gap-2">
+                      <Film className="h-4 w-4 text-emerald-600" />
+                      <span>Reels Video List ({formData.reels_config?.reels?.length || 0})</span>
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Add, edit, reorder, or toggle Instagram reel demonstrations shown on your store.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleOpenAddReelModal}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 transition cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add New Reel</span>
+                  </button>
+                </div>
+
+                {/* Reels Grid / List */}
+                {(!formData.reels_config?.reels || formData.reels_config.reels.length === 0) ? (
+                  <div className="text-center py-10 border-2 border-dashed border-slate-200 rounded-2xl">
+                    <Film className="h-10 w-10 text-slate-300 mx-auto mb-2" />
+                    <p className="text-xs font-bold text-slate-600">No Instagram Reels configured yet</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Click &quot;Add New Reel&quot; above to create your first social video showcase.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {formData.reels_config.reels.map((reel, idx) => (
+                      <div
+                        key={reel.id}
+                        className={cn(
+                          "relative flex gap-3.5 rounded-2xl border p-3.5 transition-all bg-white shadow-2xs hover:shadow-md",
+                          reel.enabled === false
+                            ? "border-slate-200 opacity-60 bg-slate-50/70"
+                            : "border-slate-200/90"
+                        )}
+                      >
+                        {/* 9:16 Thumbnail Preview */}
+                        <div className="relative aspect-[9/16] w-20 shrink-0 overflow-hidden rounded-xl bg-slate-900 border border-slate-200">
+                          {reel.thumbnail ? (
+                            <img
+                              src={reel.thumbnail}
+                              alt={reel.title}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-slate-500">
+                              <ImageIcon className="h-6 w-6" />
+                            </div>
+                          )}
+                          <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                            <Play className="h-5 w-5 fill-white text-white drop-shadow-md" />
+                          </div>
+                          <span className="absolute bottom-1 right-1 rounded-md bg-black/70 px-1 py-0.2 text-[8px] font-bold text-white">
+                            {reel.views}
+                          </span>
+                        </div>
+
+                        {/* Reel Metadata Info */}
+                        <div className="flex flex-1 flex-col justify-between min-w-0">
+                          <div>
+                            <div className="flex items-start justify-between gap-1">
+                              <span className="text-[11px] font-bold text-pink-600 truncate">
+                                {reel.creator}
+                              </span>
+                              <span
+                                className={cn(
+                                  "rounded-full px-1.5 py-0.2 text-[9px] font-extrabold uppercase shrink-0",
+                                  reel.enabled !== false
+                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                    : "bg-slate-200 text-slate-600"
+                                )}
+                              >
+                                {reel.enabled !== false ? "Active" : "Disabled"}
+                              </span>
+                            </div>
+
+                            <h4 className="font-heading text-xs font-bold text-slate-900 line-clamp-2 mt-0.5 leading-snug">
+                              {reel.title}
+                            </h4>
+                            <p className="text-[10px] text-slate-500 truncate mt-0.5">{reel.creatorRole}</p>
+
+                            {/* Product linked */}
+                            <div className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] text-slate-700 max-w-full truncate">
+                              <span className="font-bold text-slate-900 truncate">{reel.productName}</span>
+                              <span className="text-emerald-700 font-extrabold shrink-0">• {reel.productPrice}</span>
+                            </div>
+                          </div>
+
+                          {/* Action Toolbar */}
+                          <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2">
+                            {/* Reorder Buttons */}
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={() => handleMoveReel(idx, "up")}
+                                title="Move Up"
+                                className="p-1 text-slate-400 hover:text-slate-800 disabled:opacity-30 transition cursor-pointer"
+                              >
+                                <ArrowUp className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === formData.reels_config.reels.length - 1}
+                                onClick={() => handleMoveReel(idx, "down")}
+                                title="Move Down"
+                                className="p-1 text-slate-400 hover:text-slate-800 disabled:opacity-30 transition cursor-pointer"
+                              >
+                                <ArrowDown className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+
+                            {/* Edit / Toggle / Delete */}
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleReelEnabled(reel.id)}
+                                title={reel.enabled !== false ? "Disable Reel" : "Enable Reel"}
+                                className={cn(
+                                  "rounded-lg px-2 py-1 text-[10px] font-bold transition cursor-pointer",
+                                  reel.enabled !== false
+                                    ? "text-slate-600 hover:bg-slate-100"
+                                    : "text-emerald-600 bg-emerald-50 hover:bg-emerald-100"
+                                )}
+                              >
+                                {reel.enabled !== false ? "Hide" : "Show"}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditReelModal(reel)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+                              >
+                                <Edit3 className="h-3 w-3" />
+                                <span>Edit</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteReel(reel.id)}
+                                title="Delete Reel"
+                                className="p-1 text-slate-400 hover:text-rose-600 transition cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -771,73 +1205,240 @@ export default function AdminSettings() {
 
           {/* TAB 6: CRO SETTINGS */}
           {activeTab === "cro" && (
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
-              <h2 className="text-base font-bold font-heading text-slate-900 border-b border-slate-100 pb-3">
-                Conversion Rate Optimization (CRO) Urgency Widgets
-              </h2>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Live Viewers Min Range
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={formData.cro.live_viewers_min}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        cro: { ...formData.cro, live_viewers_min: Number(e.target.value) },
-                      })
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Live Viewers Max Range
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={formData.cro.live_viewers_max}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        cro: { ...formData.cro, live_viewers_max: Number(e.target.value) },
-                      })
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-                  />
-                </div>
-              </div>
-
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-6">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Stock Urgency Warning Threshold (Units left)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  value={formData.cro.stock_urgency_threshold}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      cro: { ...formData.cro, stock_urgency_threshold: Number(e.target.value) },
-                    })
-                  }
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-                />
+                <h2 className="text-base font-bold font-heading text-slate-900 border-b border-slate-100 pb-3">
+                  Conversion Rate Optimization (CRO) Urgency & Engagement Widgets
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Configure real-time scarcity, social proof, exit-intent capture, and checkout upsell mechanisms.
+                </p>
               </div>
 
-              {/* Exit Intent Popup */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                    Exit-Intent Discount Popup
+              {/* 1. Urgency Countdown Timer */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-200/70 pb-3">
+                  <div>
+                    <span className="font-bold text-xs text-slate-900 block">
+                      Urgency Countdown Timer
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      Displays countdown urgency banner on PDP and hero section
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={formData.cro.countdown_enabled ?? true}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        cro: { ...formData.cro, countdown_enabled: e.target.checked },
+                      })
+                    }
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                      Fixed Target End Time (ISO / DateTime)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 2026-12-31T23:59:59"
+                      value={formData.cro.countdown_end_time || ""}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          cro: { ...formData.cro, countdown_end_time: e.target.value },
+                        })
+                      }
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                    />
+                    <span className="text-[10px] text-slate-400 mt-0.5 block">
+                      Leave empty to use rolling evergreen timer
+                    </span>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                      Rolling Evergreen Duration (Minutes)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={1440}
+                      value={formData.cro.countdown_timer_minutes ?? 15}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          cro: {
+                            ...formData.cro,
+                            countdown_timer_minutes: Number(e.target.value),
+                          },
+                        })
+                      }
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                    />
+                    <span className="text-[10px] text-slate-400 mt-0.5 block">
+                      Persisted in user's browser across page visits
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Live Viewers Counter */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-200/70 pb-3">
+                  <div>
+                    <span className="font-bold text-xs text-slate-900 block">
+                      Live Viewers Social Proof Badge
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      Shows fluctuating active visitor count on PDPs
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={formData.cro.live_viewers_enabled ?? true}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        cro: { ...formData.cro, live_viewers_enabled: e.target.checked },
+                      })
+                    }
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                      Live Viewers Min Range
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={formData.cro.live_viewers_min}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          cro: { ...formData.cro, live_viewers_min: Number(e.target.value) },
+                        })
+                      }
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                      Live Viewers Max Range
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={formData.cro.live_viewers_max}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          cro: { ...formData.cro, live_viewers_max: Number(e.target.value) },
+                        })
+                      }
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Stock Urgency & Floating Sticky Bar & Cart Upsell Toggles */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Stock Urgency Warning (Units)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={formData.cro.stock_urgency_threshold}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        cro: {
+                          ...formData.cro,
+                          stock_urgency_threshold: Number(e.target.value),
+                        },
+                      })
+                    }
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                  <span className="text-[10px] text-slate-400 block">
+                    Displays "Only X left in stock" badge
                   </span>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between">
+                  <div>
+                    <span className="font-bold text-xs text-slate-900 block">
+                      Sticky Buy Bar
+                    </span>
+                    <span className="text-[10px] text-slate-500">
+                      Slides in when main buy box scrolls past top
+                    </span>
+                  </div>
+                  <div className="pt-2 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-700">Enabled</span>
+                    <input
+                      type="checkbox"
+                      checked={formData.cro.sticky_bar_enabled ?? true}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          cro: { ...formData.cro, sticky_bar_enabled: e.target.checked },
+                        })
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between">
+                  <div>
+                    <span className="font-bold text-xs text-slate-900 block">
+                      Cart Upsell & Shipping Bar
+                    </span>
+                    <span className="text-[10px] text-slate-500">
+                      Recommends add-ons under free shipping threshold
+                    </span>
+                  </div>
+                  <div className="pt-2 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-700">Enabled</span>
+                    <input
+                      type="checkbox"
+                      checked={formData.cro.cart_upsell_enabled ?? true}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          cro: { ...formData.cro, cart_upsell_enabled: e.target.checked },
+                        })
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 4. Exit-Intent Discount Popup */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-200/70 pb-3">
+                  <div>
+                    <span className="font-bold text-xs text-slate-900 block">
+                      Exit-Intent Discount Popup
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      Captures emails with a discount modal upon mouseleave or mobile inactivity
+                    </span>
+                  </div>
                   <input
                     type="checkbox"
                     checked={formData.cro.exit_intent.enabled}
@@ -857,11 +1458,63 @@ export default function AdminSettings() {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-[11px] text-slate-500 mb-1">Exit Popup Promo Text</label>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                      Exit Popup Headline / Pitch
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.cro.exit_intent.discount_text}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          cro: {
+                            ...formData.cro,
+                            exit_intent: {
+                              ...formData.cro.exit_intent,
+                              discount_text: e.target.value,
+                            },
+                          },
+                        })
+                      }
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                      Coupon Code to Reveal
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.cro.exit_intent.coupon_code || "WELCOME10"}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          cro: {
+                            ...formData.cro,
+                            exit_intent: {
+                              ...formData.cro.exit_intent,
+                              coupon_code: e.target.value.toUpperCase(),
+                            },
+                          },
+                        })
+                      }
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-mono font-bold text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                    />
+                  </div>
+                </div>
+
+                <div className="w-full sm:w-1/3">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Mobile Inactivity Delay (Seconds)
+                  </label>
                   <input
-                    type="text"
-                    value={formData.cro.exit_intent.discount_text}
+                    type="number"
+                    min={5}
+                    max={120}
+                    value={formData.cro.exit_intent.delay_seconds || 30}
                     onChange={(e) =>
                       setFormData({
                         ...formData,
@@ -869,12 +1522,12 @@ export default function AdminSettings() {
                           ...formData.cro,
                           exit_intent: {
                             ...formData.cro.exit_intent,
-                            discount_text: e.target.value,
+                            delay_seconds: Number(e.target.value),
                           },
                         },
                       })
                     }
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:border-emerald-500 focus:outline-hidden"
                   />
                 </div>
               </div>
@@ -1578,6 +2231,272 @@ export default function AdminSettings() {
           )}
         </div>
       </div>
+
+      {/* ── REEL EDITOR MODAL ── */}
+      {isEditingReelModalOpen && editingReel && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+          onClick={() => setIsEditingReelModalOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-2xl max-h-[90vh] bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-pink-100 text-pink-600">
+                  <Instagram className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="font-heading font-bold text-sm text-slate-900">
+                    {editingReel.id.startsWith("reel-") ? "Configure Instagram Reel" : "Edit Instagram Reel"}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Update video thumbnail, creator info, metrics, and linked product.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsEditingReelModalOpen(false)}
+                className="rounded-full p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 transition"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Modal Form Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+                {/* 9:16 Vertical Thumbnail Preview on Left */}
+                <div className="md:col-span-4 flex flex-col items-center">
+                  <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2 self-start">
+                    Thumbnail (9:16)
+                  </span>
+                  <div className="relative aspect-[9/16] w-full max-w-[140px] rounded-2xl overflow-hidden bg-slate-950 border-2 border-slate-200 shadow-md">
+                    {editingReel.thumbnail ? (
+                      <img
+                        src={editingReel.thumbnail}
+                        alt="Reel preview"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center text-slate-500 p-2 text-center">
+                        <ImageIcon className="h-8 w-8 mb-1" />
+                        <span className="text-[10px]">Enter image URL below</span>
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center pointer-events-none">
+                      <Play className="h-8 w-8 fill-white text-white drop-shadow-lg" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Main Fields on Right */}
+                <div className="md:col-span-8 space-y-3.5">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                      Reel Title *
+                    </label>
+                    <input
+                      type="text"
+                      value={editingReel.title}
+                      onChange={(e) => setEditingReel({ ...editingReel, title: e.target.value })}
+                      placeholder="e.g. 10-Minute Tech Neck Reset Routine"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-semibold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                      Vertical Thumbnail URL (9:16) *
+                    </label>
+                    <input
+                      type="url"
+                      value={editingReel.thumbnail}
+                      onChange={(e) => setEditingReel({ ...editingReel, thumbnail: e.target.value })}
+                      placeholder="https://images.unsplash.com/..."
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-mono"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                        Creator Handle
+                      </label>
+                      <input
+                        type="text"
+                        value={editingReel.creator}
+                        onChange={(e) => setEditingReel({ ...editingReel, creator: e.target.value })}
+                        placeholder="@dr.sneha_ortho"
+                        className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                        Creator Role / Specialty
+                      </label>
+                      <input
+                        type="text"
+                        value={editingReel.creatorRole}
+                        onChange={(e) => setEditingReel({ ...editingReel, creatorRole: e.target.value })}
+                        placeholder="Senior Orthopedic Physiotherapist"
+                        className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                        Views Counter
+                      </label>
+                      <input
+                        type="text"
+                        value={editingReel.views}
+                        onChange={(e) => setEditingReel({ ...editingReel, views: e.target.value })}
+                        placeholder="184K"
+                        className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                        Likes Counter
+                      </label>
+                      <input
+                        type="text"
+                        value={editingReel.likes}
+                        onChange={(e) => setEditingReel({ ...editingReel, likes: e.target.value })}
+                        placeholder="12.4K"
+                        className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-mono"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  Reel Caption / Review
+                </label>
+                <textarea
+                  rows={3}
+                  value={editingReel.caption}
+                  onChange={(e) => setEditingReel({ ...editingReel, caption: e.target.value })}
+                  placeholder="Share the full routine breakdown or quote from the creator..."
+                  className="w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                />
+              </div>
+
+              {/* Linked Product Selection */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-900 block">
+                  Featured Product in Reel
+                </span>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Select Catalog Product (Auto-fills details)
+                  </label>
+                  <select
+                    onChange={(e) => {
+                      const selected = products.find((p) => p.id === e.target.value);
+                      if (selected) {
+                        setEditingReel({
+                          ...editingReel,
+                          productName: selected.name,
+                          productPrice: `₹${selected.base_price}`,
+                          productUrl: `/products/${selected.slug}`,
+                        });
+                      }
+                    }}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
+                  >
+                    <option value="">-- Choose a Product --</option>
+                    {products.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} (₹{p.base_price})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Display Product Name
+                    </label>
+                    <input
+                      type="text"
+                      value={editingReel.productName}
+                      onChange={(e) => setEditingReel({ ...editingReel, productName: e.target.value })}
+                      placeholder="CervicalPro™ Traction Device"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Display Product Price
+                    </label>
+                    <input
+                      type="text"
+                      value={editingReel.productPrice}
+                      onChange={(e) => setEditingReel({ ...editingReel, productPrice: e.target.value })}
+                      placeholder="₹1,499"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Instagram Post / Video URL
+                  </label>
+                  <input
+                    type="url"
+                    value={editingReel.videoUrl}
+                    onChange={(e) => setEditingReel({ ...editingReel, videoUrl: e.target.value })}
+                    placeholder="https://instagram.com/reel/..."
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-mono"
+                  />
+                </div>
+              </div>
+
+              {/* Reel Active State */}
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={editingReel.enabled !== false}
+                  onChange={(e) => setEditingReel({ ...editingReel, enabled: e.target.checked })}
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                />
+                <span className="text-xs font-bold text-slate-700">Enable this reel on storefront</span>
+              </label>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/70">
+              <button
+                type="button"
+                onClick={() => setIsEditingReelModalOpen(false)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveReel}
+                className="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 transition cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

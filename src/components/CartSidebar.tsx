@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from './icons/Icon';
+import { ImageWithFallback } from '@/components/common/ImageWithFallback';
 import { useCart } from '@/context/CartContext';
 import { formatPrice } from '@/lib/utils';
 
@@ -90,10 +91,11 @@ export const CartSidebar: React.FC = () => {
                 >
                   {/* Product Image */}
                   <div className="w-20 h-20 flex-shrink-0 bg-white rounded-lg overflow-hidden border border-gray-200">
-                    <img
-                      src={item.imageUrl || '/placeholder-product.webp'}
+                    <ImageWithFallback
+                      src={item.imageUrl}
                       alt={item.productName}
                       className="w-full h-full object-cover"
+                      containerClassName="w-full h-full"
                     />
                   </div>
 

@@ -3,3 +3,4 @@ export * from "./StatsCard";
 export * from "./DataTable";
 export * from "./ImageUploader";
 export * from "./ImageSelectionModal";
+export * from "./ProductForm";

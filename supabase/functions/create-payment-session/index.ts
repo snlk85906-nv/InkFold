@@ -1,26 +1,15 @@
 // @ts-nocheck
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { supabase } from "../_shared/supabaseClient.ts";
+import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
 
 serve(async (req: Request) => {
   // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  const corsResponse = handleCors(req);
+  if (corsResponse) return corsResponse;
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-    const supabaseServiceKey =
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const {
       provider = "razorpay",
       order_id,
@@ -44,8 +33,8 @@ serve(async (req: Request) => {
         .maybeSingle();
 
       paymentConfig = settingsRow?.value?.payment;
-    } catch {
-      // Use env variables fallback
+    } catch (err) {
+      console.warn("Store settings fetch notice:", err);
     }
 
     // 2. Handle Razorpay refund action
@@ -69,16 +58,13 @@ serve(async (req: Request) => {
           }
         );
         const refundData = await refundRes.json();
-        return new Response(
-          JSON.stringify({ success: true, refundId: refundData.id }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+        return jsonResponse({ success: true, refundId: refundData.id });
       }
 
-      return new Response(
-        JSON.stringify({ success: true, refundId: `rfnd_mock_${Date.now()}` }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return jsonResponse({
+        success: true,
+        refundId: `rfnd_mock_${Date.now()}`,
+      });
     }
 
     // 3. Process Provider Order Creation
@@ -114,94 +100,47 @@ serve(async (req: Request) => {
           throw new Error(rzpData.error?.description || "Razorpay order creation failed");
         }
 
-        return new Response(
-          JSON.stringify({
-            success: true,
-            sessionId: order_id,
-            providerOrderId: rzpData.id,
-            amount: Number(amount),
-            currency: currency || "INR",
-            keyId,
-          }),
-          {
-            headers: {
-              ...corsHeaders,
-              "Content-Type": "application/json",
-            },
-            status: 200,
-          }
-        );
+        return jsonResponse({
+          success: true,
+          sessionId: order_id,
+          providerOrderId: rzpData.id,
+          amount: Number(amount),
+          currency: currency || "INR",
+          keyId,
+        });
       }
 
       // Fallback sandbox mock session if live keys not configured
-      return new Response(
-        JSON.stringify({
-          success: true,
-          sessionId: order_id,
-          providerOrderId: `order_rzp_mock_${Date.now()}`,
-          amount: Number(amount),
-          currency: currency || "INR",
-          keyId: keyId || "rzp_test_placeholder",
-        }),
-        {
-          headers: {
-            ...corsHeaders,
-            "Content-Type": "application/json",
-          },
-          status: 200,
-        }
-      );
+      return jsonResponse({
+        success: true,
+        sessionId: order_id,
+        providerOrderId: `order_rzp_mock_${Date.now()}`,
+        amount: Number(amount),
+        currency: currency || "INR",
+        keyId: keyId || "rzp_test_placeholder",
+      });
     }
 
     if (provider === "stripe") {
-      return new Response(
-        JSON.stringify({
-          success: true,
-          sessionId: order_id,
-          providerOrderId: `cs_stripe_${Date.now()}`,
-          amount: Number(amount),
-          currency: currency || "INR",
-        }),
-        {
-          headers: {
-            ...corsHeaders,
-            "Content-Type": "application/json",
-          },
-          status: 200,
-        }
-      );
+      return jsonResponse({
+        success: true,
+        sessionId: order_id,
+        providerOrderId: `cs_stripe_${Date.now()}`,
+        amount: Number(amount),
+        currency: currency || "INR",
+      });
     }
 
     // Default COD or direct
-    return new Response(
-      JSON.stringify({
-        success: true,
-        sessionId: order_id,
-        providerOrderId: `COD-${order_number || Date.now()}`,
-        amount: Number(amount),
-        currency: currency || "INR",
-      }),
-      {
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "application/json",
-        },
-        status: 200,
-      }
-    );
+    return jsonResponse({
+      success: true,
+      sessionId: order_id,
+      providerOrderId: `COD-${order_number || Date.now()}`,
+      amount: Number(amount),
+      currency: currency || "INR",
+    });
   } catch (error: any) {
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: error.message || "Failed to create payment session",
-      }),
-      {
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "application/json",
-        },
-        status: 400,
-      }
-    );
+    console.error("Payment session error:", error);
+    return errorResponse(error.message || "Failed to create payment session", 400);
   }
 });

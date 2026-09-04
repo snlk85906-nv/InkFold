@@ -148,7 +148,7 @@ export const AnnouncementBar: React.FC = () => {
       onMouseLeave={() => setIsPaused(false)}
       className="relative z-40 bg-gradient-to-r from-emerald-800 via-teal-700 to-emerald-900 text-white shadow-xs select-none overflow-hidden"
     >
-      <div className="container-custom flex h-8 sm:h-10 items-center justify-between">
+      <div className="container-custom px-2 xs:px-3 sm:px-4 md:px-6 flex h-8 sm:h-10 items-center justify-between">
         {/* Left Arrow Controls (Desktop) */}
         <div className="hidden md:flex items-center">
           {messages.length > 1 && (

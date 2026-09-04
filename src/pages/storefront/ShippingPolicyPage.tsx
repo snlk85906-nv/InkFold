@@ -13,11 +13,12 @@ export const ShippingPolicyPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
-        title={pageData?.meta_title || "Shipping & Delivery Policy"}
+        title={pageData?.meta_title || "Shipping & Delivery Policy | Cervical Pro"}
         description={
           pageData?.meta_description ||
           "Read Cervical Pro's comprehensive shipping timelines, free express delivery terms, and courier tracking details across India."
         }
+        canonicalUrl="https://cervicalpro.com/shipping-policy"
       />
 
       <Container className="max-w-4xl">

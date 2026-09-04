@@ -54,6 +54,26 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     onExpandedChange?.(isExpanded);
   }, [isExpanded, onExpandedChange]);
 
+  // Handle Escape key to dismiss desktop search dropdown or mobile modal
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (isMobileModalOpen) {
+          setIsMobileModalOpen(false);
+        } else if (isExpanded) {
+          setIsExpanded(false);
+          setIsInputFocused(false);
+        }
+      }
+    };
+
+    if (isExpanded || isMobileModalOpen) {
+      window.addEventListener("keydown", handleKeyDown);
+      return () => window.removeEventListener("keydown", handleKeyDown);
+    }
+  }, [isExpanded, isMobileModalOpen]);
+
+
   const inputRef = useRef<HTMLInputElement>(null);
   const mobileInputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -307,10 +327,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         type="button"
         onClick={() => setIsMobileModalOpen(true)}
         aria-label="Open search dialog"
-        className="flex sm:hidden h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+        className="flex sm:hidden h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
       >
         <Search className="h-4 w-4" />
       </button>
+
 
       {/* ─── DESKTOP INSTANT RESULTS & RECENT SEARCHES DROPDOWN ─── */}
       {showDropdown && (
@@ -500,7 +521,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400"
+                  aria-label="Clear search input"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -509,10 +531,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             <button
               type="button"
               onClick={() => setIsMobileModalOpen(false)}
-              className="px-2 py-1 text-sm font-bold text-slate-600 hover:text-slate-900"
+              aria-label="Close search overlay"
+              className="min-h-[44px] px-3 py-2 text-sm font-bold text-slate-600 hover:text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-xl"
             >
               Cancel
             </button>
+
           </div>
 
           {/* Instant Search Results Container */}

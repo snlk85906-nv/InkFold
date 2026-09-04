@@ -71,7 +71,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-modal flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-modal flex items-end sm:items-center justify-center p-0 sm:p-6 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? 'modal-title' : undefined}
@@ -87,10 +87,10 @@ export const Modal: React.FC<ModalProps> = ({
         aria-hidden="true"
       />
 
-      {/* Modal Dialog Box */}
+      {/* Modal Dialog Box (Bottom-sheet/full on mobile, centered modal on sm+) */}
       <div
         className={cn(
-          'relative w-full rounded-2xl bg-white shadow-2xl transition-all duration-200 z-10 flex flex-col max-h-[90vh] overflow-hidden animate-slide-in',
+          'relative w-full rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl transition-all duration-200 z-10 flex flex-col max-h-[92vh] sm:max-h-[90vh] overflow-hidden animate-slide-in',
           sizeClasses[size],
           className
         )}
@@ -116,13 +116,14 @@ export const Modal: React.FC<ModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="rounded-xl p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer -mr-2 -mt-2 shrink-0"
+                className="rounded-xl min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer -mr-2 -mt-2 shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             )}
           </div>
         )}
+
 
         {/* Content Body */}
         <div className="p-5 sm:p-6 overflow-y-auto flex-1 text-slate-700 text-sm sm:text-base leading-relaxed">

@@ -15,17 +15,20 @@ export type UserRole = "customer" | "admin" | "manager" | "support";
 
 export type OrderStatus =
   | "pending"
+  | "pending_verification"
   | "confirmed"
   | "processing"
   | "shipped"
   | "out_for_delivery"
   | "delivered"
   | "cancelled"
-  | "refunded";
+  | "refunded"
+  | "rto";
 
 export type PaymentStatus =
   | "pending"
   | "paid"
+  | "partial"
   | "failed"
   | "refunded"
   | "partially_refunded";
@@ -129,12 +132,33 @@ export interface BundleConfig {
 // ─── 6. Profile (extends auth.users) ────────────────────────
 export interface Profile {
   id: string; // = auth.users.id
+  email?: string | null;
   full_name: string | null;
   phone: string | null;
+  phone_verified?: boolean;
+  auth_provider?: "phone" | "google" | "both";
+  phone_linked_at?: string | null;
+  google_email?: string | null;
+  google_avatar_url?: string | null;
+  last_login_at?: string | null;
+  login_count?: number;
   avatar_url: string | null;
+  admin_notes?: string | null;
   role: UserRole;
   created_at: string;
   updated_at: string;
+}
+
+// ─── 6b. OTP Audit Log ─────────────────────────────────────
+export interface OtpAuditLog {
+  id: string;
+  phone: string;
+  otp_type: "signup" | "login" | "phone_link" | "checkout" | "password_reset";
+  status: "sent" | "verified" | "failed" | "expired" | "rate_limited";
+  ip_address: string | null;
+  user_agent: string | null;
+  attempt_count: number;
+  created_at: string;
 }
 
 // ─── 7. Address ────────────────────────────────────────────
@@ -191,6 +215,8 @@ export interface Order {
   carrier: string | null;
   notes: string | null;
   shopify_order_id: string | null;
+  risk_score?: number | null;
+  risk_tier?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -472,21 +498,63 @@ export interface Database {
         Row: Profile;
         Insert: {
           id: string;
+          email?: string | null;
           full_name?: string | null;
           phone?: string | null;
+          phone_verified?: boolean;
+          auth_provider?: "phone" | "google" | "both";
+          phone_linked_at?: string | null;
+          google_email?: string | null;
+          google_avatar_url?: string | null;
+          last_login_at?: string | null;
+          login_count?: number;
           avatar_url?: string | null;
+          admin_notes?: string | null;
           role?: UserRole;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           id?: string;
+          email?: string | null;
           full_name?: string | null;
           phone?: string | null;
+          phone_verified?: boolean;
+          auth_provider?: "phone" | "google" | "both";
+          phone_linked_at?: string | null;
+          google_email?: string | null;
+          google_avatar_url?: string | null;
+          last_login_at?: string | null;
+          login_count?: number;
           avatar_url?: string | null;
+          admin_notes?: string | null;
           role?: UserRole;
           created_at?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      otp_audit_log: {
+        Row: OtpAuditLog;
+        Insert: {
+          id?: string;
+          phone: string;
+          otp_type: "signup" | "login" | "phone_link" | "checkout" | "password_reset";
+          status: "sent" | "verified" | "failed" | "expired" | "rate_limited";
+          ip_address?: string | null;
+          user_agent?: string | null;
+          attempt_count?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          phone?: string;
+          otp_type?: "signup" | "login" | "phone_link" | "checkout" | "password_reset";
+          status?: "sent" | "verified" | "failed" | "expired" | "rate_limited";
+          ip_address?: string | null;
+          user_agent?: string | null;
+          attempt_count?: number;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -772,6 +840,25 @@ export interface Database {
           result_offset?: number;
         };
         Returns: Product[];
+      };
+      check_otp_rate_limit: {
+        Args: {
+          p_phone: string;
+          p_ip?: string | null;
+        };
+        Returns: {
+          allowed: boolean;
+          reason?: string;
+          message?: string;
+          retry_after_minutes?: number;
+        };
+      };
+      link_phone_to_account: {
+        Args: {
+          p_user_id: string;
+          p_phone: string;
+        };
+        Returns: boolean;
       };
     };
     Enums: {

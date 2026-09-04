@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import {
   ArrowLeft,
   Printer,
@@ -25,6 +25,8 @@ import {
   Send,
   Loader2,
   Mail,
+  Edit,
+  Trash2,
 } from "lucide-react";
 import {
   useAdminOrderDetail,
@@ -32,10 +34,12 @@ import {
   useUpdateOrderTracking,
   useUpdateOrderNotes,
   useProcessRefund,
+  useDeleteAdminOrder,
+  useUpdateOrderAddress,
 } from "@/hooks/useAdminOrders";
 import { shiprocketProvider, resendProvider } from "@/integrations";
 import { formatPrice, cn } from "@/lib/utils";
-import type { OrderStatus, PaymentStatus } from "@/types/database";
+import type { OrderStatus, PaymentStatus, OrderAddressJson } from "@/types/database";
 import { toast } from "sonner";
 
 const CARRIERS = [
@@ -58,12 +62,15 @@ const ORDER_STATUS_STEPS: { status: OrderStatus; label: string }[] = [
 
 export default function AdminOrderDetail() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { data: order, isLoading, refetch } = useAdminOrderDetail(id);
 
   const updateStatusMutation = useUpdateOrderStatus();
   const updateTrackingMutation = useUpdateOrderTracking();
   const updateNotesMutation = useUpdateOrderNotes();
   const processRefundMutation = useProcessRefund();
+  const deleteOrderMutation = useDeleteAdminOrder();
+  const updateAddressMutation = useUpdateOrderAddress();
 
   // Local Form States
   const [selectedStatus, setSelectedStatus] = useState<OrderStatus>("pending");
@@ -78,6 +85,23 @@ export default function AdminOrderDetail() {
   const [refundAmount, setRefundAmount] = useState<number>(0);
   const [refundReason, setRefundReason] = useState("");
 
+  // Delete Modal State
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+
+  // Address Quick Edit Modal State
+  const [addressModalOpen, setAddressModalOpen] = useState(false);
+  const [editAddress, setEditAddress] = useState<OrderAddressJson>({
+    full_name: "",
+    phone: "",
+    email: "",
+    address_line_1: "",
+    address_line_2: "",
+    city: "",
+    state: "Delhi",
+    pin_code: "",
+    country: "India",
+  });
+
   // Sync state when order data arrives
   useEffect(() => {
     if (order) {
@@ -87,6 +111,19 @@ export default function AdminOrderDetail() {
       setTrackingUrl(order.tracking_url || "");
       setAdminNotes(order.notes || "");
       setRefundAmount(order.total);
+      if (order.shipping_address) {
+        setEditAddress({
+          full_name: order.shipping_address.full_name || "",
+          phone: order.shipping_address.phone || "",
+          email: order.shipping_address.email || order.email || "",
+          address_line_1: order.shipping_address.address_line_1 || "",
+          address_line_2: order.shipping_address.address_line_2 || "",
+          city: order.shipping_address.city || "",
+          state: order.shipping_address.state || "Delhi",
+          pin_code: order.shipping_address.pin_code || "",
+          country: order.shipping_address.country || "India",
+        });
+      }
     }
   }, [order]);
 
@@ -162,6 +199,35 @@ export default function AdminOrderDetail() {
       setRefundModalOpen(false);
     } catch (err: any) {
       toast.error(err.message || "Refund failed.");
+    }
+  };
+
+  // Handle Address Save
+  const handleSaveAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!order) return;
+    try {
+      await updateAddressMutation.mutateAsync({
+        orderId: order.id,
+        shippingAddress: editAddress,
+      });
+      toast.success("Shipping address updated successfully.");
+      setAddressModalOpen(false);
+      refetch();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update address.");
+    }
+  };
+
+  // Handle Order Delete
+  const handleDeleteOrder = async () => {
+    if (!order) return;
+    try {
+      await deleteOrderMutation.mutateAsync(order.id);
+      toast.success(`Order ${order.order_number} deleted successfully.`);
+      navigate("/admin/orders");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete order.");
     }
   };
 
@@ -313,6 +379,16 @@ export default function AdminOrderDetail() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          {/* Edit Order CTA */}
+          <Link
+            to={`/admin/orders/${order.id}/edit`}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition shadow-2xs cursor-pointer"
+            title="Edit items, address, or totals"
+          >
+            <Edit className="h-4 w-4 text-slate-500" />
+            <span>Edit Order</span>
+          </Link>
+
           {/* Quick Ship Order CTA */}
           {!order.tracking_number && order.status !== "cancelled" && order.status !== "delivered" && (
             <button
@@ -369,6 +445,17 @@ export default function AdminOrderDetail() {
               <span>Process Refund</span>
             </button>
           )}
+
+          {/* Delete Order */}
+          <button
+            type="button"
+            onClick={() => setShowDeleteModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+            title="Delete this order"
+          >
+            <Trash2 className="h-4 w-4" />
+            <span>Delete</span>
+          </button>
         </div>
       </div>
 
@@ -736,11 +823,21 @@ export default function AdminOrderDetail() {
 
           {/* Shipping Address Card */}
           <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
-            <div className="flex items-center gap-1.5 border-b border-slate-100 pb-2">
-              <MapPin className="h-4 w-4 text-slate-500" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                Shipping Address
-              </h3>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div className="flex items-center gap-1.5">
+                <MapPin className="h-4 w-4 text-slate-500" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                  Shipping Address
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAddressModalOpen(true)}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 hover:text-emerald-700 cursor-pointer"
+              >
+                <Edit className="h-3 w-3" />
+                <span>Quick Edit</span>
+              </button>
             </div>
 
             {order.shipping_address ? (
@@ -889,6 +986,213 @@ export default function AdminOrderDetail() {
           </div>
         </div>
       )}
+
+      {/* ── 5. Quick Edit Shipping Address Modal ── */}
+      {addressModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
+                  <MapPin className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold font-heading text-slate-900">
+                    Quick Edit Shipping Address
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Update delivery details for order {order.order_number}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAddressModalOpen(false)}
+                className="rounded-xl p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <XCircle className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveAddress} className="space-y-3.5 pt-1">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  Recipient Full Name
+                </label>
+                <input
+                  type="text"
+                  value={editAddress.full_name}
+                  onChange={(e) =>
+                    setEditAddress((prev) => ({ ...prev, full_name: e.target.value }))
+                  }
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  Address Line 1
+                </label>
+                <input
+                  type="text"
+                  value={editAddress.address_line_1}
+                  onChange={(e) =>
+                    setEditAddress((prev) => ({ ...prev, address_line_1: e.target.value }))
+                  }
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  Address Line 2 (Landmark / Area)
+                </label>
+                <input
+                  type="text"
+                  value={editAddress.address_line_2 || ""}
+                  onChange={(e) =>
+                    setEditAddress((prev) => ({ ...prev, address_line_2: e.target.value }))
+                  }
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    City
+                  </label>
+                  <input
+                    type="text"
+                    value={editAddress.city}
+                    onChange={(e) =>
+                      setEditAddress((prev) => ({ ...prev, city: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    State
+                  </label>
+                  <input
+                    type="text"
+                    value={editAddress.state}
+                    onChange={(e) =>
+                      setEditAddress((prev) => ({ ...prev, state: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    PIN Code
+                  </label>
+                  <input
+                    type="text"
+                    value={editAddress.pin_code}
+                    onChange={(e) =>
+                      setEditAddress((prev) => ({ ...prev, pin_code: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    Phone
+                  </label>
+                  <input
+                    type="tel"
+                    value={editAddress.phone}
+                    onChange={(e) =>
+                      setEditAddress((prev) => ({ ...prev, phone: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setAddressModalOpen(false)}
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={updateAddressMutation.isPending}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
+                >
+                  {updateAddressMutation.isPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Save className="h-3.5 w-3.5" />
+                  )}
+                  <span>Save Address</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── 6. Delete Order Confirmation Modal ── */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 border border-rose-100">
+              <AlertTriangle className="h-6 w-6" />
+            </div>
+
+            <div>
+              <h3 className="text-lg font-bold font-heading text-slate-900">
+                Delete Order {order.order_number}?
+              </h3>
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                Are you sure you want to permanently delete order{" "}
+                <strong className="text-slate-900">{order.order_number}</strong>? This action cannot be undone and will delete all line items and fulfillment history.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(false)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteOrder}
+                disabled={deleteOrderMutation.isPending}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 transition cursor-pointer disabled:opacity-50"
+              >
+                {deleteOrderMutation.isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" />
+                )}
+                <span>Confirm Delete</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+

@@ -1,48 +1,15 @@
 // @ts-nocheck
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-shopify-hmac-sha256, x-shopify-topic, x-shopify-shop-domain",
-};
-
-/**
- * Verify Shopify Base64-encoded HMAC-SHA256 signature.
- */
-async function verifyShopifyHmac(secret: string, rawBody: string, hmacHeader: string): Promise<boolean> {
-  try {
-    const encoder = new TextEncoder();
-    const key = await crypto.subtle.importKey(
-      "raw",
-      encoder.encode(secret),
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["sign"]
-    );
-    const signatureBuffer = await crypto.subtle.sign("HMAC", key, encoder.encode(rawBody));
-    const calculatedBase64 = btoa(String.fromCharCode(...new Uint8Array(signatureBuffer)));
-
-    return calculatedBase64 === hmacHeader;
-  } catch (err) {
-    console.warn("HMAC verification error:", err);
-    return false;
-  }
-}
+import { supabase } from "../_shared/supabaseClient.ts";
+import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
+import { verifyShopifyHmac } from "../_shared/verifyWebhook.ts";
 
 serve(async (req: Request) => {
   // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  const corsResponse = handleCors(req);
+  if (corsResponse) return corsResponse;
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-    const supabaseServiceKey =
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
     const topic = req.headers.get("x-shopify-topic") || "";
     const hmacHeader = req.headers.get("x-shopify-hmac-sha256") || "";
     const rawBody = await req.text();
@@ -64,16 +31,17 @@ serve(async (req: Request) => {
         .maybeSingle();
 
       shopifyConfig = settingsRow?.value?.shopify;
-    } catch {
-      // Ignore settings fetch failure
+    } catch (err) {
+      console.warn("Store settings fetch notice:", err);
     }
 
     const secret = shopifyConfig?.webhook_secret || Deno.env.get("SHOPIFY_WEBHOOK_SECRET") || "";
 
     if (secret && hmacHeader) {
-      const isValid = await verifyShopifyHmac(secret, rawBody, hmacHeader);
+      const isValid = await verifyShopifyHmac(rawBody, hmacHeader, secret);
       if (!isValid) {
-        return new Response("Invalid HMAC signature", { status: 401, headers: corsHeaders });
+        console.error("Shopify HMAC signature verification failed.");
+        return errorResponse("Invalid Shopify HMAC signature", 401);
       }
     }
 
@@ -107,7 +75,7 @@ serve(async (req: Request) => {
     } else if (topic === "products/delete") {
       const productId = body.id;
       if (productId) {
-        // Soft delete / archive or deactivate
+        // Soft delete / archive
         await supabase
           .from("products")
           .update({ is_active: false, updated_at: new Date().toISOString() })
@@ -116,17 +84,12 @@ serve(async (req: Request) => {
     } else if (topic === "inventory_levels/update") {
       const available = body.available;
       const inventoryItemId = body.inventory_item_id;
-      // Update inventory where applicable
+      // Handle inventory level updates where needed
     }
 
-    return new Response(
-      JSON.stringify({ success: true, received: true, topic }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
-    );
+    return jsonResponse({ success: true, received: true, topic });
   } catch (error: any) {
-    return new Response(
-      JSON.stringify({ success: false, error: error.message || "Webhook processing error" }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
-    );
+    console.error("Shopify webhook processing error:", error);
+    return errorResponse(error.message || "Webhook processing error", 400);
   }
 });

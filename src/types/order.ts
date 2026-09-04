@@ -99,3 +99,12 @@ export interface OrderPlacementResponse {
   redirectUrl?: string;
   errorMessage?: string;
 }
+
+// ─── RTO & Risk Control Types (PRD Section 18.7) ─────────────
+export type {
+  RiskTier,
+  RtoAction,
+  VerificationType,
+  VerificationStatus,
+  NdrEvent,
+} from "./rto";

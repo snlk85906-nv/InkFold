@@ -75,6 +75,18 @@ const STATUS_BADGE_CONFIG: Record<
     text: "text-slate-700",
     border: "border-slate-300",
   },
+  pending_verification: {
+    label: "Verification Pending",
+    bg: "bg-amber-50",
+    text: "text-amber-800",
+    border: "border-amber-200",
+  },
+  rto: {
+    label: "RTO Returned",
+    bg: "bg-rose-50",
+    text: "text-rose-700",
+    border: "border-rose-200",
+  },
 };
 
 export default function AccountDashboard() {

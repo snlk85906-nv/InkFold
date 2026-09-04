@@ -29,13 +29,14 @@ export default function AdminCustomers() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 25;
 
-  const { data, isLoading, isFetching } = useAdminCustomers({
+  const { data, isLoading, isFetching, isError, refetch } = useAdminCustomers({
     search,
     page: currentPage,
     limit: pageSize,
     sortField,
     sortDirection,
   });
+
 
   const customers = data?.customers || [];
   const totalCount = data?.totalCount || 0;
@@ -88,10 +89,17 @@ export default function AdminCustomers() {
       label: "Contact Details",
       render: (cust) => (
         <div className="text-xs space-y-0.5 max-w-[220px]">
-          <div className="flex items-center gap-1.5 text-slate-700 truncate">
-            <Mail className="h-3 w-3 text-slate-400 shrink-0" />
-            <span className="truncate">{cust.email}</span>
-          </div>
+          {cust.email ? (
+            <div className="flex items-center gap-1.5 text-slate-700 truncate">
+              <Mail className="h-3 w-3 text-slate-400 shrink-0" />
+              <span className="truncate" title={cust.email}>{cust.email}</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 text-slate-400">
+              <Mail className="h-3 w-3 text-slate-300 shrink-0" />
+              <span className="italic">No email provided</span>
+            </div>
+          )}
           {cust.phone && (
             <div className="flex items-center gap-1.5 text-slate-500 font-mono text-[11px]">
               <Phone className="h-3 w-3 text-slate-400 shrink-0" />
@@ -218,8 +226,12 @@ export default function AdminCustomers() {
         columns={columns}
         data={customers}
         isLoading={isLoading}
+        isError={isError}
+        errorMessage="Unable to load customer list. Please check your Supabase connection and try again."
+        onRetry={() => refetch()}
         sortKey={sortField}
         sortDirection={sortDirection}
+
         onSort={handleSort}
         onRowClick={(item) => navigate(`/admin/customers/${item.id}`)}
         pagination={{

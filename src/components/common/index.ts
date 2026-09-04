@@ -6,3 +6,5 @@ export * from './LoadingSpinner';
 export * from './StarRatingDisplay';
 export * from './PriceDisplay';
 export * from './ImageWithFallback';
+export * from './ErrorBoundary';
+export * from './ErrorState';

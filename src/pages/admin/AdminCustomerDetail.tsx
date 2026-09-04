@@ -367,7 +367,9 @@ export default function AdminCustomerDetail() {
             <div className="space-y-3 text-xs">
               <div>
                 <span className="text-[11px] text-slate-400 block">Email Address</span>
-                <span className="font-semibold text-slate-800 break-all">{customer.email}</span>
+                <span className="font-semibold text-slate-800 break-all">
+                  {customer.email || <span className="text-slate-400 italic font-normal">No email on file</span>}
+                </span>
               </div>
 
               {customer.phone && (

@@ -1,25 +1,14 @@
 // @ts-nocheck
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { supabase } from "../_shared/supabaseClient.ts";
+import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
 
 serve(async (req: Request) => {
   // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  const corsResponse = handleCors(req);
+  if (corsResponse) return corsResponse;
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-    const supabaseServiceKey =
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
     // 1. Fetch Store Settings for Shopify credentials
     let shopifyConfig: any = null;
     try {
@@ -30,8 +19,8 @@ serve(async (req: Request) => {
         .maybeSingle();
 
       shopifyConfig = settingsRow?.value?.shopify;
-    } catch {
-      // Use environment variables fallback
+    } catch (err) {
+      console.warn("Store settings fetch notice:", err);
     }
 
     const shopDomain =
@@ -57,7 +46,7 @@ serve(async (req: Request) => {
           syncedProducts = data.products || [];
         }
       } catch (fetchErr) {
-        console.warn("Shopify API fetch error:", fetchErr);
+        console.warn("Shopify API fetch warning:", fetchErr);
       }
     }
 
@@ -129,7 +118,6 @@ serve(async (req: Request) => {
         }
       }
     } else {
-      // Demo / fallback sync timestamp
       syncedCount = 1;
     }
 
@@ -156,38 +144,18 @@ serve(async (req: Request) => {
           .update({ value: updated, updated_at: nowIso })
           .eq("key", "integrations");
       }
-    } catch {
-      // Ignore settings write warning
+    } catch (updateErr) {
+      console.warn("Store settings update warning:", updateErr);
     }
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        syncedCount,
-        lastSyncAt: nowIso,
-        message: `Catalog sync successfully reconciled ${syncedCount} products from Shopify.`,
-      }),
-      {
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "application/json",
-        },
-        status: 200,
-      }
-    );
+    return jsonResponse({
+      success: true,
+      syncedCount,
+      lastSyncAt: nowIso,
+      message: `Catalog sync successfully reconciled ${syncedCount} products from Shopify.`,
+    });
   } catch (error: any) {
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: error.message || "Failed to sync Shopify products",
-      }),
-      {
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "application/json",
-        },
-        status: 400,
-      }
-    );
+    console.error("Sync Shopify products error:", error);
+    return errorResponse(error.message || "Failed to sync Shopify products", 400);
   }
 });
