@@ -27,6 +27,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/Accordion";
 import { SEOHead } from "@/components/common/SEOHead";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
+import { WhatsAppBrandIcon } from "@/components/icons";
 import { SUPPORT_INFO } from "@/config/constants";
 import { useAuth } from "@/hooks/useAuth";
 import { usePageContent } from "@/hooks/usePageContent";
@@ -261,7 +262,7 @@ export const ContactPage: React.FC = () => {
                   variant="secondary"
                   size="md"
                   fullWidth
-                  leftIcon={<MessageCircle className="h-4 w-4 text-emerald-600" />}
+                  leftIcon={<WhatsAppBrandIcon size={18} className="fill-[#25D366]" />}
                   rightIcon={<ExternalLink className="h-3.5 w-3.5 text-slate-400" />}
                   className="bg-white text-emerald-800 font-bold hover:bg-emerald-50 border-0 shadow-md"
                 >

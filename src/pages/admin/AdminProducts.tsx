@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -20,6 +21,9 @@ import {
   RefreshCw,
   Flame,
   Star,
+  Copy,
+  Check,
+  Power,
 } from "lucide-react";
 import { DataTable, type ColumnDef } from "@/components/admin/DataTable";
 import {
@@ -28,12 +32,300 @@ import {
   useBulkProductActions,
   useToggleFeaturedProduct,
   useSetSpotlightProduct,
+  useToggleActiveProduct,
   type AdminProductItem,
 } from "@/hooks/useAdminProducts";
 import { useAllAdminSettings } from "@/hooks/useAdminSettings";
 import { useCategories } from "@/hooks/useCategories";
 import { formatPrice, cn } from "@/lib/utils";
 import { toast } from "sonner";
+
+interface ProductRowActionsProps {
+  product: AdminProductItem;
+  isSpotlight: boolean;
+  onEdit: (product: AdminProductItem) => void;
+  onDelete: (product: AdminProductItem) => void;
+  onToggleFeatured: (product: AdminProductItem) => void;
+  onToggleSpotlight: (product: AdminProductItem) => void;
+  onToggleActive: (product: AdminProductItem) => void;
+}
+
+/**
+ * Modern, portal-anchored 3-dots actions menu for product rows.
+ * Prevents any clipping from table overflow-x containers.
+ */
+function ProductRowActions({
+  product,
+  isSpotlight,
+  onEdit,
+  onDelete,
+  onToggleFeatured,
+  onToggleSpotlight,
+  onToggleActive,
+}: ProductRowActionsProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuPosition, setMenuPosition] = useState<{
+    top: number;
+    right: number;
+    openUpwards?: boolean;
+  }>({
+    top: 0,
+    right: 0,
+  });
+
+  const updatePosition = useCallback(() => {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const dropdownHeight = 280;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUpwards = spaceBelow < dropdownHeight && rect.top > dropdownHeight;
+
+    setMenuPosition({
+      top: openUpwards ? rect.top - 6 : rect.bottom + 6,
+      right: Math.max(12, window.innerWidth - rect.right),
+      openUpwards,
+    });
+  }, []);
+
+  const toggleDropdown = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!isOpen) {
+      updatePosition();
+      setIsOpen(true);
+    } else {
+      setIsOpen(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(e.target as Node) &&
+        triggerRef.current &&
+        !triggerRef.current.contains(e.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleScrollOrResize = () => {
+      setIsOpen(false);
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    window.addEventListener("scroll", handleScrollOrResize, true);
+    window.addEventListener("resize", handleScrollOrResize);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      window.removeEventListener("scroll", handleScrollOrResize, true);
+      window.removeEventListener("resize", handleScrollOrResize);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  const handleCopyLink = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const url = `${window.location.origin}/products/${product.slug}`;
+    navigator.clipboard.writeText(url);
+    setCopied(true);
+    toast.success("Product link copied to clipboard!");
+    setTimeout(() => {
+      setCopied(false);
+      setIsOpen(false);
+    }, 600);
+  };
+
+  return (
+    <div className="relative inline-block text-left" onClick={(e) => e.stopPropagation()}>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={toggleDropdown}
+        aria-label={`Actions for ${product.name}`}
+        aria-expanded={isOpen}
+        className={cn(
+          "flex h-8 w-8 items-center justify-center rounded-lg border text-slate-500 transition cursor-pointer",
+          isOpen
+            ? "border-slate-300 bg-slate-100 text-slate-900 shadow-xs ring-2 ring-emerald-500/20"
+            : "border-slate-200 bg-white hover:bg-slate-50 hover:text-slate-800 hover:border-slate-300 shadow-2xs"
+        )}
+      >
+        <MoreVertical className="h-4 w-4" />
+      </button>
+
+      {isOpen &&
+        createPortal(
+          <div
+            ref={menuRef}
+            style={{
+              position: "fixed",
+              top: menuPosition.openUpwards ? "auto" : `${menuPosition.top}px`,
+              bottom: menuPosition.openUpwards
+                ? `${window.innerHeight - menuPosition.top}px`
+                : "auto",
+              right: `${menuPosition.right}px`,
+              zIndex: 9999,
+            }}
+            className="w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl ring-1 ring-black/5 animate-in fade-in zoom-in-95 duration-100 focus:outline-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header info / SKU */}
+            <div className="px-2.5 py-1.5 border-b border-slate-100 mb-1">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">
+                {product.sku || "Product Actions"}
+              </p>
+              <p className="text-xs font-bold text-slate-800 truncate" title={product.name}>
+                {product.name}
+              </p>
+            </div>
+
+            {/* Action Items */}
+            <div className="space-y-0.5">
+              {/* 1. Edit Product */}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  onEdit(product);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition cursor-pointer"
+              >
+                <Edit className="h-3.5 w-3.5 text-slate-400" />
+                <span>Edit Product</span>
+              </button>
+
+              {/* 2. View on Live Store */}
+              <a
+                href={`/products/${product.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setIsOpen(false)}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition cursor-pointer"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+                <span>View Storefront</span>
+              </a>
+
+              {/* 3. Copy Link */}
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition cursor-pointer"
+              >
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 text-slate-400" />
+                )}
+                <span>{copied ? "Link Copied!" : "Copy Product Link"}</span>
+              </button>
+
+              <div className="h-px bg-slate-100 my-1" />
+
+              {/* 4. Featured Toggle */}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  onToggleFeatured(product);
+                }}
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer",
+                  product.is_featured
+                    ? "text-amber-800 hover:bg-amber-50"
+                    : "text-slate-700 hover:bg-slate-50 hover:text-amber-700"
+                )}
+              >
+                <Sparkles
+                  className={cn(
+                    "h-3.5 w-3.5",
+                    product.is_featured ? "text-amber-500 fill-amber-500" : "text-slate-400"
+                  )}
+                />
+                <span>{product.is_featured ? "Remove from Featured" : "Mark as Featured"}</span>
+              </button>
+
+              {/* 5. Homepage Hero Toggle */}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  onToggleSpotlight(product);
+                }}
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer",
+                  isSpotlight
+                    ? "text-teal-800 hover:bg-teal-50"
+                    : "text-slate-700 hover:bg-slate-50 hover:text-teal-700"
+                )}
+              >
+                <Flame
+                  className={cn(
+                    "h-3.5 w-3.5",
+                    isSpotlight ? "text-teal-600 fill-teal-500 animate-pulse" : "text-slate-400"
+                  )}
+                />
+                <span>{isSpotlight ? "Remove Hero Spotlight" : "Set Homepage Hero"}</span>
+              </button>
+
+              {/* 6. Active / Draft Toggle */}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  onToggleActive(product);
+                }}
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer",
+                  product.is_active
+                    ? "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                    : "text-emerald-700 hover:bg-emerald-50"
+                )}
+              >
+                <Power
+                  className={cn(
+                    "h-3.5 w-3.5",
+                    product.is_active ? "text-slate-400" : "text-emerald-600"
+                  )}
+                />
+                <span>{product.is_active ? "Deactivate (Set Draft)" : "Publish (Set Active)"}</span>
+              </button>
+
+              <div className="h-px bg-slate-100 my-1" />
+
+              {/* 7. Delete Product */}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  onDelete(product);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+                <span>Delete Product</span>
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+}
 
 export default function AdminProducts() {
   const navigate = useNavigate();
@@ -65,7 +357,6 @@ export default function AdminProducts() {
     limit: pageSize,
   });
 
-
   const { data: adminSettings } = useAllAdminSettings();
   const currentSpotlightId = adminSettings?.homepage_config?.spotlight_product_id;
 
@@ -74,6 +365,7 @@ export default function AdminProducts() {
   const bulkActionMutation = useBulkProductActions();
   const toggleFeaturedMutation = useToggleFeaturedProduct();
   const setSpotlightMutation = useSetSpotlightProduct();
+  const toggleActiveMutation = useToggleActiveProduct();
 
   const products = data?.products || [];
   const totalCount = data?.totalCount || 0;
@@ -354,90 +646,39 @@ export default function AdminProducts() {
       key: "is_active",
       label: "Status",
       sortable: true,
-      render: (product) => (
-        <span
-          className={cn(
-            "inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-            product.is_active
-              ? "bg-emerald-100 text-emerald-800"
-              : "bg-slate-100 text-slate-600"
-          )}
-        >
-          {product.is_active ? "Active" : "Draft"}
-        </span>
-      ),
-    },
-    {
-      key: "is_featured",
-      label: "Featured",
-      sortable: true,
-      align: "center",
-      render: (product) => (
-        <button
-          type="button"
-          onClick={async (e) => {
-            e.stopPropagation();
-            try {
-              await toggleFeaturedMutation.mutateAsync({
-                id: product.id,
-                is_featured: !product.is_featured,
-              });
-              toast.success(
-                product.is_featured
-                  ? `Removed "${product.name}" from featured.`
-                  : `Marked "${product.name}" as featured!`
-              );
-            } catch (err: any) {
-              toast.error(err.message || "Failed to update featured status.");
-            }
-          }}
-          className={cn(
-            "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer",
-            product.is_featured
-              ? "bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200"
-              : "bg-slate-100 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
-          )}
-          title={product.is_featured ? "Click to remove from featured" : "Click to mark as featured"}
-        >
-          <Sparkles className={cn("h-3 w-3", product.is_featured ? "text-amber-600 fill-amber-500" : "text-slate-400")} />
-          <span>{product.is_featured ? "Featured" : "Regular"}</span>
-        </button>
-      ),
-    },
-    {
-      key: "spotlight",
-      label: "Homepage Hero",
-      align: "center",
       render: (product) => {
         const isSpotlight = currentSpotlightId === product.id;
         return (
-          <button
-            type="button"
-            onClick={async (e) => {
-              e.stopPropagation();
-              try {
-                const newSpotlightId = isSpotlight ? null : product.id;
-                await setSpotlightMutation.mutateAsync(newSpotlightId);
-                toast.success(
-                  isSpotlight
-                    ? `Cleared "${product.name}" from Homepage Spotlight.`
-                    : `⭐ "${product.name}" is now featured as Homepage Spotlight Hero!`
-                );
-              } catch (err: any) {
-                toast.error(err.message || "Failed to update spotlight product.");
-              }
-            }}
-            className={cn(
-              "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold transition cursor-pointer",
-              isSpotlight
-                ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-xs hover:brightness-110"
-                : "border border-dashed border-slate-300 bg-white text-slate-500 hover:border-emerald-500 hover:text-emerald-700 hover:bg-emerald-50"
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              className={cn(
+                "inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                product.is_active
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-slate-100 text-slate-600"
+              )}
+            >
+              {product.is_active ? "Active" : "Draft"}
+            </span>
+            {product.is_featured && (
+              <span
+                className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 border border-amber-200 shadow-2xs"
+                title="Featured in catalog"
+              >
+                <Sparkles className="h-2.5 w-2.5 text-amber-600 fill-amber-500" />
+                <span>Featured</span>
+              </span>
             )}
-            title={isSpotlight ? "Currently featured on Homepage Spotlight — Click to unset" : "Click to set as Homepage Spotlight Hero Product"}
-          >
-            <Flame className={cn("h-3 w-3", isSpotlight ? "text-amber-300 fill-amber-300 animate-pulse" : "text-slate-400")} />
-            <span>{isSpotlight ? "Active Hero" : "Set as Hero"}</span>
-          </button>
+            {isSpotlight && (
+              <span
+                className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-teal-800 border border-teal-200 shadow-2xs"
+                title="Homepage Spotlight Hero Product"
+              >
+                <Flame className="h-2.5 w-2.5 text-teal-600 fill-teal-500 animate-pulse" />
+                <span>Hero</span>
+              </span>
+            )}
+          </div>
         );
       },
     },
@@ -446,42 +687,60 @@ export default function AdminProducts() {
       label: "Actions",
       align: "right",
       render: (product) => (
-        <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-          {/* View on live store */}
-          {product.is_active && (
-            <Link
-              to={`/products/${product.slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-emerald-600 transition"
-              title="View on storefront"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Link>
-          )}
-
-          {/* Edit Product */}
-          <Link
-            to={`/admin/products/${product.id}/edit`}
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-emerald-600 transition"
-            title="Edit product"
-          >
-            <Edit className="h-3.5 w-3.5" />
-          </Link>
-
-          {/* Delete Product */}
-          <button
-            type="button"
-            onClick={() => setProductToDelete(product)}
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition cursor-pointer"
-            title="Delete product"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        </div>
+        <ProductRowActions
+          product={product}
+          isSpotlight={currentSpotlightId === product.id}
+          onEdit={(p) => navigate(`/admin/products/${p.id}/edit`)}
+          onDelete={(p) => setProductToDelete(p)}
+          onToggleFeatured={async (p) => {
+            try {
+              await toggleFeaturedMutation.mutateAsync({
+                id: p.id,
+                is_featured: !p.is_featured,
+              });
+              toast.success(
+                p.is_featured
+                  ? `Removed "${p.name}" from featured.`
+                  : `Marked "${p.name}" as featured!`
+              );
+            } catch (err: any) {
+              toast.error(err.message || "Failed to update featured status.");
+            }
+          }}
+          onToggleSpotlight={async (p) => {
+            try {
+              const isSpotlight = currentSpotlightId === p.id;
+              const newSpotlightId = isSpotlight ? null : p.id;
+              await setSpotlightMutation.mutateAsync(newSpotlightId);
+              toast.success(
+                isSpotlight
+                  ? `Cleared "${p.name}" from Homepage Spotlight.`
+                  : `⭐ "${p.name}" is now featured as Homepage Spotlight Hero!`
+              );
+            } catch (err: any) {
+              toast.error(err.message || "Failed to update spotlight product.");
+            }
+          }}
+          onToggleActive={async (p) => {
+            try {
+              await toggleActiveMutation.mutateAsync({
+                id: p.id,
+                is_active: !p.is_active,
+              });
+              toast.success(
+                p.is_active
+                  ? `Product "${p.name}" saved as draft (inactive).`
+                  : `Product "${p.name}" published (active)!`
+              );
+            } catch (err: any) {
+              toast.error(err.message || "Failed to update product status.");
+            }
+          }}
+        />
       ),
     },
   ];
+
 
   return (
     <div className="space-y-6">

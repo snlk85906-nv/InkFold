@@ -47,3 +47,6 @@ export { ProductDetailSkeleton } from "./ProductDetailSkeleton";
 export { CodAvailabilityBadge } from "./CodAvailabilityBadge";
 export type { CodAvailabilityBadgeProps } from "./CodAvailabilityBadge";
 
+export { ProductDescriptionTabs } from "./ProductDescriptionTabs";
+export type { ProductDescriptionTabsProps } from "./ProductDescriptionTabs";
+

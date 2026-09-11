@@ -29,8 +29,10 @@ import {
   ShieldCheck,
   AlertTriangle,
   Flame,
+  FileText,
 } from "lucide-react";
 import { ImageUploader, type UploadedImageItem } from "@/components/admin/ImageUploader";
+import { ProductTabsEditor } from "@/components/admin/ProductTabsEditor";
 import { ErrorState } from "@/components/common/ErrorState";
 import {
   useAdminProductDetail,
@@ -40,6 +42,7 @@ import {
 } from "@/hooks/useAdminProducts";
 import { useAllAdminSettings } from "@/hooks/useAdminSettings";
 import { useCategories } from "@/hooks/useCategories";
+import { getDefaultProductTabs, type ProductDescriptionTab } from "@/types/product";
 import { slugify, formatPrice, calculateDiscount, cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -110,6 +113,7 @@ const productSchema = z.object({
   variants: z.array(variantSchema).default([]),
   bundles: z.array(bundleSchema).default([]),
   faqs: z.array(faqSchema).default([]),
+  description_tabs: z.array(z.any()).default([]),
   rto_settings: rtoSettingsSchema.default({
     cod_enabled: true,
     require_partial_deposit: false,
@@ -124,7 +128,7 @@ const productSchema = z.object({
 
 type FormValues = z.infer<typeof productSchema>;
 
-type TabKey = "basic" | "pricing" | "inventory" | "images" | "variants" | "bundles" | "faqs" | "seo" | "rto";
+type TabKey = "basic" | "description_tabs" | "pricing" | "inventory" | "images" | "variants" | "bundles" | "faqs" | "seo" | "rto";
 
 export default function AdminProductForm() {
   const { id } = useParams<{ id: string }>();
@@ -178,6 +182,7 @@ export default function AdminProductForm() {
       variants: [],
       bundles: [],
       faqs: [],
+      description_tabs: getDefaultProductTabs(),
       rto_settings: {
         cod_enabled: true,
         require_partial_deposit: false,
@@ -215,12 +220,30 @@ export default function AdminProductForm() {
   const watchedCostPrice = watch("cost_price");
   const watchedTags = watch("tags") || [];
   const watchedSlug = watch("slug");
+  const watchedSku = watch("sku");
+  const watchedCategoryId = watch("category_id");
+  const watchedTabs = watch("description_tabs") || [];
   const watchedMetaTitle = watch("meta_title");
   const watchedMetaDesc = watch("meta_description");
 
   // Populate data when editing existing product
   useEffect(() => {
     if (existingProduct) {
+      const initialTabs =
+        existingProduct.description_tabs &&
+        Array.isArray(existingProduct.description_tabs) &&
+        existingProduct.description_tabs.length > 0
+          ? existingProduct.description_tabs
+          : getDefaultProductTabs(
+              {
+                name: existingProduct.name,
+                description: existingProduct.description,
+                short_description: existingProduct.short_description,
+                sku: existingProduct.sku,
+              },
+              categories.find((c) => c.id === existingProduct.category_id)?.name
+            );
+
       reset({
         name: existingProduct.name,
         slug: existingProduct.slug,
@@ -247,6 +270,7 @@ export default function AdminProductForm() {
         variants: existingProduct.variants || [],
         bundles: existingProduct.bundles || [],
         faqs: existingProduct.faqs || [],
+        description_tabs: initialTabs,
         rto_settings: existingProduct.rto_settings || {
           cod_enabled: true,
           require_partial_deposit: false,
@@ -344,6 +368,7 @@ export default function AdminProductForm() {
           answer: f.answer,
           sort_order: i,
         })),
+        description_tabs: values.description_tabs || [],
         rto_settings: values.rto_settings,
       };
 
@@ -460,6 +485,7 @@ export default function AdminProductForm() {
         {(
           [
             { id: "basic", label: "Basic Details", icon: Package },
+            { id: "description_tabs", label: `PDP Tabs (${watchedTabs.length})`, icon: FileText },
             { id: "pricing", label: "Pricing & Tax", icon: DollarSign },
             { id: "inventory", label: "Inventory", icon: Boxes },
             { id: "images", label: `Media (${images.length})`, icon: ImageIcon },
@@ -493,8 +519,8 @@ export default function AdminProductForm() {
 
       {/* ── 3. Tab Content Containers ── */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Main Left Form Pane (2 cols) */}
-        <div className="lg:col-span-2 space-y-6">
+        {/* Main Left Form Pane (3 cols when in PDP Tabs, 2 cols otherwise) */}
+        <div className={cn("space-y-6", activeTab === "description_tabs" ? "lg:col-span-3" : "lg:col-span-2")}>
           {/* TAB 1: BASIC DETAILS */}
           {activeTab === "basic" && (
             <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
@@ -577,7 +603,50 @@ export default function AdminProductForm() {
                   </p>
                 )}
               </div>
+
+              {/* Quick Link to PDP Description Tabs Builder */}
+              <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/80 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <span className="text-xs text-emerald-900 font-medium">
+                    Want to customize benefit badges, physician quality card, specs table, delivery cards, or add new tabs?
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("description_tabs")}
+                  className="text-xs font-bold text-emerald-700 hover:text-emerald-800 underline cursor-pointer shrink-0"
+                >
+                  Manage PDP Tabs &rarr;
+                </button>
+              </div>
             </div>
+          )}
+
+          {/* TAB: PDP DESCRIPTION TABS */}
+          {activeTab === "description_tabs" && (
+            <Controller
+              control={control}
+              name="description_tabs"
+              render={({ field }) => (
+                <ProductTabsEditor
+                  tabs={field.value || []}
+                  onChange={(newTabs) => {
+                    field.onChange(newTabs);
+                    // Sync main description with first rich tab if present
+                    const firstRichTab = newTabs.find(
+                      (t) => t.layout_type === "rich_layout" || t.id === "description"
+                    );
+                    if (firstRichTab && firstRichTab.content) {
+                      setValue("description", firstRichTab.content);
+                    }
+                  }}
+                  productName={watchedName}
+                  productSku={watchedSku || ""}
+                  categoryName={categories.find((c) => c.id === watchedCategoryId)?.name}
+                />
+              )}
+            />
           )}
 
           {/* TAB 2: PRICING */}
@@ -1422,219 +1491,213 @@ export default function AdminProductForm() {
           )}
         </div>
 
-        {/* Right Sidebar Form Pane (1 col) */}
-        <div className="space-y-6">
-          {/* Status & Visibility */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
-              Status & Visibility
-            </h3>
+        {/* Right Sidebar Form Pane (1 col) - hidden when in full-width PDP Tabs mode */}
+        {activeTab !== "description_tabs" && (
+          <div className="space-y-6">
+            {/* Status & Visibility */}
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
+                Status & Visibility
+              </h3>
 
-            {/* Active Toggle */}
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-xs font-bold text-slate-800 block">Product Status</span>
-                <span className="text-[11px] text-slate-400">
-                  {watch("is_active") ? "Visible in live storefront" : "Saved as Draft"}
-                </span>
-              </div>
-              <Controller
-                control={control}
-                name="is_active"
-                render={({ field }) => (
-                  <button
-                    type="button"
-                    onClick={() => field.onChange(!field.value)}
-                    className={cn(
-                      "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
-                      field.value ? "bg-emerald-600" : "bg-slate-300"
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
-                        field.value ? "translate-x-5" : "translate-x-0"
-                      )}
-                    />
-                  </button>
-                )}
-              />
-            </div>
-
-            {/* Featured Toggle */}
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-              <div>
-                <span className="text-xs font-bold text-slate-800 block">Featured Product</span>
-                <span className="text-[11px] text-slate-400">
-                  Highlights in Best Sellers & Collections
-                </span>
-              </div>
-              <Controller
-                control={control}
-                name="is_featured"
-                render={({ field }) => (
-                  <button
-                    type="button"
-                    onClick={() => field.onChange(!field.value)}
-                    className={cn(
-                      "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
-                      field.value ? "bg-emerald-600" : "bg-slate-300"
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
-                        field.value ? "translate-x-5" : "translate-x-0"
-                      )}
-                    />
-                  </button>
-                )}
-              />
-            </div>
-
-            {/* Spotlight Hero Toggle */}
-            {isEditing && id && (
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+              {/* Active Toggle */}
+              <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <Flame className="h-3.5 w-3.5 text-amber-500 fill-amber-400" />
-                    Homepage Spotlight Hero
-                  </span>
+                  <span className="text-xs font-bold text-slate-800 block">Product Status</span>
                   <span className="text-[11px] text-slate-400">
-                    Flagship hero buy box on Homepage
+                    {watch("is_active") ? "Visible in live storefront" : "Saved as Draft"}
                   </span>
+                </div>
+                <Controller
+                  control={control}
+                  name="is_active"
+                  render={({ field }) => (
+                    <button
+                      type="button"
+                      onClick={() => field.onChange(!field.value)}
+                      className={cn(
+                        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
+                        field.value ? "bg-emerald-600" : "bg-slate-300"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
+                          field.value ? "translate-x-5" : "translate-x-0"
+                        )}
+                      />
+                    </button>
+                  )}
+                />
+              </div>
+
+              {/* Featured Toggle */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-bold text-slate-800 block">Featured Product</span>
+                  <span className="text-[11px] text-slate-400">Highlights in Best Sellers & Collections</span>
+                </div>
+                <Controller
+                  control={control}
+                  name="is_featured"
+                  render={({ field }) => (
+                    <button
+                      type="button"
+                      onClick={() => field.onChange(!field.value)}
+                      className={cn(
+                        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
+                        field.value ? "bg-emerald-600" : "bg-slate-300"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
+                          field.value ? "translate-x-5" : "translate-x-0"
+                        )}
+                      />
+                    </button>
+                  )}
+                />
+              </div>
+
+              {/* Homepage Spotlight Hero Product Toggle */}
+              <div className="flex items-center justify-between pt-1 border-t border-slate-100">
+                <div>
+                  <div className="flex items-center gap-1">
+                    <Flame className="h-3.5 w-3.5 text-amber-500" />
+                    <span className="text-xs font-bold text-slate-800">Homepage Spotlight Hero</span>
+                  </div>
+                  <span className="text-[11px] text-slate-400 block">Flagship hero buy box on Homepage</span>
                 </div>
                 <button
                   type="button"
                   onClick={async () => {
+                    if (!isEditing || !id) {
+                      toast.error("Save product first before assigning as Spotlight Hero.");
+                      return;
+                    }
                     try {
                       const isCurrentlySpotlight = currentSpotlightId === id;
-                      const nextId = isCurrentlySpotlight ? null : id;
-                      await setSpotlightMutation.mutateAsync(nextId);
+                      await setSpotlightMutation.mutateAsync(isCurrentlySpotlight ? null : id);
                       toast.success(
                         isCurrentlySpotlight
-                          ? "Removed product from Homepage Spotlight."
-                          : "⭐ Set as Homepage Spotlight Hero Product!"
+                          ? "Spotlight product removed from Homepage."
+                          : `"${watchedName}" set as Homepage Spotlight Hero!`
                       );
                     } catch (err: any) {
-                      toast.error(err.message || "Failed to update spotlight.");
+                      toast.error(err.message || "Failed to update spotlight product.");
                     }
                   }}
+                  disabled={setSpotlightMutation.isPending || !isEditing}
                   className={cn(
-                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
-                    currentSpotlightId === id ? "bg-amber-500" : "bg-slate-300"
+                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden disabled:opacity-50",
+                    isEditing && currentSpotlightId === id ? "bg-amber-500" : "bg-slate-300"
                   )}
                 >
                   <span
                     className={cn(
-                      "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
-                      currentSpotlightId === id ? "translate-x-5" : "translate-x-0"
+                      "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
+                      isEditing && currentSpotlightId === id ? "translate-x-5" : "translate-x-0"
                     )}
                   />
                 </button>
               </div>
-            )}
-          </div>
-
-          {/* Category Assignment */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
-              Category
-            </h3>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1.5">
-                Assign Category
-              </label>
-              <select
-                {...register("category_id")}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-              >
-                <option value="">-- No Category --</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
             </div>
-          </div>
 
-          {/* Product Tags */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
-              Tags & Badges
-            </h3>
-
-            <div>
-              <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5">
-                <TagIcon className="h-3.5 w-3.5 text-slate-400" />
-                <input
-                  type="text"
-                  value={tagInput}
-                  onChange={(e) => setTagInput(e.target.value)}
-                  onKeyDown={handleAddTag}
-                  placeholder="Type tag & press Enter..."
-                  className="w-full bg-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden"
-                />
+            {/* Category */}
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
+                Category
+              </h3>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Assign Category
+                </label>
+                <select
+                  {...register("category_id")}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
+                >
+                  <option value="">Uncategorized</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
               </div>
+            </div>
 
-              {watchedTags.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {/* Tags & Badges */}
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
+                Tags & Badges
+              </h3>
+              <div className="space-y-2">
+                <div className="relative">
+                  <TagIcon className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    type="text"
+                    value={tagInput}
+                    onChange={(e) => setTagInput(e.target.value)}
+                    onKeyDown={handleAddTag}
+                    placeholder="Type tag & press Enter..."
+                    className="w-full rounded-xl border border-slate-200 pl-9 pr-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1.5">
                   {watchedTags.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex items-center gap-1 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-xs text-slate-700 font-medium"
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
                     >
                       <span>{tag}</span>
                       <button
                         type="button"
                         onClick={() => handleRemoveTag(tag)}
-                        className="text-slate-400 hover:text-rose-600"
+                        className="text-slate-400 hover:text-rose-500 cursor-pointer"
                       >
                         <X className="h-3 w-3" />
                       </button>
                     </span>
                   ))}
                 </div>
-              )}
+              </div>
             </div>
-          </div>
 
-          {/* Quick Preview Card */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
-              Listing Summary
-            </h3>
-
-            <div className="flex items-center gap-3">
-              {images[0]?.url ? (
-                <img
-                  src={images[0].url}
-                  alt={watchedName || "Product"}
-                  className="h-12 w-12 shrink-0 rounded-xl object-cover border border-slate-200"
-                />
-              ) : (
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400 font-bold text-xs">
-                  CP
+            {/* Quick Listing Summary Card */}
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
+                Listing Summary
+              </h3>
+              <div className="flex items-center gap-3">
+                {images[0]?.url ? (
+                  <img
+                    src={images[0].url}
+                    alt={watchedName || "Product"}
+                    className="h-12 w-12 shrink-0 rounded-xl object-cover border border-slate-200"
+                  />
+                ) : (
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400 font-bold text-xs">
+                    CP
+                  </div>
+                )}
+                <div className="overflow-hidden">
+                  <p className="truncate text-xs font-bold text-slate-900">
+                    {watchedName || "Untitled Product"}
+                  </p>
+                  <p className="text-xs font-extrabold text-emerald-600">
+                    {formatPrice(watchedBasePrice || 0)}
+                    {watchedComparePrice && (
+                      <span className="ml-1 text-[11px] text-slate-400 font-normal line-through">
+                        {formatPrice(watchedComparePrice)}
+                      </span>
+                    )}
+                  </p>
                 </div>
-              )}
-              <div className="overflow-hidden">
-                <p className="truncate text-xs font-bold text-slate-900">
-                  {watchedName || "Untitled Product"}
-                </p>
-                <p className="text-xs font-extrabold text-emerald-600">
-                  {formatPrice(watchedBasePrice || 0)}
-                  {watchedComparePrice && (
-                    <span className="ml-1 text-[11px] text-slate-400 font-normal line-through">
-                      {formatPrice(watchedComparePrice)}
-                    </span>
-                  )}
-                </p>
               </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </form>
   );

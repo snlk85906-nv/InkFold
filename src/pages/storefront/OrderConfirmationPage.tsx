@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { SEOHead } from "@/components/common/SEOHead";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { formatPrice, formatDate } from "@/lib/utils";
+import { WhatsAppBrandIcon } from "@/components/icons";
 import { SUPPORT_INFO } from "@/config/constants";
 import { integrationManager } from "@/integrations";
 import type { CartItem } from "@/types/cart";
@@ -345,7 +346,7 @@ export const OrderConfirmationPage: React.FC = () => {
             {/* Help & WhatsApp Card */}
             <div className="rounded-3xl border border-emerald-100 bg-emerald-50/60 p-5 space-y-3 text-xs text-slate-700">
               <div className="flex items-center gap-2 font-bold text-emerald-900">
-                <MessageCircle className="h-4 w-4 text-emerald-600" />
+                <WhatsAppBrandIcon size={18} className="fill-[#25D366]" />
                 <span>Need assistance with your order?</span>
               </div>
               <p className="text-[11px] text-slate-600 leading-relaxed">
@@ -356,7 +357,7 @@ export const OrderConfirmationPage: React.FC = () => {
                   href={SUPPORT_INFO.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-bold text-emerald-700 hover:text-emerald-800"
+                  className="inline-flex items-center gap-1.5 font-bold text-emerald-700 hover:text-emerald-800"
                 >
                   Chat on WhatsApp <ExternalLink className="h-3 w-3" />
                 </a>

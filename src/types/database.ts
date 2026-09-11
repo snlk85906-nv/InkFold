@@ -82,6 +82,7 @@ export interface Product {
   sales_count: number;
   avg_rating: number;
   review_count: number;
+  description_tabs?: any;
   created_at: string;
   updated_at: string;
 }

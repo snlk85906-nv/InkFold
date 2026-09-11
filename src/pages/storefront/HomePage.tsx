@@ -50,6 +50,8 @@ import { StarRatingDisplay } from "@/components/common/StarRatingDisplay";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { CountdownTimer } from "@/components/product/CountdownTimer";
 import { LiveViewers } from "@/components/product/LiveViewers";
+import { WhatsAppBrandIcon } from "@/components/icons";
+import { SUPPORT_INFO } from "@/config/constants";
 import {
   useFeaturedProducts,
   useNewArrivals,
@@ -1850,12 +1852,12 @@ export function HomePage() {
                 <span>Contact Support Page</span>
               </Link>
               <a
-                href="https://wa.me/919876543210?text=Hi%2C%20I%20have%20a%20question%20about%20CervicalPro%20products."
+                href={`${SUPPORT_INFO.whatsappUrl}?text=${encodeURIComponent("Hi, I have a question about CervicalPro products.")}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-all hover:bg-emerald-500"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-all hover:bg-[#20ba59] active:scale-[0.98]"
               >
-                <MessageCircle className="h-4 w-4" />
+                <WhatsAppBrandIcon size={18} className="fill-white shrink-0" />
                 <span>Chat on WhatsApp</span>
               </a>
             </div>

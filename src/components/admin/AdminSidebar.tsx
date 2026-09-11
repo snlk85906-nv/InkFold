@@ -93,7 +93,7 @@ export function AdminSidebar({
       {/* Sidebar Container */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex flex-col bg-slate-900 text-slate-300 border-r border-slate-800 transition-all duration-300 ease-in-out lg:static lg:z-auto",
+          "fixed inset-y-0 left-0 z-50 flex flex-col h-screen h-[100dvh] bg-slate-900 text-slate-300 border-r border-slate-800 transition-all duration-300 ease-in-out scrollbar-none no-scrollbar lg:sticky lg:top-0 lg:bottom-auto lg:self-start lg:shrink-0 lg:z-40",
           // Mobile state
           mobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full lg:translate-x-0",
           // Desktop collapsed vs expanded width
@@ -103,7 +103,7 @@ export function AdminSidebar({
         {/* Top Brand Header */}
         <div
           className={cn(
-            "flex h-16 items-center border-b border-slate-800/80 px-4 transition-all",
+            "flex h-16 shrink-0 items-center border-b border-slate-800/80 px-4 transition-all",
             collapsed ? "justify-center" : "justify-between"
           )}
         >
@@ -143,7 +143,7 @@ export function AdminSidebar({
         </div>
 
         {/* Navigation Menu Links */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-4 scrollbar-thin scrollbar-thumb-slate-700">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-4 scrollbar-none no-scrollbar [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&::-webkit-scrollbar-thumb]:hidden">
           {/* SECTION 1: CORE STORE MANAGEMENT */}
           <div>
             {!collapsed && (
@@ -297,7 +297,7 @@ export function AdminSidebar({
         </div>
 
         {/* Footer Actions: View Store & Collapse Toggle */}
-        <div className="border-t border-slate-800/80 p-3 space-y-2">
+        <div className="shrink-0 border-t border-slate-800/80 p-3 space-y-2">
           {/* View Live Store link */}
           <Link
             to="/"

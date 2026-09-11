@@ -11,6 +11,8 @@ import type {
   ProductFaq,
 } from "@/types/database";
 import type { UploadedImageItem } from "@/components/admin/ImageUploader";
+import type { ProductDescriptionTab } from "@/types/product";
+import { getDefaultProductTabs } from "@/types/product";
 
 
 export interface AdminProductItem {
@@ -86,6 +88,7 @@ export interface FullProductFormData {
   variants: Omit<ProductVariant, "id" | "product_id" | "created_at">[];
   bundles: Omit<BundleConfig, "id" | "product_id" | "created_at">[];
   faqs: Omit<ProductFaq, "id" | "product_id" | "created_at">[];
+  description_tabs?: ProductDescriptionTab[];
   rto_settings?: {
     cod_enabled: boolean;
     require_partial_deposit: boolean;
@@ -659,6 +662,14 @@ export function useAdminProductDetail(id: string | undefined) {
         const rtoCount = Math.round(codOrders * (rtoSettings.cod_enabled ? 0.085 : 0));
         const rtoRate = codOrders > 0 ? Math.round((rtoCount / codOrders) * 1000) / 10 : 0;
 
+        const descTabs =
+          raw.description_tabs && Array.isArray(raw.description_tabs) && raw.description_tabs.length > 0
+            ? raw.description_tabs
+            : getDefaultProductTabs(
+                { name: raw.name, description: raw.description, short_description: raw.short_description, sku: raw.sku },
+                raw.categories?.name
+              );
+
         return {
           id: raw.id,
           name: raw.name,
@@ -685,6 +696,7 @@ export function useAdminProductDetail(id: string | undefined) {
           variants: (raw.variants || []).sort((a: any, b: any) => a.sort_order - b.sort_order),
           bundles: (raw.bundles || []).sort((a: any, b: any) => a.sort_order - b.sort_order),
           faqs: (raw.faqs || []).sort((a: any, b: any) => a.sort_order - b.sort_order),
+          description_tabs: descTabs,
           rto_settings: rtoSettings,
           rto_stats: {
             total_cod_orders: codOrders,
@@ -737,6 +749,7 @@ export function useUpsertProduct() {
         tags: payload.tags,
         meta_title: payload.meta_title || null,
         meta_description: payload.meta_description || null,
+        description_tabs: payload.description_tabs || [],
         updated_at: new Date().toISOString(),
       };
 
@@ -1039,3 +1052,26 @@ export function useSetSpotlightProduct() {
     },
   });
 }
+
+/**
+ * Mutation hook to toggle product is_active status.
+ */
+export function useToggleActiveProduct() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
+      const { error } = await (supabase.from("products") as any)
+        .update({ is_active, updated_at: new Date().toISOString() })
+        .eq("id", id);
+
+      if (error) throw new Error(error.message);
+      return { id, is_active };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+    },
+  });
+}
+

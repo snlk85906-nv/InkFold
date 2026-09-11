@@ -165,15 +165,17 @@ export function ProductSection() {
           </div>
         ) : null}
 
-        <div className={`grid lg:grid-cols-2 gap-8 lg:gap-14 items-start ${loading ? "opacity-50 pointer-events-none" : ""}`}>
-          {/* Left: Gallery */}
-          <div className="lg:sticky lg:top-24 lg:self-start">
-            <ProductGallery
-              images={galleryImages}
-              productName={DEFAULT_FLAGSHIP_PRODUCT.name}
-              discountPercentage={DEFAULT_FLAGSHIP_PRODUCT.discount_percentage}
-              isBestSeller={true}
-            />
+        <div className={`grid lg:grid-cols-2 gap-8 lg:gap-14 ${loading ? "opacity-50 pointer-events-none" : ""}`}>
+          {/* Left: Gallery (Sticky on Desktop) */}
+          <div>
+            <div className="lg:sticky lg:top-24 space-y-4">
+              <ProductGallery
+                images={galleryImages}
+                productName={DEFAULT_FLAGSHIP_PRODUCT.name}
+                discountPercentage={DEFAULT_FLAGSHIP_PRODUCT.discount_percentage}
+                isBestSeller={true}
+              />
+            </div>
           </div>
 
           {/* Right: Buy Box Info */}

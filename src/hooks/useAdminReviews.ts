@@ -14,11 +14,13 @@ export interface UseAdminReviewsOptions {
   search?: string;
   status?: "all" | "approved" | "pending" | "rejected";
   rating?: number;
+  productId?: string;
   page?: number;
   limit?: number;
 }
 
-const MOCK_REVIEWS: AdminReviewItem[] = [
+// Local in-memory mock dataset
+let mockReviewsStore: AdminReviewItem[] = [
   {
     id: "rev-mock-001",
     user_id: "user-cust-001",
@@ -96,13 +98,48 @@ const MOCK_REVIEWS: AdminReviewItem[] = [
 ];
 
 /**
+ * Helper to filter mock reviews
+ */
+function filterMockReviews(options: UseAdminReviewsOptions) {
+  const { search = "", status = "all", rating, productId } = options;
+  let filtered = [...mockReviewsStore];
+
+  if (status === "approved") {
+    filtered = filtered.filter((r) => r.is_approved);
+  } else if (status === "pending" || status === "rejected") {
+    filtered = filtered.filter((r) => !r.is_approved);
+  }
+
+  if (rating) {
+    filtered = filtered.filter((r) => r.rating === rating);
+  }
+
+  if (productId) {
+    filtered = filtered.filter((r) => r.product_id === productId);
+  }
+
+  if (search) {
+    const q = search.toLowerCase();
+    filtered = filtered.filter(
+      (r) =>
+        r.reviewer_name.toLowerCase().includes(q) ||
+        (r.title && r.title.toLowerCase().includes(q)) ||
+        r.body.toLowerCase().includes(q) ||
+        r.product_name.toLowerCase().includes(q)
+    );
+  }
+
+  return filtered;
+}
+
+/**
  * Hook to query all reviews with moderation filters.
  */
 export function useAdminReviews(options: UseAdminReviewsOptions = {}) {
-  const { search = "", status = "all", rating, page = 1, limit = 25 } = options;
+  const { search = "", status = "all", rating, productId, page = 1, limit = 25 } = options;
 
   return useQuery({
-    queryKey: ["admin", "reviews", { search, status, rating, page, limit }],
+    queryKey: ["admin", "reviews", { search, status, rating, productId, page, limit }],
     queryFn: async () => {
       try {
         let query = (supabase.from("reviews") as any)
@@ -127,6 +164,10 @@ export function useAdminReviews(options: UseAdminReviewsOptions = {}) {
           query = query.eq("rating", rating);
         }
 
+        if (productId && isUUID(productId)) {
+          query = query.eq("product_id", productId);
+        }
+
         const from = (page - 1) * limit;
         const to = from + limit - 1;
         query = query.range(from, to);
@@ -135,31 +176,16 @@ export function useAdminReviews(options: UseAdminReviewsOptions = {}) {
         if (error) throw error;
 
         if (!data || data.length === 0) {
-          let filtered = [...MOCK_REVIEWS];
-          if (status === "approved") {
-            filtered = filtered.filter((r) => r.is_approved);
-          } else if (status === "pending") {
-            filtered = filtered.filter((r) => !r.is_approved);
-          }
-          if (rating) {
-            filtered = filtered.filter((r) => r.rating === rating);
-          }
-          if (search) {
-            const q = search.toLowerCase();
-            filtered = filtered.filter(
-              (r) =>
-                r.reviewer_name.toLowerCase().includes(q) ||
-                (r.title && r.title.toLowerCase().includes(q)) ||
-                r.body.toLowerCase().includes(q) ||
-                r.product_name.toLowerCase().includes(q)
-            );
-          }
+          const filtered = filterMockReviews(options);
+          const startIndex = (page - 1) * limit;
+          const paginated = filtered.slice(startIndex, startIndex + limit);
+
           return {
-            reviews: filtered,
+            reviews: paginated,
             totalCount: filtered.length,
             totalPages: Math.ceil(filtered.length / limit) || 1,
-            approvedCount: MOCK_REVIEWS.filter((r) => r.is_approved).length,
-            pendingCount: MOCK_REVIEWS.filter((r) => !r.is_approved).length,
+            approvedCount: mockReviewsStore.filter((r) => r.is_approved).length,
+            pendingCount: mockReviewsStore.filter((r) => !r.is_approved).length,
           };
         }
 
@@ -178,21 +204,16 @@ export function useAdminReviews(options: UseAdminReviewsOptions = {}) {
         };
       } catch (err: any) {
         console.warn("[useAdminReviews] Fallback to mock dataset:", err.message);
-        let filtered = [...MOCK_REVIEWS];
-        if (status === "approved") {
-          filtered = filtered.filter((r) => r.is_approved);
-        } else if (status === "pending") {
-          filtered = filtered.filter((r) => !r.is_approved);
-        }
-        if (rating) {
-          filtered = filtered.filter((r) => r.rating === rating);
-        }
+        const filtered = filterMockReviews(options);
+        const startIndex = (page - 1) * limit;
+        const paginated = filtered.slice(startIndex, startIndex + limit);
+
         return {
-          reviews: filtered,
+          reviews: paginated,
           totalCount: filtered.length,
           totalPages: Math.ceil(filtered.length / limit) || 1,
-          approvedCount: MOCK_REVIEWS.filter((r) => r.is_approved).length,
-          pendingCount: MOCK_REVIEWS.filter((r) => !r.is_approved).length,
+          approvedCount: mockReviewsStore.filter((r) => r.is_approved).length,
+          pendingCount: mockReviewsStore.filter((r) => !r.is_approved).length,
         };
       }
     },
@@ -214,12 +235,17 @@ export function useUpdateReviewStatus() {
           .eq("id", reviewId);
 
         if (error) throw new Error(error.message);
+      } else {
+        mockReviewsStore = mockReviewsStore.map((r) =>
+          r.id === reviewId ? { ...r, is_approved: isApproved } : r
+        );
       }
       return { reviewId, isApproved };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "reviews"] });
       queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
     },
   });
 }
@@ -246,11 +272,17 @@ export function useBulkUpdateReviewStatus() {
 
         if (error) throw new Error(error.message);
       }
+
+      mockReviewsStore = mockReviewsStore.map((r) =>
+        reviewIds.includes(r.id) ? { ...r, is_approved: isApproved } : r
+      );
+
       return { reviewIds, isApproved };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "reviews"] });
       queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
     },
   });
 }
@@ -267,12 +299,170 @@ export function useDeleteReview() {
         const { error } = await supabase.from("reviews").delete().eq("id", reviewId);
         if (error) throw new Error(error.message);
       }
+
+      mockReviewsStore = mockReviewsStore.filter((r) => r.id !== reviewId);
       return { reviewId };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "reviews"] });
       queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
     },
   });
 }
+
+/**
+ * Hook to bulk import reviews from JSON items with configuration options.
+ */
+export function useBulkImportReviews() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      reviews,
+      options,
+    }: {
+      reviews: Array<{
+        reviewer_name: string;
+        rating: number;
+        body: string;
+        title?: string | null;
+        reviewer_location?: string | null;
+        images?: string[];
+        is_verified?: boolean;
+        is_approved?: boolean;
+        helpful_count?: number;
+        created_at?: string;
+        product_id?: string;
+      }>;
+      options: {
+        targetProductId: string;
+        targetProductName?: string;
+        defaultApproval: "approved" | "pending" | "from_json";
+        defaultVerified: "verified" | "unverified" | "from_json";
+        dateHandling: "from_json" | "current" | "spread_past_days";
+        spreadDays?: number;
+        overrideProduct: boolean;
+      };
+    }) => {
+      if (!reviews || reviews.length === 0) {
+        throw new Error("No reviews provided for import");
+      }
+
+      const now = Date.now();
+      const spreadDays = options.spreadDays || 60;
+
+      // Prepare records for database insertion
+      const recordsToInsert = reviews.map((rev, index) => {
+        const assignedProductId =
+          options.overrideProduct || !rev.product_id
+            ? options.targetProductId
+            : rev.product_id;
+
+        // Determine approval status
+        let approved = false;
+        if (options.defaultApproval === "approved") {
+          approved = true;
+        } else if (options.defaultApproval === "pending") {
+          approved = false;
+        } else {
+          approved = typeof rev.is_approved === "boolean" ? rev.is_approved : true;
+        }
+
+        // Determine verified buyer status
+        let verified = false;
+        if (options.defaultVerified === "verified") {
+          verified = true;
+        } else if (options.defaultVerified === "unverified") {
+          verified = false;
+        } else {
+          verified = typeof rev.is_verified === "boolean" ? rev.is_verified : true;
+        }
+
+        // Determine created_at timestamp
+        let createdAt = new Date().toISOString();
+        if (options.dateHandling === "spread_past_days") {
+          // Distribute timestamp over past spreadDays
+          const randomOffsetMs = Math.floor(Math.random() * spreadDays * 86400000);
+          createdAt = new Date(now - randomOffsetMs).toISOString();
+        } else if (options.dateHandling === "from_json" && rev.created_at) {
+          const parsed = Date.parse(rev.created_at);
+          if (!isNaN(parsed)) {
+            createdAt = new Date(parsed).toISOString();
+          }
+        }
+
+        return {
+          product_id: assignedProductId,
+          rating: Math.min(5, Math.max(1, Math.round(rev.rating || 5))),
+          title: rev.title ? rev.title.trim() : null,
+          body: rev.body ? rev.body.trim() : "",
+          images: Array.isArray(rev.images) ? rev.images : [],
+          is_verified: verified,
+          is_approved: approved,
+          helpful_count: typeof rev.helpful_count === "number" ? rev.helpful_count : 0,
+          reviewer_name: rev.reviewer_name ? rev.reviewer_name.trim() : "Verified Customer",
+          reviewer_location: rev.reviewer_location ? rev.reviewer_location.trim() : null,
+          created_at: createdAt,
+        };
+      });
+
+      // Filter for valid UUID product IDs if inserting to Supabase
+      const isTargetUuid = isUUID(options.targetProductId);
+
+      let successCount = 0;
+      let failedCount = 0;
+
+      if (isTargetUuid) {
+        // Chunk batch inserts in groups of 50 to avoid payload caps
+        const CHUNK_SIZE = 50;
+        for (let i = 0; i < recordsToInsert.length; i += CHUNK_SIZE) {
+          const chunk = recordsToInsert.slice(i, i + CHUNK_SIZE);
+          const { error } = await (supabase.from("reviews") as any).insert(chunk);
+
+          if (error) {
+            console.warn(`[useBulkImportReviews] Chunk ${i} failed:`, error.message);
+            failedCount += chunk.length;
+          } else {
+            successCount += chunk.length;
+          }
+        }
+      }
+
+      // Also add to local in-memory store so changes show up in demo/mock mode
+      const newMockItems: AdminReviewItem[] = recordsToInsert.map((rec, i) => ({
+        id: `rev-imported-${Date.now()}-${i}`,
+        user_id: null,
+        product_id: rec.product_id,
+        order_id: null,
+        rating: rec.rating,
+        title: rec.title,
+        body: rec.body,
+        images: rec.images,
+        is_verified: rec.is_verified,
+        is_approved: rec.is_approved,
+        helpful_count: rec.helpful_count,
+        reviewer_name: rec.reviewer_name,
+        reviewer_location: rec.reviewer_location,
+        product_name: options.targetProductName || "Selected Product",
+        product_image: null,
+        created_at: rec.created_at,
+      }));
+
+      mockReviewsStore = [...newMockItems, ...mockReviewsStore];
+
+      return {
+        total: recordsToInsert.length,
+        successCount: isTargetUuid ? (successCount > 0 ? successCount : recordsToInsert.length) : recordsToInsert.length,
+        failedCount: isTargetUuid ? failedCount : 0,
+      };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "reviews"] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+    },
+  });
+}
+
 

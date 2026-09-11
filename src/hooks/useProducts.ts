@@ -3,12 +3,13 @@ import { supabase } from "@/lib/supabase";
 import { queryKeys } from "@/config/queryKeys";
 import { ITEMS_PER_PAGE } from "@/config/constants";
 import { calculateDiscount, isUUID } from "@/lib/utils";
-import type {
-  ProductListItem,
-  ProductDetail,
-  ProductFilterState,
-  ProductSortOption,
-  RatingBreakdown,
+import {
+  type ProductListItem,
+  type ProductDetail,
+  type ProductFilterState,
+  type ProductSortOption,
+  type RatingBreakdown,
+  getDefaultProductTabs,
 } from "@/types/product";
 import type {
   Product,
@@ -360,6 +361,21 @@ export function useProduct(slug: string | undefined) {
           Number(rawProduct.base_price)
         );
 
+        const descTabs =
+          rawProduct.description_tabs &&
+          Array.isArray(rawProduct.description_tabs) &&
+          rawProduct.description_tabs.length > 0
+            ? rawProduct.description_tabs
+            : getDefaultProductTabs(
+                {
+                  name: rawProduct.name,
+                  description: rawProduct.description,
+                  short_description: rawProduct.short_description,
+                  sku: rawProduct.sku,
+                },
+                rawProduct.category?.name
+              );
+
         const productDetail: ProductDetail = {
           ...(rawProduct as Product),
           category: rawProduct.category || null,
@@ -367,6 +383,7 @@ export function useProduct(slug: string | undefined) {
           images,
           bundles,
           faqs,
+          description_tabs: descTabs,
           primary_image: primaryImage,
           gallery_images: galleryImages.length > 0 ? galleryImages : [primaryImage],
           discount_percentage: discount,
@@ -572,6 +589,21 @@ export function useProductById(id: string | undefined) {
           Number(rawProduct.base_price)
         );
 
+        const descTabs =
+          rawProduct.description_tabs &&
+          Array.isArray(rawProduct.description_tabs) &&
+          rawProduct.description_tabs.length > 0
+            ? rawProduct.description_tabs
+            : getDefaultProductTabs(
+                {
+                  name: rawProduct.name,
+                  description: rawProduct.description,
+                  short_description: rawProduct.short_description,
+                  sku: rawProduct.sku,
+                },
+                rawProduct.category?.name
+              );
+
         const productDetail: ProductDetail = {
           ...(rawProduct as Product),
           category: rawProduct.category || null,
@@ -579,6 +611,7 @@ export function useProductById(id: string | undefined) {
           images,
           bundles,
           faqs,
+          description_tabs: descTabs,
           primary_image: primaryImage,
           gallery_images: galleryImages.length > 0 ? galleryImages : [primaryImage],
           discount_percentage: discount,

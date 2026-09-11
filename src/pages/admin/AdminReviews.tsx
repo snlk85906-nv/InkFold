@@ -15,8 +15,13 @@ import {
   ShieldCheck,
   ThumbsUp,
   Image as ImageIcon,
+  Upload,
+  Download,
+  FileJson,
+  Package,
 } from "lucide-react";
 import { DataTable, type ColumnDef } from "@/components/admin/DataTable";
+import { BulkReviewUploadModal } from "@/components/admin/BulkReviewUploadModal";
 import {
   useAdminReviews,
   useUpdateReviewStatus,
@@ -24,6 +29,7 @@ import {
   useDeleteReview,
   type AdminReviewItem,
 } from "@/hooks/useAdminReviews";
+import { useAdminProducts } from "@/hooks/useAdminProducts";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -31,20 +37,28 @@ export default function AdminReviews() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"all" | "approved" | "pending">("all");
   const [ratingFilter, setRatingFilter] = useState<number | undefined>(undefined);
+  const [productFilter, setProductFilter] = useState<string>("");
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 25;
 
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [reviewToDelete, setReviewToDelete] = useState<AdminReviewItem | null>(null);
   const [expandedReviewId, setExpandedReviewId] = useState<string | null>(null);
+
+  // Fetch product list for product filter dropdown
+  const { data: productsData } = useAdminProducts({ limit: 100 });
+  const productsList = productsData?.products || [];
 
   const { data, isLoading, isError, refetch } = useAdminReviews({
     search,
     status,
     rating: ratingFilter,
+    productId: productFilter || undefined,
     page: currentPage,
     limit: pageSize,
   });
+
 
 
   const updateStatusMutation = useUpdateReviewStatus();
@@ -263,6 +277,41 @@ export default function AdminReviews() {
     },
   ];
 
+  // Export reviews to JSON file
+  const handleExportJson = () => {
+    if (!reviews || reviews.length === 0) {
+      toast.error("No reviews available to export.");
+      return;
+    }
+
+    const exportData = reviews.map((r) => ({
+      reviewer_name: r.reviewer_name,
+      reviewer_location: r.reviewer_location,
+      rating: r.rating,
+      title: r.title,
+      body: r.body,
+      images: r.images,
+      is_verified: r.is_verified,
+      is_approved: r.is_approved,
+      helpful_count: r.helpful_count,
+      created_at: r.created_at,
+      product_name: r.product_name,
+      product_id: r.product_id,
+    }));
+
+    const jsonStr = JSON.stringify(exportData, null, 2);
+    const blob = new Blob([jsonStr], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cervicalpro_reviews_export_${new Date().toISOString().split("T")[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${exportData.length} reviews as JSON!`);
+  };
+
   return (
     <div className="space-y-6">
       {/* ── 1. Page Header ── */}
@@ -272,8 +321,30 @@ export default function AdminReviews() {
             Customer Reviews Moderation
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Approve verified customer testimonials, monitor star ratings, and remove spam.
+            Approve verified customer testimonials, monitor star ratings, and upload bulk review sets.
           </p>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleExportJson}
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 transition cursor-pointer"
+            title="Export displayed reviews as JSON"
+          >
+            <Download className="h-4 w-4 text-slate-500" />
+            <span>Export JSON</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsUploadModalOpen(true)}
+            className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 transition cursor-pointer"
+          >
+            <Upload className="h-4 w-4" />
+            <span>Bulk Import JSON</span>
+          </button>
         </div>
       </div>
 
@@ -315,8 +386,26 @@ export default function AdminReviews() {
           ))}
         </div>
 
-        {/* Rating Filter & Search */}
-        <div className="flex items-center gap-2">
+        {/* Product Filter, Rating Filter & Search */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Product Filter */}
+          <select
+            value={productFilter}
+            onChange={(e) => {
+              setProductFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="max-w-[160px] truncate rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-emerald-500 focus:outline-hidden cursor-pointer"
+          >
+            <option value="">All Products</option>
+            {productsList.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+
+          {/* Rating Filter */}
           <select
             value={ratingFilter || ""}
             onChange={(e) => {
@@ -333,7 +422,8 @@ export default function AdminReviews() {
             <option value="1">⭐ (1 Star)</option>
           </select>
 
-          <div className="relative flex-1 sm:w-60">
+          {/* Search Box */}
+          <div className="relative flex-1 sm:w-52">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
@@ -402,7 +492,7 @@ export default function AdminReviews() {
         }}
         emptyMessage="No reviews found"
         emptyDescription={
-          search || status !== "all" || ratingFilter
+          search || status !== "all" || ratingFilter || productFilter
             ? "Try clearing your filters or search query."
             : "Customer reviews and product testimonials will appear here for moderation."
         }
@@ -446,6 +536,14 @@ export default function AdminReviews() {
           </div>
         </div>
       )}
+
+      {/* ── 6. Bulk Review JSON Upload Modal ── */}
+      <BulkReviewUploadModal
+        isOpen={isUploadModalOpen}
+        onClose={() => setIsUploadModalOpen(false)}
+        preselectedProductId={productFilter || undefined}
+      />
     </div>
   );
 }
+

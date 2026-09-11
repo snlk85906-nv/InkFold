@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -29,7 +29,59 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
   const [activeIndex, setActiveIndex] = useState(0);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
 
+  // Thumbnail Carousel Scrolling & Refs
+  const thumbnailContainerRef = useRef<HTMLDivElement>(null);
+  const thumbnailItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
   const activeImage = imageList[activeIndex] || imageList[0];
+
+  const updateScrollState = useCallback(() => {
+    const el = thumbnailContainerRef.current;
+    if (!el) return;
+    const { scrollLeft, scrollWidth, clientWidth } = el;
+    setCanScrollLeft(scrollLeft > 6);
+    setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 6);
+  }, []);
+
+  useEffect(() => {
+    updateScrollState();
+    const el = thumbnailContainerRef.current;
+    if (el) {
+      el.addEventListener("scroll", updateScrollState, { passive: true });
+    }
+    window.addEventListener("resize", updateScrollState);
+    return () => {
+      if (el) {
+        el.removeEventListener("scroll", updateScrollState);
+      }
+      window.removeEventListener("resize", updateScrollState);
+    };
+  }, [imageList, updateScrollState]);
+
+  // Scroll active thumbnail into view smoothly whenever activeIndex changes
+  useEffect(() => {
+    if (thumbnailItemRefs.current[activeIndex]) {
+      thumbnailItemRefs.current[activeIndex]?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "center",
+      });
+    }
+    const timer = setTimeout(updateScrollState, 300);
+    return () => clearTimeout(timer);
+  }, [activeIndex, updateScrollState]);
+
+  const scrollThumbnailsLeft = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    thumbnailContainerRef.current?.scrollBy({ left: -140, behavior: "smooth" });
+  };
+
+  const scrollThumbnailsRight = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    thumbnailContainerRef.current?.scrollBy({ left: 140, behavior: "smooth" });
+  };
 
   const handleNext = useCallback(
     (e?: React.MouseEvent) => {
@@ -164,33 +216,74 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
         )}
       </div>
 
-      {/* ─── THUMBNAIL STRIP ───────────────────────────────────────── */}
+      {/* ─── THUMBNAIL STRIP (Single Row with Left/Right Movement) ─── */}
       {imageList.length > 1 && (
-        <div className="grid grid-cols-4 gap-2 sm:gap-3">
-          {imageList.map((img, idx) => {
-            const isSelected = activeIndex === idx;
-            return (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setActiveIndex(idx)}
-                aria-label={`View thumbnail ${idx + 1}`}
-                className={cn(
-                  "relative aspect-square overflow-hidden rounded-xl border-2 transition-all duration-300 ease-out cursor-pointer",
-                  isSelected
-                    ? "border-emerald-500 shadow-sm ring-2 ring-emerald-500/20 scale-[1.02]"
-                    : "border-slate-200 opacity-70 hover:opacity-100 hover:border-slate-300 hover:scale-[1.01]"
-                )}
-              >
-                <ImageWithFallback
-                  src={img}
-                  alt={`${productName} thumbnail ${idx + 1}`}
-                  className="h-full w-full object-cover"
-                  containerClassName="h-full w-full"
-                />
-              </button>
-            );
-          })}
+        <div className="relative group/thumbs flex items-center">
+          {/* Left Arrow Button */}
+          <button
+            type="button"
+            onClick={scrollThumbnailsLeft}
+            disabled={!canScrollLeft}
+            aria-label="Scroll thumbnails left"
+            className={cn(
+              "absolute -left-2 sm:-left-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-700 border border-slate-200/90 shadow-md backdrop-blur-xs transition-all duration-200 cursor-pointer",
+              canScrollLeft
+                ? "opacity-100 hover:bg-slate-50 hover:scale-110 active:scale-95 text-slate-900"
+                : "opacity-0 pointer-events-none"
+            )}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+
+          {/* Single Row Horizontal Track */}
+          <div
+            ref={thumbnailContainerRef}
+            className="flex items-center gap-2.5 overflow-x-auto scrollbar-none scroll-smooth py-1 px-1 w-full flex-nowrap"
+          >
+            {imageList.map((img, idx) => {
+              const isSelected = activeIndex === idx;
+              return (
+                <button
+                  key={idx}
+                  ref={(el) => {
+                    thumbnailItemRefs.current[idx] = el;
+                  }}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  aria-label={`View thumbnail ${idx + 1}`}
+                  className={cn(
+                    "relative h-18 w-18 sm:h-20 sm:w-20 shrink-0 aspect-square overflow-hidden rounded-xl border-2 transition-all duration-200 ease-out cursor-pointer",
+                    isSelected
+                      ? "border-emerald-500 shadow-xs ring-2 ring-emerald-500/25 scale-[1.02] opacity-100"
+                      : "border-slate-200 opacity-65 hover:opacity-100 hover:border-slate-300 hover:scale-[1.01]"
+                  )}
+                >
+                  <ImageWithFallback
+                    src={img}
+                    alt={`${productName} thumbnail ${idx + 1}`}
+                    className="h-full w-full object-cover"
+                    containerClassName="h-full w-full"
+                  />
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right Arrow Button */}
+          <button
+            type="button"
+            onClick={scrollThumbnailsRight}
+            disabled={!canScrollRight}
+            aria-label="Scroll thumbnails right"
+            className={cn(
+              "absolute -right-2 sm:-right-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-700 border border-slate-200/90 shadow-md backdrop-blur-xs transition-all duration-200 cursor-pointer",
+              canScrollRight
+                ? "opacity-100 hover:bg-slate-50 hover:scale-110 active:scale-95 text-slate-900"
+                : "opacity-0 pointer-events-none"
+            )}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
         </div>
       )}
 
