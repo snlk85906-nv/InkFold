@@ -157,8 +157,7 @@ export function verifyShiprocketToken(
   token: string,
   expected: string
 ): boolean {
-  if (!expected) return true; // If no secret configured, permit
-  if (!token) return false;
+  if (!expected || !token) return false;
 
   // Length check and character comparison
   if (token.length !== expected.length) return false;
@@ -169,4 +168,48 @@ export function verifyShiprocketToken(
   }
 
   return mismatch === 0;
+}
+
+/**
+ * Verifies Meta WhatsApp Cloud API Webhook HMAC-SHA256 signature (sha256=<hex>).
+ * @param rawBody Raw string payload received in request
+ * @param signatureHeader Value of 'x-hub-signature-256' header
+ * @param appSecret Meta App Secret configured for WhatsApp Cloud API
+ */
+export async function verifyMetaSignature(
+  rawBody: string,
+  signatureHeader: string,
+  appSecret: string
+): Promise<boolean> {
+  if (!rawBody || !signatureHeader || !appSecret) return false;
+
+  try {
+    const signature = signatureHeader.startsWith("sha256=")
+      ? signatureHeader.slice(7)
+      : signatureHeader;
+
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      "raw",
+      encoder.encode(appSecret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+
+    const signatureBuffer = await crypto.subtle.sign(
+      "HMAC",
+      key,
+      encoder.encode(rawBody)
+    );
+
+    const calculatedHex = Array.from(new Uint8Array(signatureBuffer))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+
+    return calculatedHex.toLowerCase() === signature.toLowerCase();
+  } catch (err) {
+    console.error("Meta signature verification error:", err);
+    return false;
+  }
 }

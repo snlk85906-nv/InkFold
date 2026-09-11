@@ -37,12 +37,20 @@ serve(async (req: Request) => {
 
     const secret = shopifyConfig?.webhook_secret || Deno.env.get("SHOPIFY_WEBHOOK_SECRET") || "";
 
-    if (secret && hmacHeader) {
-      const isValid = await verifyShopifyHmac(rawBody, hmacHeader, secret);
-      if (!isValid) {
-        console.error("Shopify HMAC signature verification failed.");
-        return errorResponse("Invalid Shopify HMAC signature", 401);
-      }
+    if (!secret) {
+      console.error("Shopify webhook_secret is not configured.");
+      return errorResponse("Shopify webhook configuration missing.", 500);
+    }
+
+    if (!hmacHeader) {
+      console.error("Missing x-shopify-hmac-sha256 header in webhook request.");
+      return errorResponse("Missing webhook HMAC signature.", 401);
+    }
+
+    const isValid = await verifyShopifyHmac(rawBody, hmacHeader, secret);
+    if (!isValid) {
+      console.error("Shopify HMAC signature verification failed.");
+      return errorResponse("Invalid Shopify HMAC signature", 401);
     }
 
     // 2. Process webhook event topics

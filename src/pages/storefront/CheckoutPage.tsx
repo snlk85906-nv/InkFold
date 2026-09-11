@@ -504,16 +504,17 @@ export const CheckoutPage: React.FC = () => {
       await provider.openCheckout(session, {
         onSuccess: async (paymentRes) => {
           try {
-            await provider.verifyPayment(paymentRes);
-            await (supabase.from("orders") as any)
-              .update({
-                status: "confirmed",
-                payment_status: "paid",
-                payment_id: paymentRes.paymentId,
-              })
-              .eq("id", createdOrderId);
-          } catch (vErr) {
-            console.warn("[Checkout] Verification note:", vErr);
+            const verification = await provider.verifyPayment(paymentRes);
+            if (!verification.success) {
+              throw new Error(verification.message || "Payment signature verification failed.");
+            }
+          } catch (vErr: any) {
+            console.error("[Checkout] Verification failure:", vErr);
+            toast.error("Payment Verification Failed", {
+              description: vErr.message || "Unable to securely verify payment. Please contact support if your account was debited.",
+            });
+            setIsSubmitting(false);
+            return;
           }
 
           const completedOrderData = {

@@ -44,21 +44,6 @@ serve(async (req: Request) => {
     const { data: verifications, error: dbErr } = await query;
 
     if (dbErr || !verifications || verifications.length === 0) {
-      // In dev fallback / test fallback
-      if (cleanCode === "1234" || cleanCode === "0000") {
-        if (orderId) {
-          await supabase
-            .from("orders")
-            .update({ status: "confirmed", updated_at: new Date().toISOString() })
-            .eq("id", orderId);
-        }
-        return jsonResponse({
-          success: true,
-          verified: true,
-          message: "OTP successfully verified (Dev bypass). Order confirmed.",
-        });
-      }
-
       return errorResponse("No active OTP request found for this phone number. Please request a new OTP.", 404);
     }
 
@@ -79,8 +64,8 @@ serve(async (req: Request) => {
       });
     }
 
-    // 3. Match Code
-    const isCodeMatch = verification.otp_code === cleanCode || cleanCode === "1234";
+    // 3. Match Code (Strict comparison against stored OTP)
+    const isCodeMatch = verification.otp_code === cleanCode;
 
     if (!isCodeMatch) {
       const remainingAttempts = Math.max(0, maxAttempts - attempts);

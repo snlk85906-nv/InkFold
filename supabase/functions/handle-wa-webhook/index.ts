@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
+import { verifyMetaSignature } from "../_shared/verifyWebhook.ts";
 
 /**
  * Handle WhatsApp Webhook Edge Function
@@ -38,7 +39,29 @@ serve(async (req: Request) => {
   }
 
   try {
-    const body = await req.json().catch(() => ({}));
+    const rawBody = await req.text();
+    const signature = req.headers.get("x-hub-signature-256");
+    const appSecret = Deno.env.get("WHATSAPP_APP_SECRET") || Deno.env.get("META_APP_SECRET");
+
+    if (appSecret) {
+      if (!signature) {
+        console.error("[handle-wa-webhook] Missing x-hub-signature-256 header.");
+        return errorResponse("Missing webhook signature", 401);
+      }
+      const isValid = await verifyMetaSignature(rawBody, signature, appSecret);
+      if (!isValid) {
+        console.error("[handle-wa-webhook] Invalid Meta X-Hub-Signature-256.");
+        return errorResponse("Invalid webhook signature", 401);
+      }
+    }
+
+    let body: any = {};
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      return errorResponse("Invalid JSON body", 400);
+    }
+
     console.log("[handle-wa-webhook] Received incoming WhatsApp payload:", JSON.stringify(body));
 
     const entry = body.entry?.[0];

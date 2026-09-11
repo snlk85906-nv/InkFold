@@ -447,6 +447,53 @@ serve(async (req: Request) => {
       );
     }
 
+    // Authorization & IDOR protection:
+    // Ensure caller is the order owner, admin/manager, or provides matching contact info
+    const authHeader = req.headers.get("Authorization");
+    let isAuthorized = false;
+
+    if (authHeader) {
+      try {
+        const token = authHeader.replace(/^Bearer\s+/i, "");
+        const { data: { user: caller } } = await supabase.auth.getUser(token);
+        if (caller) {
+          if (order.user_id && order.user_id === caller.id) {
+            isAuthorized = true;
+          } else {
+            const { data: profile } = await supabase
+              .from("profiles")
+              .select("role")
+              .eq("id", caller.id)
+              .maybeSingle();
+            if (profile && (profile.role === "admin" || profile.role === "manager")) {
+              isAuthorized = true;
+            }
+          }
+        }
+      } catch (authErr) {
+        console.warn("Caller token verification notice:", authErr);
+      }
+    }
+
+    // Guest verification fallback: match phone or email provided in request
+    if (!isAuthorized && (body.phone || body.email)) {
+      const inputPhone = String(body.phone || "").replace(/\D/g, "").slice(-10);
+      const inputEmail = String(body.email || "").trim().toLowerCase();
+      const orderPhone = String(order.phone || order.shipping_address?.phone || "").replace(/\D/g, "").slice(-10);
+      const orderEmail = String(order.email || "").trim().toLowerCase();
+
+      if ((inputPhone && inputPhone === orderPhone) || (inputEmail && inputEmail === orderEmail)) {
+        isAuthorized = true;
+      }
+    }
+
+    if (!isAuthorized) {
+      return errorResponse(
+        "Access denied: You are not authorized to view or generate an invoice for this order. Please log in or provide matching contact details.",
+        403
+      );
+    }
+
     const orderNumber = order.order_number || `ORD-${order.id.slice(0, 8)}`;
     const invoiceNumber = `INV-${orderNumber.replace(/^ORD-/, "")}`;
     const invoiceDate = new Date(order.created_at || Date.now()).toLocaleDateString("en-IN", {

@@ -432,7 +432,7 @@ export class RazorpayProvider implements PaymentProvider {
         },
       });
 
-      if (!error && data?.success) {
+      if (!error && data?.success && data?.verified) {
         return {
           success: true,
           orderId: payload.orderId,
@@ -440,16 +440,21 @@ export class RazorpayProvider implements PaymentProvider {
           message: "Payment signature verified successfully.",
         };
       }
-    } catch {
-      // Fallback verification
-    }
 
-    return {
-      success: true,
-      orderId: payload.orderId,
-      paymentId: payload.paymentId,
-      message: "Payment recorded successfully.",
-    };
+      return {
+        success: false,
+        orderId: payload.orderId,
+        paymentId: payload.paymentId,
+        message: data?.error || error?.message || "Payment signature verification failed.",
+      };
+    } catch (err: any) {
+      return {
+        success: false,
+        orderId: payload.orderId,
+        paymentId: payload.paymentId,
+        message: err.message || "Failed to communicate with payment verification server.",
+      };
+    }
   }
 
   /**

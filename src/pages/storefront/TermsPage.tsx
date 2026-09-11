@@ -6,6 +6,7 @@ import { SEOHead } from "@/components/common/SEOHead";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { usePageContent } from "@/hooks/usePageContent";
 import { SUPPORT_INFO } from "@/config/constants";
+import { sanitizeHtml } from "@/utils/sanitize";
 
 export const TermsPage: React.FC = () => {
   const { data: pageData } = usePageContent("terms");
@@ -49,7 +50,7 @@ export const TermsPage: React.FC = () => {
           {pageData?.body ? (
             <div
               className="prose prose-slate max-w-none prose-headings:font-heading prose-headings:font-bold prose-a:text-emerald-600"
-              dangerouslySetInnerHTML={{ __html: pageData.body }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(pageData.body) }}
             />
           ) : (
             <div className="space-y-8 text-xs sm:text-sm text-slate-600 leading-relaxed">

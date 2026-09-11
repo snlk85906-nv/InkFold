@@ -101,6 +101,33 @@ serve(async (req: Request) => {
       return errorResponse("Missing order_id for shipment creation.", 400);
     }
 
+    // Require administrative privileges to generate real carrier shipments
+    const authHeader = req.headers.get("Authorization");
+    let isAdmin = false;
+
+    if (authHeader) {
+      try {
+        const token = authHeader.replace(/^Bearer\s+/i, "");
+        const { data: { user: caller } } = await supabase.auth.getUser(token);
+        if (caller) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("role")
+            .eq("id", caller.id)
+            .maybeSingle();
+          if (profile && (profile.role === "admin" || profile.role === "manager")) {
+            isAdmin = true;
+          }
+        }
+      } catch (authErr) {
+        console.warn("Shipment creation authorization error:", authErr);
+      }
+    }
+
+    if (!isAdmin) {
+      return errorResponse("Access denied: Administrative privileges required to dispatch shipments.", 403);
+    }
+
     // Fetch order details
     const { data: order, error: orderFetchError } = await supabase
       .from("orders")

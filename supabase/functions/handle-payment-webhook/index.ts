@@ -39,35 +39,49 @@ serve(async (req: Request) => {
     if (body.event === "payment.verify" && body.payload) {
       const { orderId, paymentId, signature, providerOrderId } = body.payload;
 
+      if (!orderId || !paymentId || !signature || !providerOrderId) {
+        return errorResponse("Missing required payment verification parameters (orderId, paymentId, signature, providerOrderId).", 400);
+      }
+
       const secret =
         paymentConfig?.razorpay?.key_secret || Deno.env.get("RAZORPAY_KEY_SECRET") || "";
 
-      let isValid = true;
-      if (secret && signature && providerOrderId && paymentId) {
-        isValid = await verifyRazorpaySignature(
-          `${providerOrderId}|${paymentId}`,
-          signature,
-          secret
-        );
+      if (!secret) {
+        console.error("Razorpay key_secret not configured for payment verification.");
+        return errorResponse("Payment gateway credentials are not configured.", 500);
       }
 
-      if (orderId) {
-        // Update order status in Supabase database
-        await supabase
-          .from("orders")
-          .update({
-            payment_status: "paid",
-            status: "confirmed",
-            payment_id: paymentId,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", orderId);
+      const isValid = await verifyRazorpaySignature(
+        `${providerOrderId}|${paymentId}`,
+        signature,
+        secret
+      );
+
+      if (!isValid) {
+        console.error(`Razorpay signature verification failed for order: ${orderId}`);
+        return errorResponse("Payment verification failed: Invalid cryptographic signature.", 401);
+      }
+
+      // Update order status in Supabase database only after verified signature
+      const { error: updateErr } = await supabase
+        .from("orders")
+        .update({
+          payment_status: "paid",
+          status: "confirmed",
+          payment_id: paymentId,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", orderId);
+
+      if (updateErr) {
+        console.error("Failed to update order after payment verification:", updateErr);
+        return errorResponse("Failed to update order status.", 500);
       }
 
       return jsonResponse({
         success: true,
-        verified: isValid,
-        message: "Payment verified and order updated.",
+        verified: true,
+        message: "Payment verified successfully and order confirmed.",
       });
     }
 

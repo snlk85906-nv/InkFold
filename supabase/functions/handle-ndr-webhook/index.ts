@@ -48,7 +48,12 @@ serve(async (req: Request) => {
     const expectedToken =
       shiprocketConfig?.webhook_token || Deno.env.get("SHIPROCKET_WEBHOOK_TOKEN") || "";
 
-    if (expectedToken && !verifyShiprocketToken(incomingToken, expectedToken)) {
+    if (!expectedToken) {
+      console.error("NDR webhook token is not configured.");
+      return errorResponse("Logistics webhook configuration missing.", 500);
+    }
+
+    if (!incomingToken || !verifyShiprocketToken(incomingToken, expectedToken)) {
       console.error("NDR webhook token verification failed.");
       return errorResponse("Unauthorized webhook token", 401);
     }

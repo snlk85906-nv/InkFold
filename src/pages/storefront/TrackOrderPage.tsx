@@ -27,6 +27,7 @@ import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { supabase } from "@/lib/supabase";
 import { formatPrice, formatDate, cn } from "@/lib/utils";
+import { WhatsAppBrandIcon } from "@/components/icons";
 import { SUPPORT_INFO } from "@/config/constants";
 import type { Order, OrderItem } from "@/types/database";
 
@@ -65,84 +66,31 @@ export const TrackOrderPage: React.FC = () => {
     setHasSearched(true);
 
     try {
-      // 1. Try querying Supabase
-      let query = supabase
-        .from("orders")
-        .select(
-          `
-          *,
-          order_items (*)
-        `
-        )
-        .ilike("order_number", cleanOrderNum);
-
       const cleanContact = (contactIdentifier || "").trim();
-      if (cleanContact) {
-        if (cleanContact.includes("@")) {
-          query = query.ilike("email", cleanContact);
-        } else {
-          query = query.ilike("phone", `%${cleanContact}%`);
-        }
-      }
 
-      const { data, error } = await (query as any).maybeSingle();
+      // 1. Query secure order tracking RPC function
+      const { data, error } = await (supabase.rpc as any)("get_order_tracking", {
+        p_order_number: cleanOrderNum,
+        p_phone_or_email: cleanContact || null,
+      });
 
-      if (!error && data) {
-        setOrderResult(data as TrackedOrderData);
+      if (!error && data?.success && data?.order) {
+        setOrderResult(data.order as TrackedOrderData);
         return;
       }
 
-      // 2. Demo fallback simulation for testing/evaluation if not found in DB
-      const sampleOrder: TrackedOrderData = {
-        id: "mock-track-id",
-        order_number: cleanOrderNum,
-        email: cleanContact.includes("@") ? cleanContact : "customer@example.com",
-        phone: cleanContact && !cleanContact.includes("@") ? cleanContact : "+91 98765 43210",
-        status: "shipped",
-        payment_status: "paid",
-        payment_method: "razorpay",
-        subtotal: 2499,
-        discount_amount: 0,
-        shipping_amount: 0,
-        tax_amount: 0,
-        total: 2499,
-        currency: "INR",
-        carrier: "BlueDart Express",
-        tracking_number: "BLR-98471203",
-        tracking_url: "https://www.bluedart.com",
-        created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-        shipping_address: {
-          full_name: "Rahul Sharma",
-          phone: "+91 98765 43210",
-          address_line_1: "Flat 402, Lotus Residency, MG Road",
-          address_line_2: "Opp. City Metro Station",
-          city: "Mumbai",
-          state: "Maharashtra",
-          pin_code: "400001",
-          country: "India",
-        },
-        order_items: [
-          {
-            id: "track-item-1",
-            order_id: "mock-track-id",
-            product_id: "demo-1",
-            variant_id: null,
-            product_name: "Cervical Pro™ Inflatable Traction Stretcher",
-            variant_name: "Doctor Recommended Bundle",
-            sku: "CP-TRACTION-01",
-            quantity: 1,
-            unit_price: 2499,
-            total_price: 2499,
-            image_url: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=400&q=80",
-            created_at: new Date().toISOString(),
-          },
-        ],
-      };
+      if (data?.error) {
+        setSearchError(data.error);
+        setOrderResult(null);
+        return;
+      }
 
-      setOrderResult(sampleOrder);
-    } catch (err) {
-      console.warn("[TrackOrder] Query fallback error:", err);
-      setSearchError("Unable to retrieve order details. Please check the Order ID and try again.");
+      setSearchError("No order found matching the provided Order ID and contact details. Please check and try again.");
+      setOrderResult(null);
+    } catch (err: any) {
+      console.warn("[TrackOrder] Query error:", err);
+      setSearchError("Unable to retrieve order details. Please verify your Order ID and try again.");
+      setOrderResult(null);
     } finally {
       setIsLoading(false);
     }
@@ -559,7 +507,7 @@ export const TrackOrderPage: React.FC = () => {
 
                 <div className="rounded-2xl bg-emerald-50/60 p-3.5 border border-emerald-100 text-xs text-slate-700 space-y-1 mt-4">
                   <div className="font-bold text-emerald-900 flex items-center gap-1.5">
-                    <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                    <WhatsAppBrandIcon size={16} className="fill-[#25D366]" />
                     Need to modify address or expedite?
                   </div>
                   <p className="text-[11px] text-slate-600">

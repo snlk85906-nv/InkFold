@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { SEOHead } from "@/components/common/SEOHead";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { usePageContent } from "@/hooks/usePageContent";
+import { sanitizeHtml } from "@/utils/sanitize";
 
 export const AboutPage: React.FC = () => {
   const { data: pageData, isLoading } = usePageContent("about");
@@ -68,7 +69,7 @@ export const AboutPage: React.FC = () => {
           <div className="rounded-3xl border border-slate-200/80 bg-white p-8 sm:p-12 shadow-xs mb-12">
             <div
               className="prose prose-slate max-w-none prose-headings:font-heading prose-headings:font-bold prose-a:text-emerald-600 prose-img:rounded-2xl"
-              dangerouslySetInnerHTML={{ __html: pageData.body }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(pageData.body) }}
             />
           </div>
         ) : (
