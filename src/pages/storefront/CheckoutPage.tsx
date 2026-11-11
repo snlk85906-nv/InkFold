@@ -599,9 +599,14 @@ export const CheckoutPage: React.FC = () => {
         {/* Page Header */}
         <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="font-heading text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-              Secure Checkout
-            </h1>
+            <div className="flex items-center gap-3 sm:gap-3.5">
+              <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs">
+                <Lock className="h-5 w-5" />
+              </div>
+              <h1 className="font-heading text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl leading-tight">
+                Secure Checkout
+              </h1>
+            </div>
             <p className="mt-1 text-xs text-slate-500 sm:text-sm flex items-center gap-1.5">
               <Lock className="h-3.5 w-3.5 text-emerald-600" />
               256-bit SSL encrypted checkout. Your information is safe & confidential.

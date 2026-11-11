@@ -40,6 +40,7 @@ const ShippingPolicyPage = lazy(() => import("@/pages/storefront/ShippingPolicyP
 const RefundPolicyPage = lazy(() => import("@/pages/storefront/RefundPolicyPage"));
 const PrivacyPolicyPage = lazy(() => import("@/pages/storefront/PrivacyPolicyPage"));
 const TermsPage = lazy(() => import("@/pages/storefront/TermsPage"));
+const CustomPage = lazy(() => import("@/pages/storefront/CustomPage"));
 const NotFoundPage = lazy(() => import("@/pages/storefront/NotFoundPage"));
 
 // ─── Account Pages ──────────────────────────────────────────
@@ -68,6 +69,7 @@ const AdminCustomerDetail = lazy(() => import("@/pages/admin/AdminCustomerDetail
 const AdminReviews = lazy(() => import("@/pages/admin/AdminReviews"));
 const AdminCoupons = lazy(() => import("@/pages/admin/AdminCoupons"));
 const AdminPages = lazy(() => import("@/pages/admin/AdminPages"));
+const AdminPageForm = lazy(() => import("@/pages/admin/AdminPageForm"));
 const AdminSettings = lazy(() => import("@/pages/admin/AdminSettings"));
 
 // ─── Admin RTO Control Pages ─────────────────────────────────
@@ -108,6 +110,7 @@ export const router = createBrowserRouter([
       { path: "refund-policy", element: withSuspense(RefundPolicyPage) },
       { path: "privacy-policy", element: withSuspense(PrivacyPolicyPage) },
       { path: "terms", element: withSuspense(TermsPage) },
+      { path: "pages/:slug", element: withSuspense(CustomPage) },
 
       // Customer Account Routes (Protected)
       {
@@ -157,6 +160,9 @@ export const router = createBrowserRouter([
           { path: "reviews", element: withSuspense(AdminReviews) },
           { path: "coupons", element: withSuspense(AdminCoupons) },
           { path: "pages", element: withSuspense(AdminPages) },
+          { path: "pages/new", element: withSuspense(AdminPageForm) },
+          { path: "pages/:id", element: withSuspense(AdminPageForm) },
+          { path: "pages/:id/edit", element: withSuspense(AdminPageForm) },
           { path: "settings", element: withSuspense(AdminSettings) },
 
           // RTO Control System Routes (Prompt 27.5 / PRD Section 18.7)

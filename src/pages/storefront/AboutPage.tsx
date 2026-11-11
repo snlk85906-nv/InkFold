@@ -68,7 +68,7 @@ export const AboutPage: React.FC = () => {
         {pageData?.body ? (
           <div className="rounded-3xl border border-slate-200/80 bg-white p-8 sm:p-12 shadow-xs mb-12">
             <div
-              className="prose prose-slate max-w-none prose-headings:font-heading prose-headings:font-bold prose-a:text-emerald-600 prose-img:rounded-2xl"
+              className="prose-storefront max-w-none"
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(pageData.body) }}
             />
           </div>

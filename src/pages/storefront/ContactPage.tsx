@@ -111,12 +111,14 @@ export const ContactPage: React.FC = () => {
 
         {/* Page Header */}
         <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs mb-3">
-            <Headphones className="h-6 w-6" />
+          <div className="inline-flex items-center justify-center gap-3 sm:gap-4 mb-2">
+            <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs">
+              <Headphones className="h-5 w-5 sm:h-6 sm:w-6" />
+            </div>
+            <h1 className="font-heading text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 text-left">
+              We're Here to Help You Live Pain-Free
+            </h1>
           </div>
-          <h1 className="font-heading text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
-            We're Here to Help You Live Pain-Free
-          </h1>
           <p className="mt-2 text-xs sm:text-sm text-slate-500 leading-relaxed">
             Have questions about cervical traction, finding the right pillow height, or tracking an active order? Reach out to our physician-guided support team.
           </p>

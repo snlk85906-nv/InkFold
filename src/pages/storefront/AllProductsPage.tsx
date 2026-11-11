@@ -4,6 +4,7 @@ import {
   SlidersHorizontal,
   ArrowUpDown,
   Search,
+  Package,
   PackageX,
   RotateCcw,
   Sparkles,
@@ -396,9 +397,14 @@ export function AllProductsPage() {
           />
           <div className="mt-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <h1 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
-                All Orthopedic Products
-              </h1>
+              <div className="flex items-center gap-3 sm:gap-3.5">
+                <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs">
+                  <Package className="h-5 w-5" />
+                </div>
+                <h1 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                  All Orthopedic Products
+                </h1>
+              </div>
               <p className="mt-1 text-sm sm:text-base text-slate-600 max-w-2xl font-normal">
                 Physician-engineered cervical decompression, posture correction, and spinal recovery essentials.
               </p>

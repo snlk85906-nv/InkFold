@@ -154,12 +154,14 @@ export const TrackOrderPage: React.FC = () => {
 
         {/* Page Header */}
         <div className="text-center max-w-xl mx-auto mb-8 sm:mb-10">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs mb-3">
-            <Truck className="h-6 w-6" />
+          <div className="inline-flex items-center justify-center gap-3 sm:gap-4 mb-2">
+            <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs">
+              <Truck className="h-5 w-5 sm:h-6 sm:w-6" />
+            </div>
+            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 text-left">
+              Track Your Order
+            </h1>
           </div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-            Track Your Order
-          </h1>
           <p className="mt-2 text-xs sm:text-sm text-slate-500 leading-relaxed">
             Enter your Order ID (e.g. <strong className="text-slate-700 font-mono">ORD-729415</strong>) and phone or email to view live dispatch and courier tracking updates.
           </p>

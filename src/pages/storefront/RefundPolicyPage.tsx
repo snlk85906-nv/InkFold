@@ -34,102 +34,92 @@ export const RefundPolicyPage: React.FC = () => {
 
         {/* Header */}
         <div className="mb-8 border-b border-slate-200/80 pb-6">
-          <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 shadow-2xs mb-3">
-            <RotateCcw className="h-5 w-5" />
+          <div className="flex items-center gap-3.5 sm:gap-4">
+            <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs">
+              <RotateCcw className="h-5 w-5 sm:h-6 sm:w-6" />
+            </div>
+            <div>
+              <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
+                {pageData?.title || "30-Day Money Back & Return Policy"}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Last Updated: June 2025 • Netrava Wellness Labs Pvt. Ltd. (Cervical Pro)
+              </p>
+            </div>
           </div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900">
-            {pageData?.title || "30-Day Money Back & Return Policy"}
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Last Updated: June 2025 • Netrava Wellness Labs Pvt. Ltd. (Cervical Pro)
-          </p>
         </div>
 
         {/* Dynamic Content or High-Quality Static Fallback */}
         <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-10 shadow-xs">
           {pageData?.body ? (
             <div
-              className="prose prose-slate max-w-none prose-headings:font-heading prose-headings:font-bold prose-a:text-emerald-600"
+              className="prose-storefront max-w-none"
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(pageData.body) }}
             />
           ) : (
-            <div className="space-y-8 text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <div className="prose-storefront max-w-none">
               {/* Highlight Banner */}
-              <div className="rounded-2xl bg-emerald-50/80 border border-emerald-100 p-6 flex flex-col sm:flex-row items-center gap-4 text-emerald-950">
+              <div className="rounded-2xl bg-emerald-50/80 border border-emerald-100 p-6 flex flex-col sm:flex-row items-center gap-4 text-emerald-950 not-prose mb-8">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-xs">
                   <ShieldCheck className="h-6 w-6" />
                 </div>
                 <div>
-                  <h3 className="font-heading text-base font-extrabold">The 30-Day Risk-Free Comfort Guarantee</h3>
-                  <p className="text-xs text-emerald-800 mt-1 leading-relaxed">
+                  <h3 className="font-heading text-base font-extrabold m-0 text-emerald-950">
+                    The 30-Day Risk-Free Comfort Guarantee
+                  </h3>
+                  <p className="text-xs text-emerald-800 mt-1 leading-relaxed m-0">
                     We stand firmly behind the efficacy of our cervical traction and posture devices. Try your product daily for up to 30 days. If you do not experience noticeable spine decompression and pain relief, return it for a 100% refund.
                   </p>
                 </div>
               </div>
 
               {/* Section 1 */}
-              <div className="space-y-3">
-                <h2 className="font-heading text-base sm:text-lg font-bold text-slate-900">
-                  1. Return Eligibility Criteria
-                </h2>
-                <p>
-                  To be eligible for our 30-day money-back guarantee, the return request must meet the following guidelines:
-                </p>
-                <ul className="list-disc pl-5 space-y-1.5">
-                  <li>The return request must be initiated within <strong>30 calendar days</strong> from the date of confirmed delivery.</li>
-                  <li>The product must be in functional condition with all original accessories, carrying bags, hand pumps, and documentation included.</li>
-                  <li>Proof of purchase (Order Number or registered mobile number) must be provided.</li>
-                </ul>
-              </div>
+              <h2>1. Return Eligibility Criteria</h2>
+              <p>
+                To be eligible for our 30-day money-back guarantee, the return request must meet the following guidelines:
+              </p>
+              <ul>
+                <li>The return request must be initiated within <strong>30 calendar days</strong> from the date of confirmed delivery.</li>
+                <li>The product must be in functional condition with all original accessories, carrying bags, hand pumps, and documentation included.</li>
+                <li>Proof of purchase (Order Number or registered mobile number) must be provided.</li>
+              </ul>
 
               {/* Section 2 */}
-              <div className="space-y-3">
-                <h2 className="font-heading text-base sm:text-lg font-bold text-slate-900">
-                  2. Step-by-Step Return Process
-                </h2>
-                <ol className="list-decimal pl-5 space-y-2">
-                  <li>
-                    <strong>Initiate Request:</strong> Email us at{" "}
-                    <a href={`mailto:${SUPPORT_INFO.email}`} className="text-emerald-600 font-bold hover:underline">
-                      {SUPPORT_INFO.email}
-                    </a>{" "}
-                    or WhatsApp us at{" "}
-                    <a href={SUPPORT_INFO.whatsappUrl} className="text-emerald-600 font-bold hover:underline" target="_blank" rel="noopener noreferrer">
-                      {SUPPORT_INFO.phone}
-                    </a>{" "}
-                    with your Order ID (e.g. <code>ORD-729415</code>) and reason for return.
-                  </li>
-                  <li>
-                    <strong>Doorstep Pickup:</strong> Our team will arrange a reverse courier pickup from your delivery address via Delhivery or BlueDart at zero additional cost to you.
-                  </li>
-                  <li>
-                    <strong>Inspection & Approval:</strong> Once received at our central warehouse, our technical team inspects the returned item within 24–48 hours.
-                  </li>
-                  <li>
-                    <strong>Refund Issuance:</strong> Your full refund will be processed back to your original payment method within <strong>5 to 7 business days</strong>.
-                  </li>
-                </ol>
-              </div>
+              <h2>2. Step-by-Step Return Process</h2>
+              <ol>
+                <li>
+                  <strong>Initiate Request:</strong> Email us at{" "}
+                  <a href={`mailto:${SUPPORT_INFO.email}`}>
+                    {SUPPORT_INFO.email}
+                  </a>{" "}
+                  or WhatsApp us at{" "}
+                  <a href={SUPPORT_INFO.whatsappUrl} target="_blank" rel="noopener noreferrer">
+                    {SUPPORT_INFO.phone}
+                  </a>{" "}
+                  with your Order ID (e.g. <code>ORD-729415</code>) and reason for return.
+                </li>
+                <li>
+                  <strong>Doorstep Pickup:</strong> Our team will arrange a reverse courier pickup from your delivery address via Delhivery or BlueDart at zero additional cost to you.
+                </li>
+                <li>
+                  <strong>Inspection & Approval:</strong> Once received at our central warehouse, our technical team inspects the returned item within 24–48 hours.
+                </li>
+                <li>
+                  <strong>Refund Issuance:</strong> Your full refund will be processed back to your original payment method within <strong>5 to 7 business days</strong>.
+                </li>
+              </ol>
 
               {/* Section 3 */}
-              <div className="space-y-3">
-                <h2 className="font-heading text-base sm:text-lg font-bold text-slate-900">
-                  3. Cash on Delivery (COD) Refunds
-                </h2>
-                <p>
-                  For orders paid via Cash on Delivery, our support team will provide a secure bank account or UPI link where your refund will be deposited directly via NEFT/IMPS upon receipt of the returned product.
-                </p>
-              </div>
+              <h2>3. Cash on Delivery (COD) Refunds</h2>
+              <p>
+                For orders paid via Cash on Delivery, our support team will provide a secure bank account or UPI link where your refund will be deposited directly via NEFT/IMPS upon receipt of the returned product.
+              </p>
 
               {/* Section 4 */}
-              <div className="space-y-3">
-                <h2 className="font-heading text-base sm:text-lg font-bold text-slate-900">
-                  4. Replacements for Manufacturing Defects
-                </h2>
-                <p>
-                  All Cervical Pro products come with a <strong>1-Year Manufacturing Defect Warranty</strong>. If your inflation pump, air valve, or seams experience any defect within 1 year, we will immediately send a brand-new replacement unit at no cost.
-                </p>
-              </div>
+              <h2>4. Replacements for Manufacturing Defects</h2>
+              <p>
+                All Cervical Pro products come with a <strong>1-Year Manufacturing Defect Warranty</strong>. If your inflation pump, air valve, or seams experience any defect within 1 year, we will immediately send a brand-new replacement unit at no cost.
+              </p>
             </div>
           )}
         </div>

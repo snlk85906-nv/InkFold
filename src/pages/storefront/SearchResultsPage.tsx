@@ -257,22 +257,25 @@ export function SearchResultsPage() {
 
           <div className="mt-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="max-w-2xl">
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 border border-emerald-200/60">
-                  <Search className="h-3 w-3" />
-                  <span>Search Catalog</span>
-                </span>
+              <div className="flex items-center gap-3.5 sm:gap-4">
+                <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs">
+                  <Search className="h-5 w-5 sm:h-6 sm:w-6" />
+                </div>
+                <div>
+                  <h1 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                    {query ? (
+                      <>
+                        Search results for <span className="text-emerald-600">&ldquo;{query}&rdquo;</span>
+                      </>
+                    ) : (
+                      "Search Products"
+                    )}
+                  </h1>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 mt-0.5">
+                    Search Catalog
+                  </span>
+                </div>
               </div>
-
-              <h1 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
-                {query ? (
-                  <>
-                    Search results for <span className="text-emerald-600">&ldquo;{query}&rdquo;</span>
-                  </>
-                ) : (
-                  "Search Products"
-                )}
-              </h1>
 
               <p className="mt-1 text-sm sm:text-base text-slate-600 font-normal">
                 {query ? (

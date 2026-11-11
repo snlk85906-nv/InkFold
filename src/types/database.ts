@@ -297,6 +297,10 @@ export interface PageContent {
   body: string; // HTML or Markdown
   meta_title: string | null;
   meta_description: string | null;
+  is_published?: boolean;
+  category?: string | null;
+  template?: string | null;
+  excerpt?: string | null;
   updated_at: string;
   updated_by: string | null;
 }
@@ -794,6 +798,10 @@ export interface Database {
           body?: string;
           meta_title?: string | null;
           meta_description?: string | null;
+          is_published?: boolean;
+          category?: string | null;
+          template?: string | null;
+          excerpt?: string | null;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -804,6 +812,10 @@ export interface Database {
           body?: string;
           meta_title?: string | null;
           meta_description?: string | null;
+          is_published?: boolean;
+          category?: string | null;
+          template?: string | null;
+          excerpt?: string | null;
           updated_at?: string;
           updated_by?: string | null;
         };
