@@ -58,8 +58,21 @@ export default function AdminCustomers() {
       sortable: true,
       render: (cust) => (
         <div className="flex items-center gap-3 max-w-[240px]">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 font-extrabold text-xs">
-            {cust.full_name.charAt(0)}
+          {cust.avatar_url ? (
+            <img
+              src={cust.avatar_url}
+              alt={cust.full_name}
+              referrerPolicy="no-referrer"
+              className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-emerald-500/20"
+              onError={(e) => {
+                (e.currentTarget as HTMLElement).style.display = "none";
+                const fallback = e.currentTarget.parentElement?.querySelector(".cust-avatar-fallback");
+                if (fallback) (fallback as HTMLElement).classList.remove("hidden");
+              }}
+            />
+          ) : null}
+          <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800 font-extrabold text-xs cust-avatar-fallback", cust.avatar_url && "hidden")}>
+            {cust.full_name.charAt(0).toUpperCase()}
           </div>
           <div className="overflow-hidden">
             <Link

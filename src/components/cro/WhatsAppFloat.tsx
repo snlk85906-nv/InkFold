@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { X } from "lucide-react";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useStickyBuyBar } from "@/hooks/useStickyBuyBar";
+import type { StoreInfo, CROConfig } from "@/types/storeSettings";
 import { SUPPORT_INFO } from "@/config/constants";
 import { WhatsAppBrandIcon } from "@/components/icons/BrandIcons";
 import { cn } from "@/lib/utils";
@@ -9,12 +10,6 @@ import { cn } from "@/lib/utils";
 interface WhatsAppFloatProps {
   className?: string;
   defaultMessage?: string;
-}
-
-interface StoreSettingsContact {
-  phone?: string;
-  whatsapp?: string;
-  whatsapp_message?: string;
 }
 
 export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
@@ -25,14 +20,19 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
   const [isDismissed, setIsDismissed] = useState(false);
   const { visible: isStickyBarVisible, height: stickyBarHeight } = useStickyBuyBar();
 
-  const { data: storeInfo } = useStoreSettings<StoreSettingsContact>("contact_info");
+  const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
+  const { data: croConfig } = useStoreSettings<CROConfig>("cro_config");
 
-  if (isDismissed) return null;
+  if (isDismissed || croConfig?.whatsapp_float?.enabled === false) return null;
 
-  const rawPhone = storeInfo?.whatsapp || storeInfo?.phone || SUPPORT_INFO.whatsapp;
-  const cleanPhone = rawPhone.replace(/\D/g, "");
+  const rawPhone =
+    storeInfo?.whatsapp_number ||
+    storeInfo?.contact_phone ||
+    SUPPORT_INFO.whatsapp;
+  const cleanPhone = (rawPhone || "").replace(/\D/g, "");
   const finalPhone = cleanPhone.startsWith("91") ? cleanPhone : `91${cleanPhone}`;
-  const prefilledText = storeInfo?.whatsapp_message || defaultMessage;
+  const prefilledText =
+    storeInfo?.whatsapp_prefilled_message || defaultMessage;
   const whatsappUrl = `https://wa.me/${finalPhone}?text=${encodeURIComponent(prefilledText)}`;
 
   // Calculate dynamic upward translation when StickyBuyBar is visible

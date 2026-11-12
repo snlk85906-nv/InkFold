@@ -8,6 +8,7 @@ import { CartDrawer } from "./CartDrawer";
 import { WhatsAppFloat } from "@/components/cro/WhatsAppFloat";
 import { ExitIntentPopup } from "@/components/cro/ExitIntentPopup";
 import { ScrollToTop } from "@/components/common/ScrollToTop";
+import { CustomScriptInjector } from "@/components/common/CustomScriptInjector";
 
 export function StorefrontLayout() {
   return (
@@ -19,6 +20,9 @@ export function StorefrontLayout() {
       >
         Skip to main content
       </a>
+
+      {/* Custom Third-Party Script Injector (Head & Body Scripts) */}
+      <CustomScriptInjector />
 
       {/* 0. Scroll to top on route change */}
       <ScrollToTop />

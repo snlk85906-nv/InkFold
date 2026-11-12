@@ -13,9 +13,16 @@ import { MobileDrawerMenu } from "./MobileDrawerMenu";
 import { SearchBar } from "./SearchBar";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/hooks/useAuth";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useLabel } from "@/hooks/useLabel";
+import type { NavigationConfig } from "@/types/storeSettings";
+import { BrandLogo } from "./BrandLogo";
 import { cn } from "@/lib/utils";
+import { getUserInitials } from "@/lib/avatar";
 
 export const Header: React.FC = () => {
+  const { data: navConfig } = useStoreSettings<NavigationConfig>("navigation_config");
+  const shopLabel = useLabel("nav_shop", {});
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -24,7 +31,7 @@ export const Header: React.FC = () => {
   const location = useLocation();
 
   const { itemCount, openCart } = useCart();
-  const { isAuthenticated, profile, user } = useAuth();
+  const { isAuthenticated, profile, user, avatarUrl, displayName } = useAuth();
 
   // Scroll listener to shrink header on scroll
   useEffect(() => {
@@ -91,26 +98,13 @@ export const Header: React.FC = () => {
               <Menu className="h-4 w-4 xs:h-5 xs:w-5" />
             </button>
 
-            {/* Brand Logo with Lucide Medical Cross */}
+            {/* Dynamic Admin-Driven Brand Logo */}
             <Link
               to="/"
-              className="group flex items-center gap-1 xs:gap-1.5 sm:gap-2 font-heading tracking-tight shrink-0"
+              className="shrink-0 group hover:opacity-95 transition-opacity"
+              aria-label="Home"
             >
-              <span className="relative flex h-6 w-6 xs:h-7 xs:w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg xs:rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform duration-200 shrink-0">
-                <Plus className="h-3.5 w-3.5 xs:h-4 xs:w-4 sm:h-5 sm:w-5 stroke-[3]" />
-                <span className="absolute -top-0.5 -right-0.5 flex h-1.5 w-1.5 xs:h-2 xs:w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 xs:h-2 xs:w-2 bg-emerald-500" />
-                </span>
-              </span>
-              <div className="flex flex-col">
-                <span className="font-heading text-sm xs:text-base sm:text-xl font-black tracking-tight text-slate-900 leading-none">
-                  Cervical<span className="text-emerald-600">Pro</span>
-                </span>
-                <span className="hidden xs:block text-[8px] sm:text-[9px] font-bold uppercase tracking-wider sm:tracking-widest text-slate-400 leading-none mt-0.5">
-                  Orthopedic Tech
-                </span>
-              </div>
+              <BrandLogo />
             </Link>
           </div>
 
@@ -119,29 +113,22 @@ export const Header: React.FC = () => {
             aria-label="Main Navigation"
             className="hidden lg:flex items-center gap-1 xl:gap-2 text-sm font-semibold text-slate-700"
           >
-            <Link
-              to="/"
-              className={cn(
-                "rounded-lg px-3 py-1.5 transition whitespace-nowrap hover:text-emerald-600 hover:bg-slate-50",
-                isCurrentRoute("/") && location.pathname === "/"
-                  ? "text-emerald-600 font-bold"
-                  : "text-slate-700"
-              )}
-            >
-              Home
-            </Link>
-
-            <Link
-              to="/products"
-              className={cn(
-                "rounded-lg px-3 py-1.5 transition whitespace-nowrap hover:text-emerald-600 hover:bg-slate-50",
-                isCurrentRoute("/products") && !location.search.includes("best_selling")
-                  ? "text-emerald-600 font-bold"
-                  : "text-slate-700"
-              )}
-            >
-              All Products
-            </Link>
+            {navConfig?.header?.main_nav?.map((item) => (
+              <Link
+                key={item.id}
+                to={item.link}
+                className={cn(
+                  "rounded-lg px-3 py-1.5 transition whitespace-nowrap hover:text-emerald-600 hover:bg-slate-50",
+                  item.highlight
+                    ? "bg-emerald-600 text-white font-bold hover:bg-emerald-700 hover:text-white shadow-xs"
+                    : isCurrentRoute(item.link)
+                    ? "text-emerald-600 font-bold"
+                    : "text-slate-700"
+                )}
+              >
+                {item.label}
+              </Link>
+            ))}
 
             {/* Categories with Mega Menu Hover & Click Trigger */}
             <div
@@ -211,18 +198,38 @@ export const Header: React.FC = () => {
             {/* Search Bar Component (Expandable inline on desktop / modal on mobile) */}
             <SearchBar onExpandedChange={setIsSearchExpanded} />
 
-            {/* User / Account Icon */}
+            {/* User / Account Icon or Google Profile Picture */}
             {isAuthenticated ? (
               <Link
                 to="/account"
-                title={`Account: ${profile?.full_name || user?.email}`}
-                className="flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 hover:text-emerald-600 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
+                title={`Account: ${displayName}`}
+                className="group relative flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 hover:text-emerald-600 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
                 aria-label="My Account"
               >
-                <div className="relative">
-                  <User className="h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5 text-emerald-600" />
-                  <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
-                </div>
+                {avatarUrl ? (
+                  <div className="relative h-7 w-7 xs:h-8 xs:w-8 shrink-0">
+                    <img
+                      src={avatarUrl}
+                      alt={displayName}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full rounded-full object-cover ring-2 ring-emerald-500/30 group-hover:ring-emerald-500 transition-all shadow-2xs"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = "none";
+                        const fallback = e.currentTarget.parentElement?.querySelector(".header-avatar-fallback");
+                        if (fallback) (fallback as HTMLElement).classList.remove("hidden");
+                      }}
+                    />
+                    <div className="header-avatar-fallback hidden absolute inset-0 flex items-center justify-center rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">
+                      {getUserInitials(displayName)}
+                    </div>
+                    <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <User className="h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5 text-emerald-600" />
+                    <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
+                  </div>
+                )}
               </Link>
             ) : (
               <div className="flex items-center">

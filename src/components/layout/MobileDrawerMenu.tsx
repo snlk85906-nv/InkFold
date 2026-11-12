@@ -27,6 +27,7 @@ import {
   XBrandIcon,
 } from "@/components/icons/BrandIcons";
 import { cn } from "@/lib/utils";
+import { getUserInitials } from "@/lib/avatar";
 
 interface MobileDrawerMenuProps {
   isOpen: boolean;
@@ -34,7 +35,7 @@ interface MobileDrawerMenuProps {
 }
 
 export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onClose }) => {
-  const { isAuthenticated, user, profile, signOut } = useAuth();
+  const { isAuthenticated, user, profile, avatarUrl, displayName, signOut } = useAuth();
   const { categoriesTree } = useCategoryTree();
 
   const handleSignOut = async () => {
@@ -222,12 +223,29 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                 onClick={onClose}
                 className="flex items-center gap-2.5 min-w-0"
               >
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                  <User className="h-4 w-4" />
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={displayName}
+                    referrerPolicy="no-referrer"
+                    className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-emerald-500/20"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLElement).style.display = "none";
+                      const fallback = e.currentTarget.parentElement?.querySelector(".drawer-avatar-fallback");
+                      if (fallback) (fallback as HTMLElement).classList.remove("hidden");
+                    }}
+                  />
+                ) : (
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                    <User className="h-4 w-4" />
+                  </div>
+                )}
+                <div className="drawer-avatar-fallback hidden flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs">
+                  {getUserInitials(displayName)}
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-slate-900 truncate">
-                    {profile?.full_name || "My Account"}
+                    {displayName}
                   </p>
                   <p className="text-[10px] text-slate-400 truncate">
                     {user?.email}

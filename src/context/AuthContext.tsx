@@ -3,6 +3,7 @@ import type { User, Session, Provider } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import type { Profile } from "@/types/database";
 import type { AuthStep, AuthContextType } from "@/types/user";
+import { getUserAvatarUrl, getUserDisplayName } from "@/lib/avatar";
 
 export { AuthStep, AuthContextType };
 
@@ -81,48 +82,116 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Fetch or create profile helper
-  const fetchProfile = useCallback(async (userId: string, authUserEmail?: string): Promise<Profile | null> => {
-    try {
-      const { data, error: profileErr } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId)
-        .maybeSingle();
+  const fetchProfile = useCallback(
+    async (
+      userId: string,
+      authUserEmail?: string,
+      authUserMeta?: Record<string, any>
+    ): Promise<Profile | null> => {
+      try {
+        const { data, error: profileErr } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", userId)
+          .maybeSingle();
 
-      if (profileErr) {
-        console.warn("[AuthContext] Error fetching profile:", profileErr.message);
+        if (profileErr) {
+          console.warn("[AuthContext] Error fetching profile:", profileErr.message);
+          return null;
+        }
+
+        const googleAvatar =
+          authUserMeta?.avatar_url ||
+          authUserMeta?.picture ||
+          null;
+        const googleName =
+          authUserMeta?.full_name ||
+          authUserMeta?.name ||
+          null;
+
+        if (data) {
+          const p = data as unknown as Profile;
+          const updates: Record<string, any> = {};
+
+          // Sync email if missing on profile
+          if (authUserEmail && (!p.email || p.email !== authUserEmail)) {
+            updates.email = authUserEmail;
+            p.email = authUserEmail;
+          }
+
+          // Sync avatar_url and google_avatar_url from Google OAuth if missing
+          if (googleAvatar) {
+            if (!p.avatar_url) {
+              updates.avatar_url = googleAvatar;
+              p.avatar_url = googleAvatar;
+            }
+            if (!p.google_avatar_url) {
+              updates.google_avatar_url = googleAvatar;
+              p.google_avatar_url = googleAvatar;
+            }
+          }
+
+          // Sync full_name if missing on profile
+          if (googleName && (!p.full_name || p.full_name.trim() === "")) {
+            updates.full_name = googleName;
+            p.full_name = googleName;
+          }
+
+          if (Object.keys(updates).length > 0) {
+            updates.updated_at = new Date().toISOString();
+            (supabase.from("profiles") as any)
+              .update(updates)
+              .eq("id", userId);
+          }
+
+          return p;
+        }
+
+        // Auto-create profile if missing in database
+        if (!data && userId) {
+          const newProfile: Partial<Profile> = {
+            id: userId,
+            email: authUserEmail || null,
+            full_name: googleName || null,
+            avatar_url: googleAvatar || null,
+            google_avatar_url: googleAvatar || null,
+            auth_provider: googleAvatar ? "google" : "phone",
+            role: "customer",
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          };
+
+          const { data: inserted, error: insertErr } = await (supabase.from("profiles") as any)
+            .insert(newProfile)
+            .select("*")
+            .maybeSingle();
+
+          if (insertErr) {
+            console.warn("[AuthContext] Error creating missing profile:", insertErr.message);
+          } else if (inserted) {
+            return inserted as Profile;
+          }
+        }
+
+        return null;
+      } catch (err) {
+        console.error("[AuthContext] Unexpected error fetching profile:", err);
         return null;
       }
-
-      if (data) {
-        const p = data as unknown as Profile;
-        // Sync email if missing on profile
-        if (authUserEmail && (!p.email || p.email !== authUserEmail)) {
-          (supabase.from("profiles") as any)
-            .update({ email: authUserEmail, updated_at: new Date().toISOString() })
-            .eq("id", userId);
-          p.email = authUserEmail;
-        }
-        return p;
-      }
-
-      return null;
-    } catch (err) {
-      console.error("[AuthContext] Unexpected error fetching profile:", err);
-      return null;
-    }
-  }, []);
+    },
+    []
+  );
 
   const refreshProfile = useCallback(async () => {
     if (!user?.id) {
       setProfile(null);
       return;
     }
-    const userProfile = await fetchProfile(user.id, user.email);
+    const userProfile = await fetchProfile(user.id, user.email, user.user_metadata);
     if (userProfile) {
       setProfile(userProfile);
     }
-  }, [user?.id, user?.email, fetchProfile]);
+  }, [user?.id, user?.email, user?.user_metadata, fetchProfile]);
 
   // Handle Auth State Changes & OAuth Flow
   useEffect(() => {
@@ -136,7 +205,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(initialSession?.user ?? null);
 
       if (initialSession?.user) {
-        const userProfile = await fetchProfile(initialSession.user.id, initialSession.user.email);
+        const userProfile = await fetchProfile(
+          initialSession.user.id,
+          initialSession.user.email,
+          initialSession.user.user_metadata
+        );
         if (isMounted) {
           setProfile(userProfile);
 
@@ -173,7 +246,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(currentSession?.user ?? null);
 
       if (currentSession?.user) {
-        const userProfile = await fetchProfile(currentSession.user.id, currentSession.user.email);
+        const userProfile = await fetchProfile(
+          currentSession.user.id,
+          currentSession.user.email,
+          currentSession.user.user_metadata
+        );
         if (isMounted) {
           setProfile(userProfile);
 
@@ -780,6 +857,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return true;
   }, [user, session, profile?.auth_provider, profile?.phone_verified]);
 
+  // Derived user avatar URL (Google OAuth picture, Supabase avatar, or custom upload)
+  const avatarUrl = useMemo(
+    () => getUserAvatarUrl(user, profile),
+    [user, profile]
+  );
+
+  // Derived display name
+  const displayName = useMemo(
+    () => getUserDisplayName(user, profile),
+    [user, profile]
+  );
+
   const contextValue: AuthContextType = useMemo(
     () => ({
       step,
@@ -797,6 +886,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated,
       isAdmin,
       isManager,
+      avatarUrl,
+      displayName,
       startPhoneAuth,
       verifyOtp,
       startGoogleAuth,
@@ -833,6 +924,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated,
       isAdmin,
       isManager,
+      avatarUrl,
+      displayName,
       startPhoneAuth,
       verifyOtp,
       startGoogleAuth,

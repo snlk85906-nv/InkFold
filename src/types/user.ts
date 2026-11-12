@@ -48,6 +48,8 @@ export interface AuthState {
   isAuthenticated: boolean;
   isAdmin: boolean;
   isManager: boolean;
+  avatarUrl: string | null;
+  displayName: string;
 }
 
 /**

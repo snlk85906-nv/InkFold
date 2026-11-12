@@ -52,6 +52,7 @@ export const AnnouncementBar: React.FC = () => {
   const { data: remoteSettings } = useStoreSettings<AnnouncementConfigSetting>(
     "announcement_bar_config"
   );
+  const { data: homepageConfig } = useStoreSettings<any>("homepage_config");
 
   // Check sessionStorage for dismissal on mount
   useEffect(() => {
@@ -67,6 +68,20 @@ export const AnnouncementBar: React.FC = () => {
 
   // Format messages into AnnouncementItem objects
   const messages: AnnouncementItem[] = React.useMemo(() => {
+    // 1. Check homepage_config.announcements.items first (PRD master format)
+    if (homepageConfig?.announcements?.items && Array.isArray(homepageConfig.announcements.items) && homepageConfig.announcements.items.length > 0) {
+      const enabledItems = homepageConfig.announcements.items.filter((it: any) => it.enabled !== false);
+      if (enabledItems.length > 0) {
+        return enabledItems.map((item: any, idx: number) => ({
+          id: item.id || `hp-ann-${idx}`,
+          text: item.text,
+          linkText: "Shop Now",
+          linkUrl: item.link || "/products",
+        }));
+      }
+    }
+
+    // 2. Check legacy announcement_bar_config format
     if (remoteSettings?.messages && Array.isArray(remoteSettings.messages) && remoteSettings.messages.length > 0) {
       return remoteSettings.messages.map((item, idx) => {
         if (typeof item === "string") {
@@ -81,9 +96,12 @@ export const AnnouncementBar: React.FC = () => {
       });
     }
     return DEFAULT_ANNOUNCEMENTS;
-  }, [remoteSettings]);
+  }, [remoteSettings, homepageConfig]);
 
-  const rotationInterval = remoteSettings?.interval || 5000;
+  const rotationInterval =
+    homepageConfig?.announcements?.rotation_interval_ms ||
+    remoteSettings?.interval ||
+    5000;
 
   const goToNext = useCallback(() => {
     if (messages.length <= 1) return;

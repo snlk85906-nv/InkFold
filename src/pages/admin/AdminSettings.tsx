@@ -30,7 +30,13 @@ import {
   Check,
   Play,
   Video,
+  Palette,
+  Compass,
+  Languages,
 } from "lucide-react";
+import { BrandThemeTab } from "./settings/BrandThemeTab";
+import { NavigationTab } from "./settings/NavigationTab";
+import { LocalizationTab } from "./settings/LocalizationTab";
 import {
   useAllAdminSettings,
   useUpdateStoreSetting,
@@ -46,15 +52,18 @@ import { toast } from "sonner";
 
 type SettingsTab =
   | "store_info"
+  | "brand_theme"
   | "homepage_config"
   | "reels_config"
+  | "navigation"
   | "shipping"
   | "tax"
   | "checkout"
   | "cro"
   | "social_links"
   | "seo_defaults"
-  | "integrations";
+  | "integrations"
+  | "localization";
 
 export default function AdminSettings() {
   const { data: initialSettings, isLoading } = useAllAdminSettings();
@@ -221,10 +230,14 @@ export default function AdminSettings() {
 
   const handleSaveTab = async (key: SettingsTab) => {
     if (!formData) return;
+    if (key === "brand_theme" || key === "navigation" || key === "localization") {
+      toast.info("Please use the save button inside the tab to persist these settings.");
+      return;
+    }
     try {
       await updateSettingMutation.mutateAsync({
         key,
-        value: formData[key],
+        value: (formData as any)[key],
       });
       toast.success(`Settings for "${key.replace(/_/g, " ").toUpperCase()}" saved successfully.`);
     } catch (err: any) {
@@ -243,6 +256,8 @@ export default function AdminSettings() {
 
   const tabs: { id: SettingsTab; label: string; icon: any }[] = [
     { id: "store_info", label: "Store Information", icon: Store },
+    { id: "brand_theme", label: "Brand & Theme", icon: Palette },
+    { id: "navigation", label: "Navigation & Layout", icon: Compass },
     { id: "homepage_config", label: "Homepage & Hero", icon: Home },
     { id: "reels_config", label: "Instagram Reels", icon: Film },
     { id: "shipping", label: "Shipping & Zones", icon: Truck },
@@ -252,6 +267,7 @@ export default function AdminSettings() {
     { id: "social_links", label: "Social Links", icon: Share2 },
     { id: "seo_defaults", label: "SEO Defaults", icon: Globe },
     { id: "integrations", label: "Integrations & APIs", icon: Plug },
+    { id: "localization", label: "Labels & Copy", icon: Languages },
   ];
 
   return (
@@ -318,6 +334,15 @@ export default function AdminSettings() {
 
         {/* Right Settings Form Body (3 cols) */}
         <div className="lg:col-span-3 space-y-6">
+          {/* TAB: BRAND & THEME (COLORS, TYPOGRAPHY, LOGOS) */}
+          {activeTab === "brand_theme" && <BrandThemeTab />}
+
+          {/* TAB: NAVIGATION & LAYOUT */}
+          {activeTab === "navigation" && <NavigationTab />}
+
+          {/* TAB: LABELS & LOCALIZATION */}
+          {activeTab === "localization" && <LocalizationTab />}
+
           {/* TAB 1: STORE INFORMATION */}
           {activeTab === "store_info" && (
             <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">

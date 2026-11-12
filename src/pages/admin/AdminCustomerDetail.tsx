@@ -73,6 +73,18 @@ export default function AdminCustomerDetail() {
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
+          {customer.avatar_url ? (
+            <img
+              src={customer.avatar_url}
+              alt={customer.full_name || "Customer"}
+              referrerPolicy="no-referrer"
+              className="h-11 w-11 rounded-2xl object-cover ring-2 ring-emerald-500/20"
+            />
+          ) : (
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800 font-bold text-sm">
+              {(customer.full_name || "C").charAt(0).toUpperCase()}
+            </div>
+          )}
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-extrabold font-heading text-slate-900 tracking-tight">

@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { BrandLogo } from "./BrandLogo";
 import {
   Plus,
   CheckCircle2,
@@ -11,6 +12,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { useCategories } from "@/hooks/useCategories";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
+import type { NavigationConfig, StoreInfo } from "@/types/storeSettings";
 import { SOCIAL_LINKS, SUPPORT_INFO } from "@/config/constants";
 import {
   InstagramBrandIcon,
@@ -30,6 +33,8 @@ const FALLBACK_FOOTER_CATEGORIES = [
 
 export const Footer: React.FC = () => {
   const { data: categories = [] } = useCategories();
+  const { data: navConfig } = useStoreSettings<NavigationConfig>("navigation_config");
+  const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
 
   const topCategories =
     categories.length > 0
@@ -91,13 +96,8 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-12">
           {/* COLUMN 1: Brand & Official Socials */}
           <div className="space-y-4">
-            <Link to="/" className="group inline-flex items-center gap-2 font-heading tracking-tight">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-white font-bold shadow-sm shadow-emerald-600/30 group-hover:scale-105 transition-transform">
-                <Plus className="h-5 w-5 stroke-[3]" />
-              </span>
-              <span className="text-xl font-black tracking-tight text-white leading-none">
-                Cervical<span className="text-emerald-400">Pro</span>
-              </span>
+            <Link to="/" className="group inline-flex items-center gap-2 font-heading tracking-tight" aria-label="Home">
+              <BrandLogo variant="white" />
             </Link>
 
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
@@ -150,118 +150,121 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          {/* COLUMN 2: Quick Links */}
-          <div>
-            <h4 className="font-heading text-sm font-bold uppercase tracking-wider text-white mb-4">
-              Quick Links
-            </h4>
-            <ul className="space-y-2.5 text-xs sm:text-sm">
-              <li>
-                <Link to="/" className="hover:text-emerald-400 transition-colors">
-                  Home
-                </Link>
-              </li>
-              <li>
-                <Link to="/products" className="hover:text-emerald-400 transition-colors">
-                  All Products
-                </Link>
-              </li>
-              <li>
-                <Link to="/products?sort=best_selling" className="hover:text-emerald-400 transition-colors">
-                  Best Sellers
-                </Link>
-              </li>
-              <li>
-                <Link to="/products?sort=newest" className="hover:text-emerald-400 transition-colors">
-                  New Arrivals
-                </Link>
-              </li>
-              <li>
-                <Link to="/contact" className="hover:text-emerald-400 transition-colors">
-                  Contact Us
-                </Link>
-              </li>
-              <li>
-                <Link to="/track" className="hover:text-emerald-400 transition-colors">
-                  Track Order
-                </Link>
-              </li>
-            </ul>
-          </div>
+          {/* COLUMNS 2, 3, 4: Dynamic Admin-Configured Columns with Fallback */}
+          {navConfig?.footer?.columns && navConfig.footer.columns.length > 0 ? (
+            navConfig.footer.columns.map((col, idx) => (
+              <div key={idx}>
+                <h4 className="font-heading text-sm font-bold uppercase tracking-wider text-white mb-4">
+                  {col.title}
+                </h4>
+                <ul className="space-y-2.5 text-xs sm:text-sm">
+                  {col.links.map((link, lIdx) => (
+                    <li key={lIdx}>
+                      <Link to={link.url} className="hover:text-emerald-400 transition-colors">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          ) : (
+            <>
+              {/* Fallback COLUMN 2: Quick Links */}
+              <div>
+                <h4 className="font-heading text-sm font-bold uppercase tracking-wider text-white mb-4">
+                  Quick Links
+                </h4>
+                <ul className="space-y-2.5 text-xs sm:text-sm">
+                  <li>
+                    <Link to="/" className="hover:text-emerald-400 transition-colors">
+                      Home
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/products" className="hover:text-emerald-400 transition-colors">
+                      All Products
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/products?sort=best_selling" className="hover:text-emerald-400 transition-colors">
+                      Best Sellers
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/contact" className="hover:text-emerald-400 transition-colors">
+                      Contact Us
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/track" className="hover:text-emerald-400 transition-colors">
+                      Track Order
+                    </Link>
+                  </li>
+                </ul>
+              </div>
 
-          {/* COLUMN 3: Categories */}
-          <div>
-            <h4 className="font-heading text-sm font-bold uppercase tracking-wider text-white mb-4">
-              Categories
-            </h4>
-            <ul className="space-y-2.5 text-xs sm:text-sm">
-              {topCategories.map((cat) => (
-                <li key={cat.id}>
-                  <Link
-                    to={`/category/${cat.slug}`}
-                    className="hover:text-emerald-400 transition-colors"
-                  >
-                    {cat.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+              {/* Fallback COLUMN 3: Categories */}
+              <div>
+                <h4 className="font-heading text-sm font-bold uppercase tracking-wider text-white mb-4">
+                  Categories
+                </h4>
+                <ul className="space-y-2.5 text-xs sm:text-sm">
+                  {topCategories.map((cat) => (
+                    <li key={cat.id}>
+                      <Link
+                        to={`/category/${cat.slug}`}
+                        className="hover:text-emerald-400 transition-colors"
+                      >
+                        {cat.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-          {/* COLUMN 4: Policies & Contact */}
-          <div>
-            <h4 className="font-heading text-sm font-bold uppercase tracking-wider text-white mb-4">
-              Policies & Support
-            </h4>
-            <ul className="space-y-2.5 text-xs sm:text-sm mb-6">
-              <li>
-                <Link to="/shipping-policy" className="hover:text-emerald-400 transition-colors">
-                  Shipping Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/refund-policy" className="hover:text-emerald-400 transition-colors">
-                  Refund & Return Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/privacy-policy" className="hover:text-emerald-400 transition-colors">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/terms" className="hover:text-emerald-400 transition-colors">
-                  Terms of Service
-                </Link>
-              </li>
-              <li>
-                <Link to="/about" className="hover:text-emerald-400 transition-colors">
-                  About Our Brand
-                </Link>
-              </li>
-            </ul>
-
-            <div className="space-y-1.5 text-xs text-slate-400 border-t border-slate-800/70 pt-4">
-              <p className="flex items-center gap-2">
-                <Mail className="h-3.5 w-3.5 text-emerald-500" />
-                <span>{SUPPORT_INFO.email}</span>
-              </p>
-              <p className="flex items-center gap-2">
-                <Phone className="h-3.5 w-3.5 text-emerald-500" />
-                <span>{SUPPORT_INFO.phone}</span>
-              </p>
-              <p className="flex items-center gap-2 text-[11px] text-slate-500">
-                <Clock className="h-3.5 w-3.5 text-slate-500" />
-                <span>{SUPPORT_INFO.hours}</span>
-              </p>
-            </div>
-          </div>
+              {/* Fallback COLUMN 4: Policies & Contact */}
+              <div>
+                <h4 className="font-heading text-sm font-bold uppercase tracking-wider text-white mb-4">
+                  Policies & Support
+                </h4>
+                <ul className="space-y-2.5 text-xs sm:text-sm mb-6">
+                  <li>
+                    <Link to="/shipping-policy" className="hover:text-emerald-400 transition-colors">
+                      Shipping Policy
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/refund-policy" className="hover:text-emerald-400 transition-colors">
+                      Refund & Return Policy
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/privacy-policy" className="hover:text-emerald-400 transition-colors">
+                      Privacy Policy
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/terms" className="hover:text-emerald-400 transition-colors">
+                      Terms of Service
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/about" className="hover:text-emerald-400 transition-colors">
+                      About Our Brand
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            </>
+          )}
         </div>
 
         {/* ─── BOTTOM BAR: COPYRIGHT ONLY (CENTERED) ─── */}
         <div className="mt-12 sm:mt-16 border-t border-slate-800/90 pt-8 text-center text-xs text-slate-500">
           <p>
-            &copy; {new Date().getFullYear()} Cervical Pro (Netrava Wellness Labs Pvt Ltd). All rights reserved.
+            &copy; {new Date().getFullYear()} {storeInfo?.store_name || "Cervical Pro"}
+            {storeInfo?.legal_name ? ` (${storeInfo.legal_name})` : ""}. All rights reserved.
           </p>
         </div>
       </div>

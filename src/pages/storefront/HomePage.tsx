@@ -59,6 +59,7 @@ import {
 } from "@/hooks/useProducts";
 import { useCategories } from "@/hooks/useCategories";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
+import type { HomepageConfig } from "@/types/storeSettings";
 import {
   type ReelItem,
   type ReelsConfigSettings,
@@ -553,10 +554,11 @@ export function HomePage() {
   const { data: featuredData, isLoading: isFeaturedLoading } = useFeaturedProducts(8);
   const { data: newArrivalsData, isLoading: isNewArrivalsLoading } = useNewArrivals(8);
   const { data: categoriesData, isLoading: isCategoriesLoading } = useCategories();
-  const { data: homepageConfig } = useStoreSettings<{ spotlight_product_id?: string | null }>("homepage_config");
-  const { data: reelsConfig } = useStoreSettings<ReelsConfigSettings>("reels_config");
-  const spotlightId = homepageConfig?.spotlight_product_id;
+  const { data: homepageConfig } = useStoreSettings<HomepageConfig>("homepage_config");
+  const hero = homepageConfig?.hero;
+  const spotlightId = homepageConfig?.spotlight_product?.product_id || (homepageConfig as any)?.spotlight_product_id;
   const { data: spotlightProduct } = useProductById(spotlightId || undefined);
+  const { data: reelsConfig } = useStoreSettings<ReelsConfigSettings>("reels_config");
 
   // Dynamic Instagram Reels configuration from Admin Dashboard
   const isReelsSectionEnabled = reelsConfig?.enabled !== false;
@@ -760,42 +762,47 @@ export function HomePage() {
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
             {/* Left Column: Headline, Copy, CTAs, and Trust Stats */}
             <div className="text-center lg:col-span-7 lg:text-left">
-              {/* Doctor Recommended Pill */}
+              {/* Doctor Recommended / Badge Pill */}
               <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 backdrop-blur-md mb-6">
                 <ShieldCheck className="h-4 w-4 text-emerald-400" />
                 <span className="text-xs sm:text-sm font-semibold text-emerald-300">
-                  Doctor-Recommended Orthopedic Care
+                  {hero?.badge_text || "Doctor-Recommended Orthopedic Care"}
                 </span>
               </div>
 
               {/* Main Headline */}
               <h1 className="font-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.12]">
-                Complete Spine & <br className="hidden sm:inline" />
-                <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-200 bg-clip-text text-transparent">
-                  Wellness Solutions
-                </span>
+                {hero?.headline || (
+                  <>
+                    Complete Spine & <br className="hidden sm:inline" />
+                    <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-200 bg-clip-text text-transparent">
+                      Wellness Solutions
+                    </span>
+                  </>
+                )}
               </h1>
 
               {/* Subheadline */}
               <p className="mt-4 sm:mt-6 text-base sm:text-lg md:text-xl text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed font-normal">
-                Doctor-recommended orthopedic products for pain-free living. Relieve neck stiffness, restore healthy posture, and decompress your spine in just 10 minutes a day.
+                {hero?.subheadline ||
+                  "Doctor-recommended orthopedic products for pain-free living. Relieve neck stiffness, restore healthy posture, and decompress your spine in just 10 minutes a day."}
               </p>
 
               {/* Two CTA Buttons */}
               <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
                 <Link
-                  to="/products"
+                  to={hero?.primary_cta?.link || "/products"}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-7 py-4 text-base font-bold text-slate-950 shadow-lg shadow-emerald-500/25 transition-all duration-300 hover:bg-emerald-400 hover:scale-[1.02] hover:shadow-emerald-500/40 active:scale-[0.98]"
                 >
                   <ShoppingBag className="h-5 w-5" />
-                  <span>Shop Best Sellers</span>
+                  <span>{hero?.primary_cta?.text || "Shop Best Sellers"}</span>
                 </Link>
 
                 <a
-                  href="#categories"
+                  href={hero?.secondary_cta?.link || "#categories"}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-7 py-4 text-base font-semibold text-white backdrop-blur-md transition-all duration-300 hover:bg-slate-700 hover:border-slate-600 hover:scale-[1.02] active:scale-[0.98]"
                 >
-                  <span>Explore Categories</span>
+                  <span>{hero?.secondary_cta?.text || "Explore Categories"}</span>
                   <ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-1" />
                 </a>
               </div>

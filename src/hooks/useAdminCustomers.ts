@@ -7,6 +7,7 @@ export interface AdminCustomerListItem {
   full_name: string;
   email: string;
   phone: string | null;
+  avatar_url?: string | null;
   role: string;
   total_orders: number;
   total_spent: number;
@@ -410,6 +411,7 @@ export function useAdminCustomers(options: UseAdminCustomersOptions = {}) {
             full_name: p.full_name || "Customer",
             email: actualEmail,
             phone: actualPhone,
+            avatar_url: p.avatar_url || p.google_avatar_url || null,
             role: p.role || "customer",
             total_orders: stats.count,
             total_spent: stats.spent,

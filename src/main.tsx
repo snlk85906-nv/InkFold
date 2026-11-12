@@ -5,6 +5,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
+import { ThemeProvider } from "@/providers/ThemeProvider";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import App from "./App";
 import "./index.css";
@@ -13,7 +14,7 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 1000 * 60 * 5, // 5 minutes fresh data window
-      gcTime: 1000 * 60 * 15, // 15 minutes garbage collection window
+      gcTime: 1000 * 60 * 30, // 30 minutes garbage collection window
       retry: 1,
       refetchOnWindowFocus: false,
     },
@@ -25,15 +26,16 @@ createRoot(document.getElementById("root")!).render(
     <ErrorBoundary>
       <HelmetProvider>
         <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            <CartProvider>
-              <App />
-              <Toaster position="top-right" richColors closeButton />
-            </CartProvider>
-          </AuthProvider>
+          <ThemeProvider>
+            <AuthProvider>
+              <CartProvider>
+                <App />
+                <Toaster position="top-right" richColors closeButton />
+              </CartProvider>
+            </AuthProvider>
+          </ThemeProvider>
         </QueryClientProvider>
       </HelmetProvider>
     </ErrorBoundary>
   </StrictMode>
 );
-

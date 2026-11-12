@@ -10,64 +10,69 @@
 
 @theme {
   /* Typography */
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-heading: 'Montserrat', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-primary: 'Inter', sans-serif;
+  --font-sans: var(--font-body, 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  --font-heading: var(--font-heading, 'Montserrat', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  --font-primary: var(--font-body, 'Inter', sans-serif);
 
   /* Brand Colors */
-  --color-primary: #00b67a;
-  --color-primary-50: #e6f7f0;
-  --color-primary-100: #c0ebd9;
-  --color-primary-200: #96debf;
-  --color-primary-300: #6bd2a4;
-  --color-primary-400: #42c589;
-  --color-primary-500: #00b67a;
-  --color-primary-600: #009a67;
-  --color-primary-700: #008a5c;
-  --color-primary-800: #006b47;
-  --color-primary-900: #004d33;
-  --color-primary-dark: #008a5c;
-  --color-primary-light: #e6f7f0;
+  --color-primary: var(--color-primary, #00b67a);
+  --color-primary-50: var(--color-primary-50, #e6f7f0);
+  --color-primary-100: var(--color-primary-100, #c0ebd9);
+  --color-primary-200: var(--color-primary-200, #96debf);
+  --color-primary-300: var(--color-primary-300, #6bd2a4);
+  --color-primary-400: var(--color-primary-400, #42c589);
+  --color-primary-500: var(--color-primary-500, #00b67a);
+  --color-primary-600: var(--color-primary-600, #009a67);
+  --color-primary-700: var(--color-primary-700, #008a5c);
+  --color-primary-800: var(--color-primary-800, #006b47);
+  --color-primary-900: var(--color-primary-900, #004d33);
+  --color-primary-dark: var(--color-primary-dark, #008a5c);
+  --color-primary-light: var(--color-primary-light, #e6f7f0);
 
-  --color-secondary: #22c55e;
-  --color-secondary-dark: #16a34a;
-  --color-accent: #f59e0b;
-  --color-accent-dark: #d97706;
+  --color-secondary: var(--color-secondary, #22c55e);
+  --color-secondary-dark: var(--color-secondary-dark, #16a34a);
+  --color-accent: var(--color-accent, #f59e0b);
+  --color-accent-dark: var(--color-accent-dark, #d97706);
 
   /* Semantic Feedback Colors */
-  --color-success: #22c55e;
-  --color-error: #ef4444;
-  --color-warning: #f59e0b;
-  --color-info: #3b82f6;
+  --color-success: var(--color-success, #22c55e);
+  --color-error: var(--color-danger, #ef4444);
+  --color-warning: var(--color-warning, #f59e0b);
+  --color-info: var(--color-info, #3b82f6);
 
   /* Neutral & Text Colors */
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #64748b;
-  --color-text-muted: #94a3b8;
+  --color-text-primary: var(--color-text-primary, #0f172a);
+  --color-text-secondary: var(--color-text-secondary, #64748b);
+  --color-text-muted: var(--color-text-muted, #94a3b8);
 
-  --color-background: #ffffff;
-  --color-background-secondary: #f8fafc;
-  --color-background-tertiary: #f1f5f9;
+  --color-background: var(--color-bg-primary, #ffffff);
+  --color-background-secondary: var(--color-bg-secondary, #f8fafc);
+  --color-background-tertiary: var(--color-bg-tertiary, #f1f5f9);
 
-  --color-border: #e2e8f0;
-  --color-border-light: #f1f5f9;
-  --color-border-dark: #cbd5e1;
+  --color-border: var(--color-border-default, #e2e8f0);
+  --color-border-light: var(--color-border-light, #f1f5f9);
+  --color-border-dark: var(--color-border-dark, #cbd5e1);
 
   /* Radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
-  --radius-full: 9999px;
+  --radius-sm: var(--radius-sm, 8px);
+  --radius-md: var(--radius-md, 12px);
+  --radius-lg: var(--radius-lg, 16px);
+  --radius-xl: var(--radius-xl, 24px);
+  --radius-full: var(--radius-full, 9999px);
+  --radius-button: var(--radius-button, 12px);
+  --radius-card: var(--radius-card, 16px);
+  --radius-badge: var(--radius-badge, 9999px);
+  --radius-input: var(--radius-input, 8px);
 
   /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.03);
-  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
-  --shadow-glow: 0 0 25px rgba(0, 182, 122, 0.25);
-  --shadow-card: 0 2px 8px -2px rgba(0, 0, 0, 0.05), 0 1px 4px -1px rgba(0, 0, 0, 0.03);
-  --shadow-card-hover: 0 12px 24px -6px rgba(0, 0, 0, 0.1), 0 4px 8px -2px rgba(0, 0, 0, 0.06);
+  --shadow-sm: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+  --shadow-md: var(--shadow-md, 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05));
+  --shadow-lg: var(--shadow-lg, 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.03));
+  --shadow-xl: var(--shadow-xl, 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.04));
+  --shadow-glow: var(--shadow-glow, 0 0 25px rgba(0, 182, 122, 0.25));
+  --shadow-card: var(--shadow-card, 0 2px 8px -2px rgba(0, 0, 0, 0.05), 0 1px 4px -1px rgba(0, 0, 0, 0.03));
+  --shadow-card-hover: var(--shadow-card-hover, 0 12px 24px -6px rgba(0, 0, 0, 0.1), 0 4px 8px -2px rgba(0, 0, 0, 0.06));
+  --shadow-button: var(--shadow-button, 0 4px 14px rgba(0, 182, 122, 0.4));
 
   /* Animation definitions for Tailwind utility mapping */
   --animate-float: float 3s ease-in-out infinite;
@@ -84,32 +89,90 @@
 :root {
   /* Colors */
   --color-primary: #00b67a;
+  --color-primary-hover: #009a67;
   --color-primary-dark: #008a5c;
   --color-primary-light: #e6f7f0;
+  --color-primary-50: #e6f7f0;
+  --color-primary-100: #ccefe1;
+  --color-primary-500: #00b67a;
+  --color-primary-600: #009a67;
+  --color-primary-700: #008a5c;
+  --color-primary-800: #006b47;
+  --color-primary-900: #004d33;
+
   --color-secondary: #22c55e;
+  --color-secondary-hover: #16a34a;
   --color-accent: #f59e0b;
-  --color-accent-dark: #d97706;
+  --color-accent-hover: #d97706;
+
+  --color-danger: #ef4444;
+  --color-danger-hover: #dc2626;
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-info: #3b82f6;
 
   --color-text-primary: #0f172a;
   --color-text-secondary: #64748b;
   --color-text-muted: #94a3b8;
+  --color-text-inverse: #ffffff;
 
-  --color-background: #ffffff;
-  --color-background-secondary: #f8fafc;
-  --color-background-tertiary: #f1f5f9;
+  --color-bg-primary: #ffffff;
+  --color-bg-secondary: #f8fafc;
+  --color-bg-tertiary: #f1f5f9;
+  --color-bg-dark: #020617;
+  --color-bg-dark-secondary: #0f172a;
 
-  --color-border: #e2e8f0;
+  --color-border-default: #e2e8f0;
   --color-border-light: #f1f5f9;
   --color-border-dark: #cbd5e1;
+  --color-border-focus: #00b67a;
 
-  --color-success: #22c55e;
-  --color-error: #ef4444;
-  --color-warning: #f59e0b;
-  --color-info: #3b82f6;
+  --color-gradient-hero-from: #020617;
+  --color-gradient-hero-via: #0f172a;
+  --color-gradient-hero-to: #064e3b;
+
+  --color-rating-star: #fbbf24;
+  --color-discount-badge: #ef4444;
+  --color-free-shipping-bar: #00b67a;
 
   /* Typography */
   --font-primary: 'Inter', sans-serif;
+  --font-body: 'Inter', sans-serif;
   --font-heading: 'Montserrat', sans-serif;
+  --font-accent: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Font Sizes */
+  --fs-h1: 48px;
+  --fs-h2: 36px;
+  --fs-h3: 30px;
+  --fs-h4: 24px;
+  --fs-h5: 20px;
+  --fs-h6: 18px;
+  --fs-body-lg: 18px;
+  --fs-body: 16px;
+  --fs-body-sm: 14px;
+  --fs-caption: 12px;
+  --fs-tiny: 10px;
+
+  /* Font Weights */
+  --fw-heading-primary: 800;
+  --fw-heading-secondary: 700;
+  --fw-heading-tertiary: 600;
+  --fw-body-regular: 400;
+  --fw-body-medium: 500;
+  --fw-body-semibold: 600;
+  --fw-body-bold: 700;
+
+  /* Line Heights */
+  --lh-heading: 1.2;
+  --lh-body: 1.6;
+  --lh-tight: 1.3;
+  --lh-relaxed: 1.75;
+
+  /* Letter Spacing */
+  --ls-heading: -0.02em;
+  --ls-body: 0;
 
   /* Spacing & Layout Tokens (PRD v2.0 Section 3.3) */
   --section-padding: 80px;
@@ -133,12 +196,19 @@
   --radius-lg: 16px;
   --radius-xl: 24px;
   --radius-full: 9999px;
+  --radius-button: 12px;
+  --radius-card: 16px;
+  --radius-badge: 9999px;
+  --radius-input: 8px;
 
   /* Shadows */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.03);
   --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+  --shadow-card: 0 2px 8px -2px rgba(0, 0, 0, 0.05), 0 1px 4px -1px rgba(0, 0, 0, 0.03);
+  --shadow-card-hover: 0 12px 24px -6px rgba(0, 0, 0, 0.1), 0 4px 8px -2px rgba(0, 0, 0, 0.06);
+  --shadow-button: 0 4px 14px rgba(0, 182, 122, 0.4);
   --shadow-glow: 0 0 25px rgba(0, 182, 122, 0.25);
 }
 

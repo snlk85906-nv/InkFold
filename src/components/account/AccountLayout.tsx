@@ -16,6 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUserOrders } from "@/hooks/useUserOrders";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { Container } from "@/components/ui/Container";
+import { getUserInitials, getUserAvatarUrl, getUserDisplayName } from "@/lib/avatar";
 import { toast } from "sonner";
 
 interface AccountLayoutProps {
@@ -35,7 +36,7 @@ export const AccountLayout: React.FC<AccountLayoutProps> = ({
   breadcrumbItems,
   action,
 }) => {
-  const { user, profile, signOut, isAdmin, isManager } = useAuth();
+  const { user, profile, signOut, isAdmin, isManager, avatarUrl: authAvatarUrl, displayName: authDisplayName } = useAuth();
   const { data: orders = [] } = useUserOrders();
   const location = useLocation();
   const navigate = useNavigate();
@@ -97,19 +98,10 @@ export const AccountLayout: React.FC<AccountLayoutProps> = ({
     },
   ];
 
-  // Derive display name & initials
-  const displayName =
-    profile?.full_name ||
-    user?.user_metadata?.full_name ||
-    user?.email?.split("@")[0] ||
-    "Customer";
-
-  const userInitials = displayName
-    .split(" ")
-    .map((n: string) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  // Derive display name, avatar, and initials
+  const displayName = authDisplayName || getUserDisplayName(user, profile, "Customer");
+  const avatarUrl = authAvatarUrl || getUserAvatarUrl(user, profile);
+  const userInitials = getUserInitials(displayName);
 
   const defaultBreadcrumbs = [
     { label: "Home", href: "/" },
@@ -132,18 +124,27 @@ export const AccountLayout: React.FC<AccountLayoutProps> = ({
 
           <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div className="flex items-center gap-4 sm:gap-5">
-              {/* Avatar / Initials */}
-              <div className="relative flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 font-heading text-xl sm:text-2xl font-bold text-white shadow-lg shadow-emerald-500/25 ring-4 ring-white/10">
-                {profile?.avatar_url ? (
+              {/* Avatar / Initials / Google Profile Picture */}
+              <div className="relative flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 font-heading text-xl sm:text-2xl font-bold text-white shadow-lg shadow-emerald-500/25 ring-4 ring-white/10 overflow-hidden">
+                {avatarUrl ? (
                   <img
-                    src={profile.avatar_url}
+                    src={avatarUrl}
                     alt={displayName}
-                    className="h-full w-full rounded-2xl object-cover"
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLElement).style.display = "none";
+                      const fallback = e.currentTarget.parentElement?.querySelector(".account-avatar-fallback");
+                      if (fallback) (fallback as HTMLElement).classList.remove("hidden");
+                    }}
                   />
                 ) : (
                   userInitials
                 )}
-                <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-slate-900">
+                <span className="account-avatar-fallback hidden flex items-center justify-center h-full w-full text-white font-bold text-xl sm:text-2xl">
+                  {userInitials}
+                </span>
+                <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-slate-900 z-10">
                   <ShieldCheck className="h-3.5 w-3.5" />
                 </span>
               </div>

@@ -20,6 +20,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { ScrollToTop } from "@/components/common/ScrollToTop";
 import { cn } from "@/lib/utils";
+import { getUserInitials } from "@/lib/avatar";
 
 // Route title mapping helper
 function getPageBreadcrumbs(pathname: string): { title: string; crumbs: { label: string; href?: string }[] } {
@@ -60,7 +61,7 @@ function getPageBreadcrumbs(pathname: string): { title: string; crumbs: { label:
 }
 
 export function AdminLayout() {
-  const { user, profile, signOut } = useAuth();
+  const { user, profile, avatarUrl, displayName: authDisplayName, signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -108,14 +109,9 @@ export function AdminLayout() {
     navigate("/login");
   };
 
-  const displayName = profile?.full_name || user?.email?.split("@")[0] || "Admin User";
+  const displayName = authDisplayName || profile?.full_name || user?.email?.split("@")[0] || "Admin User";
   const userRole = profile?.role || "admin";
-  const userInitials = displayName
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const userInitials = getUserInitials(displayName) || "AD";
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col lg:flex-row text-slate-800 font-sans antialiased">
@@ -207,8 +203,25 @@ export function AdminLayout() {
                 aria-expanded={profileDropdownOpen}
                 aria-haspopup="true"
               >
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-slate-900 to-slate-700 text-white font-bold text-xs shadow-xs">
-                  {userInitials || "AD"}
+                <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-slate-900 to-slate-700 text-white font-bold text-xs shadow-xs overflow-hidden">
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt={displayName}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = "none";
+                        const fallback = e.currentTarget.parentElement?.querySelector(".admin-avatar-fallback");
+                        if (fallback) (fallback as HTMLElement).classList.remove("hidden");
+                      }}
+                    />
+                  ) : (
+                    userInitials || "AD"
+                  )}
+                  <span className="admin-avatar-fallback hidden font-bold text-xs text-white">
+                    {userInitials || "AD"}
+                  </span>
                 </div>
                 <div className="hidden lg:flex flex-col text-left">
                   <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">

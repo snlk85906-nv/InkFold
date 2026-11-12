@@ -32,6 +32,11 @@ export function AuthCallbackPage() {
         const user = session?.user;
         if (!user) return;
 
+        // Extract Google profile metadata
+        const meta = user.user_metadata || {};
+        const googleAvatar = meta.avatar_url || meta.picture || null;
+        const googleName = meta.full_name || meta.name || null;
+
         // Fetch user profile to check phone verification status
         const { data: profileData, error: profileErr } = await (supabase
           .from("profiles") as any)
@@ -41,6 +46,44 @@ export function AuthCallbackPage() {
 
         if (profileErr) {
           console.warn("[AuthCallback] Profile fetch warning:", profileErr.message);
+        }
+
+        // Sync Google avatar, name, and provider into profiles table if needed
+        if (profileData) {
+          const updates: Record<string, any> = {};
+          if (googleAvatar && (!profileData.avatar_url || !profileData.google_avatar_url)) {
+            if (!profileData.avatar_url) updates.avatar_url = googleAvatar;
+            if (!profileData.google_avatar_url) updates.google_avatar_url = googleAvatar;
+          }
+          if (googleName && (!profileData.full_name || profileData.full_name.trim() === "")) {
+            updates.full_name = googleName;
+          }
+          if (!profileData.google_email && user.email) {
+            updates.google_email = user.email;
+          }
+          if (!profileData.auth_provider) {
+            updates.auth_provider = "google";
+          }
+          if (Object.keys(updates).length > 0) {
+            updates.updated_at = new Date().toISOString();
+            await (supabase.from("profiles") as any)
+              .update(updates)
+              .eq("id", user.id);
+          }
+        } else {
+          // If no profile exists yet, create one
+          await (supabase.from("profiles") as any).insert({
+            id: user.id,
+            email: user.email,
+            google_email: user.email,
+            full_name: googleName,
+            avatar_url: googleAvatar,
+            google_avatar_url: googleAvatar,
+            auth_provider: "google",
+            role: "customer",
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          });
         }
 
         await refreshProfile();
