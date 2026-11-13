@@ -16,7 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useLabel } from "@/hooks/useLabel";
 import type { NavigationConfig } from "@/types/storeSettings";
-import { BrandLogo } from "./BrandLogo";
+import { BrandLogo } from "@/components/common/BrandLogo";
 import { cn } from "@/lib/utils";
 import { getUserInitials } from "@/lib/avatar";
 

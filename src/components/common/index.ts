@@ -8,3 +8,4 @@ export * from './PriceDisplay';
 export * from './ImageWithFallback';
 export * from './ErrorBoundary';
 export * from './ErrorState';
+export * from './BrandLogo';

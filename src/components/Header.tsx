@@ -3,6 +3,7 @@ import { Icon } from './icons/Icon';
 import { Container } from './ui/Container';
 import { siteConfig } from '../config/siteConfig';
 import { useCart } from '../context/CartContext';
+import { BrandLogo } from '@/components/common/BrandLogo';
 
 export function Header() {
   const { header, site } = siteConfig;
@@ -42,15 +43,8 @@ export function Header() {
         <Container className="px-[15px]">
           <div className="flex items-center justify-between h-[64px] md:h-[72px]">
             {/* Logo */}
-            <a href="#home" className="flex items-center gap-2 group">
-              {site.logo.showIcon && (
-                <div className="w-8 h-8 md:w-9 md:h-9 bg-gradient-to-br from-primary to-primary-dark rounded-lg flex items-center justify-center text-white shadow-md group-hover:shadow-lg transition-shadow">
-                  <Icon name="eye-filled" size={18} className="text-white" />
-                </div>
-              )}
-              <span className="text-lg md:text-xl font-extrabold tracking-tight text-gray-900 group-hover:text-primary transition-colors">
-                {site.logo.text}
-              </span>
+            <a href="#home" className="flex items-center gap-2 group" aria-label="Home">
+              <BrandLogo variant="full" />
             </a>
 
             {/* Desktop Navigation */}
@@ -113,12 +107,7 @@ export function Header() {
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b bg-gradient-to-r from-primary/5 to-transparent">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-gradient-to-br from-primary to-primary-dark rounded-lg flex items-center justify-center text-white">
-                <Icon name="eye-filled" size={16} className="text-white" />
-              </div>
-              <span className="text-lg font-bold text-gray-900">{site.logo.text}</span>
-            </div>
+            <BrandLogo variant="full" />
             <button
               onClick={() => setIsMobileMenuOpen(false)}
               className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors"

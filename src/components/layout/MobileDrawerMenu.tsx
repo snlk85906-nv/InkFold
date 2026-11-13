@@ -28,6 +28,7 @@ import {
 } from "@/components/icons/BrandIcons";
 import { cn } from "@/lib/utils";
 import { getUserInitials } from "@/lib/avatar";
+import { BrandLogo } from "@/components/common/BrandLogo";
 
 interface MobileDrawerMenuProps {
   isOpen: boolean;
@@ -51,16 +52,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
       size="md"
       className="p-0 flex flex-col bg-white"
       showCloseButton={true}
-      title={
-        <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white font-heading font-black text-sm shadow-xs">
-            +
-          </span>
-          <span className="font-heading font-extrabold text-base tracking-tight text-slate-900">
-            Cervical<span className="text-emerald-600">Pro</span>
-          </span>
-        </div>
-      }
+      title={<BrandLogo variant="full" />}
     >
       <div className="flex flex-col h-full justify-between">
         {/* Navigation Section */}
