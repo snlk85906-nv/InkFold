@@ -6,19 +6,24 @@ export interface ThemeProviderProps {
   children: React.ReactNode;
 }
 
+/**
+ * ThemeProvider component described in PRD Section 5.2.
+ * Reads theme, typography, and brand asset configs from Supabase
+ * and injects CSS custom properties onto the document root.
+ */
 export function ThemeProvider({ children }: ThemeProviderProps) {
   const { data: themeConfig } = useStoreSettings<ThemeConfig>("theme_config");
   const { data: typographyConfig } = useStoreSettings<TypographyConfig>("typography_config");
   const { data: brandAssets } = useStoreSettings<BrandAssets>("brand_assets");
 
-  // 1. ─── Inject Color, Radius, Shadow Variables ───
+  // 1. ─── Color, Radius & Shadow Injection (depends on themeConfig) ───
   useEffect(() => {
     if (!themeConfig) return;
 
     const root = document.documentElement;
     const { colors, border_radius, shadows } = themeConfig;
 
-    // Colors
+    // Colors: --color-${key.replace(/_/g, '-')} = value
     if (colors) {
       Object.entries(colors).forEach(([key, value]) => {
         if (value) {
@@ -27,16 +32,19 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
       });
     }
 
-    // Border Radius
+    // Border Radius: --radius-${key} = value
     if (border_radius) {
       Object.entries(border_radius).forEach(([key, value]) => {
         if (value) {
-          root.style.setProperty(`--radius-${key.replace(/_/g, "-")}`, value as string);
+          root.style.setProperty(`--radius-${key}`, value as string);
+          if (key.includes("_")) {
+            root.style.setProperty(`--radius-${key.replace(/_/g, "-")}`, value as string);
+          }
         }
       });
     }
 
-    // Shadows
+    // Shadows: --shadow-${key.replace(/_/g, '-')} = value
     if (shadows) {
       Object.entries(shadows).forEach(([key, value]) => {
         if (value) {
@@ -46,14 +54,14 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     }
   }, [themeConfig]);
 
-  // 2. ─── Inject Typography CSS Variables ───
+  // 2. ─── Typography Injection (depends on typographyConfig) ───
   useEffect(() => {
     if (!typographyConfig) return;
 
     const root = document.documentElement;
     const { font_families, font_sizes, font_weights, line_heights, letter_spacing } = typographyConfig;
 
-    // Font Families
+    // Font family variables
     if (font_families) {
       if (font_families.heading) {
         root.style.setProperty("--font-heading", `'${font_families.heading}', system-ui, sans-serif`);
@@ -71,70 +79,88 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
       }
     }
 
-    // Font Sizes
+    // Font sizes: --fs-${key}
     if (font_sizes) {
       Object.entries(font_sizes).forEach(([key, value]) => {
         if (value) {
-          root.style.setProperty(`--fs-${key.replace(/_/g, "-")}`, value as string);
+          root.style.setProperty(`--fs-${key}`, value as string);
+          if (key.includes("_")) {
+            root.style.setProperty(`--fs-${key.replace(/_/g, "-")}`, value as string);
+          }
         }
       });
     }
 
-    // Font Weights
+    // Font weights: --fw-${key}
     if (font_weights) {
       Object.entries(font_weights).forEach(([key, value]) => {
-        if (value) {
-          root.style.setProperty(`--fw-${key.replace(/_/g, "-")}`, String(value));
+        if (value !== undefined && value !== null) {
+          root.style.setProperty(`--fw-${key}`, String(value));
+          if (key.includes("_")) {
+            root.style.setProperty(`--fw-${key.replace(/_/g, "-")}`, String(value));
+          }
         }
       });
     }
 
-    // Line Heights
+    // Line heights: --lh-${key}
     if (line_heights) {
       Object.entries(line_heights).forEach(([key, value]) => {
         if (value) {
-          root.style.setProperty(`--lh-${key.replace(/_/g, "-")}`, value as string);
+          root.style.setProperty(`--lh-${key}`, value as string);
+          if (key.includes("_")) {
+            root.style.setProperty(`--lh-${key.replace(/_/g, "-")}`, value as string);
+          }
         }
       });
     }
 
-    // Letter Spacing
+    // Letter spacing: --ls-${key}
     if (letter_spacing) {
       Object.entries(letter_spacing).forEach(([key, value]) => {
         if (value) {
-          root.style.setProperty(`--ls-${key.replace(/_/g, "-")}`, value as string);
+          root.style.setProperty(`--ls-${key}`, value as string);
+          if (key.includes("_")) {
+            root.style.setProperty(`--ls-${key.replace(/_/g, "-")}`, value as string);
+          }
         }
       });
     }
   }, [typographyConfig]);
 
-  // 3. ─── Dynamic Google Fonts Loading ───
+  // 3. ─── Dynamic Google Fonts Loading (depends on typographyConfig?.google_fonts_import) ───
   useEffect(() => {
     if (!typographyConfig?.google_fonts_import) return;
 
-    const existingLink = document.getElementById("dynamic-google-fonts") as HTMLLinkElement | null;
-    if (existingLink && existingLink.href === typographyConfig.google_fonts_import) {
-      return;
-    }
-
+    // Remove any existing dynamic google fonts link element
+    const existingLink = document.getElementById("dynamic-google-fonts");
     if (existingLink) {
       existingLink.remove();
     }
 
+    // Create new <link rel="stylesheet"> with the Google Fonts URL and append to document.head
     const link = document.createElement("link");
     link.id = "dynamic-google-fonts";
     link.rel = "stylesheet";
     link.href = typographyConfig.google_fonts_import;
     document.head.appendChild(link);
+
+    // Cleanup on unmount or URL change
+    return () => {
+      const el = document.getElementById("dynamic-google-fonts");
+      if (el) {
+        el.remove();
+      }
+    };
   }, [typographyConfig?.google_fonts_import]);
 
-  // 4. ─── Dynamic Favicon Injection ───
+  // 4. ─── Dynamic Favicon Injection (depends on brandAssets?.favicon) ───
   useEffect(() => {
     if (!brandAssets?.favicon) return;
 
     const { svg_url, ico_url, apple_touch_url } = brandAssets.favicon;
 
-    // SVG Favicon
+    // Update <link rel="icon" type="image/svg+xml"> href
     if (svg_url) {
       let svgLink = document.querySelector('link[rel="icon"][type="image/svg+xml"]') as HTMLLinkElement | null;
       if (!svgLink) {
@@ -146,9 +172,9 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
       svgLink.href = svg_url;
     }
 
-    // ICO Favicon
+    // Update <link rel="icon" type="image/x-icon"> href
     if (ico_url) {
-      let icoLink = document.querySelector('link[rel="icon"]:not([type="image/svg+xml"])') as HTMLLinkElement | null;
+      let icoLink = document.querySelector('link[rel="icon"][type="image/x-icon"]') as HTMLLinkElement | null;
       if (!icoLink) {
         icoLink = document.createElement("link");
         icoLink.rel = "icon";
@@ -158,7 +184,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
       icoLink.href = ico_url;
     }
 
-    // Apple Touch Icon
+    // Update <link rel="apple-touch-icon"> href
     if (apple_touch_url) {
       let appleLink = document.querySelector('link[rel="apple-touch-icon"]') as HTMLLinkElement | null;
       if (!appleLink) {
@@ -172,4 +198,3 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
 
   return <>{children}</>;
 }
-

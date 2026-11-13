@@ -1,105 +1,105 @@
 /**
  * Store Settings Configuration Types & Schemas
- * Single Source of Truth for all Supabase `store_settings` rows.
- * Defines strictly typed structures for all 11+ admin-configurable domains.
+ * Single Source of Truth for all Supabase `store_settings` rows as defined in PRD Section 4.2.
+ * Defines strictly typed structures for all 15 admin-configurable domains.
  */
 
 // ─── 1. Store Information (store_info) ──────────────────────────────────────
 export interface StoreInfo {
-  store_name: string;
-  tagline: string;
-  legal_name: string;
-  contact_email: string;
-  support_email: string;
-  contact_phone: string;
-  whatsapp_number: string;
-  whatsapp_prefilled_message: string;
+  store_name: string;                    // "Cervical Pro"
+  tagline: string;                       // "Orthopedic Tech"
+  legal_name: string;                    // "CervicalPro Healthcare Pvt. Ltd."
+  contact_email: string;                 // "support@cervicalpro.in"
+  support_email: string;                 // "help@cervicalpro.in"
+  contact_phone: string;                 // "+91-9876543210"
+  whatsapp_number: string;              // "919876543210"
+  whatsapp_prefilled_message: string;   // "Hi! I need help with my order"
   address: {
     line1: string;
-    line2: string;
+    line2?: string;
     city: string;
     state: string;
     pincode: string;
     country: string;
   };
   social_links: {
-    instagram: string;
-    facebook: string;
-    twitter: string;
-    youtube: string;
-    linkedin: string;
-    pinterest: string;
+    instagram?: string;
+    facebook?: string;
+    twitter?: string;
+    youtube?: string;
+    linkedin?: string;
+    pinterest?: string;
   };
-  business_hours: string;
-  currency: string;
-  currency_symbol: string;
-  locale: string;
+  business_hours: string;               // "Mon-Sat, 9 AM - 7 PM IST"
+  currency: string;                     // "INR"
+  currency_symbol: string;             // "₹"
+  locale: string;                       // "en-IN"
 }
 
 // ─── 2. Brand Identity & Colors (theme_config) ──────────────────────────────
 export interface ThemeConfig {
   colors: {
-    primary: string;
-    primary_hover: string;
-    primary_dark: string;
-    primary_light: string;
-    primary_50: string;
-    primary_100: string;
-    primary_500: string;
-    primary_600: string;
-    primary_700: string;
-    primary_800: string;
-    primary_900: string;
+    primary: string;           // "#00b67a" — Main brand color
+    primary_hover: string;     // "#009a67"
+    primary_dark: string;      // "#008a5c"
+    primary_light: string;     // "#e6f7f0"
+    primary_50: string;        // "#e6f7f0"
+    primary_100: string;       // "#ccefe1"
+    primary_500: string;       // "#00b67a"
+    primary_600: string;       // "#009a67"
+    primary_700: string;       // "#008a5c"
+    primary_800: string;       // "#006b47"
+    primary_900: string;       // "#004d33"
 
-    secondary: string;
-    secondary_hover: string;
+    secondary: string;         // "#22c55e"
+    secondary_hover: string;   // "#16a34a"
 
-    accent: string;
-    accent_hover: string;
+    accent: string;            // "#f59e0b" — Urgency/highlight
+    accent_hover: string;      // "#d97706"
 
-    danger: string;
-    danger_hover: string;
+    danger: string;            // "#ef4444"
+    danger_hover: string;      // "#dc2626"
 
-    success: string;
-    warning: string;
-    info: string;
+    success: string;           // "#22c55e"
+    warning: string;           // "#f59e0b"
+    info: string;              // "#3b82f6"
 
-    text_primary: string;
-    text_secondary: string;
-    text_muted: string;
-    text_inverse: string;
+    text_primary: string;      // "#0f172a"
+    text_secondary: string;    // "#64748b"
+    text_muted: string;        // "#94a3b8"
+    text_inverse: string;      // "#ffffff"
 
-    bg_primary: string;
-    bg_secondary: string;
-    bg_tertiary: string;
-    bg_dark: string;
-    bg_dark_secondary: string;
+    bg_primary: string;        // "#ffffff"
+    bg_secondary: string;      // "#f8fafc"
+    bg_tertiary: string;       // "#f1f5f9"
+    bg_dark: string;           // "#020617"
+    bg_dark_secondary: string; // "#0f172a"
 
-    border_default: string;
-    border_light: string;
-    border_focus: string;
+    border_default: string;    // "#e2e8f0"
+    border_light: string;      // "#f1f5f9"
+    border_focus: string;      // "#00b67a"
 
-    gradient_hero_from: string;
-    gradient_hero_via: string;
-    gradient_hero_to: string;
+    gradient_hero_from: string;    // "#020617"
+    gradient_hero_via: string;     // "#0f172a"
+    gradient_hero_to: string;      // "#064e3b"
 
-    rating_star: string;
-    discount_badge: string;
-    free_shipping_bar: string;
+    rating_star: string;       // "#fbbf24"
+    discount_badge: string;    // "#ef4444"
+    free_shipping_bar: string; // "#00b67a"
   };
 
   border_radius: {
-    none: string;
-    sm: string;
-    md: string;
-    lg: string;
-    xl: string;
-    '2xl': string;
-    full: string;
-    button: string;
-    card: string;
-    badge: string;
-    input: string;
+    none: string;      // "0px"
+    sm: string;        // "4px"
+    md: string;        // "8px"
+    lg: string;        // "12px"
+    xl: string;        // "16px"
+    '2xl': string;     // "24px"
+    full: string;      // "9999px"
+    button: string;    // "12px"
+    card: string;      // "16px"
+    badge: string;     // "9999px"
+    input: string;     // "8px"
   };
 
   shadows: {
@@ -107,130 +107,131 @@ export interface ThemeConfig {
     md: string;
     lg: string;
     xl: string;
-    card: string;
-    card_hover: string;
-    button: string;
-    header: string;
-    dropdown: string;
+    card: string;           // "0 1px 3px rgba(0,0,0,0.06)"
+    card_hover: string;     // "0 20px 60px rgba(0,0,0,0.12)"
+    button: string;         // "0 4px 14px rgba(0,182,122,0.4)"
+    header: string;         // "0 1px 3px rgba(0,0,0,0.05)"
+    dropdown: string;       // "0 10px 40px rgba(0,0,0,0.12)"
   };
 
   transitions: {
-    default: string;
-    slow: string;
-    bounce: string;
+    default: string;     // "all 0.2s ease"
+    slow: string;        // "all 0.4s ease"
+    bounce: string;      // "all 0.3s cubic-bezier(0.68,-0.55,0.265,1.55)"
   };
 }
 
 // ─── 3. Typography System (typography_config) ────────────────────────────────
 export interface TypographyConfig {
   font_families: {
-    heading: string;
-    body: string;
-    accent: string;
-    monospace: string;
+    heading: string;         // "Montserrat"
+    body: string;            // "Inter"
+    accent: string;          // "Inter" (for badges, prices)
+    monospace: string;       // "JetBrains Mono" (for codes, SKUs)
   };
 
-  google_fonts_import: string;
+  google_fonts_import: string;  // Full Google Fonts URL string
 
   font_sizes: {
-    h1: string;
-    h2: string;
-    h3: string;
-    h4: string;
-    h5: string;
-    h6: string;
+    // Pixel values that get converted to rem
+    h1: string;    // "48px"
+    h2: string;    // "36px"
+    h3: string;    // "30px"
+    h4: string;    // "24px"
+    h5: string;    // "20px"
+    h6: string;    // "18px"
 
-    body_lg: string;
-    body: string;
-    body_sm: string;
+    body_lg: string;   // "18px"
+    body: string;      // "16px"
+    body_sm: string;   // "14px"
 
-    caption: string;
-    tiny: string;
-    overline: string;
+    caption: string;   // "12px"
+    tiny: string;      // "10px"
+    overline: string;  // "11px"
 
-    price_large: string;
-    price_medium: string;
-    price_small: string;
+    price_large: string;   // "32px"
+    price_medium: string;  // "24px"
+    price_small: string;   // "18px"
 
-    button_lg: string;
-    button_md: string;
-    button_sm: string;
+    button_lg: string;     // "16px"
+    button_md: string;     // "14px"
+    button_sm: string;     // "12px"
 
-    badge: string;
-    nav_link: string;
-    footer_text: string;
+    badge: string;         // "11px"
+    nav_link: string;      // "14px"
+    footer_text: string;   // "14px"
   };
 
   font_weights: {
-    heading_primary: number;
-    heading_secondary: number;
-    heading_tertiary: number;
-    body_regular: number;
-    body_medium: number;
-    body_semibold: number;
-    body_bold: number;
-    button: number;
-    badge: number;
-    price: number;
-    nav_link: number;
+    heading_primary: number;     // 800 (black)
+    heading_secondary: number;   // 700 (bold)
+    heading_tertiary: number;    // 600 (semibold)
+    body_regular: number;        // 400
+    body_medium: number;         // 500
+    body_semibold: number;       // 600
+    body_bold: number;           // 700
+    button: number;              // 600
+    badge: number;               // 700
+    price: number;               // 700
+    nav_link: number;            // 500
   };
 
   line_heights: {
-    heading: string;
-    body: string;
-    tight: string;
-    relaxed: string;
+    heading: string;    // "1.2"
+    body: string;       // "1.6"
+    tight: string;      // "1.3"
+    relaxed: string;    // "1.75"
   };
 
   letter_spacing: {
-    heading: string;
-    body: string;
-    overline: string;
-    button: string;
-    badge: string;
-    logo_tagline: string;
+    heading: string;        // "-0.02em"
+    body: string;           // "0"
+    overline: string;       // "0.15em"
+    button: string;         // "0.02em"
+    badge: string;          // "0.05em"
+    logo_tagline: string;   // "0.2em"
   };
 
   text_transform: {
-    overline: string;
-    badge: string;
-    button: string;
-    nav_link: string;
+    overline: string;    // "uppercase"
+    badge: string;       // "uppercase"
+    button: string;      // "none"
+    nav_link: string;    // "none"
   };
 }
 
 // ─── 4. Brand Assets & Logos (brand_assets) ──────────────────────────────────
 export interface BrandAssets {
   logo: {
-    primary_url: string;
-    white_url: string;
-    dark_url: string;
-    icon_only_url: string;
-    width: number;
-    height: number;
-    alt_text: string;
+    primary_url: string;           // Full color logo (Supabase Storage URL)
+    white_url: string;             // White version for dark backgrounds
+    dark_url: string;              // Dark version for light backgrounds
+    icon_only_url: string;         // Square icon without text
+    width: number;                 // Display width in px (e.g., 160)
+    height: number;                // Display height in px (e.g., 40)
+    alt_text: string;              // "Cervical Pro - Orthopedic Tech"
   };
 
   favicon: {
-    svg_url: string;
-    ico_url: string;
-    png_192_url: string;
-    png_512_url: string;
-    apple_touch_url: string;
+    svg_url: string;               // SVG favicon (preferred)
+    ico_url: string;               // .ico fallback for older browsers
+    png_192_url: string;           // 192x192 PNG for Android
+    png_512_url: string;           // 512x512 PNG for PWA splash
+    apple_touch_url: string;       // 180x180 Apple Touch Icon
   };
 
-  og_default_image: string;
+  og_default_image: string;        // Default Open Graph share image URL
 
   loading_spinner: {
     type: 'default' | 'branded' | 'custom';
-    custom_url: string;
-    color: string;
+    custom_url: string;             // Custom loading animation GIF/SVG
+    color: string;                  // Spinner color (uses primary if empty)
   };
 
   watermark: {
     enabled: boolean;
     image_url: string;
-    opacity: number;
+    opacity: number;               // 0.0 - 1.0
     position: 'center' | 'bottom-right' | 'bottom-left';
   };
 }
@@ -239,14 +240,14 @@ export interface BrandAssets {
 export interface HomepageConfig {
   announcements: {
     enabled: boolean;
-    rotation_interval_ms: number;
+    rotation_interval_ms: number;  // 5000
     items: Array<{
       id: string;
-      text: string;
-      link: string;
-      icon: string;
-      bg_color: string;
-      text_color: string;
+      text: string;               // "🚚 Free Shipping on orders above ₹999"
+      link: string;               // "/products"
+      icon: string;               // Emoji or Lucide icon name
+      bg_color?: string;          // Override announcement bar color per message
+      text_color?: string;
       enabled: boolean;
       order: number;
     }>;
@@ -254,17 +255,17 @@ export interface HomepageConfig {
       bg_gradient_from: string;
       bg_gradient_to: string;
       text_color: string;
-      height: string;
-      font_size: string;
+      height: string;              // "40px"
+      font_size: string;           // "13px"
       dismissible: boolean;
-      dismiss_duration_hours: number;
+      dismiss_duration_hours: number; // 24
     };
   };
 
   hero: {
     layout: 'split' | 'fullwidth' | 'centered' | 'video';
     headline: string;
-    headline_highlight_text: string;
+    headline_highlight_text: string;     // Word(s) to color with primary
     subheadline: string;
     primary_cta: {
       text: string;
@@ -277,22 +278,22 @@ export interface HomepageConfig {
       style: 'solid' | 'outline' | 'text';
     };
     background_image_url: string;
-    background_video_url: string;
-    overlay_opacity: number;
+    background_video_url?: string;
+    overlay_opacity: number;        // 0.0 - 1.0
     trust_indicators: Array<{
       icon: string;
       text: string;
     }>;
-    badge_text: string;
+    badge_text: string;             // "⚡ Limited Time Offer"
   };
 
   spotlight_product: {
     enabled: boolean;
-    product_id: string;
+    product_id: string;            // UUID of featured product
     section_title: string;
     section_subtitle: string;
     show_countdown: boolean;
-    countdown_end_date: string;
+    countdown_end_date: string;    // ISO 8601
     show_bundle_selector: boolean;
     bundles: Array<{
       id: string;
@@ -300,12 +301,12 @@ export interface HomepageConfig {
       quantity: number;
       price: number;
       compare_at_price: number;
-      badge: string;
+      badge?: string;              // "MOST POPULAR"
       is_default: boolean;
     }>;
   };
 
-  sections_order: string[];
+  sections_order: string[];        // ["hero", "trust_bar", "spotlight", "categories", "reels", "testimonials", "faq"]
 
   trust_bar: {
     enabled: boolean;
@@ -368,11 +369,11 @@ export interface ReelsConfig {
   section_subtitle: string;
   items: ReelItem[];
   display: {
-    max_visible: number;
+    max_visible: number;         // 6
     autoplay_on_hover: boolean;
     show_view_count: boolean;
     show_like_count: boolean;
-    card_aspect_ratio: string;
+    card_aspect_ratio: string;   // "9/16"
   };
 }
 
@@ -391,14 +392,14 @@ export interface NavigationConfig {
       label: string;
       link: string;
       type: 'link' | 'dropdown' | 'megamenu';
-      children: Array<{
+      children?: Array<{
         label: string;
         link: string;
-        description: string;
-        icon: string;
-        image_url: string;
+        description?: string;
+        icon?: string;
+        image_url?: string;
       }>;
-      highlight: boolean;
+      highlight: boolean;        // Makes the link a button-style CTA
       order: number;
     }>;
 
@@ -430,9 +431,9 @@ export interface NavigationConfig {
     }>;
 
     bottom_bar: {
-      copyright_text: string;
+      copyright_text: string;     // "© 2025 {store_name}. All rights reserved."
       show_payment_icons: boolean;
-      payment_methods: string[];
+      payment_methods: string[];  // ["visa", "mastercard", "upi", "cod"]
       additional_links: Array<{
         label: string;
         url: string;
@@ -462,30 +463,30 @@ export interface NavigationConfig {
 
 // ─── 8. SEO Defaults (seo_defaults) ─────────────────────────────────────────
 export interface SEODefaults {
-  title_template: string;
-  default_title: string;
-  default_description: string;
-  default_keywords: string[];
+  title_template: string;          // "{page_title} | {store_name}"
+  default_title: string;           // "Cervical Pro — Premium Orthopedic Devices"
+  default_description: string;     // "Shop clinically-tested cervical traction..."
+  default_keywords: string[];      // ["cervical traction", "neck pain relief", ...]
 
   og_defaults: {
     site_name: string;
-    type: string;
-    image: string;
-    image_width: number;
-    image_height: number;
-    locale: string;
+    type: string;                  // "website"
+    image: string;                 // Supabase Storage URL
+    image_width: number;           // 1200
+    image_height: number;          // 630
+    locale: string;                // "en_IN"
   };
 
   twitter: {
-    card_type: string;
-    site_handle: string;
-    creator_handle: string;
+    card_type: string;             // "summary_large_image"
+    site_handle: string;           // "@cervicalpro"
+    creator_handle?: string;
   };
 
   robots: {
     index: boolean;
     follow: boolean;
-    additional: string;
+    additional?: string;           // "max-image-preview:large"
   };
 
   structured_data: {
@@ -510,18 +511,18 @@ export interface SEODefaults {
   sitemap: {
     auto_generate: boolean;
     exclude_paths: string[];
-    change_frequency: string;
+    change_frequency: string;      // "weekly"
     priority_overrides: Record<string, number>;
   };
 
-  canonical_base_url: string;
+  canonical_base_url: string;      // "https://cervicalpro.in"
 }
 
 // ─── 9. Integrations & Third-Party APIs (integrations) ──────────────────────
 export interface IntegrationsConfig {
   google_analytics: {
     enabled: boolean;
-    measurement_id: string;
+    measurement_id: string;        // "G-XXXXXXXXXX"
     send_page_views: boolean;
     ecommerce_tracking: boolean;
     debug_mode: boolean;
@@ -529,17 +530,17 @@ export interface IntegrationsConfig {
 
   google_search_console: {
     enabled: boolean;
-    verification_token: string;
+    verification_token: string;    // Meta tag content value
   };
 
   google_tag_manager: {
     enabled: boolean;
-    container_id: string;
+    container_id: string;          // "GTM-XXXXXXX"
   };
 
   meta_pixel: {
     enabled: boolean;
-    pixel_id: string;
+    pixel_id: string;              // "1234567890"
     track_page_views: boolean;
     ecommerce_tracking: boolean;
   };
@@ -547,26 +548,26 @@ export interface IntegrationsConfig {
   razorpay: {
     enabled: boolean;
     key_id: string;
-    key_secret_ref: string;
-    webhook_secret_ref: string;
+    key_secret_ref?: string;       // Reference to Supabase Vault secret
+    webhook_secret_ref?: string;
     test_mode: boolean;
   };
 
   shiprocket: {
     enabled: boolean;
     email: string;
-    password_ref: string;
+    password_ref?: string;         // Reference to Supabase Vault secret
     channel_id: string;
   };
 
   custom_scripts: {
-    head_scripts: string;
-    body_start_scripts: string;
-    body_end_scripts: string;
+    head_scripts: string;          // Raw HTML/JS to inject in <head>
+    body_start_scripts: string;    // After opening <body>
+    body_end_scripts: string;      // Before closing </body>
   };
 
   webhooks: Array<{
-    event: string;
+    event: string;                 // "order.created", "order.fulfilled"
     url: string;
     secret: string;
     enabled: boolean;
@@ -577,7 +578,7 @@ export interface IntegrationsConfig {
 export interface CROConfig {
   countdown_timer: {
     enabled: boolean;
-    end_date: string;
+    end_date: string;              // ISO 8601
     title: string;
     expired_text: string;
     style: 'minimal' | 'bold' | 'flip';
@@ -586,24 +587,24 @@ export interface CROConfig {
 
   live_viewers: {
     enabled: boolean;
-    min_count: number;
-    max_count: number;
-    update_interval_ms: number;
-    text_template: string;
-    icon: string;
+    min_count: number;             // 12
+    max_count: number;             // 48
+    update_interval_ms: number;    // 5000
+    text_template: string;         // "{count} people viewing this right now"
+    icon: string;                  // "eye"
   };
 
   stock_urgency: {
     enabled: boolean;
-    low_stock_threshold: number;
-    text_template: string;
+    low_stock_threshold: number;   // 10
+    text_template: string;         // "Only {count} left in stock!"
     show_progress_bar: boolean;
     bar_color: string;
   };
 
   exit_intent_popup: {
     enabled: boolean;
-    trigger_delay_ms: number;
+    trigger_delay_ms: number;      // 3000
     title: string;
     subtitle: string;
     coupon_code: string;
@@ -612,15 +613,15 @@ export interface CROConfig {
     cta_link: string;
     image_url: string;
     show_once_per_session: boolean;
-    cookie_duration_days: number;
+    cookie_duration_days: number;   // 7
   };
 
   social_proof_toast: {
     enabled: boolean;
-    interval_ms: number;
-    display_duration_ms: number;
+    interval_ms: number;           // 8000
+    display_duration_ms: number;   // 5000
     messages: Array<{
-      text: string;
+      text: string;                // "Rahul from Mumbai just bought..."
       product_name: string;
       time_ago: string;
     }>;
@@ -629,9 +630,9 @@ export interface CROConfig {
 
   free_shipping_bar: {
     enabled: boolean;
-    threshold: number;
-    below_text: string;
-    above_text: string;
+    threshold: number;             // 999
+    below_text: string;            // "Add ₹{remaining} more for FREE shipping!"
+    above_text: string;            // "🎉 You've unlocked FREE shipping!"
     bar_color: string;
     position: 'top' | 'cart';
   };
@@ -643,7 +644,7 @@ export interface CROConfig {
       title: string;
       subtitle: string;
     }>;
-    position: 'below_atc' | 'product_footer' | 'both';
+    position?: 'below_atc' | 'product_footer' | 'both';
   };
 
   whatsapp_float: {
@@ -652,7 +653,7 @@ export interface CROConfig {
     size: 'sm' | 'md' | 'lg';
     pulse_animation: boolean;
     tooltip_text: string;
-    show_after_scroll_percent: number;
+    show_after_scroll_percent: number;  // 20
   };
 }
 
@@ -660,8 +661,8 @@ export interface CROConfig {
 export interface CheckoutConfig {
   guest_checkout_enabled: boolean;
   cod_enabled: boolean;
-  cod_fee: number;
-  cod_fee_label: string;
+  cod_fee: number;                  // 49
+  cod_fee_label: string;           // "COD Convenience Fee"
   online_discount_enabled: boolean;
   online_discount_amount: number;
   online_discount_label: string;
@@ -687,15 +688,15 @@ export interface CheckoutConfig {
 
 // ─── 12. Shipping Configuration (shipping_config) ───────────────────────────
 export interface ShippingConfig {
-  free_shipping_threshold: number;
-  default_shipping_charge: number;
-  express_shipping_charge: number;
+  free_shipping_threshold: number;    // 999
+  default_shipping_charge: number;    // 79
+  express_shipping_charge: number;    // 149
 
   zones: Array<{
-    name: string;
+    name: string;                     // "Metro"
     states: string[];
-    standard_days: string;
-    express_days: string;
+    standard_days: string;            // "2-4"
+    express_days: string;             // "1-2"
     charge_override: number | null;
   }>;
 
@@ -703,7 +704,7 @@ export interface ShippingConfig {
     show_estimated_delivery: boolean;
     show_shipping_calculator: boolean;
     pincode_check_enabled: boolean;
-    delivery_text_template: string;
+    delivery_text_template: string;   // "Estimated delivery by {date}"
   };
 }
 
@@ -735,22 +736,59 @@ export interface EmailTemplatesConfig {
     delay_hours: number;
     subject: string;
     body_text: string;
-    coupon_code: string;
+    coupon_code?: string;
   };
 }
 
 // ─── 15. Localization & Labels (localization_config) ────────────────────────
 export interface LocalizationConfig {
-  default_language: string;
+  default_language: string;        // "en"
   supported_languages: string[];
-  date_format: string;
-  time_format: string;
-  timezone: string;
-  labels: Record<string, string>;
+  date_format: string;             // "DD MMM YYYY"
+  time_format: string;             // "12h"
+  timezone: string;                // "Asia/Kolkata"
+
+  labels: {
+    add_to_cart?: string;           // "Add to Cart"
+    buy_now?: string;               // "Buy Now"
+    out_of_stock?: string;          // "Out of Stock"
+    free_shipping?: string;         // "Free Shipping"
+    sale?: string;                  // "Sale"
+    new?: string;                   // "New"
+    bestseller?: string;            // "Bestseller"
+    reviews?: string;               // "Reviews"
+    description?: string;           // "Description"
+    specifications?: string;        // "Specifications"
+    related_products?: string;      // "You May Also Like"
+    search_placeholder?: string;    // "Search for products..."
+    empty_cart?: string;            // "Your cart is empty"
+    continue_shopping?: string;     // "Continue Shopping"
+    proceed_to_checkout?: string;   // "Proceed to Checkout"
+    order_summary?: string;         // "Order Summary"
+    [key: string]: string | undefined;
+  };
 }
 
-// ─── Global Configuration Registry Mapping ──────────────────────────────────
-export interface StoreSettingsRegistry {
+// ─── Master Key Type & Store Settings Map ───────────────────────────────────
+
+export type StoreSettingsKey =
+  | 'store_info'
+  | 'theme_config'
+  | 'typography_config'
+  | 'brand_assets'
+  | 'homepage_config'
+  | 'reels_config'
+  | 'navigation_config'
+  | 'seo_defaults'
+  | 'integrations'
+  | 'cro_config'
+  | 'checkout_config'
+  | 'shipping_config'
+  | 'email_templates'
+  | 'localization_config'
+  | 'tax_config';
+
+export interface StoreSettingsMap {
   store_info: StoreInfo;
   theme_config: ThemeConfig;
   typography_config: TypographyConfig;
@@ -763,8 +801,12 @@ export interface StoreSettingsRegistry {
   cro_config: CROConfig;
   checkout_config: CheckoutConfig;
   shipping_config: ShippingConfig;
-  tax_config: TaxConfig;
   email_templates: EmailTemplatesConfig;
   localization_config: LocalizationConfig;
+  tax_config: TaxConfig;
 }
 
+/**
+ * Backward compatibility alias for StoreSettingsMap
+ */
+export type StoreSettingsRegistry = StoreSettingsMap;
