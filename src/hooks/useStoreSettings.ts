@@ -1,132 +1,124 @@
-import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { queryKeys } from "@/config/queryKeys";
-import {
-  DEFAULT_STORE_SETTINGS_REGISTRY,
-} from "@/config/defaultStoreSettings";
-import type { StoreSettingsRegistry } from "@/types/storeSettings";
+import type {
+  StoreSettingsKey,
+  StoreSettingsMap,
+  StoreSettingsRegistry,
+  ThemeConfig,
+  TypographyConfig,
+  BrandAssets,
+  StoreInfo,
+  SEODefaults,
+  NavigationConfig,
+  CROConfig,
+  HomepageConfig,
+  ReelsConfig,
+  ShippingConfig,
+  TaxConfig,
+  CheckoutConfig,
+  LocalizationConfig,
+  EmailTemplatesConfig,
+} from "@/types/storeSettings";
 import {
   DEFAULT_INTEGRATIONS_SETTINGS,
   type IntegrationsSettings,
 } from "@/types/integration";
-import type { StoreSettings } from "@/types/database";
 
 /**
  * Universal hook to fetch a typed store configuration by key from Supabase `store_settings`.
- * Automatically merges with / falls back to PRD default configuration if null or not found.
- * Guarantees stable object references to prevent unnecessary component re-renders.
+ * Matches PRD Section 17.2 and 18.1.
+ *
+ * @param key Configuration key name (e.g. 'theme_config', 'store_info')
+ * @returns React Query result with typed value (or null if row not found)
  */
-export function useStoreSettings<K extends keyof StoreSettingsRegistry>(
+export function useStoreSettings<K extends StoreSettingsKey>(
   key: K
-): { data: StoreSettingsRegistry[K]; isLoading: boolean; error: Error | null; refetch: () => void };
+): UseQueryResult<StoreSettingsMap[K] | null, Error>;
 export function useStoreSettings<T = unknown>(
-  key?: string
-): { data: T | null; isLoading: boolean; error: Error | null; refetch: () => void };
-export function useStoreSettings<T = unknown>(key?: string) {
-  const defaultVal =
-    key && key in DEFAULT_STORE_SETTINGS_REGISTRY
-      ? DEFAULT_STORE_SETTINGS_REGISTRY[key as keyof StoreSettingsRegistry]
-      : null;
-
-  const query = useQuery({
-    queryKey: key ? queryKeys.storeSettings.key(key) : queryKeys.storeSettings.all,
+  key: string
+): UseQueryResult<T | null, Error>;
+export function useStoreSettings<K extends StoreSettingsKey, T = StoreSettingsMap[K]>(
+  key: K | string
+): UseQueryResult<T | null, Error> {
+  return useQuery<T | null, Error>({
+    queryKey: ["store-settings", key],
     queryFn: async (): Promise<T | null> => {
-      if (key) {
-        const { data, error } = await supabase
-          .from("store_settings")
-          .select("value")
-          .eq("key", key)
-          .maybeSingle();
-
-        if (error || !data) {
-          return (defaultVal as unknown as T) || null;
-        }
-
-        const raw = (data as unknown as { value: T }).value;
-        if (!raw) {
-          return (defaultVal as unknown as T) || null;
-        }
-
-        if (defaultVal && typeof defaultVal === "object" && !Array.isArray(defaultVal)) {
-          return {
-            ...defaultVal,
-            ...raw,
-          } as T;
-        }
-
-        return raw as T;
-      }
-
       const { data, error } = await supabase
         .from("store_settings")
-        .select("*");
+        .select("value")
+        .eq("key", key)
+        .single();
 
-      if (error || !data) {
-        return null;
+      if (error) {
+        if (error.code === "PGRST116") {
+          // Row not found — return null (component handles with defaults)
+          return null;
+        }
+        throw error;
       }
 
-      const rows = (data || []) as unknown as StoreSettings[];
+      let rawValue = data?.value;
+      if (typeof rawValue === "string") {
+        try {
+          rawValue = JSON.parse(rawValue);
+        } catch {
+          // If already plain text or invalid JSON string, retain raw value
+        }
+      }
 
-      // Format as key -> value mapping
-      const settingsMap = rows.reduce<Record<string, unknown>>((acc, item) => {
-        acc[item.key] = item.value;
-        return acc;
-      }, {});
-
-      return settingsMap as unknown as T;
+      return (rawValue as T) ?? null;
     },
-    staleTime: 1000 * 60 * 5, // 5 minutes cache
-    gcTime: 1000 * 60 * 30, // 30 minutes retention
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 30 * 60 * 1000, // 30 minutes cache retention
+    refetchOnWindowFocus: false, // Don't refetch on tab switch
+    retry: 2, // Retry twice on failure
+    placeholderData: undefined,
   });
-
-  // Provide stable reference for initial render before query resolves
-  const resolvedData = useMemo(() => {
-    if (query.data !== undefined && query.data !== null) {
-      return query.data;
-    }
-    return (defaultVal as unknown as T) ?? null;
-  }, [query.data, defaultVal]);
-
-  return {
-    data: resolvedData as T,
-    isLoading: query.isLoading,
-    error: query.error,
-    refetch: query.refetch,
-  };
 }
 
 /**
  * Bulk hook for initial storefront load optimization (Layer 1 cache priming).
+ * Fetches ALL settings in a single query and returns a key-value map.
+ * Matches PRD Section 17.2 and 18.1.
  */
-export function useAllStoreSettings() {
-  return useQuery({
-    queryKey: queryKeys.storeSettings.all,
-    queryFn: async (): Promise<Record<string, any>> => {
+export function useAllStoreSettings(): UseQueryResult<Record<StoreSettingsKey, any>, Error> {
+  return useQuery<Record<StoreSettingsKey, any>, Error>({
+    queryKey: ["store-settings"],
+    queryFn: async (): Promise<Record<StoreSettingsKey, any>> => {
       const { data, error } = await supabase
         .from("store_settings")
         .select("key, value");
 
       if (error) throw error;
 
-      const settingsMap: Record<string, any> = { ...DEFAULT_STORE_SETTINGS_REGISTRY };
+      // Convert array to key-value map
+      const settingsMap: Record<string, any> = {};
       data?.forEach((row: { key: string; value: any }) => {
-        const defaultVal = (DEFAULT_STORE_SETTINGS_REGISTRY as Record<string, any>)[row.key];
-        if (defaultVal && typeof defaultVal === "object" && !Array.isArray(defaultVal)) {
-          settingsMap[row.key] = { ...defaultVal, ...row.value };
-        } else {
-          settingsMap[row.key] = row.value;
+        let val = row.value;
+        if (typeof val === "string") {
+          try {
+            val = JSON.parse(val);
+          } catch {
+            // retain raw string if not JSON
+          }
         }
+        settingsMap[row.key] = val;
       });
-      return settingsMap;
+
+      return settingsMap as Record<StoreSettingsKey, any>;
     },
-    staleTime: 1000 * 60 * 5,
-    gcTime: 1000 * 60 * 30,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 30 * 60 * 1000, // 30 minutes
+    refetchOnWindowFocus: false,
+    retry: 2,
   });
 }
 
+// Re-export admin settings update hook for convenience
+export { useUpdateStoreSetting } from "@/hooks/useAdminSettings";
+
 /**
- * Convenience typed hooks for specific configuration domains
+ * Convenience typed hooks for specific configuration domains (PRD Section 18.1)
  */
 export function useTheme() {
   return useStoreSettings("theme_config");

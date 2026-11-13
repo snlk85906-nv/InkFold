@@ -1,6 +1,8 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { queryKeys } from "@/config/queryKeys";
+import { toast } from "sonner";
+import type { StoreSettingsKey, StoreSettingsMap } from "@/types/storeSettings";
 import {
   DEFAULT_INTEGRATIONS_SETTINGS,
   type IntegrationsSettings,
@@ -441,24 +443,75 @@ export function useAllAdminSettings() {
 
 /**
  * Hook to upsert a specific key in store_settings.
+ * Matches PRD Section 15.3 and Section 18.1.
+ * Supports both:
+ * 1) useUpdateStoreSetting<K>(key) returning mutation that takes StoreSettingsMap[K]
+ * 2) useUpdateStoreSetting() returning mutation that takes { key, value }
  */
-export function useUpdateStoreSetting() {
+export function useUpdateStoreSetting<K extends StoreSettingsKey>(
+  key: K
+): UseMutationResult<any, Error, StoreSettingsMap[K], { previousValue: unknown }>;
+export function useUpdateStoreSetting(): UseMutationResult<
+  any,
+  Error,
+  { key: string; value: any },
+  { previousValue: unknown }
+>;
+export function useUpdateStoreSetting<K extends StoreSettingsKey>(key?: K) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ key, value }: { key: string; value: any }) => {
+    mutationFn: async (input: StoreSettingsMap[K] | { key: string; value: any }) => {
+      const targetKey = key || (input as { key: string; value: any }).key;
+      const targetValue = key ? input : (input as { key: string; value: any }).value;
+
       const { data, error } = await (supabase.from("store_settings") as any)
-        .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" })
+        .upsert(
+          { key: targetKey, value: targetValue, updated_at: new Date().toISOString() },
+          { onConflict: "key" }
+        )
         .select("*")
         .single();
 
       if (error) throw new Error(error.message);
       return data;
     },
+
+    // Optimistic update for instant UI feedback
+    onMutate: async (newValue) => {
+      const targetKey = key || (newValue as { key: string; value: any })?.key;
+      const targetValue = key ? newValue : (newValue as { key: string; value: any })?.value;
+
+      if (!targetKey) return { previousValue: undefined };
+
+      await queryClient.cancelQueries({ queryKey: ["store-settings", targetKey] });
+
+      const previousValue = queryClient.getQueryData(["store-settings", targetKey]);
+      queryClient.setQueryData(["store-settings", targetKey], targetValue);
+
+      return { previousValue };
+    },
+
+    onError: (err: any, variables, context) => {
+      const targetKey = key || (variables as { key: string; value: any })?.key;
+      // Rollback on error
+      if (context?.previousValue !== undefined && targetKey) {
+        queryClient.setQueryData(["store-settings", targetKey], context.previousValue);
+      }
+      toast.error(`Failed to save ${targetKey || "settings"}: ${err.message || "Unknown error"}`);
+    },
+
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "settings"] });
+      const targetKey = key || (variables as { key: string; value: any })?.key;
+      toast.success("Settings saved successfully!");
+
+      if (targetKey) {
+        queryClient.invalidateQueries({ queryKey: ["store-settings", targetKey] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.storeSettings.key(targetKey) });
+      }
+      queryClient.invalidateQueries({ queryKey: ["store-settings"] });
       queryClient.invalidateQueries({ queryKey: queryKeys.storeSettings.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.storeSettings.key(variables.key) });
+      queryClient.invalidateQueries({ queryKey: ["admin", "settings"] });
     },
   });
 }
