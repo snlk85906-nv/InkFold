@@ -1,5 +1,5 @@
 import React from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AnnouncementBar } from "./AnnouncementBar";
 import { Header } from "./Header";
@@ -8,10 +8,63 @@ import { CartDrawer } from "./CartDrawer";
 import { WhatsAppFloat } from "@/components/common/WhatsAppFloat";
 import { ExitIntentPopup } from "@/components/common/ExitIntentPopup";
 import { SocialProofToast } from "@/components/common/SocialProofToast";
+import { FreeShippingBar } from "@/components/common/FreeShippingBar";
 import { ScrollToTop } from "@/components/common/ScrollToTop";
 import { CustomScriptInjector } from "@/components/common/CustomScriptInjector";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useCart } from "@/hooks/useCart";
+import type { NavigationConfig } from "@/types/storeSettings";
 
-export function StorefrontLayout() {
+export interface StorefrontLayoutProps {
+  children?: React.ReactNode;
+}
+
+/**
+ * StorefrontLayout Component
+ *
+ * Primary wrapper layout for all public customer-facing storefront routes.
+ *
+ * ThemeProvider Note:
+ * ThemeProvider is mounted at the application root in `src/main.tsx` to provide
+ * global theme tokens and CSS variables across all routes, avoiding duplicate
+ * provider wrapping here.
+ *
+ * Layout Structure:
+ * - <AnnouncementBar /> (reads from homepage_config & navigation_config)
+ * - <Header /> (reads from navigation_config & store_info)
+ * - <main>
+ *     {isCartRelatedPage && <FreeShippingBar />} (reads from cro_config)
+ *     {children ?? <Outlet />}
+ *   </main>
+ * - <Footer /> (reads from navigation_config & store_info)
+ * - <WhatsAppFloat /> (reads from cro_config & store_info)
+ * - <ExitIntentPopup /> (reads from cro_config)
+ * - <SocialProofToast /> (reads from cro_config)
+ * - <CustomScriptInjector /> (reads from integrations)
+ */
+export function StorefrontLayout({ children }: StorefrontLayoutProps = {}) {
+  const location = useLocation();
+  const { total } = useCart();
+
+  // Navigation settings from Supabase store_settings to control layout element visibility
+  const { data: navConfig, isLoading: isNavLoading } =
+    useStoreSettings<NavigationConfig>("navigation_config");
+
+  // Prevent layout shifts: default to visible during loading, and only hide if explicitly disabled
+  const showAnnouncementBar =
+    !isNavLoading && navConfig ? (navConfig as any).announcement_bar?.enabled !== false : true;
+  const showHeader =
+    !isNavLoading && navConfig ? (navConfig as any).header?.enabled !== false : true;
+  const showFooter =
+    !isNavLoading && navConfig ? (navConfig as any).footer?.enabled !== false : true;
+
+  // Determine if on cart-related pages to display the FreeShippingBar
+  const isCartRelatedPage =
+    location.pathname === "/cart" ||
+    location.pathname.startsWith("/cart/") ||
+    location.pathname === "/checkout" ||
+    location.pathname.startsWith("/checkout/");
+
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900 selection:bg-emerald-500 selection:text-white">
       {/* Skip to Content Link (Accessibility WCAG 2.4.1) */}
@@ -22,40 +75,48 @@ export function StorefrontLayout() {
         Skip to main content
       </a>
 
-      {/* Custom Third-Party Script Injector (Head & Body Scripts) */}
-      <CustomScriptInjector />
-
       {/* 0. Scroll to top on route change */}
       <ScrollToTop />
 
       {/* 1. Rotating Store Announcement Bar */}
-      <AnnouncementBar />
+      {showAnnouncementBar && <AnnouncementBar />}
 
       {/* 2. Full Header & Navigation System */}
-      <Header />
+      {showHeader && <Header />}
 
-      {/* 3. Routed Main Page Content */}
+      {/* 3. Main Routed Content */}
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-hidden">
-        <Outlet />
+        {/* Dynamic Free Shipping Bar on cart-related pages */}
+        {isCartRelatedPage && (
+          <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 backdrop-blur-xs">
+            <div className="mx-auto max-w-7xl">
+              <FreeShippingBar cartTotal={total} />
+            </div>
+          </div>
+        )}
+
+        {children ?? <Outlet />}
       </main>
 
-
-      {/* 4. Responsive 4-Column Storefront Footer */}
-      <Footer />
+      {/* 4. Storefront Footer */}
+      {showFooter && <Footer />}
 
       {/* 5. Floating WhatsApp Support with Pulsing Halo & Live Chat */}
       <WhatsAppFloat />
 
-      {/* 6. Live Social Proof Toast Notifications */}
-      <SocialProofToast />
-
-      {/* 7. Slide-Over Mini-Cart Drawer with Free Shipping Progress */}
-      <CartDrawer />
-
-      {/* 8. Exit-Intent Discount Capture Modal */}
+      {/* 6. Exit-Intent Discount Capture Modal */}
       <ExitIntentPopup />
 
-      {/* 8. Notification Toaster */}
+      {/* 7. Live Social Proof Toast Notifications */}
+      <SocialProofToast />
+
+      {/* 8. Custom Third-Party Script Injector (Head & Body Scripts) */}
+      <CustomScriptInjector />
+
+      {/* Mini-Cart Slide-Over Drawer */}
+      <CartDrawer />
+
+      {/* Global Notification Toaster */}
       <Toaster position="top-right" richColors closeButton />
     </div>
   );
