@@ -1,45 +1,128 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { X, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Truck,
+  Flame,
+  Star,
+  Zap,
+  ShieldCheck,
+  Sparkles,
+  Tag,
+  Gift,
+  Bell,
+  Award,
+  Info,
+  CheckCircle,
+} from "lucide-react";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
+import type { HomepageConfig } from "@/types/storeSettings";
 import { STORAGE_KEYS } from "@/config/constants";
 import { cn } from "@/lib/utils";
 
-interface AnnouncementItem {
-  id?: string;
+interface NormalizedAnnouncementItem {
+  id: string;
   text: string;
   linkText?: string;
   linkUrl?: string;
-  badge?: string;
+  icon?: string;
+  bgColor?: string;
+  textColor?: string;
 }
 
-interface AnnouncementConfigSetting {
+interface LegacyAnnouncementConfig {
   enabled?: boolean;
   interval?: number;
   gradient?: string;
-  messages?: (string | AnnouncementItem)[];
+  messages?: (string | { id?: string; text: string; linkText?: string; linkUrl?: string })[];
 }
 
-const DEFAULT_ANNOUNCEMENTS: AnnouncementItem[] = [
+const DEFAULT_ANNOUNCEMENTS: NormalizedAnnouncementItem[] = [
   {
     id: "sale",
     text: "🔥 Flash Sale — 50% Off All Products!",
     linkText: "Shop Now",
     linkUrl: "/products",
+    icon: "flame",
   },
   {
     id: "shipping",
     text: "🚚 Free Shipping on Orders Above ₹999",
     linkText: "Explore Catalog",
     linkUrl: "/products",
+    icon: "truck",
   },
   {
     id: "rating",
     text: "⭐ Rated 4.9/5 by 5000+ Happy Customers",
     linkText: "See Reviews",
     linkUrl: "/products",
+    icon: "star",
   },
 ];
+
+/**
+ * Resolves icon for announcement items.
+ * Supports Lucide icon names or direct emojis.
+ */
+function renderAnnouncementIcon(iconName?: string) {
+  if (!iconName) return null;
+  const trimmed = iconName.trim();
+  if (!trimmed) return null;
+
+  // If not a standard slug/word (contains emoji or unicode), render as text
+  const isNamedIcon = /^[a-zA-Z0-9_-]+$/.test(trimmed);
+  if (!isNamedIcon) {
+    return (
+      <span className="inline-block shrink-0 mr-1.5" aria-hidden="true">
+        {trimmed}
+      </span>
+    );
+  }
+
+  const norm = trimmed.toLowerCase().replace(/_/g, "-");
+  switch (norm) {
+    case "truck":
+    case "shipping":
+    case "delivery":
+      return <Truck className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
+    case "flame":
+    case "fire":
+    case "sale":
+      return <Flame className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
+    case "star":
+    case "rating":
+      return <Star className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
+    case "zap":
+    case "flash":
+    case "lightning":
+      return <Zap className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
+    case "shield":
+    case "shield-check":
+    case "guarantee":
+      return <ShieldCheck className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
+    case "sparkles":
+      return <Sparkles className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
+    case "tag":
+    case "discount":
+      return <Tag className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
+    case "gift":
+      return <Gift className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
+    case "bell":
+      return <Bell className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
+    case "award":
+      return <Award className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
+    case "info":
+      return <Info className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
+    case "check":
+    case "check-circle":
+      return <CheckCircle className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
+    default:
+      return null;
+  }
+}
 
 export const AnnouncementBar: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -48,59 +131,109 @@ export const AnnouncementBar: React.FC = () => {
   const [isFading, setIsFading] = useState(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Fetch optional dynamic announcements from store_settings
-  const { data: remoteSettings } = useStoreSettings<AnnouncementConfigSetting>(
+  // Fetch Supabase store_settings
+  const { data: homepageConfig } = useStoreSettings<HomepageConfig>("homepage_config");
+  const { data: legacySettings } = useStoreSettings<LegacyAnnouncementConfig>(
     "announcement_bar_config"
   );
-  const { data: homepageConfig } = useStoreSettings<any>("homepage_config");
 
-  // Check sessionStorage for dismissal on mount
+  const announcementsConfig = homepageConfig?.announcements;
+  const barStyle = announcementsConfig?.bar_style;
+  const isDismissible = barStyle?.dismissible !== false;
+  const dismissDurationHours = barStyle?.dismiss_duration_hours ?? 24;
+
+  // Check dismissal on mount or when dismissible config changes
   useEffect(() => {
+    if (!isDismissible) {
+      setIsVisible(true);
+      return;
+    }
+
     try {
-      const isDismissed = sessionStorage.getItem(STORAGE_KEYS.ANNOUNCEMENT_DISMISSED);
-      if (isDismissed === "true") {
+      // 1. Check timestamp-based localStorage dismissal duration
+      const dismissedAtStr = localStorage.getItem(STORAGE_KEYS.ANNOUNCEMENT_DISMISSED);
+      if (dismissedAtStr) {
+        const dismissedAt = parseInt(dismissedAtStr, 10);
+        if (!isNaN(dismissedAt)) {
+          const diffHours = (Date.now() - dismissedAt) / (1000 * 60 * 60);
+          if (diffHours < dismissDurationHours) {
+            setIsVisible(false);
+            return;
+          } else {
+            localStorage.removeItem(STORAGE_KEYS.ANNOUNCEMENT_DISMISSED);
+          }
+        }
+      }
+
+      // 2. Check fallback sessionStorage dismissal
+      const isSessionDismissed = sessionStorage.getItem(STORAGE_KEYS.ANNOUNCEMENT_DISMISSED);
+      if (isSessionDismissed === "true") {
         setIsVisible(false);
       }
     } catch {
       // Ignore storage access errors
     }
-  }, []);
+  }, [isDismissible, dismissDurationHours]);
 
-  // Format messages into AnnouncementItem objects
-  const messages: AnnouncementItem[] = React.useMemo(() => {
-    // 1. Check homepage_config.announcements.items first (PRD master format)
-    if (homepageConfig?.announcements?.items && Array.isArray(homepageConfig.announcements.items) && homepageConfig.announcements.items.length > 0) {
-      const enabledItems = homepageConfig.announcements.items.filter((it: any) => it.enabled !== false);
+  // Format messages into NormalizedAnnouncementItem objects
+  const messages: NormalizedAnnouncementItem[] = useMemo(() => {
+    // 1. Primary: homepage_config.announcements.items (or announcements if array)
+    const rawItems = Array.isArray(announcementsConfig?.items)
+      ? announcementsConfig.items
+      : Array.isArray(announcementsConfig)
+      ? (announcementsConfig as any)
+      : null;
+
+    if (rawItems && rawItems.length > 0) {
+      const enabledItems = rawItems
+        .filter((it: any) => it.enabled !== false)
+        .sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0));
+
       if (enabledItems.length > 0) {
         return enabledItems.map((item: any, idx: number) => ({
           id: item.id || `hp-ann-${idx}`,
           text: item.text,
-          linkText: "Shop Now",
-          linkUrl: item.link || "/products",
+          linkText: item.linkText || "Shop Now",
+          linkUrl: item.link || item.linkUrl || "/products",
+          icon: item.icon,
+          bgColor: item.bg_color || undefined,
+          textColor: item.text_color || undefined,
         }));
       }
     }
 
-    // 2. Check legacy announcement_bar_config format
-    if (remoteSettings?.messages && Array.isArray(remoteSettings.messages) && remoteSettings.messages.length > 0) {
-      return remoteSettings.messages.map((item, idx) => {
+    // 2. Fallback: Legacy announcement_bar_config format
+    if (
+      legacySettings?.messages &&
+      Array.isArray(legacySettings.messages) &&
+      legacySettings.messages.length > 0
+    ) {
+      return legacySettings.messages.map((item, idx) => {
         if (typeof item === "string") {
-          return { id: `remote-${idx}`, text: item, linkText: "Shop Now", linkUrl: "/products" };
+          return {
+            id: `legacy-${idx}`,
+            text: item,
+            linkText: "Shop Now",
+            linkUrl: "/products",
+          };
         }
         return {
-          id: item.id || `remote-${idx}`,
+          id: item.id || `legacy-${idx}`,
           text: item.text,
           linkText: item.linkText || "Shop Now",
           linkUrl: item.linkUrl || "/products",
         };
       });
     }
-    return DEFAULT_ANNOUNCEMENTS;
-  }, [remoteSettings, homepageConfig]);
 
+    // 3. Fallback: Default hardcoded announcements
+    return DEFAULT_ANNOUNCEMENTS;
+  }, [announcementsConfig, legacySettings]);
+
+  // Dynamic rotation interval from config (announcements.rotation_interval_ms)
   const rotationInterval =
-    homepageConfig?.announcements?.rotation_interval_ms ||
-    remoteSettings?.interval ||
+    announcementsConfig?.rotation_interval_ms ||
+    legacySettings?.interval ||
     5000;
 
   const goToNext = useCallback(() => {
@@ -121,7 +254,7 @@ export const AnnouncementBar: React.FC = () => {
     }, 200);
   }, [messages.length]);
 
-  // Handle auto-rotation every 5 seconds
+  // Handle auto-rotation
   useEffect(() => {
     if (!isVisible || isPaused || messages.length <= 1) {
       if (timerRef.current) {
@@ -146,17 +279,44 @@ export const AnnouncementBar: React.FC = () => {
   const handleDismiss = () => {
     setIsVisible(false);
     try {
+      localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENT_DISMISSED, Date.now().toString());
       sessionStorage.setItem(STORAGE_KEYS.ANNOUNCEMENT_DISMISSED, "true");
     } catch {
       // Ignore storage access errors
     }
   };
 
-  if (!isVisible || messages.length === 0 || remoteSettings?.enabled === false) {
+  // Show/hide based on announcements.enabled
+  const isEnabled =
+    announcementsConfig?.enabled !== undefined
+      ? announcementsConfig.enabled
+      : legacySettings?.enabled !== false;
+
+  if (!isVisible || !isEnabled || messages.length === 0) {
     return null;
   }
 
   const currentItem = messages[currentIndex] || messages[0];
+
+  // Dynamic styling from bar_style and per-item colors
+  const containerStyle: React.CSSProperties = {
+    minHeight: barStyle?.height || "40px",
+    height: barStyle?.height || undefined,
+    fontSize: barStyle?.font_size || undefined,
+    color: currentItem.textColor || barStyle?.text_color || "#ffffff",
+  };
+
+  if (currentItem.bgColor) {
+    containerStyle.backgroundColor = currentItem.bgColor;
+  } else if (barStyle?.bg_gradient_from && barStyle?.bg_gradient_to) {
+    containerStyle.background = `linear-gradient(90deg, ${barStyle.bg_gradient_from}, ${barStyle.bg_gradient_to})`;
+  }
+
+  const isExternalLink = currentItem.linkUrl?.startsWith("http");
+  const LinkComponent = isExternalLink ? "a" : Link;
+  const linkProps = isExternalLink
+    ? { href: currentItem.linkUrl, target: "_blank", rel: "noopener noreferrer" }
+    : { to: currentItem.linkUrl || "/products" };
 
   return (
     <div
@@ -164,9 +324,18 @@ export const AnnouncementBar: React.FC = () => {
       aria-label="Store Announcement"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="relative z-40 bg-gradient-to-r from-emerald-800 via-teal-700 to-emerald-900 text-white shadow-xs select-none overflow-hidden"
+      style={containerStyle}
+      className={cn(
+        "relative z-40 shadow-xs select-none overflow-hidden transition-colors duration-300",
+        !containerStyle.background &&
+          !containerStyle.backgroundColor &&
+          "bg-gradient-to-r from-emerald-800 via-teal-700 to-emerald-900 text-white"
+      )}
     >
-      <div className="container-custom px-2 xs:px-3 sm:px-4 md:px-6 flex h-8 sm:h-10 items-center justify-between">
+      <div
+        className="container-custom px-2 xs:px-3 sm:px-4 md:px-6 flex items-center justify-between"
+        style={{ minHeight: barStyle?.height || "40px" }}
+      >
         {/* Left Arrow Controls (Desktop) */}
         <div className="hidden md:flex items-center">
           {messages.length > 1 && (
@@ -174,7 +343,7 @@ export const AnnouncementBar: React.FC = () => {
               type="button"
               onClick={goToPrev}
               aria-label="Previous announcement"
-              className="rounded-full p-1 text-white/75 hover:bg-white/15 hover:text-white transition cursor-pointer"
+              className="rounded-full p-1 opacity-80 hover:opacity-100 hover:bg-white/15 transition cursor-pointer"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
@@ -188,15 +357,18 @@ export const AnnouncementBar: React.FC = () => {
               "flex items-center justify-center gap-1.5 sm:gap-2 text-[11px] xs:text-xs sm:text-sm font-semibold tracking-wide transition-all duration-300 ease-in-out truncate",
               isFading ? "opacity-0 -translate-y-1" : "opacity-100 translate-y-0"
             )}
+            style={{ fontSize: barStyle?.font_size || undefined }}
           >
+            {renderAnnouncementIcon(currentItem.icon)}
             <span className="truncate">{currentItem.text}</span>
             {currentItem.linkUrl && (
-              <Link
-                to={currentItem.linkUrl}
-                className="hidden sm:inline-flex items-center text-xs font-bold underline underline-offset-3 hover:text-emerald-200 transition shrink-0"
+              <LinkComponent
+                {...(linkProps as any)}
+                className="hidden sm:inline-flex items-center text-xs font-bold underline underline-offset-3 opacity-90 hover:opacity-100 hover:underline transition shrink-0 ml-1"
+                style={{ color: currentItem.textColor || barStyle?.text_color || undefined }}
               >
                 {currentItem.linkText || "Shop Now"}
-              </Link>
+              </LinkComponent>
             )}
           </div>
         </div>
@@ -208,21 +380,23 @@ export const AnnouncementBar: React.FC = () => {
               type="button"
               onClick={goToNext}
               aria-label="Next announcement"
-              className="hidden md:flex rounded-full p-1 text-white/75 hover:bg-white/15 hover:text-white transition cursor-pointer"
+              className="hidden md:flex rounded-full p-1 opacity-80 hover:opacity-100 hover:bg-white/15 transition cursor-pointer"
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
           )}
 
           {/* Dismiss Button */}
-          <button
-            type="button"
-            onClick={handleDismiss}
-            aria-label="Dismiss announcement bar"
-            className="rounded-full p-1 text-white/75 hover:bg-white/15 hover:text-white transition cursor-pointer"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+          {isDismissible && (
+            <button
+              type="button"
+              onClick={handleDismiss}
+              aria-label="Dismiss announcement bar"
+              className="rounded-full p-1 opacity-80 hover:opacity-100 hover:bg-white/15 transition cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </div>
     </div>
