@@ -21,6 +21,10 @@ import {
   RefreshCw,
   X,
   Loader2,
+  Navigation,
+  Archive,
+  Layers,
+  Calendar,
 } from "lucide-react";
 import {
   useAdminPages,
@@ -29,8 +33,9 @@ import {
   useTogglePagePublish,
   CORE_POLICY_SLUGS,
   PAGE_CATEGORIES,
+  PAGE_TEMPLATES,
 } from "@/hooks/useAdminPages";
-import type { PageContent } from "@/types/database";
+import type { Page, PageStatus } from "@/types/database";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -59,20 +64,22 @@ export default function AdminPages() {
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [selectedStatus, setSelectedStatus] = useState<"all" | "published" | "draft">("all");
-  const [sortBy, setSortBy] = useState<"updated_at" | "title" | "slug">("updated_at");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [selectedStatus, setSelectedStatus] = useState<"all" | PageStatus>("all");
+  const [selectedTemplate, setSelectedTemplate] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<"updated_at" | "title" | "slug" | "navigation_order">("navigation_order");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
 
   // Modals
-  const [deleteModalPage, setDeleteModalPage] = useState<PageContent | null>(null);
+  const [deleteModalPage, setDeleteModalPage] = useState<Page | null>(null);
 
   // KPI Calculations
   const stats = useMemo(() => {
     const total = pages.length;
-    const published = pages.filter((p) => p.is_published !== false).length;
-    const drafts = total - published;
+    const published = pages.filter((p) => p.status === "published" || (p.status !== "draft" && p.status !== "archived" && p.is_published !== false)).length;
+    const drafts = pages.filter((p) => p.status === "draft" || (p.status !== "published" && p.is_published === false)).length;
+    const inNavigation = pages.filter((p) => p.show_in_navigation).length;
     const coreCount = pages.filter((p) => CORE_POLICY_SLUGS.includes(p.slug)).length;
-    return { total, published, drafts, coreCount };
+    return { total, published, drafts, inNavigation, coreCount };
   }, [pages]);
 
   // Filtered & Sorted Pages
@@ -85,7 +92,8 @@ export default function AdminPages() {
           const matchTitle = p.title.toLowerCase().includes(q);
           const matchSlug = p.slug.toLowerCase().includes(q);
           const matchExcerpt = (p.excerpt || "").toLowerCase().includes(q);
-          if (!matchTitle && !matchSlug && !matchExcerpt) return false;
+          const matchNav = (p.navigation_label || "").toLowerCase().includes(q);
+          if (!matchTitle && !matchSlug && !matchExcerpt && !matchNav) return false;
         }
 
         // Category
@@ -95,25 +103,38 @@ export default function AdminPages() {
         }
 
         // Status
-        if (selectedStatus === "published" && p.is_published === false) return false;
-        if (selectedStatus === "draft" && p.is_published !== false) return false;
+        const pStatus: PageStatus = p.status || (p.is_published === false ? "draft" : "published");
+        if (selectedStatus !== "all" && pStatus !== selectedStatus) return false;
+
+        // Template
+        if (selectedTemplate !== "all") {
+          let tmpl = p.template || "default";
+          if (tmpl === "standard" || tmpl === "story") tmpl = "default";
+          if (tmpl === "warranty") tmpl = "policy";
+          if (tmpl !== selectedTemplate) return false;
+        }
 
         return true;
       })
       .sort((a, b) => {
-        let valA: string = a[sortBy] || "";
-        let valB: string = b[sortBy] || "";
+        if (sortBy === "navigation_order") {
+          const orderA = typeof a.navigation_order === "number" ? a.navigation_order : 999;
+          const orderB = typeof b.navigation_order === "number" ? b.navigation_order : 999;
+          return sortOrder === "asc" ? orderA - orderB : orderB - orderA;
+        }
         if (sortBy === "updated_at") {
           const timeA = new Date(a.updated_at).getTime();
           const timeB = new Date(b.updated_at).getTime();
           return sortOrder === "asc" ? timeA - timeB : timeB - timeA;
         }
+        const valA: string = (a as any)[sortBy] || "";
+        const valB: string = (b as any)[sortBy] || "";
         return sortOrder === "asc" ? valA.localeCompare(valB) : valB.localeCompare(valA);
       });
-  }, [pages, searchQuery, selectedCategory, selectedStatus, sortBy, sortOrder]);
+  }, [pages, searchQuery, selectedCategory, selectedStatus, selectedTemplate, sortBy, sortOrder]);
 
   // Quick duplicate
-  const handleDuplicate = async (page: PageContent) => {
+  const handleDuplicate = async (page: Page) => {
     try {
       const cloned = await duplicateMutation.mutateAsync(page);
       toast.success(`Page cloned as "${cloned.title}". Redirecting to editor...`);
@@ -123,12 +144,21 @@ export default function AdminPages() {
     }
   };
 
-  // Quick toggle status
-  const handleTogglePublish = async (page: PageContent) => {
-    const nextStatus = page.is_published === false;
+  // Quick cycle status: published -> draft -> archived -> published
+  const handleCycleStatus = async (page: Page) => {
+    const currentStatus = page.status || (page.is_published === false ? "draft" : "published");
+    let nextStatus: PageStatus = "published";
+    if (currentStatus === "published") nextStatus = "draft";
+    else if (currentStatus === "draft") nextStatus = "archived";
+    else nextStatus = "published";
+
     try {
-      await togglePublishMutation.mutateAsync({ slug: page.slug, isPublished: nextStatus });
-      toast.success(`Page "${page.title}" is now ${nextStatus ? "Published" : "Draft"}.`);
+      await togglePublishMutation.mutateAsync({
+        slug: page.slug,
+        status: nextStatus,
+        isPublished: nextStatus === "published",
+      });
+      toast.success(`Page "${page.title}" status changed to ${nextStatus.toUpperCase()}.`);
     } catch (err: any) {
       toast.error(err.message || "Failed to update publish state.");
     }
@@ -154,11 +184,79 @@ export default function AdminPages() {
     return `/pages/${slug}`;
   };
 
+  // Helper for template badge styling
+  const renderTemplateBadge = (template?: string) => {
+    let tmpl = template || "default";
+    if (tmpl === "standard" || tmpl === "story") tmpl = "default";
+    if (tmpl === "warranty") tmpl = "policy";
+
+    switch (tmpl) {
+      case "policy":
+        return (
+          <span className="inline-flex items-center gap-1 rounded-md bg-purple-50 text-purple-700 border border-purple-200/80 px-2 py-0.5 text-[10px] font-bold">
+            <ShieldCheck className="h-3 w-3" />
+            <span>Policy</span>
+          </span>
+        );
+      case "landing":
+        return (
+          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-2 py-0.5 text-[10px] font-bold">
+            <Sparkles className="h-3 w-3" />
+            <span>Landing</span>
+          </span>
+        );
+      case "faq":
+        return (
+          <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200/80 px-2 py-0.5 text-[10px] font-bold">
+            <HelpCircle className="h-3 w-3" />
+            <span>FAQ</span>
+          </span>
+        );
+      case "default":
+      default:
+        return (
+          <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 text-sky-700 border border-sky-200/80 px-2 py-0.5 text-[10px] font-bold">
+            <FileText className="h-3 w-3" />
+            <span>Default</span>
+          </span>
+        );
+    }
+  };
+
+  // Helper for status badge styling
+  const renderStatusBadge = (page: Page) => {
+    const status = page.status || (page.is_published === false ? "draft" : "published");
+    switch (status) {
+      case "published":
+        return (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span>Published</span>
+          </span>
+        );
+      case "archived":
+        return (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-0.5 text-[11px] font-bold">
+            <Archive className="h-3 w-3 text-slate-500" />
+            <span>Archived</span>
+          </span>
+        );
+      case "draft":
+      default:
+        return (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 text-[11px] font-bold">
+            <Clock className="h-3 w-3 text-amber-500" />
+            <span>Draft</span>
+          </span>
+        );
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex min-h-[500px] flex-col items-center justify-center gap-3">
         <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
-        <p className="text-xs text-slate-500 font-medium">Loading store policy & informational pages...</p>
+        <p className="text-xs text-slate-500 font-medium">Loading store CMS & policy pages...</p>
       </div>
     );
   }
@@ -177,12 +275,12 @@ export default function AdminPages() {
                 Store Pages & CMS
               </h1>
               <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-                v2.0
+                PRD Sec. 14
               </span>
             </div>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Author and publish high-converting policy guarantees, terms of service, company stories, and customer FAQ documents.
+            Author and publish dynamic pages, legal policies, landing pages, and FAQs with comprehensive SEO and navigation control.
           </p>
         </div>
 
@@ -198,7 +296,6 @@ export default function AdminPages() {
             <span>Sync</span>
           </button>
 
-          {/* New Page Button -> Navigates to /admin/pages/new */}
           <Link
             to="/admin/pages/new"
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-emerald-700/25 hover:bg-emerald-700 transition"
@@ -219,7 +316,7 @@ export default function AdminPages() {
             <span className="font-heading text-2xl font-extrabold text-slate-900">{stats.total}</span>
             <FileText className="h-4 w-4 text-slate-400" />
           </div>
-          <span className="text-[10px] text-slate-500">Live & draft catalog</span>
+          <span className="text-[10px] text-slate-500">Live, draft & landing pages</span>
         </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
@@ -230,7 +327,7 @@ export default function AdminPages() {
             <span className="font-heading text-2xl font-extrabold text-emerald-600">{stats.published}</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-500" />
           </div>
-          <span className="text-[10px] text-slate-500">Publicly accessible</span>
+          <span className="text-[10px] text-slate-500">Publicly accessible storefront</span>
         </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
@@ -246,24 +343,24 @@ export default function AdminPages() {
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
           <span className="text-[11px] font-bold uppercase tracking-wider text-sky-600 block mb-1">
-            Core Compliance
+            In Navigation
           </span>
           <div className="flex items-baseline justify-between">
-            <span className="font-heading text-2xl font-extrabold text-sky-600">{stats.coreCount}/5</span>
-            <ShieldCheck className="h-4 w-4 text-sky-500" />
+            <span className="font-heading text-2xl font-extrabold text-sky-600">{stats.inNavigation}</span>
+            <Navigation className="h-4 w-4 text-sky-500" />
           </div>
-          <span className="text-[10px] text-slate-500">Protected legal policies</span>
+          <span className="text-[10px] text-slate-500">Header / footer linked</span>
         </div>
       </div>
 
       {/* ── 3. Search & Filter Bar ── */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-200/90 bg-white p-3 shadow-2xs">
-        <div className="flex flex-1 items-center gap-2">
-          <div className="relative flex-1 max-w-md">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between rounded-2xl border border-slate-200/90 bg-white p-3 shadow-2xs">
+        <div className="flex flex-wrap flex-1 items-center gap-2">
+          <div className="relative flex-1 min-w-[220px] max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
             <input
               type="text"
-              placeholder="Search pages by title, URL slug, or keywords..."
+              placeholder="Search by title, URL slug, or keywords..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2 pl-9 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-hidden transition"
@@ -287,11 +384,37 @@ export default function AdminPages() {
             <option value="all">All Statuses</option>
             <option value="published">Published</option>
             <option value="draft">Drafts Only</option>
+            <option value="archived">Archived</option>
+          </select>
+
+          {/* Template Filter */}
+          <select
+            value={selectedTemplate}
+            onChange={(e) => setSelectedTemplate(e.target.value)}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-hidden"
+          >
+            <option value="all">All Templates</option>
+            <option value="default">Default Page</option>
+            <option value="policy">Legal / Policy</option>
+            <option value="landing">Landing Page</option>
+            <option value="faq">FAQ Accordion</option>
+          </select>
+
+          {/* Sort By */}
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as any)}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-hidden"
+          >
+            <option value="navigation_order">Sort: Nav Order</option>
+            <option value="updated_at">Sort: Last Updated</option>
+            <option value="title">Sort: Title</option>
+            <option value="slug">Sort: Slug</option>
           </select>
         </div>
 
         {/* Layout Switch */}
-        <div className="flex items-center gap-2 self-end sm:self-auto">
+        <div className="flex items-center gap-2 self-end lg:self-auto">
           <div className="flex items-center rounded-xl border border-slate-200 p-0.5 bg-slate-50">
             <button
               type="button"
@@ -362,9 +485,10 @@ export default function AdminPages() {
             <thead className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="py-3 px-4">Page Title & URL</th>
-                <th className="py-3 px-3">Category</th>
+                <th className="py-3 px-3">Template</th>
+                <th className="py-3 px-3">Navigation</th>
                 <th className="py-3 px-3">Status</th>
-                <th className="py-3 px-3 hidden md:table-cell">Length</th>
+                <th className="py-3 px-3 hidden md:table-cell">Published At</th>
                 <th className="py-3 px-3 hidden sm:table-cell">Last Modified</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
@@ -372,7 +496,7 @@ export default function AdminPages() {
             <tbody className="divide-y divide-slate-100">
               {filteredPages.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
                     <FileText className="h-8 w-8 mx-auto text-slate-300 mb-2" />
                     <p className="text-sm font-semibold text-slate-700">No pages matched your criteria</p>
                     <p className="text-xs text-slate-400 mt-0.5">Try adjusting your search query or filters.</p>
@@ -382,9 +506,6 @@ export default function AdminPages() {
                 filteredPages.map((page) => {
                   const Icon = PAGE_ICONS[page.slug] || FileText;
                   const isCore = CORE_POLICY_SLUGS.includes(page.slug);
-                  const isPublished = page.is_published !== false;
-                  const words = page.body.replace(/<[^>]*>/g, " ").trim().split(/\s+/).filter(Boolean).length;
-                  const readMin = Math.max(1, Math.ceil(words / 200));
 
                   return (
                     <tr key={page.slug} className="group hover:bg-slate-50/60 transition-colors">
@@ -402,7 +523,6 @@ export default function AdminPages() {
                           </div>
                           <div className="overflow-hidden">
                             <div className="flex items-center gap-1.5">
-                              {/* Clicking Title navigates to edit page: /admin/pages/:id */}
                               <Link
                                 to={`/admin/pages/${page.id || page.slug}`}
                                 className="font-bold text-slate-900 hover:text-emerald-600 truncate transition"
@@ -414,6 +534,11 @@ export default function AdminPages() {
                                   Core
                                 </span>
                               )}
+                              {page.no_index && (
+                                <span className="rounded bg-rose-100 text-rose-800 px-1 py-0.2 text-[9px] font-bold uppercase tracking-wider">
+                                  No-Index
+                                </span>
+                              )}
                             </div>
                             <span className="font-mono text-[11px] text-slate-400 block truncate">
                               {getLivePageUrl(page.slug)}
@@ -422,42 +547,57 @@ export default function AdminPages() {
                         </div>
                       </td>
 
+                      {/* Template Column */}
                       <td className="py-3.5 px-3">
-                        <span className="inline-flex items-center rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                          {page.category || (isCore ? "policy" : "custom")}
-                        </span>
+                        {renderTemplateBadge(page.template)}
                       </td>
 
+                      {/* Navigation Column */}
+                      <td className="py-3.5 px-3">
+                        {page.show_in_navigation ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[10px] font-bold">
+                              <Navigation className="h-2.5 w-2.5" />
+                              <span>#{page.navigation_order ?? 0}</span>
+                            </span>
+                            <span className="text-[11px] text-slate-600 truncate max-w-[120px]" title={page.navigation_label || page.title}>
+                              {page.navigation_label || page.title}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-slate-400 italic">Hidden</span>
+                        )}
+                      </td>
+
+                      {/* Status Column */}
                       <td className="py-3.5 px-3">
                         <button
                           type="button"
-                          onClick={() => handleTogglePublish(page)}
-                          className="inline-flex items-center gap-1.5 cursor-pointer group/toggle"
-                          title="Click to toggle publish status"
+                          onClick={() => handleCycleStatus(page)}
+                          className="cursor-pointer group/toggle text-left"
+                          title="Click to cycle status (Published / Draft / Archived)"
                         >
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold transition",
-                              isPublished
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80 group-hover/toggle:bg-emerald-100"
-                                : "bg-amber-50 text-amber-700 border border-amber-200/80 group-hover/toggle:bg-amber-100"
-                            )}
-                          >
-                            <span
-                              className={cn(
-                                "h-1.5 w-1.5 rounded-full",
-                                isPublished ? "bg-emerald-500" : "bg-amber-500"
-                              )}
-                            />
-                            <span>{isPublished ? "Published" : "Draft"}</span>
-                          </span>
+                          {renderStatusBadge(page)}
                         </button>
                       </td>
 
+                      {/* Published At Column */}
                       <td className="py-3.5 px-3 hidden md:table-cell text-slate-500 font-mono text-[11px]">
-                        {words} words (~{readMin}m)
+                        {page.published_at ? (
+                          <span className="flex items-center gap-1">
+                            <Calendar className="h-3 w-3 text-slate-400" />
+                            {new Date(page.published_at).toLocaleDateString("en-IN", {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            })}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 italic">—</span>
+                        )}
                       </td>
 
+                      {/* Last Modified Column */}
                       <td className="py-3.5 px-3 hidden sm:table-cell text-slate-400 text-[11px]">
                         {new Date(page.updated_at).toLocaleDateString("en-IN", {
                           month: "short",
@@ -466,6 +606,7 @@ export default function AdminPages() {
                         })}
                       </td>
 
+                      {/* Actions Column */}
                       <td className="py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
@@ -487,7 +628,6 @@ export default function AdminPages() {
                             <Copy className="h-3.5 w-3.5" />
                           </button>
 
-                          {/* Dedicated Edit Link -> /admin/pages/:id */}
                           <Link
                             to={`/admin/pages/${page.id || page.slug}`}
                             className="rounded-lg bg-emerald-50 text-emerald-700 px-2.5 py-1 text-xs font-bold hover:bg-emerald-100 transition"
@@ -515,84 +655,120 @@ export default function AdminPages() {
           </table>
         </div>
       ) : (
-        /* Grid Card Layout */
+        /* ── Grid View ── */
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredPages.map((page) => {
             const Icon = PAGE_ICONS[page.slug] || FileText;
             const isCore = CORE_POLICY_SLUGS.includes(page.slug);
-            const isPublished = page.is_published !== false;
-            const words = page.body.replace(/<[^>]*>/g, " ").trim().split(/\s+/).filter(Boolean).length;
 
             return (
               <div
                 key={page.slug}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs hover:border-slate-300 transition-all"
+                className="group relative rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs hover:border-slate-300 hover:shadow-sm transition flex flex-col justify-between"
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div
-                      className={cn(
-                        "flex h-9 w-9 items-center justify-center rounded-xl",
-                        isCore ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-600"
-                      )}
-                    >
-                      <Icon className="h-4 w-4" />
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className={cn(
+                          "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+                          isCore
+                            ? "bg-emerald-50 text-emerald-600 border border-emerald-100"
+                            : "bg-slate-100 text-slate-600"
+                        )}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <Link
+                          to={`/admin/pages/${page.id || page.slug}`}
+                          className="font-bold text-sm text-slate-900 hover:text-emerald-600 transition block truncate max-w-[180px]"
+                        >
+                          {page.title}
+                        </Link>
+                        <span className="font-mono text-[10px] text-slate-400 block truncate">
+                          {getLivePageUrl(page.slug)}
+                        </span>
+                      </div>
                     </div>
 
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold",
-                        isPublished
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
-                          : "bg-amber-50 text-amber-700 border border-amber-200/60"
-                      )}
+                    <button
+                      type="button"
+                      onClick={() => handleCycleStatus(page)}
+                      className="cursor-pointer"
                     >
-                      {isPublished ? "Published" : "Draft"}
-                    </span>
+                      {renderStatusBadge(page)}
+                    </button>
                   </div>
 
-                  <div>
-                    <Link
-                      to={`/admin/pages/${page.id || page.slug}`}
-                      className="font-heading text-sm font-bold text-slate-900 hover:text-emerald-600 transition truncate block"
-                    >
-                      {page.title}
-                    </Link>
-                    <span className="font-mono text-[11px] text-slate-400 block truncate">
-                      {getLivePageUrl(page.slug)}
-                    </span>
-                  </div>
-
-                  {page.excerpt ? (
+                  {page.excerpt && (
                     <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
                       {page.excerpt}
                     </p>
-                  ) : (
-                    <p className="text-xs text-slate-400 italic line-clamp-2">No excerpt provided.</p>
                   )}
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+                    {renderTemplateBadge(page.template)}
+
+                    {page.show_in_navigation ? (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[10px] font-bold">
+                        <Navigation className="h-2.5 w-2.5" />
+                        <span>Nav #{page.navigation_order ?? 0}</span>
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-slate-400 italic">Not in Nav</span>
+                    )}
+
+                    {page.no_index && (
+                      <span className="rounded bg-rose-100 text-rose-800 px-1.5 py-0.5 text-[9px] font-bold">
+                        No-Index
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
-                  <span>{words} words</span>
+                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-[10px] text-slate-400">
+                    {page.published_at ? `Live: ${new Date(page.published_at).toLocaleDateString()}` : "Draft"}
+                  </span>
 
                   <div className="flex items-center gap-1">
                     <Link
                       to={getLivePageUrl(page.slug)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                      title="Preview"
+                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                      title="View live page"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                     </Link>
 
-                    {/* Dedicated Edit Link -> /admin/pages/:id */}
+                    <button
+                      type="button"
+                      onClick={() => handleDuplicate(page)}
+                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                      title="Duplicate page"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+
                     <Link
                       to={`/admin/pages/${page.id || page.slug}`}
-                      className="rounded-lg bg-emerald-50 px-3 py-1 font-bold text-emerald-700 hover:bg-emerald-100 transition"
+                      className="rounded-lg bg-emerald-50 text-emerald-700 px-2 py-1 text-xs font-bold hover:bg-emerald-100 transition"
                     >
                       Edit
                     </Link>
+
+                    {!isCore && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteModalPage(page)}
+                        className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                        title="Delete page"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -601,43 +777,50 @@ export default function AdminPages() {
         </div>
       )}
 
-      {/* ── 6. DELETE CONFIRMATION MODAL ── */}
+      {/* ── 6. Delete Confirmation Modal ── */}
       {deleteModalPage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
             <div className="flex items-center gap-3 text-rose-600">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
-                <AlertTriangle className="h-5 w-5" />
+              <div className="rounded-xl bg-rose-50 p-2.5">
+                <AlertTriangle className="h-6 w-6" />
               </div>
-              <div>
-                <h3 className="font-heading text-base font-bold text-slate-900">
-                  Delete Page Document?
-                </h3>
-                <span className="text-xs text-slate-400">This action cannot be undone.</span>
-              </div>
+              <h3 className="text-base font-bold font-heading text-slate-900">
+                Confirm Page Deletion
+              </h3>
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              Are you sure you want to permanently delete{" "}
-              <strong className="text-slate-900 font-bold">"{deleteModalPage.title}"</strong> (
-              {deleteModalPage.slug})? Any visitor trying to access this URL will receive a 404 error.
+              Are you sure you want to permanently delete page{" "}
+              <strong>"{deleteModalPage.title}"</strong> (
+              <code className="text-slate-800">/{deleteModalPage.slug}</code>)? Any customer links pointing to this URL will return a 404 error.
             </p>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setDeleteModalPage(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                disabled={deleteMutation.isPending}
                 onClick={confirmDeletePage}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-rose-700 transition cursor-pointer disabled:opacity-50"
+                disabled={deleteMutation.isPending}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-rose-700 transition cursor-pointer disabled:opacity-50"
               >
-                {deleteMutation.isPending ? "Deleting..." : "Yes, Delete Page"}
+                {deleteMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Deleting...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Delete Permanently</span>
+                  </>
+                )}
               </button>
             </div>
           </div>

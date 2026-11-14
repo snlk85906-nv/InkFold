@@ -289,21 +289,41 @@ export interface StoreSettings<T = Json> {
   updated_at: string;
 }
 
-// ─── 14. Page Content ──────────────────────────────────────
-export interface PageContent {
+// ─── 14. Page / CMS Pages System (PRD Section 14) ──────────
+export type PageStatus = "draft" | "published" | "archived";
+export type PageTemplate = "default" | "policy" | "landing" | "faq" | string;
+
+export interface Page {
   id: string;
-  slug: string; // unique, e.g. 'shipping-policy', 'about'
+  slug: string;
   title: string;
-  body: string; // HTML or Markdown
-  meta_title: string | null;
-  meta_description: string | null;
-  is_published?: boolean;
-  category?: string | null;
-  template?: string | null;
+  content: string; // HTML or Markdown
+  body?: string; // backwards compatibility alias for content
   excerpt?: string | null;
+  featured_image_url?: string | null;
+  status: PageStatus;
+  is_published?: boolean; // helper boolean (status === 'published')
+  seo_title?: string | null;
+  meta_title?: string | null; // compat
+  seo_description?: string | null;
+  meta_description?: string | null; // compat
+  seo_keywords?: string[] | null;
+  og_image_url?: string | null;
+  canonical_url?: string | null;
+  no_index?: boolean;
+  template: PageTemplate;
+  show_in_navigation?: boolean;
+  navigation_label?: string | null;
+  navigation_order?: number;
+  created_at?: string;
   updated_at: string;
-  updated_by: string | null;
+  published_at?: string | null;
+  category?: string | null;
+  updated_by?: string | null;
 }
+
+// Backwards-compatible alias for PageContent
+export type PageContent = Page;
 
 // ─── 15. Product FAQ ───────────────────────────────────────
 export interface ProductFaq {
@@ -786,6 +806,60 @@ export interface Database {
           key?: string;
           value?: Json;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      pages: {
+        Row: Page;
+        Insert: {
+          id?: string;
+          title: string;
+          slug: string;
+          content?: string;
+          body?: string;
+          excerpt?: string | null;
+          featured_image_url?: string | null;
+          status?: PageStatus;
+          seo_title?: string | null;
+          seo_description?: string | null;
+          seo_keywords?: string[] | null;
+          og_image_url?: string | null;
+          canonical_url?: string | null;
+          no_index?: boolean;
+          template?: PageTemplate;
+          show_in_navigation?: boolean;
+          navigation_label?: string | null;
+          navigation_order?: number;
+          created_at?: string;
+          updated_at?: string;
+          published_at?: string | null;
+          category?: string | null;
+          updated_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          slug?: string;
+          content?: string;
+          body?: string;
+          excerpt?: string | null;
+          featured_image_url?: string | null;
+          status?: PageStatus;
+          seo_title?: string | null;
+          seo_description?: string | null;
+          seo_keywords?: string[] | null;
+          og_image_url?: string | null;
+          canonical_url?: string | null;
+          no_index?: boolean;
+          template?: PageTemplate;
+          show_in_navigation?: boolean;
+          navigation_label?: string | null;
+          navigation_order?: number;
+          created_at?: string;
+          updated_at?: string;
+          published_at?: string | null;
+          category?: string | null;
+          updated_by?: string | null;
         };
         Relationships: [];
       };

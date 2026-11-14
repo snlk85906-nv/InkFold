@@ -113,6 +113,9 @@ export default function ProductDetailPage() {
     `Buy ${product.name} online at Cervical Pro. Physician-approved orthopedic pain relief with fast shipping and 30-day money-back guarantee.`;
 
   const canonicalPath = `/products/${product.slug}`;
+  const canonicalUrl = typeof window !== "undefined"
+    ? `${window.location.origin}${canonicalPath}`
+    : `https://cervicalpro.com${canonicalPath}`;
   const primaryImage =
     product.primary_image ||
     (product.gallery_images && product.gallery_images[0]) ||
@@ -169,6 +172,7 @@ export default function ProductDetailPage() {
         description={pdpDescription}
         ogImage={primaryImage}
         canonicalPath={canonicalPath}
+        canonicalUrl={canonicalUrl}
         ogType="product"
         structuredData={productSchema}
       />
