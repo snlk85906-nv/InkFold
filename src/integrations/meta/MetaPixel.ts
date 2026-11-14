@@ -4,7 +4,15 @@ import type {
   TrackingCartData,
   TrackingOrderData,
 } from "../IntegrationManager";
-import type { IntegrationsSettings, MetaPixelConfig } from "@/types/integration";
+import type { IntegrationsConfig } from "@/types/storeSettings";
+import type { IntegrationsSettings } from "@/types/integration";
+
+export interface MetaPixelConfig {
+  enabled: boolean;
+  pixel_id: string; // e.g. "123456789012345"
+  track_page_views?: boolean;
+  ecommerce_tracking?: boolean;
+}
 
 declare global {
   interface Window {
@@ -15,20 +23,25 @@ declare global {
 
 /**
  * Meta (Facebook) Pixel Conversion Tracking Integration.
- * PRD Section 12.5.
+ * PRD Section 11.1, 11.2 & 12.5.
  */
 export class MetaPixelIntegration implements TrackingIntegration {
   name = "meta_pixel";
   private config: MetaPixelConfig = {
     enabled: false,
     pixel_id: "",
+    track_page_views: true,
+    ecommerce_tracking: true,
   };
   private scriptElement: HTMLScriptElement | null = null;
   private isScriptLoaded = false;
 
   constructor(initialConfig?: MetaPixelConfig) {
     if (initialConfig) {
-      this.config = initialConfig;
+      this.config = {
+        ...this.config,
+        ...initialConfig,
+      };
     }
   }
 
@@ -43,11 +56,7 @@ export class MetaPixelIntegration implements TrackingIntegration {
    * Determine if Meta Pixel is active and has a valid Pixel ID.
    */
   isEnabled(): boolean {
-    const envId =
-      typeof import.meta !== "undefined" && import.meta.env
-        ? import.meta.env.VITE_FACEBOOK_PIXEL_ID || ""
-        : "";
-    const effectiveId = this.config.pixel_id || envId;
+    const effectiveId = this.getPixelId();
     return Boolean(this.config.enabled && effectiveId);
   }
 
@@ -59,13 +68,13 @@ export class MetaPixelIntegration implements TrackingIntegration {
       typeof import.meta !== "undefined" && import.meta.env
         ? import.meta.env.VITE_FACEBOOK_PIXEL_ID || ""
         : "";
-    return this.config.pixel_id || envId;
+    return (this.config.pixel_id || envId).trim();
   }
 
   /**
    * Dynamically inject Meta Pixel base code into document head.
    */
-  async initialize(settings?: IntegrationsSettings): Promise<void> {
+  async initialize(settings?: IntegrationsConfig | IntegrationsSettings | any): Promise<void> {
     if (settings?.meta_pixel) {
       this.config = { ...this.config, ...settings.meta_pixel };
     }
@@ -121,7 +130,7 @@ export class MetaPixelIntegration implements TrackingIntegration {
    * Send PageView event on route navigation.
    */
   trackPageView(): void {
-    if (!this.isEnabled() || !window.fbq) return;
+    if (!this.isEnabled() || this.config.track_page_views === false || !window.fbq) return;
     try {
       window.fbq("track", "PageView");
     } catch (err) {
@@ -142,10 +151,10 @@ export class MetaPixelIntegration implements TrackingIntegration {
   }
 
   /**
-   * Send AddToCart event.
+   * Send AddToCart event if ecommerce_tracking is not disabled.
    */
   trackAddToCart(product: TrackingProductData, quantity: number = 1): void {
-    if (!this.isEnabled() || !window.fbq) return;
+    if (!this.isEnabled() || this.config.ecommerce_tracking === false || !window.fbq) return;
     try {
       const price = Number(product.price ?? product.unitPrice ?? product.base_price ?? 0);
       const sku = product.sku || product.id || "SKU-DEFAULT";
@@ -164,10 +173,10 @@ export class MetaPixelIntegration implements TrackingIntegration {
   }
 
   /**
-   * Send InitiateCheckout event.
+   * Send InitiateCheckout event if ecommerce_tracking is not disabled.
    */
   trackBeginCheckout(cart: TrackingCartData): void {
-    if (!this.isEnabled() || !window.fbq) return;
+    if (!this.isEnabled() || this.config.ecommerce_tracking === false || !window.fbq) return;
     try {
       const total = Number(cart.total ?? cart.subtotal ?? 0);
       const contentIds = (cart.items || []).map(
@@ -186,10 +195,10 @@ export class MetaPixelIntegration implements TrackingIntegration {
   }
 
   /**
-   * Send Purchase event with transaction details.
+   * Send Purchase event with transaction details if ecommerce_tracking is not disabled.
    */
   trackPurchase(order: TrackingOrderData): void {
-    if (!this.isEnabled() || !window.fbq) return;
+    if (!this.isEnabled() || this.config.ecommerce_tracking === false || !window.fbq) return;
     try {
       const total = Number(order.total || 0);
       const contentIds = (order.items || []).map(

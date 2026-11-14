@@ -3,97 +3,95 @@ import { useStoreSettings } from "@/hooks/useStoreSettings";
 import type { IntegrationsConfig } from "@/types/storeSettings";
 
 /**
- * Injects arbitrary administrative head/body scripts (e.g. MS Clarity, Hotjar, custom analytics, chat widgets)
- * into the DOM at runtime according to `integrations.custom_scripts`.
+ * CustomScriptInjector Component (PRD Section 11.3)
+ *
+ * Reads custom_scripts from Supabase `store_settings` (key = 'integrations').
+ * - Injects head_scripts into <head>
+ * - Injects body_end_scripts before </body>
+ * - Injects body_start_scripts after <body> starts (if present)
+ * - Safely handles script execution in SPAs by recreating script elements
+ * - Cleans up on unmount / config change
+ * - Handles empty strings gracefully
  */
 export function CustomScriptInjector() {
   const { data: integrations } = useStoreSettings<IntegrationsConfig>("integrations");
 
   useEffect(() => {
-    if (!integrations?.custom_scripts) return;
-
-    const { head_scripts, body_start_scripts, body_end_scripts } = integrations.custom_scripts;
-
-    // 1. Head Scripts
-    const headContainerId = "custom-head-scripts";
-    document.getElementById(headContainerId)?.remove();
-
-    if (head_scripts?.trim()) {
-      const container = document.createElement("div");
-      container.id = headContainerId;
-      container.innerHTML = head_scripts;
-
-      Array.from(container.children).forEach((child) => {
-        // If it's a script tag, create an executable script element
-        if (child.tagName === "SCRIPT") {
-          const script = document.createElement("script");
-          Array.from(child.attributes).forEach((attr) => {
-            script.setAttribute(attr.name, attr.value);
-          });
-          script.innerHTML = child.innerHTML;
-          document.head.appendChild(script);
-        } else {
-          document.head.appendChild(child.cloneNode(true));
-        }
-      });
+    const customScripts = integrations?.custom_scripts;
+    if (!customScripts) {
+      // Clean up any remaining injected custom scripts if custom_scripts becomes undefined/empty
+      document.querySelectorAll("[data-custom-script]").forEach((el) => el.remove());
+      return;
     }
 
-    // 2. Body Start Scripts
-    const bodyStartContainerId = "custom-body-start-scripts";
-    document.getElementById(bodyStartContainerId)?.remove();
+    const { head_scripts, body_start_scripts, body_end_scripts } = customScripts;
 
-    if (body_start_scripts?.trim()) {
+    // Helper to safely execute scripts parsed from innerHTML and append HTML nodes
+    const injectHtmlNodes = (
+      htmlString: string | undefined,
+      target: HTMLElement,
+      type: "head" | "body-start" | "body-end"
+    ) => {
+      if (!htmlString || !htmlString.trim()) return;
+
       const container = document.createElement("div");
-      container.id = bodyStartContainerId;
-      container.innerHTML = body_start_scripts;
+      container.innerHTML = htmlString.trim();
 
-      const firstChild = document.body.firstChild;
-      Array.from(container.children).forEach((child) => {
-        if (child.tagName === "SCRIPT") {
-          const script = document.createElement("script");
-          Array.from(child.attributes).forEach((attr) => {
-            script.setAttribute(attr.name, attr.value);
+      Array.from(container.childNodes).forEach((node) => {
+        if (node.nodeName.toLowerCase() === "script") {
+          const oldScript = node as HTMLScriptElement;
+          const newScript = document.createElement("script");
+          Array.from(oldScript.attributes).forEach((attr) => {
+            newScript.setAttribute(attr.name, attr.value);
           });
-          script.innerHTML = child.innerHTML;
-          document.body.insertBefore(script, firstChild);
-        } else {
-          document.body.insertBefore(child.cloneNode(true), firstChild);
+          newScript.textContent = oldScript.textContent;
+          newScript.setAttribute("data-custom-script", type);
+
+          if (type === "body-start") {
+            target.prepend(newScript);
+          } else {
+            target.appendChild(newScript);
+          }
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          const clone = (node as HTMLElement).cloneNode(true) as HTMLElement;
+          clone.setAttribute("data-custom-script", type);
+          if (type === "body-start") {
+            target.prepend(clone);
+          } else {
+            target.appendChild(clone);
+          }
         }
       });
+    };
+
+    // Remove any previously injected custom scripts before injecting new ones
+    document.querySelectorAll("[data-custom-script]").forEach((el) => el.remove());
+
+    // 1. Inject head_scripts into <head>
+    if (typeof document !== "undefined" && document.head) {
+      injectHtmlNodes(head_scripts, document.head, "head");
     }
 
-    // 3. Body End Scripts
-    const bodyEndContainerId = "custom-body-end-scripts";
-    document.getElementById(bodyEndContainerId)?.remove();
+    // 2. Inject body_start_scripts after opening <body>
+    if (typeof document !== "undefined" && document.body) {
+      injectHtmlNodes(body_start_scripts, document.body, "body-start");
+    }
 
-    if (body_end_scripts?.trim()) {
-      const container = document.createElement("div");
-      container.id = bodyEndContainerId;
-      container.innerHTML = body_end_scripts;
-
-      Array.from(container.children).forEach((child) => {
-        if (child.tagName === "SCRIPT") {
-          const script = document.createElement("script");
-          Array.from(child.attributes).forEach((attr) => {
-            script.setAttribute(attr.name, attr.value);
-          });
-          script.innerHTML = child.innerHTML;
-          document.body.appendChild(script);
-        } else {
-          document.body.appendChild(child.cloneNode(true));
-        }
-      });
+    // 3. Inject body_end_scripts before </body>
+    if (typeof document !== "undefined" && document.body) {
+      injectHtmlNodes(body_end_scripts, document.body, "body-end");
     }
 
     return () => {
-      document.getElementById(headContainerId)?.remove();
-      document.getElementById(bodyStartContainerId)?.remove();
-      document.getElementById(bodyEndContainerId)?.remove();
+      document.querySelectorAll("[data-custom-script]").forEach((el) => el.remove());
     };
-  }, [integrations?.custom_scripts]);
+  }, [
+    integrations?.custom_scripts?.head_scripts,
+    integrations?.custom_scripts?.body_start_scripts,
+    integrations?.custom_scripts?.body_end_scripts,
+  ]);
 
   return null;
 }
 
 export default CustomScriptInjector;
-

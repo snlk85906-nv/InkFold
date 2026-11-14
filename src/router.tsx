@@ -81,11 +81,13 @@ const AdminRtoSettings = lazy(() => import("@/pages/admin/AdminRtoSettings"));
 
 import { Outlet } from "react-router-dom";
 import { IntegrationProvider } from "@/context/IntegrationContext";
+import { CustomScriptInjector } from "@/components/common/CustomScriptInjector";
 
 export const router = createBrowserRouter([
   {
     element: (
       <IntegrationProvider>
+        <CustomScriptInjector />
         <Outlet />
       </IntegrationProvider>
     ),

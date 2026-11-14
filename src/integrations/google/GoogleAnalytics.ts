@@ -4,7 +4,8 @@ import type {
   TrackingCartData,
   TrackingOrderData,
 } from "../IntegrationManager";
-import type { IntegrationsSettings, GA4Config } from "@/types/integration";
+import type { IntegrationsConfig } from "@/types/storeSettings";
+import type { GA4Config } from "@/types/integration";
 
 declare global {
   interface Window {
@@ -13,29 +14,43 @@ declare global {
   }
 }
 
+export interface GoogleAnalyticsConfig {
+  enabled: boolean;
+  measurement_id: string; // e.g. "G-XXXXXXXXXX"
+  send_page_views?: boolean;
+  ecommerce_tracking?: boolean;
+  debug_mode?: boolean;
+}
+
 /**
  * Google Analytics 4 (GA4) Tracking Integration.
- * PRD Section 12.3.
+ * PRD Section 11.1, 11.2 & 12.3.
  */
 export class GoogleAnalyticsIntegration implements TrackingIntegration {
   name = "google_analytics";
-  private config: GA4Config = {
+  private config: GoogleAnalyticsConfig = {
     enabled: false,
     measurement_id: "",
+    send_page_views: true,
+    ecommerce_tracking: true,
+    debug_mode: false,
   };
   private scriptElement: HTMLScriptElement | null = null;
   private isScriptLoaded = false;
 
-  constructor(initialConfig?: GA4Config) {
+  constructor(initialConfig?: GoogleAnalyticsConfig | GA4Config) {
     if (initialConfig) {
-      this.config = initialConfig;
+      this.config = {
+        ...this.config,
+        ...initialConfig,
+      };
     }
   }
 
   /**
    * Update internal configuration from store settings.
    */
-  updateConfig(config: Partial<GA4Config>): void {
+  updateConfig(config: Partial<GoogleAnalyticsConfig>): void {
     this.config = { ...this.config, ...config };
   }
 
@@ -43,30 +58,28 @@ export class GoogleAnalyticsIntegration implements TrackingIntegration {
    * Determine if GA4 is active and has a valid Measurement ID.
    */
   isEnabled(): boolean {
-    const envId =
-      typeof import.meta !== "undefined" && import.meta.env
-        ? import.meta.env.VITE_GOOGLE_ANALYTICS_ID || ""
-        : "";
-    const effectiveId = this.config.measurement_id || envId;
+    const effectiveId = this.getMeasurementId();
     return Boolean(this.config.enabled && effectiveId);
   }
 
   /**
-   * Get active Measurement ID (from settings or env).
+   * Get active Measurement ID (from config or environment variable).
    */
   getMeasurementId(): string {
     const envId =
       typeof import.meta !== "undefined" && import.meta.env
         ? import.meta.env.VITE_GOOGLE_ANALYTICS_ID || ""
         : "";
-    return this.config.measurement_id || envId;
+    return (this.config.measurement_id || envId).trim();
   }
 
   /**
    * Dynamically inject Google Tag (gtag.js) script into document head.
    */
-  async initialize(settings?: IntegrationsSettings): Promise<void> {
-    if (settings?.ga4) {
+  async initialize(settings?: IntegrationsConfig | any): Promise<void> {
+    if (settings?.google_analytics) {
+      this.config = { ...this.config, ...settings.google_analytics };
+    } else if (settings?.ga4) {
       this.config = { ...this.config, ...settings.ga4 };
     }
 
@@ -101,11 +114,16 @@ export class GoogleAnalyticsIntegration implements TrackingIntegration {
         window.dataLayer?.push(arguments);
       };
 
-      // 3. Configure GA4
-      window.gtag?.("js", new Date());
-      window.gtag?.("config", measurementId, {
-        send_page_view: false, // Explicitly manual pageview on route change for React SPA
+      // 3. Configure GA4 with debug_mode support
+      window.gtag("js", new Date());
+      window.gtag("config", measurementId, {
+        send_page_view: false, // Explicit manual pageview tracking on route changes
+        debug_mode: Boolean(this.config.debug_mode),
       });
+
+      if (this.config.debug_mode) {
+        console.log(`[GoogleAnalytics] Initialized with measurement_id: ${measurementId} (debug_mode: true)`);
+      }
 
       this.isScriptLoaded = true;
     } catch (err) {
@@ -114,16 +132,23 @@ export class GoogleAnalyticsIntegration implements TrackingIntegration {
   }
 
   /**
-   * Send page_view event on route navigation.
+   * Send page_view event on route navigation if send_page_views is true.
    */
   trackPageView(path: string, title?: string): void {
-    if (!this.isEnabled() || !window.gtag) return;
+    if (!this.isEnabled() || !this.config.send_page_views || !window.gtag) return;
     try {
-      window.gtag("event", "page_view", {
+      const payload: Record<string, any> = {
         page_path: path,
         page_title: title || document.title,
         page_location: typeof window !== "undefined" ? window.location.href : "",
-      });
+        ...(this.config.debug_mode ? { debug_mode: true } : {}),
+      };
+
+      if (this.config.debug_mode) {
+        console.log("[GoogleAnalytics Debug] page_view:", payload);
+      }
+
+      window.gtag("event", "page_view", payload);
     } catch (err) {
       console.warn("[GoogleAnalytics] trackPageView error:", err);
     }
@@ -135,23 +160,32 @@ export class GoogleAnalyticsIntegration implements TrackingIntegration {
   trackEvent(eventName: string, params: Record<string, any> = {}): void {
     if (!this.isEnabled() || !window.gtag) return;
     try {
-      window.gtag("event", eventName, params);
+      const payload = {
+        ...params,
+        ...(this.config.debug_mode ? { debug_mode: true } : {}),
+      };
+
+      if (this.config.debug_mode) {
+        console.log(`[GoogleAnalytics Debug] event (${eventName}):`, payload);
+      }
+
+      window.gtag("event", eventName, payload);
     } catch (err) {
       console.warn(`[GoogleAnalytics] trackEvent (${eventName}) error:`, err);
     }
   }
 
   /**
-   * Send add_to_cart event adhering to GA4 e-commerce schema.
+   * Send add_to_cart event adhering to GA4 e-commerce schema if ecommerce_tracking is true.
    */
   trackAddToCart(product: TrackingProductData, quantity: number = 1): void {
-    if (!this.isEnabled() || !window.gtag) return;
+    if (!this.isEnabled() || !this.config.ecommerce_tracking || !window.gtag) return;
     try {
       const price = Number(product.price ?? product.unitPrice ?? product.base_price ?? 0);
       const sku = product.sku || product.id || "SKU-DEFAULT";
       const name = product.name || product.productName || "Product";
 
-      window.gtag("event", "add_to_cart", {
+      const payload: Record<string, any> = {
         currency: "INR",
         value: price * quantity,
         items: [
@@ -165,17 +199,24 @@ export class GoogleAnalyticsIntegration implements TrackingIntegration {
               product.variant || product.variantName || product.bundleName || undefined,
           },
         ],
-      });
+        ...(this.config.debug_mode ? { debug_mode: true } : {}),
+      };
+
+      if (this.config.debug_mode) {
+        console.log("[GoogleAnalytics Debug] add_to_cart:", payload);
+      }
+
+      window.gtag("event", "add_to_cart", payload);
     } catch (err) {
       console.warn("[GoogleAnalytics] trackAddToCart error:", err);
     }
   }
 
   /**
-   * Send begin_checkout event.
+   * Send begin_checkout event if ecommerce_tracking is true.
    */
   trackBeginCheckout(cart: TrackingCartData): void {
-    if (!this.isEnabled() || !window.gtag) return;
+    if (!this.isEnabled() || !this.config.ecommerce_tracking || !window.gtag) return;
     try {
       const total = Number(cart.total ?? cart.subtotal ?? 0);
       const items = (cart.items || []).map((item) => ({
@@ -187,21 +228,28 @@ export class GoogleAnalyticsIntegration implements TrackingIntegration {
         item_variant: item.variant || item.variantName || item.bundleName || undefined,
       }));
 
-      window.gtag("event", "begin_checkout", {
+      const payload: Record<string, any> = {
         currency: "INR",
         value: total,
         items,
-      });
+        ...(this.config.debug_mode ? { debug_mode: true } : {}),
+      };
+
+      if (this.config.debug_mode) {
+        console.log("[GoogleAnalytics Debug] begin_checkout:", payload);
+      }
+
+      window.gtag("event", "begin_checkout", payload);
     } catch (err) {
       console.warn("[GoogleAnalytics] trackBeginCheckout error:", err);
     }
   }
 
   /**
-   * Send purchase event with complete transaction and item details.
+   * Send purchase event with complete transaction and item details if ecommerce_tracking is true.
    */
   trackPurchase(order: TrackingOrderData): void {
-    if (!this.isEnabled() || !window.gtag) return;
+    if (!this.isEnabled() || !this.config.ecommerce_tracking || !window.gtag) return;
     try {
       const orderNumber = order.order_number || order.id || `ORD-${Date.now()}`;
       const total = Number(order.total || 0);
@@ -217,7 +265,7 @@ export class GoogleAnalyticsIntegration implements TrackingIntegration {
         item_variant: item.variant_name || item.bundle_name || undefined,
       }));
 
-      window.gtag("event", "purchase", {
+      const payload: Record<string, any> = {
         transaction_id: orderNumber,
         value: total,
         currency,
@@ -225,7 +273,14 @@ export class GoogleAnalyticsIntegration implements TrackingIntegration {
         tax,
         coupon: order.coupon_code || undefined,
         items,
-      });
+        ...(this.config.debug_mode ? { debug_mode: true } : {}),
+      };
+
+      if (this.config.debug_mode) {
+        console.log("[GoogleAnalytics Debug] purchase:", payload);
+      }
+
+      window.gtag("event", "purchase", payload);
     } catch (err) {
       console.warn("[GoogleAnalytics] trackPurchase error:", err);
     }
@@ -244,6 +299,9 @@ export class GoogleAnalyticsIntegration implements TrackingIntegration {
       existing.parentNode.removeChild(existing);
     }
     this.isScriptLoaded = false;
+    if (this.config.debug_mode) {
+      console.log("[GoogleAnalytics] Cleaned up gtag.js script from DOM");
+    }
   }
 }
 
