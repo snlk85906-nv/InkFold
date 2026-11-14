@@ -37,6 +37,7 @@ import {
 import { BrandThemeTab } from "./settings/BrandThemeTab";
 import { NavigationTab } from "./settings/NavigationTab";
 import { LocalizationTab } from "./settings/LocalizationTab";
+import { StoreInfoTab } from "./settings/StoreInfoTab";
 import {
   useAllAdminSettings,
   useUpdateStoreSetting,
@@ -230,7 +231,12 @@ export default function AdminSettings() {
 
   const handleSaveTab = async (key: SettingsTab) => {
     if (!formData) return;
-    if (key === "brand_theme" || key === "navigation" || key === "localization") {
+    if (
+      key === "store_info" ||
+      key === "brand_theme" ||
+      key === "navigation" ||
+      key === "localization"
+    ) {
       toast.info("Please use the save button inside the tab to persist these settings.");
       return;
     }
@@ -344,120 +350,7 @@ export default function AdminSettings() {
           {activeTab === "localization" && <LocalizationTab />}
 
           {/* TAB 1: STORE INFORMATION */}
-          {activeTab === "store_info" && (
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
-              <h2 className="text-base font-bold font-heading text-slate-900 border-b border-slate-100 pb-3">
-                Store Identity & Contact Information
-              </h2>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Store Brand Name
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.store_info.name}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        store_info: { ...formData.store_info, name: e.target.value },
-                      })
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Contact Email Address
-                  </label>
-                  <input
-                    type="email"
-                    value={formData.store_info.email}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        store_info: { ...formData.store_info, email: e.target.value },
-                      })
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Customer Support Phone
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.store_info.phone}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        store_info: { ...formData.store_info, phone: e.target.value },
-                      })
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    WhatsApp Helpline Number
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.store_info.whatsapp}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        store_info: { ...formData.store_info, whatsapp: e.target.value },
-                      })
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-mono"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Brand Logo URL (or upload to brand-assets bucket)
-                </label>
-                <input
-                  type="url"
-                  value={formData.store_info.logo_url}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      store_info: { ...formData.store_info, logo_url: e.target.value },
-                    })
-                  }
-                  placeholder="https://.../brand-logo.png"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Registered Physical Headquarters Address
-                </label>
-                <textarea
-                  rows={3}
-                  value={formData.store_info.address}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      store_info: { ...formData.store_info, address: e.target.value },
-                    })
-                  }
-                  className="w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-                />
-              </div>
-            </div>
-          )}
+          {activeTab === "store_info" && <StoreInfoTab />}
 
           {/* TAB 2: HOMEPAGE CONFIG */}
           {activeTab === "homepage_config" && (
