@@ -14,12 +14,12 @@ export const RefundPolicyPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
-        title={pageData?.meta_title || "30-Day Money Back Guarantee & Return Policy | Cervical Pro"}
+        title={pageData?.meta_title || "30-Day Money Back Guarantee & Return Policy"}
         description={
           pageData?.meta_description ||
           "Understand Cervical Pro's 30-day risk-free home trial, hassle-free returns, and full refund policy for all orthopedic wellness devices."
         }
-        canonicalUrl="https://cervicalpro.com/refund-policy"
+        canonicalPath="/refund-policy"
       />
 
       <Container className="max-w-4xl">

@@ -358,13 +358,13 @@ export function CategoryPage() {
     <div className="min-h-screen bg-slate-50/50 pb-16 sm:pb-24">
       {/* Dynamic SEO Head */}
       <SEOHead
-        title={category.meta_title || `${category.name} — Buy Online | Cervical Pro`}
+        title={category.meta_title || category.name}
         description={
           category.meta_description ||
           category.description ||
           `Browse doctor-approved ${category.name} products at Cervical Pro with free shipping and 30-day money-back guarantee.`
         }
-        canonicalUrl={`https://cervicalpro.com/category/${category.slug}`}
+        canonicalPath={`/category/${category.slug}`}
       />
 
       {/* ─── CATEGORY HERO BANNER ───────────────────────────────────── */}

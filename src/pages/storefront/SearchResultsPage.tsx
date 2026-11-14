@@ -228,8 +228,8 @@ export function SearchResultsPage() {
   };
 
   const pageTitle = query
-    ? `Search results for "${query}" — Cervical Pro`
-    : "Search Products — Cervical Pro";
+    ? `Search results for "${query}"`
+    : "Search Products";
 
   const metaDescription = query
     ? `Browse results for "${query}" across Cervical Pro's physician-engineered cervical stretchers, posture correctors, and spinal recovery essentials.`
@@ -241,7 +241,8 @@ export function SearchResultsPage() {
       <SEOHead
         title={pageTitle}
         description={metaDescription}
-        canonicalUrl={`https://cervicalpro.com/search${query ? `?q=${encodeURIComponent(query)}` : ""}`}
+        canonicalPath={`/search${query ? `?q=${encodeURIComponent(query)}` : ""}`}
+        noIndex={true}
       />
 
       {/* ─── 2. SEARCH HEADER & BREADCRUMBS ─── */}

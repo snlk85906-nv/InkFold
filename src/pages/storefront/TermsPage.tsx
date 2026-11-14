@@ -14,12 +14,12 @@ export const TermsPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
-        title={pageData?.meta_title || "Terms & Conditions of Service | Cervical Pro"}
+        title={pageData?.meta_title || "Terms & Conditions of Service"}
         description={
           pageData?.meta_description ||
           "Read Cervical Pro's terms of service, medical wellness disclaimers, pricing policies, and customer service conditions."
         }
-        canonicalUrl="https://cervicalpro.com/terms"
+        canonicalPath="/terms"
       />
 
       <Container className="max-w-4xl">

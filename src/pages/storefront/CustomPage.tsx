@@ -93,13 +93,13 @@ export const CustomPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6 font-sans">
       <SEOHead
-        title={pageData.meta_title || `${pageData.title} | Cervical Pro`}
+        title={pageData.meta_title || pageData.title}
         description={
           pageData.meta_description ||
           pageData.excerpt ||
           `Official information and guidelines regarding ${pageData.title} from Cervical Pro.`
         }
-        canonicalUrl={`https://cervicalpro.in/pages/${pageData.slug}`}
+        canonicalPath={`/pages/${pageData.slug}`}
       />
 
       <Container className="max-w-4xl">

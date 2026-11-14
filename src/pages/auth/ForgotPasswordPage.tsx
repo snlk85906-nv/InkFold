@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Helmet } from "react-helmet-async";
+import { SEOHead } from "@/components/common/SEOHead";
 import { toast } from "sonner";
 import {
   Mail,
@@ -94,13 +94,12 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="relative min-h-[calc(100vh-140px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-slate-50 via-white to-emerald-50/20">
-      <Helmet>
-        <title>Forgot Password | Cervical Pro</title>
-        <meta
-          name="description"
-          content="Reset your Cervical Pro password. Enter your registered email address to receive password recovery instructions."
-        />
-      </Helmet>
+      <SEOHead
+        title="Forgot Password"
+        description="Reset your Cervical Pro password. Enter your registered email address to receive password recovery instructions."
+        canonicalPath="/forgot-password"
+        noIndex={true}
+      />
 
       {/* Ambient background accents */}
       <div className="absolute top-12 left-1/2 -translate-x-1/2 w-full max-w-7xl h-64 bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-transparent blur-3xl pointer-events-none -z-10" />

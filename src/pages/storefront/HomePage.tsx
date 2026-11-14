@@ -739,9 +739,9 @@ export function HomePage() {
     <div className="flex flex-col min-h-screen bg-slate-50/50">
       {/* SEO Head Integration */}
       <SEOHead
-        title="Cervical Pro — Orthopedic Wellness Store"
+        title="Orthopedic Spine & Neck Wellness"
         description="Doctor-recommended orthopedic products for pain-free living. Explore cervical traction pillows, posture correctors, memory foam lumbar supports, and massage recovery tools."
-        canonicalUrl="https://cervicalpro.com/"
+        canonicalPath="/"
         keywords={[
           "cervical traction device",
           "neck pain relief india",

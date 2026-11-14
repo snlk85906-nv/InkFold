@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
+import { SEOHead } from "@/components/common/SEOHead";
 import { useAuth } from "@/hooks/useAuth";
 import type { AuthStep } from "@/types/user";
 
@@ -129,21 +129,20 @@ export function AuthPage({ initialStep }: AuthPageProps) {
 
   return (
     <div className="min-h-[85vh] bg-gradient-to-b from-slate-50 via-slate-50/50 to-white flex items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
-      <Helmet>
-        <title>
-          {currentStep === "linking_phone" || currentStep === "linking_otp"
-            ? "Verify Mobile Number | CervicalPro"
+      <SEOHead
+        title={
+          currentStep === "linking_phone" || currentStep === "linking_otp"
+            ? "Verify Mobile Number"
             : currentStep === "completing_profile"
-            ? "Complete Profile | CervicalPro"
+            ? "Complete Profile"
             : currentStep === "verifying_otp"
-            ? "Verify OTP | CervicalPro"
-            : "Sign In or Register | CervicalPro"}
-        </title>
-        <meta
-          name="description"
-          content="Fast & secure mobile OTP authentication for your CervicalPro account and orders."
-        />
-      </Helmet>
+            ? "Verify OTP"
+            : "Sign In or Register"
+        }
+        description="Fast & secure mobile OTP authentication for your CervicalPro account and orders."
+        canonicalPath="/login"
+        noIndex={true}
+      />
 
       <div className="w-full">
         {/* Step Router */}

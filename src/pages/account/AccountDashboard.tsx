@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
+import { SEOHead } from "@/components/common/SEOHead";
 import {
   ShoppingBag,
   IndianRupee,
@@ -105,13 +105,12 @@ export default function AccountDashboard() {
 
   return (
     <AccountLayout activeTab="dashboard">
-      <Helmet>
-        <title>Account Dashboard | Cervical Pro</title>
-        <meta
-          name="description"
-          content="Manage your Cervical Pro orders, shipping addresses, and personal profile."
-        />
-      </Helmet>
+      <SEOHead
+        title="Account Dashboard"
+        description="Manage your Cervical Pro orders, shipping addresses, and personal profile."
+        canonicalPath="/account"
+        noIndex={true}
+      />
 
       <div className="space-y-8">
         {/* ─── 1. QUICK STATS CARDS ─── */}

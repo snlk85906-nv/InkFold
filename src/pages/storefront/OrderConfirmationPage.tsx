@@ -133,8 +133,9 @@ export const OrderConfirmationPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-6 sm:pt-10">
       <SEOHead
-        title={`Order Confirmed #${orderNumber} | Cervical Pro`}
+        title={`Order Confirmed #${orderNumber}`}
         description="Your Cervical Pro order has been successfully placed. View tracking updates, order summary, and estimated delivery timeline."
+        canonicalPath="/order-confirmation"
         noIndex={true}
       />
 

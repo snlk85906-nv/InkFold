@@ -579,9 +579,9 @@ export const CheckoutPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
-        title="Secure Checkout | Cervical Pro"
+        title="Secure Checkout"
         description="Complete your purchase with encrypted SSL checkout. Instant order confirmation for Cervical Pro orthopedic devices."
-        canonicalUrl="https://cervicalpro.com/checkout"
+        canonicalPath="/checkout"
         noIndex={true}
       />
 

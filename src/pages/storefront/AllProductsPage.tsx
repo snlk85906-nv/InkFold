@@ -381,9 +381,9 @@ export function AllProductsPage() {
     <div className="min-h-screen bg-slate-50/50 pb-16 sm:pb-24">
       {/* SEO Head */}
       <SEOHead
-        title="All Products — Buy Online | Cervical Pro"
+        title="All Products"
         description="Browse our complete range of physician-recommended cervical traction devices, posture correctors, memory foam pillows, and deep tissue recovery tools."
-        canonicalUrl="https://cervicalpro.com/products"
+        canonicalPath="/products"
       />
 
       {/* Top Header & Breadcrumb Container */}

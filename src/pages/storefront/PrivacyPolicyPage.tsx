@@ -14,12 +14,12 @@ export const PrivacyPolicyPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
-        title={pageData?.meta_title || "Privacy & Data Protection Policy | Cervical Pro"}
+        title={pageData?.meta_title || "Privacy & Data Protection Policy"}
         description={
           pageData?.meta_description ||
           "Read how Cervical Pro protects your personal information, encrypts checkout transactions, and respects customer privacy."
         }
-        canonicalUrl="https://cervicalpro.com/privacy-policy"
+        canonicalPath="/privacy-policy"
       />
 
       <Container className="max-w-4xl">

@@ -137,9 +137,9 @@ export const TrackOrderPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
-        title="Track Your Order | Cervical Pro"
+        title="Track Your Order"
         description="Check real-time shipping status, courier partner tracking numbers, and delivery updates for your Cervical Pro order."
-        canonicalUrl="https://cervicalpro.com/track"
+        canonicalPath="/track"
       />
 
       <Container className="max-w-4xl">

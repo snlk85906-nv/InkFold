@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Helmet } from "react-helmet-async";
+import { SEOHead } from "@/components/common/SEOHead";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -224,13 +224,12 @@ export default function AddressBook() {
       breadcrumbItems={breadcrumbs}
       action={actionButton}
     >
-      <Helmet>
-        <title>Saved Addresses | Cervical Pro</title>
-        <meta
-          name="description"
-          content="Manage your shipping addresses for fast 1-click checkout at Cervical Pro."
-        />
-      </Helmet>
+      <SEOHead
+        title="Saved Addresses"
+        description="Manage your shipping addresses for fast 1-click checkout at Cervical Pro."
+        canonicalPath="/account/addresses"
+        noIndex={true}
+      />
 
       <div>
         {isLoading ? (

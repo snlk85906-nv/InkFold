@@ -6,28 +6,28 @@ import type { SEODefaults, StoreInfo, BrandAssets } from "@/types/storeSettings"
 export interface SEOHeadProps {
   title?: string;
   description?: string;
-  ogImage?: string;
-  canonicalUrl?: string;
-  canonicalPath?: string;
-  ogType?: "website" | "article" | "product";
-  noIndex?: boolean;
   keywords?: string[];
-  jsonLd?: Record<string, any> | Record<string, any>[];
-  structuredData?: Record<string, any> | Record<string, any>[];
+  ogImage?: string;
+  ogType?: string;
+  canonicalPath?: string;
+  canonicalUrl?: string; // backwards compatibility
+  noIndex?: boolean;
+  structuredData?: object | Record<string, any> | Record<string, any>[];
+  jsonLd?: object | Record<string, any> | Record<string, any>[]; // backwards compatibility
   children?: React.ReactNode;
 }
 
 export const SEOHead: React.FC<SEOHeadProps> = ({
   title,
   description,
-  ogImage,
-  canonicalUrl,
-  canonicalPath,
-  ogType = "website",
-  noIndex = false,
   keywords,
-  jsonLd,
+  ogImage,
+  ogType = "website",
+  canonicalPath,
+  canonicalUrl: canonicalUrlProp,
+  noIndex = false,
   structuredData,
+  jsonLd,
   children,
 }) => {
   const { data: seoDefaults } = useStoreSettings<SEODefaults>("seo_defaults");
@@ -39,8 +39,9 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     seoDefaults?.canonical_base_url ||
     import.meta.env.VITE_APP_URL ||
     "https://cervicalpro.com";
+  const cleanBaseUrl = baseUrl.replace(/\/$/, "");
 
-  // Derive dynamic page title using title_template
+  // Build full title using admin-configured template
   const titleTemplate = seoDefaults?.title_template || "{page_title} | {store_name}";
   let fullTitle: string;
   if (!title) {
@@ -53,7 +54,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
       .replace("{store_name}", storeName);
   }
 
-  // Derive description, keywords, and images
+  // Derive description and keywords
   const finalDescription =
     description ||
     seoDefaults?.default_description ||
@@ -64,6 +65,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
       ? keywords
       : seoDefaults?.default_keywords || [];
 
+  // Fallback OG image: prop → brandAssets?.og_default_image → seoDefaults?.og_defaults?.image
   const finalOgImage =
     ogImage ||
     brandAssets?.og_default_image ||
@@ -71,22 +73,59 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     brandAssets?.logo?.primary_url ||
     "";
 
-  // Derive canonical URL
+  // Canonical URL built from seoDefaults?.canonical_base_url + path
   const currentPath = typeof window !== "undefined" ? window.location.pathname : "";
-  const finalCanonicalUrl =
-    canonicalUrl ||
-    (canonicalPath
-      ? `${baseUrl.replace(/\/$/, "")}${canonicalPath.startsWith("/") ? canonicalPath : `/${canonicalPath}`}`
-      : `${baseUrl.replace(/\/$/, "")}${currentPath.startsWith("/") ? currentPath : `/${currentPath}`}`);
+  const resolvedPath = canonicalPath !== undefined ? canonicalPath : currentPath;
+  const normalizedPath = resolvedPath
+    ? resolvedPath.startsWith("/")
+      ? resolvedPath
+      : `/${resolvedPath}`
+    : "";
+  const canonicalUrl = canonicalUrlProp || `${cleanBaseUrl}${normalizedPath}`;
 
-  // Robots directive
+  // Robots directive from seoDefaults?.robots config (index/follow/additional)
   const robotsContent = noIndex
     ? "noindex, nofollow"
     : `${seoDefaults?.robots?.index !== false ? "index" : "noindex"}, ${
         seoDefaults?.robots?.follow !== false ? "follow" : "nofollow"
       }${seoDefaults?.robots?.additional ? `, ${seoDefaults.robots.additional}` : ""}`;
 
+  // Open Graph dimensions & locale
+  const ogImageWidth = String(seoDefaults?.og_defaults?.image_width || 1200);
+  const ogImageHeight = String(seoDefaults?.og_defaults?.image_height || 630);
+  const ogSiteName = seoDefaults?.og_defaults?.site_name || storeName;
+  const ogLocale = seoDefaults?.og_defaults?.locale || storeInfo?.locale || "en_IN";
+
+  // Structured Data (JSON-LD)
   const resolvedStructuredData = structuredData || jsonLd;
+
+  // Auto-generate Organization schema from seoDefaults?.structured_data?.organization
+  // Use storeInfo for fallback contact details
+  const organizationConfig = seoDefaults?.structured_data?.organization;
+  const organizationSchema = organizationConfig
+    ? {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        name: organizationConfig.name || storeName,
+        url: organizationConfig.url || cleanBaseUrl,
+        logo:
+          organizationConfig.logo ||
+          brandAssets?.logo?.primary_url ||
+          finalOgImage,
+        contactPoint: {
+          "@type": "ContactPoint",
+          telephone:
+            organizationConfig.telephone ||
+            storeInfo?.contact_phone ||
+            "",
+          contactType:
+            organizationConfig.contact_type ||
+            "customer service",
+          areaServed:
+            organizationConfig.area_served || "IN",
+        },
+      }
+    : null;
 
   return (
     <Helmet>
@@ -98,45 +137,29 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
         <meta name="keywords" content={finalKeywords.join(", ")} />
       )}
 
-      {/* Robots Indexing */}
+      {/* Robots Directive */}
       <meta name="robots" content={robotsContent} />
 
       {/* Canonical Link */}
-      <link rel="canonical" href={finalCanonicalUrl} />
+      <link rel="canonical" href={canonicalUrl} />
 
       {/* Open Graph / Facebook */}
-      <meta property="og:type" content={ogType} />
-      <meta
-        property="og:site_name"
-        content={seoDefaults?.og_defaults?.site_name || storeName}
-      />
-      <meta property="og:url" content={finalCanonicalUrl} />
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={finalDescription} />
+      <meta property="og:type" content={ogType} />
+      <meta property="og:url" content={canonicalUrl} />
       {finalOgImage && <meta property="og:image" content={finalOgImage} />}
-      {seoDefaults?.og_defaults?.image_width && (
-        <meta
-          property="og:image:width"
-          content={String(seoDefaults.og_defaults.image_width)}
-        />
-      )}
-      {seoDefaults?.og_defaults?.image_height && (
-        <meta
-          property="og:image:height"
-          content={String(seoDefaults.og_defaults.image_height)}
-        />
-      )}
-      <meta
-        property="og:locale"
-        content={seoDefaults?.og_defaults?.locale || storeInfo?.locale || "en_IN"}
-      />
+      <meta property="og:image:width" content={ogImageWidth} />
+      <meta property="og:image:height" content={ogImageHeight} />
+      <meta property="og:site_name" content={ogSiteName} />
+      <meta property="og:locale" content={ogLocale} />
 
-      {/* Twitter Card */}
+      {/* Twitter Cards */}
       <meta
         name="twitter:card"
         content={seoDefaults?.twitter?.card_type || "summary_large_image"}
       />
-      <meta name="twitter:url" content={finalCanonicalUrl} />
+      <meta name="twitter:url" content={canonicalUrl} />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={finalDescription} />
       {finalOgImage && <meta name="twitter:image" content={finalOgImage} />}
@@ -147,37 +170,17 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
         <meta name="twitter:creator" content={seoDefaults.twitter.creator_handle} />
       )}
 
-      {/* Structured Data (JSON-LD) */}
+      {/* Structured Data (JSON-LD) - Page-specific */}
       {resolvedStructuredData && (
         <script type="application/ld+json">
           {JSON.stringify(resolvedStructuredData)}
         </script>
       )}
 
-      {/* Automatic Organization Schema if enabled */}
-      {seoDefaults?.structured_data?.organization && (
+      {/* Organization Schema (from admin config with storeInfo fallback) */}
+      {organizationSchema && (
         <script type="application/ld+json">
-          {JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Organization",
-            name: seoDefaults.structured_data.organization.name || storeName,
-            url: seoDefaults.structured_data.organization.url || baseUrl,
-            logo:
-              seoDefaults.structured_data.organization.logo ||
-              brandAssets?.logo?.primary_url ||
-              finalOgImage,
-            contactPoint: {
-              "@type": "ContactPoint",
-              telephone:
-                seoDefaults.structured_data.organization.telephone ||
-                storeInfo?.contact_phone,
-              contactType:
-                seoDefaults.structured_data.organization.contact_type ||
-                "customer service",
-              areaServed:
-                seoDefaults.structured_data.organization.area_served || "IN",
-            },
-          })}
+          {JSON.stringify(organizationSchema)}
         </script>
       )}
 

@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Helmet } from "react-helmet-async";
+import { SEOHead } from "@/components/common/SEOHead";
 import { toast } from "sonner";
 import {
   Lock,
@@ -159,13 +159,12 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="relative min-h-[calc(100vh-140px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-slate-50 via-white to-emerald-50/20">
-      <Helmet>
-        <title>Set New Password | Cervical Pro</title>
-        <meta
-          name="description"
-          content="Choose a new, secure password for your Cervical Pro account."
-        />
-      </Helmet>
+      <SEOHead
+        title="Set New Password"
+        description="Choose a new, secure password for your Cervical Pro account."
+        canonicalPath="/reset-password"
+        noIndex={true}
+      />
 
       {/* Ambient background glow */}
       <div className="absolute top-12 left-1/2 -translate-x-1/2 w-full max-w-7xl h-64 bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-transparent blur-3xl pointer-events-none -z-10" />

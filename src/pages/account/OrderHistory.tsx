@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
+import { SEOHead } from "@/components/common/SEOHead";
 import {
   ShoppingBag,
   Search,
@@ -151,13 +151,12 @@ export default function OrderHistory() {
       pageSubtitle="View and track your previous medical & wellness purchases"
       breadcrumbItems={breadcrumbs}
     >
-      <Helmet>
-        <title>Order History | Cervical Pro</title>
-        <meta
-          name="description"
-          content="View past Cervical Pro orders, line items, tracking numbers, and delivery statuses."
-        />
-      </Helmet>
+      <SEOHead
+        title="Order History"
+        description="View past Cervical Pro orders, line items, tracking numbers, and delivery statuses."
+        canonicalPath="/account/orders"
+        noIndex={true}
+      />
 
       <div className="space-y-6">
         {/* Filter & Search Bar */}

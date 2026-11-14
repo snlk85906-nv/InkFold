@@ -104,18 +104,14 @@ export default function ProductDetailPage() {
   const categoryName = product.category?.name || "Orthopedic Care";
   const categorySlug = product.category?.slug || "cervical-devices";
 
-  const pdpTitle =
-    product.meta_title ||
-    (product.short_description
-      ? `${product.name} — ${product.short_description} | Cervical Pro`
-      : `${product.name} | Cervical Pro`);
+  const pdpTitle = product.meta_title || product.name;
 
   const pdpDescription =
     product.meta_description ||
     product.short_description ||
     `Buy ${product.name} online at Cervical Pro. Physician-approved orthopedic pain relief with fast shipping and 30-day money-back guarantee.`;
 
-  const canonicalUrl = `https://cervicalpro.com/products/${product.slug}`;
+  const canonicalPath = `/products/${product.slug}`;
   const primaryImage =
     product.primary_image ||
     (product.gallery_images && product.gallery_images[0]) ||
@@ -171,9 +167,9 @@ export default function ProductDetailPage() {
         title={pdpTitle}
         description={pdpDescription}
         ogImage={primaryImage}
-        canonicalUrl={canonicalUrl}
+        canonicalPath={canonicalPath}
         ogType="product"
-        jsonLd={productSchema}
+        structuredData={productSchema}
       />
 
       {/* ─── TOP BREADCRUMBS ────────────────────────────────────────── */}

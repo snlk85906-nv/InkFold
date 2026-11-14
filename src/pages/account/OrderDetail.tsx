@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
+import { SEOHead } from "@/components/common/SEOHead";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -254,13 +254,12 @@ export default function OrderDetail() {
 
   return (
     <AccountLayout activeTab="orders" breadcrumbItems={breadcrumbs}>
-      <Helmet>
-        <title>{`Order ${order.order_number} | Cervical Pro`}</title>
-        <meta
-          name="description"
-          content={`Detailed breakdown for order ${order.order_number}`}
-        />
-      </Helmet>
+      <SEOHead
+        title={`Order ${order.order_number}`}
+        description={`Detailed breakdown for order ${order.order_number}`}
+        canonicalPath={`/account/orders/${order.id}`}
+        noIndex={true}
+      />
 
       <div className="space-y-6">
         {/* ─── 1. TOP HEADER & INVOICE ACTIONS ─── */}

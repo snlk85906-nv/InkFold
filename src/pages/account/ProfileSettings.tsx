@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { Helmet } from "react-helmet-async";
+import { SEOHead } from "@/components/common/SEOHead";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -232,13 +232,12 @@ export default function ProfileSettings() {
       pageSubtitle="Update your personal details, contact numbers, and security credentials"
       breadcrumbItems={breadcrumbs}
     >
-      <Helmet>
-        <title>Profile Settings | Cervical Pro</title>
-        <meta
-          name="description"
-          content="Manage your personal contact details and password security settings."
-        />
-      </Helmet>
+      <SEOHead
+        title="Profile Settings"
+        description="Manage your personal contact details and password security settings."
+        canonicalPath="/account/profile"
+        noIndex={true}
+      />
 
       <div className="space-y-8 max-w-3xl">
         {/* ─── 1. PERSONAL INFORMATION CARD ─── */}

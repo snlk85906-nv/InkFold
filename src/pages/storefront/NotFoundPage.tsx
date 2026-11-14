@@ -34,7 +34,7 @@ export default function NotFoundPage() {
   return (
     <div className="min-h-[80vh] flex flex-col justify-center bg-gradient-to-b from-slate-50 via-white to-emerald-50/20 py-16 sm:py-24">
       <SEOHead
-        title="Page Not Found (404) | Cervical Pro"
+        title="Page Not Found (404)"
         description="The page you are looking for does not exist or has been moved. Explore doctor-recommended cervical and spine wellness products."
         noIndex={true}
       />

@@ -26,12 +26,12 @@ export const AboutPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
-        title={pageData?.meta_title || "About Cervical Pro — Clinical Spine & Neck Wellness"}
+        title={pageData?.meta_title || "About Us — Clinical Spine & Neck Wellness"}
         description={
           pageData?.meta_description ||
           "Learn how Cervical Pro collaborates with orthopedic physical therapists to engineer doctor-approved cervical traction and posture wellness solutions."
         }
-        canonicalUrl="https://cervicalpro.com/about"
+        canonicalPath="/about"
       />
 
       <Container>

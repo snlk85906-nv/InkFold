@@ -129,9 +129,9 @@ export const CartPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
-        title="Your Cart | Cervical Pro"
+        title="Your Cart"
         description="Review items in your shopping cart, apply promo codes, and proceed to secure checkout for physician-approved orthopedic pain relief."
-        canonicalUrl="https://cervicalpro.com/cart"
+        canonicalPath="/cart"
         noIndex={true}
       />
 
