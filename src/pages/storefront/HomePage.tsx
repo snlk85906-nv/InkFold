@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Sparkles,
@@ -29,9 +29,7 @@ import {
   X,
   Volume2,
   VolumeX,
-  Pause,
   ExternalLink,
-  Share2,
 } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -50,7 +48,6 @@ import { StarRatingDisplay } from "@/components/common/StarRatingDisplay";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { CountdownTimer } from "@/components/common/CountdownTimer";
 import { LiveViewers } from "@/components/common/LiveViewers";
-import { TrustBadges } from "@/components/common/TrustBadges";
 import { WhatsAppBrandIcon } from "@/components/icons";
 import { SUPPORT_INFO } from "@/config/constants";
 import {
@@ -61,10 +58,14 @@ import {
 import { useCategories } from "@/hooks/useCategories";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useLabel } from "@/hooks/useLabel";
-import type { HomepageConfig } from "@/types/storeSettings";
+import type {
+  HomepageConfig,
+  ReelsConfig,
+  StoreInfo,
+  CROConfig,
+} from "@/types/storeSettings";
 import {
-  type ReelItem,
-  type ReelsConfigSettings,
+  type ReelItem as AdminReelItem,
   DEFAULT_REELS,
 } from "@/hooks/useAdminSettings";
 import { useCart } from "@/context/CartContext";
@@ -73,7 +74,42 @@ import type { ProductListItem } from "@/types/product";
 import type { CategoryWithProductCount } from "@/hooks/useCategories";
 
 // ============================================================================
-// CURATED FALLBACK DATA (Gracefully displayed when database is initializing)
+// DYNAMIC LUCIDE ICON RESOLVER
+// ============================================================================
+
+const ICON_MAP: Record<string, React.ElementType> = {
+  truck: Truck,
+  "shield-check": ShieldCheck,
+  shield: ShieldCheck,
+  "rotate-ccw": RotateCcw,
+  rotate: RotateCcw,
+  headphones: HelpCircle,
+  "check-circle": CheckCircle2,
+  "check-circle-2": CheckCircle2,
+  check: Check,
+  star: Star,
+  award: Award,
+  clock: Clock,
+  sparkles: Sparkles,
+  zap: Zap,
+  flame: Flame,
+  heart: Heart,
+  activity: Activity,
+  eye: Eye,
+  "trending-up": TrendingUp,
+  "shopping-bag": ShoppingBag,
+  mail: Mail,
+  "message-circle": MessageCircle,
+};
+
+function getDynamicIcon(iconName?: string): React.ElementType {
+  if (!iconName) return CheckCircle2;
+  const normalized = iconName.toLowerCase().trim().replace(/_/g, "-");
+  return ICON_MAP[normalized] || CheckCircle2;
+}
+
+// ============================================================================
+// CURATED FALLBACK DATA (Gracefully displayed when database configs are initializing)
 // ============================================================================
 
 const FALLBACK_FEATURED_PRODUCTS: ProductListItem[] = [
@@ -502,6 +538,7 @@ const INSTAGRAM_REELS = [
     productName: "CervicalPro™ Traction Device (Pro Max)",
     productPrice: "₹1,499",
     videoUrl: "https://instagram.com",
+    productUrl: "/products",
   },
   {
     id: "reel-2",
@@ -515,6 +552,7 @@ const INSTAGRAM_REELS = [
     productName: "CervicalPro™ Traction Pillow",
     productPrice: "₹999",
     videoUrl: "https://instagram.com",
+    productUrl: "/products",
   },
   {
     id: "reel-3",
@@ -528,6 +566,7 @@ const INSTAGRAM_REELS = [
     productName: "SpineAlign™ Lumbar Support",
     productPrice: "₹1,299",
     videoUrl: "https://instagram.com",
+    productUrl: "/products",
   },
   {
     id: "reel-4",
@@ -541,8 +580,24 @@ const INSTAGRAM_REELS = [
     productName: "Deep Tissue Mini Massage Gun",
     productPrice: "₹2,199",
     videoUrl: "https://instagram.com",
+    productUrl: "/products",
   },
 ];
+
+interface NormalizedReel {
+  id: string;
+  title: string;
+  views: string;
+  likes: string;
+  thumbnail: string;
+  creator: string;
+  creatorRole: string;
+  caption: string;
+  productName: string;
+  productPrice?: string;
+  videoUrl: string;
+  productUrl: string;
+}
 
 // ============================================================================
 // MAIN HOMEPAGE COMPONENT
@@ -552,43 +607,36 @@ export function HomePage() {
   const navigate = useNavigate();
   const { addItem, openCart } = useCart();
 
-  // 1. Data Fetching via TanStack Query Hooks & Labels
-  const labelBestseller = useLabel("bestseller_badge");
-  const labelNewBadge = useLabel("new_badge");
-  const labelShop = useLabel("nav_shop");
-  const labelCategories = useLabel("nav_categories");
-  const labelContact = useLabel("nav_contact");
-  const labelBuyNow = useLabel("buy_now");
-  const labelAddedToCart = useLabel("added_to_cart");
-  const labelFreeShipping = useLabel("free_shipping_badge");
-  const labelReviewsTab = useLabel("reviews_tab");
-  const labelCod = useLabel("cod_label");
+  // 1. UI Labels via useLabel hook
+  const labelBestseller = useLabel("bestseller_badge") || "Bestseller";
+  const labelNewBadge = useLabel("new_badge") || "New";
+  const labelShop = useLabel("nav_shop") || "Shop";
+  const labelCategories = useLabel("nav_categories") || "Categories";
+  const labelContact = useLabel("nav_contact") || "Contact";
+  const labelBuyNow = useLabel("buy_now") || "Buy Now";
+  const labelAddedToCart = useLabel("added_to_cart") || "Added to cart!";
+  const labelFreeShipping = useLabel("free_shipping_badge") || "Free Shipping";
+  const labelReviewsTab = useLabel("reviews_tab") || "Reviews";
+  const labelCod = useLabel("cod_label") || "Cash on Delivery";
 
+  // 2. Supabase Store Settings (Prompt 17 requirement: useStoreSettings)
+  const { data: homepageConfig } = useStoreSettings<HomepageConfig>("homepage_config");
+  const { data: reelsConfig } = useStoreSettings<ReelsConfig>("reels_config");
+  const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
+  const { data: croConfig } = useStoreSettings<CROConfig>("cro_config");
+
+  // 3. Dynamic Products & Categories queries
   const { data: featuredData, isLoading: isFeaturedLoading } = useFeaturedProducts(8);
   const { data: newArrivalsData, isLoading: isNewArrivalsLoading } = useNewArrivals(8);
   const { data: categoriesData, isLoading: isCategoriesLoading } = useCategories();
-  const { data: homepageConfig } = useStoreSettings<HomepageConfig>("homepage_config");
-  const hero = homepageConfig?.hero;
-  const spotlightId = homepageConfig?.spotlight_product?.product_id || (homepageConfig as any)?.spotlight_product_id;
+
+  // 4. Spotlight Product resolution from Supabase
+  const spotlightId =
+    homepageConfig?.spotlight_product?.product_id ||
+    (homepageConfig as any)?.spotlight_product_id;
   const { data: spotlightProduct } = useProductById(spotlightId || undefined);
-  const { data: reelsConfig } = useStoreSettings<ReelsConfigSettings>("reels_config");
 
-  // Dynamic Instagram Reels configuration from Admin Dashboard
-  const isReelsSectionEnabled = reelsConfig?.enabled !== false;
-  const reelsList: ReelItem[] =
-    reelsConfig?.reels && reelsConfig.reels.length > 0
-      ? reelsConfig.reels.filter((r) => r.enabled !== false)
-      : DEFAULT_REELS;
-
-  const sectionLabel = reelsConfig?.section_label || "@CervicalPro On Instagram";
-  const sectionTitle = reelsConfig?.section_title || "Real Relief. Real People.";
-  const sectionSubtitle =
-    reelsConfig?.section_subtitle ||
-    "Watch how physical therapists, fitness trainers, and desk workers relieve pain with Cervical Pro.";
-  const instagramHandle = reelsConfig?.instagram_handle || "@CervicalPro";
-  const instagramUrl = reelsConfig?.instagram_url || "https://instagram.com";
-
-  // Resolved datasets with graceful fallbacks
+  // Fallback data resolutions
   const featuredProducts =
     featuredData && featuredData.length > 0 ? featuredData : FALLBACK_FEATURED_PRODUCTS;
   const newArrivals =
@@ -596,7 +644,113 @@ export function HomePage() {
   const categories =
     categoriesData && categoriesData.length > 0 ? categoriesData : FALLBACK_CATEGORIES;
 
-  // Scroll Row Handlers
+  // Active Spotlight Product: Admin selected -> First featured product from DB -> Static Fallback
+  const activeSpotlight = spotlightProduct || (featuredProducts && featuredProducts.length > 0 ? {
+    id: featuredProducts[0].id,
+    name: featuredProducts[0].name,
+    slug: featuredProducts[0].slug,
+    base_price: featuredProducts[0].base_price,
+    compare_at_price: featuredProducts[0].compare_at_price || Math.round(featuredProducts[0].base_price * 1.8),
+    primary_image: featuredProducts[0].primary_image,
+    gallery_images: [
+      featuredProducts[0].primary_image,
+      featuredProducts[0].secondary_image || featuredProducts[0].primary_image,
+    ].filter(Boolean) as string[],
+    description: featuredProducts[0].short_description || "Doctor-certified three-way cervical spine decompression for instant relief.",
+    avg_rating: featuredProducts[0].avg_rating,
+    review_count: featuredProducts[0].review_count,
+  } : {
+    id: "flagship-cervicalpro",
+    name: "CervicalPro™ Smart Cervical Neck Reliever",
+    slug: "cervicalpro-traction-device",
+    base_price: 1499,
+    compare_at_price: 3999,
+    primary_image: "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow1.jpg?v=1770526158",
+    gallery_images: [
+      "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow1.jpg?v=1770526158",
+      "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow2.jpg?v=1770526159",
+    ],
+    description: "Clinically engineered cervical traction tool that naturally restores spine alignment, releases pinched nerves, and melts away tension in 10 minutes a day.",
+    avg_rating: 4.9,
+    review_count: 1420,
+  });
+
+  const [activeSpotlightImage, setActiveSpotlightImage] = useState<string>(
+    activeSpotlight.gallery_images[0] || activeSpotlight.primary_image || ""
+  );
+
+  React.useEffect(() => {
+    if (activeSpotlight) {
+      setActiveSpotlightImage(
+        activeSpotlight.gallery_images?.[0] || activeSpotlight.primary_image || ""
+      );
+    }
+  }, [activeSpotlight?.id, activeSpotlight?.primary_image]);
+
+  // Spotlight Product Bundles configuration & state
+  const configuredBundles = homepageConfig?.spotlight_product?.bundles;
+  const hasCustomBundles = Boolean(configuredBundles && configuredBundles.length > 0);
+
+  const [selectedBundleQuantity, setSelectedBundleQuantity] = useState<number>(1);
+  const [selectedBundleId, setSelectedBundleId] = useState<string>("");
+  const [spotlightAdded, setSpotlightAdded] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (configuredBundles && configuredBundles.length > 0) {
+      const defaultBundle = configuredBundles.find((b) => b.is_default) || configuredBundles[0];
+      setSelectedBundleId(defaultBundle.id);
+    }
+  }, [configuredBundles]);
+
+  const activeCustomBundle = useMemo(() => {
+    if (!hasCustomBundles || !configuredBundles) return null;
+    return configuredBundles.find((b) => b.id === selectedBundleId) || configuredBundles[0];
+  }, [hasCustomBundles, configuredBundles, selectedBundleId]);
+
+  const handleSpotlightAddToCart = () => {
+    if (hasCustomBundles && activeCustomBundle) {
+      const bundleQty = activeCustomBundle.quantity || 1;
+      const unitBase = Math.round(activeCustomBundle.price / bundleQty);
+      const unitCompare = Math.round(
+        (activeCustomBundle.compare_at_price || activeCustomBundle.price) / bundleQty
+      );
+      addItem({
+        product: {
+          id: activeSpotlight.id,
+          name: `${activeSpotlight.name} (${activeCustomBundle.name})`,
+          slug: activeSpotlight.slug,
+          base_price: unitBase,
+          compare_at_price: unitCompare,
+          primary_image: activeSpotlight.primary_image,
+        },
+        quantity: bundleQty,
+        imageUrl: activeSpotlight.primary_image,
+      });
+    } else {
+      let unitPrice = activeSpotlight.base_price;
+      if (selectedBundleQuantity === 2) unitPrice = Math.round(unitPrice * 0.9);
+      if (selectedBundleQuantity === 3) unitPrice = Math.round(unitPrice * 0.8);
+
+      addItem({
+        product: {
+          id: activeSpotlight.id,
+          name: `${activeSpotlight.name} (${selectedBundleQuantity} Pack)`,
+          slug: activeSpotlight.slug,
+          base_price: unitPrice,
+          compare_at_price: activeSpotlight.compare_at_price,
+          primary_image: activeSpotlight.primary_image,
+        },
+        quantity: selectedBundleQuantity,
+        imageUrl: activeSpotlight.primary_image,
+      });
+    }
+
+    setSpotlightAdded(true);
+    openCart();
+    setTimeout(() => setSpotlightAdded(false), 2000);
+  };
+
+  // Scroll Row References
   const featuredRowRef = useRef<HTMLDivElement>(null);
   const newArrivalsRowRef = useRef<HTMLDivElement>(null);
 
@@ -610,12 +764,34 @@ export function HomePage() {
     }
   };
 
-  // Spotlight Product Local State (1 Pack / 2 Pack / 3 Pack selection)
-  const [selectedBundleQuantity, setSelectedBundleQuantity] = useState<number>(1);
-  const [spotlightAdded, setSpotlightAdded] = useState<boolean>(false);
+  // Dynamic Reels normalization from Supabase reels_config
+  const rawReels = useMemo(() => {
+    if (reelsConfig?.items && reelsConfig.items.length > 0) return reelsConfig.items;
+    if ((reelsConfig as any)?.reels && (reelsConfig as any).reels.length > 0) return (reelsConfig as any).reels;
+    return DEFAULT_REELS;
+  }, [reelsConfig]);
+
+  const reelsList: NormalizedReel[] = useMemo(() => {
+    return rawReels
+      .filter((r: any) => r.enabled !== false)
+      .map((r: any, idx: number) => ({
+        id: r.id || `reel-${idx}`,
+        title: r.title || r.caption || "10-Minute Tech Neck Reset Routine",
+        views: typeof r.views_count === "number" ? `${Math.round(r.views_count / 1000)}K` : (r.views || r.views_count || "180K"),
+        likes: typeof r.likes_count === "number" ? `${(r.likes_count / 1000).toFixed(1)}K` : (r.likes || r.likes_count || "14.2K"),
+        thumbnail: r.thumbnail_url || r.thumbnail || "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=600&h=1067&q=80",
+        creator: r.creator_handle || r.creator || r.creator_name || "@cervicalpro",
+        creatorRole: r.creator_role || r.creatorRole || "Orthopedic Physiotherapist",
+        caption: r.caption || r.title || "Experience natural cervical curvature and posture alignment in 10 minutes a day.",
+        productName: r.product_name || r.productName || "CervicalPro™ Traction Device",
+        productPrice: r.product_price || r.productPrice || "₹1,499",
+        videoUrl: r.video_url || r.videoUrl || "https://instagram.com",
+        productUrl: r.product_link || r.productUrl || "/products",
+      }));
+  }, [rawReels]);
 
   // Instagram Reel Interactive Modal State
-  const [activeReel, setActiveReel] = useState<ReelItem | null>(null);
+  const [activeReel, setActiveReel] = useState<NormalizedReel | null>(null);
   const [isReelPlaying, setIsReelPlaying] = useState<boolean>(true);
   const [isReelMuted, setIsReelMuted] = useState<boolean>(true);
   const [likedReels, setLikedReels] = useState<Record<string, boolean>>({});
@@ -648,7 +824,6 @@ export function HomePage() {
     setIsReelPlaying(true);
   };
 
-  // Lock body scroll and attach keyboard shortcuts when reel modal is open
   useEffect(() => {
     if (activeReel) {
       document.body.style.overflow = "hidden";
@@ -667,97 +842,114 @@ export function HomePage() {
     }
   }, [activeReel]);
 
-  // Active Spotlight Product: Admin selected -> First featured product from DB -> Static Fallback
-  const activeSpotlight = spotlightProduct || (featuredProducts && featuredProducts.length > 0 ? {
-    id: featuredProducts[0].id,
-    name: featuredProducts[0].name,
-    slug: featuredProducts[0].slug,
-    base_price: featuredProducts[0].base_price,
-    compare_at_price: featuredProducts[0].compare_at_price || Math.round(featuredProducts[0].base_price * 1.8),
-    primary_image: featuredProducts[0].primary_image,
-    gallery_images: [
-      featuredProducts[0].primary_image,
-      featuredProducts[0].secondary_image || featuredProducts[0].primary_image,
-    ].filter(Boolean),
-    description: featuredProducts[0].short_description || "Doctor-certified three-way cervical spine decompression for instant relief.",
-    avg_rating: featuredProducts[0].avg_rating,
-    review_count: featuredProducts[0].review_count,
-  } : {
-    id: "flagship-cervicalpro",
-    name: "CervicalPro™ Smart Cervical Neck Reliever",
-    slug: "cervicalpro-traction-device",
-    base_price: 1499,
-    compare_at_price: 3999,
-    primary_image: "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow1.jpg?v=1770526158",
-    gallery_images: [
-      "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow1.jpg?v=1770526158",
-      "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow2.jpg?v=1770526159",
-    ],
-    description: "Clinically engineered cervical traction tool that naturally restores spine alignment, releases pinched nerves, and melts away tension in 10 minutes a day.",
-    avg_rating: 4.9,
-    review_count: 1420,
-  });
-
-  const [activeSpotlightImage, setActiveSpotlightImage] = useState<string>(
-    activeSpotlight.gallery_images[0] || activeSpotlight.primary_image || ""
-  );
-
-  // Sync spotlight image when active product changes
-  React.useEffect(() => {
-    if (activeSpotlight) {
-      setActiveSpotlightImage(
-        activeSpotlight.gallery_images?.[0] || activeSpotlight.primary_image || ""
-      );
+  // Helper to render dynamic headline with highlight text styled using var(--color-primary)
+  const renderHeroHeadline = () => {
+    const hero = homepageConfig?.hero;
+    if (hero?.headline) {
+      const headline = hero.headline;
+      const highlight = hero.headline_highlight_text?.trim();
+      if (highlight && headline.toLowerCase().includes(highlight.toLowerCase())) {
+        const idx = headline.toLowerCase().indexOf(highlight.toLowerCase());
+        const before = headline.slice(0, idx);
+        const matched = headline.slice(idx, idx + highlight.length);
+        const after = headline.slice(idx + highlight.length);
+        return (
+          <>
+            {before}
+            <span
+              className="bg-clip-text text-transparent font-extrabold"
+              style={{
+                backgroundImage: `linear-gradient(to right, var(--color-primary, #00b67a), #5eead4, var(--color-primary-light, #a7f3d0))`,
+                color: "var(--color-primary, #00b67a)",
+              }}
+            >
+              {matched}
+            </span>
+            {after}
+          </>
+        );
+      }
+      return headline;
     }
-  }, [activeSpotlight?.id, activeSpotlight?.primary_image]);
-
-
-  const handleSpotlightAddToCart = () => {
-    let unitPrice = activeSpotlight.base_price;
-    // Bundle discount calculations
-    if (selectedBundleQuantity === 2) unitPrice = Math.round(unitPrice * 0.9); // 10% extra
-    if (selectedBundleQuantity === 3) unitPrice = Math.round(unitPrice * 0.8); // 20% extra
-
-    addItem({
-      product: {
-        id: activeSpotlight.id,
-        name: `${activeSpotlight.name} (${selectedBundleQuantity} Pack)`,
-        slug: activeSpotlight.slug,
-        base_price: unitPrice,
-        compare_at_price: activeSpotlight.compare_at_price,
-        primary_image: activeSpotlight.primary_image,
-      },
-      quantity: selectedBundleQuantity,
-      imageUrl: activeSpotlight.primary_image,
-    });
-
-    setSpotlightAdded(true);
-    openCart();
-    setTimeout(() => setSpotlightAdded(false), 2000);
+    return (
+      <>
+        Complete Spine & <br className="hidden sm:inline" />
+        <span
+          className="bg-clip-text text-transparent font-extrabold"
+          style={{
+            backgroundImage: `linear-gradient(to right, var(--color-primary, #00b67a), #5eead4, var(--color-primary-light, #a7f3d0))`,
+            color: "var(--color-primary, #00b67a)",
+          }}
+        >
+          Wellness Solutions
+        </span>
+      </>
+    );
   };
 
-  return (
-    <div className="flex flex-col min-h-screen bg-slate-50/50">
-      {/* SEO Head Integration */}
-      <SEOHead
-        title="Orthopedic Spine & Neck Wellness"
-        description="Doctor-recommended orthopedic products for pain-free living. Explore cervical traction pillows, posture correctors, memory foam lumbar supports, and massage recovery tools."
-        canonicalPath="/"
-        keywords={[
-          "cervical traction device",
-          "neck pain relief india",
-          "posture corrector",
-          "orthopedic pillow",
-          "lumbar support cushion",
-          "spine alignment stretcher",
-        ]}
-      />
+  // Helper for CTA styling
+  const getPrimaryCtaClasses = (style?: string) => {
+    if (style === "gradient") {
+      return "bg-gradient-to-r from-[var(--color-primary,#00b67a)] to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/25 hover:brightness-110";
+    }
+    if (style === "outline") {
+      return "border-2 border-[var(--color-primary,#00b67a)] text-[var(--color-primary,#00b67a)] bg-transparent hover:bg-[var(--color-primary,#00b67a)]/10";
+    }
+    return "bg-[var(--color-primary,#00b67a)] text-slate-950 shadow-lg shadow-emerald-500/25 hover:bg-[var(--color-primary-hover,#009a67)]";
+  };
 
-      {/* ========================================================================= */}
-      {/* 1. HERO SECTION (Full-Width with Gradient & High Conversion Elements) */}
-      {/* ========================================================================= */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white pt-10 pb-16 sm:pt-16 sm:pb-24 lg:pt-20 lg:pb-28">
-        {/* Subtle Ambient Background Gradients & Noise Mesh */}
+  const getSecondaryCtaClasses = (style?: string) => {
+    if (style === "text") {
+      return "text-white hover:text-[var(--color-primary,#00b67a)] underline underline-offset-4 bg-transparent";
+    }
+    if (style === "solid") {
+      return "bg-slate-800 text-white hover:bg-slate-700 border border-slate-700";
+    }
+    return "border border-slate-700 bg-slate-800/80 text-white backdrop-blur-md hover:bg-slate-700 hover:border-slate-600";
+  };
+
+  // ============================================================================
+  // SECTION RENDERERS (Driven strictly by Supabase configs & order)
+  // ============================================================================
+
+  // 1. HERO SECTION
+  const renderHeroSection = () => {
+    const hero = homepageConfig?.hero;
+    const layout = hero?.layout || (hero?.background_video_url ? "video" : "split");
+    const isCentered = layout === "centered";
+    const isFullwidth = layout === "fullwidth";
+    const overlayOpacity = hero?.overlay_opacity ?? (hero?.background_video_url || hero?.background_image_url ? 0.65 : 0.25);
+
+    return (
+      <section
+        key="hero"
+        className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white pt-10 pb-16 sm:pt-16 sm:pb-24 lg:pt-20 lg:pb-28"
+      >
+        {/* Dynamic Background Video or Image if configured */}
+        {hero?.background_video_url ? (
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="absolute inset-0 h-full w-full object-cover pointer-events-none"
+            src={hero.background_video_url}
+          />
+        ) : hero?.background_image_url ? (
+          <img
+            src={hero.background_image_url}
+            alt="Hero Background"
+            className="absolute inset-0 h-full w-full object-cover pointer-events-none"
+          />
+        ) : null}
+
+        {/* Dynamic Dark Backdrop Overlay with opacity from config */}
+        <div
+          className="absolute inset-0 bg-slate-950 pointer-events-none transition-opacity duration-300"
+          style={{ opacity: overlayOpacity }}
+        />
+
+        {/* Ambient Gradient Meshes */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
           <div className="absolute -top-32 -left-32 h-96 w-96 rounded-full bg-emerald-500/15 blur-3xl" />
           <div className="absolute top-1/3 -right-32 h-[450px] w-[450px] rounded-full bg-teal-500/10 blur-3xl" />
@@ -772,12 +964,27 @@ export function HomePage() {
         </div>
 
         <Container className="relative z-10">
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-            {/* Left Column: Headline, Copy, CTAs, and Trust Stats */}
-            <div className="text-center lg:col-span-7 lg:text-left">
+          <div
+            className={cn(
+              "grid items-center gap-10 lg:gap-12",
+              isCentered || isFullwidth
+                ? "grid-cols-1 text-center"
+                : "grid-cols-1 lg:grid-cols-12"
+            )}
+          >
+            {/* Content Column */}
+            <div
+              className={cn(
+                isCentered
+                  ? "max-w-3xl mx-auto text-center"
+                  : isFullwidth
+                  ? "max-w-4xl mx-auto text-center lg:text-left"
+                  : "text-center lg:col-span-7 lg:text-left"
+              )}
+            >
               {/* Doctor Recommended / Badge Pill */}
               <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 backdrop-blur-md mb-6">
-                <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                <ShieldCheck className="h-4 w-4 text-[var(--color-primary,#00b67a)]" />
                 <span className="text-xs sm:text-sm font-semibold text-emerald-300">
                   {hero?.badge_text || "Doctor-Recommended Orthopedic Care"}
                 </span>
@@ -785,14 +992,7 @@ export function HomePage() {
 
               {/* Main Headline */}
               <h1 className="font-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.12]">
-                {hero?.headline || (
-                  <>
-                    Complete Spine & <br className="hidden sm:inline" />
-                    <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-200 bg-clip-text text-transparent">
-                      Wellness Solutions
-                    </span>
-                  </>
-                )}
+                {renderHeroHeadline()}
               </h1>
 
               {/* Subheadline */}
@@ -801,11 +1001,19 @@ export function HomePage() {
                   "Doctor-recommended orthopedic products for pain-free living. Relieve neck stiffness, restore healthy posture, and decompress your spine in just 10 minutes a day."}
               </p>
 
-              {/* Two CTA Buttons */}
-              <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+              {/* Dynamic CTAs */}
+              <div
+                className={cn(
+                  "mt-8 sm:mt-10 flex flex-col sm:flex-row items-center gap-4",
+                  isCentered ? "justify-center" : "justify-center lg:justify-start"
+                )}
+              >
                 <Link
                   to={hero?.primary_cta?.link || "/products"}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-7 py-4 text-base font-bold text-slate-950 shadow-lg shadow-emerald-500/25 transition-all duration-300 hover:bg-emerald-400 hover:scale-[1.02] hover:shadow-emerald-500/40 active:scale-[0.98]"
+                  className={cn(
+                    "w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-7 py-4 text-base font-bold transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]",
+                    getPrimaryCtaClasses(hero?.primary_cta?.style)
+                  )}
                 >
                   <ShoppingBag className="h-5 w-5" />
                   <span>{hero?.primary_cta?.text || `${labelShop} ${labelBestseller}`}</span>
@@ -813,116 +1021,185 @@ export function HomePage() {
 
                 <a
                   href={hero?.secondary_cta?.link || "#categories"}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-7 py-4 text-base font-semibold text-white backdrop-blur-md transition-all duration-300 hover:bg-slate-700 hover:border-slate-600 hover:scale-[1.02] active:scale-[0.98]"
+                  className={cn(
+                    "w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-7 py-4 text-base font-semibold transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]",
+                    getSecondaryCtaClasses(hero?.secondary_cta?.style)
+                  )}
                 >
                   <span>{hero?.secondary_cta?.text || `Explore ${labelCategories}`}</span>
                   <ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-1" />
                 </a>
               </div>
 
-              {/* Dynamic CRO Hero Countdown Timer (respects cro_config.countdown_timer.position) */}
-              <div className="mt-6 flex justify-center lg:justify-start">
+              {/* Dynamic Hero Countdown Timer */}
+              <div
+                className={cn(
+                  "mt-6 flex",
+                  isCentered ? "justify-center" : "justify-center lg:justify-start"
+                )}
+              >
                 <CountdownTimer position="hero" />
               </div>
 
-              {/* Trust Stats Bar */}
-              <div className="mt-10 sm:mt-12 pt-8 border-t border-slate-800/80 grid grid-cols-3 gap-2 sm:gap-4 max-w-lg mx-auto lg:mx-0">
-                <div className="text-center lg:text-left">
-                  <div className="font-heading text-xl sm:text-2xl font-bold text-white">5,000+</div>
-                  <div className="text-xs sm:text-sm text-slate-400 font-medium">Happy Customers</div>
+              {/* Trust Indicators / Stats Bar */}
+              {hero?.trust_indicators && hero.trust_indicators.length > 0 ? (
+                <div
+                  className={cn(
+                    "mt-10 sm:mt-12 pt-8 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-3 gap-4 max-w-xl",
+                    isCentered ? "mx-auto justify-items-center" : "mx-auto lg:mx-0"
+                  )}
+                >
+                  {hero.trust_indicators.map((ind, i) => {
+                    const IconComp = getDynamicIcon(ind.icon);
+                    return (
+                      <div key={i} className="flex items-center gap-2.5 text-left">
+                        <div
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                          style={{
+                            backgroundColor: "rgba(0, 182, 122, 0.15)",
+                            color: "var(--color-primary, #00b67a)",
+                          }}
+                        >
+                          <IconComp className="h-4 w-4" />
+                        </div>
+                        <span className="text-xs sm:text-sm font-semibold text-slate-200">
+                          {ind.text}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
-                <div className="text-center lg:text-left border-x border-slate-800 px-2 sm:px-4">
-                  <div className="font-heading text-xl sm:text-2xl font-bold text-emerald-400 flex items-center justify-center lg:justify-start gap-1">
-                    <span>4.9/5</span>
-                    <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+              ) : (
+                <div
+                  className={cn(
+                    "mt-10 sm:mt-12 pt-8 border-t border-slate-800/80 grid grid-cols-3 gap-2 sm:gap-4 max-w-lg",
+                    isCentered ? "mx-auto" : "mx-auto lg:mx-0"
+                  )}
+                >
+                  <div className="text-center lg:text-left">
+                    <div className="font-heading text-xl sm:text-2xl font-bold text-white">5,000+</div>
+                    <div className="text-xs sm:text-sm text-slate-400 font-medium">Happy Customers</div>
                   </div>
-                  <div className="text-xs sm:text-sm text-slate-400 font-medium">Average Rating</div>
+                  <div className="text-center lg:text-left border-x border-slate-800 px-2 sm:px-4">
+                    <div
+                      className="font-heading text-xl sm:text-2xl font-bold flex items-center justify-center lg:justify-start gap-1"
+                      style={{ color: "var(--color-primary, #00b67a)" }}
+                    >
+                      <span>4.9/5</span>
+                      <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                    </div>
+                    <div className="text-xs sm:text-sm text-slate-400 font-medium">Average Rating</div>
+                  </div>
+                  <div className="text-center lg:text-left">
+                    <div className="font-heading text-xl sm:text-2xl font-bold text-white">7-Day</div>
+                    <div className="text-xs sm:text-sm text-slate-400 font-medium">Risk-Free Trial</div>
+                  </div>
                 </div>
-                <div className="text-center lg:text-left">
-                  <div className="font-heading text-xl sm:text-2xl font-bold text-white">7-Day</div>
-                  <div className="text-xs sm:text-sm text-slate-400 font-medium">Risk-Free Trial</div>
-                </div>
-              </div>
+              )}
             </div>
 
-            {/* Right Column: Hero Product Showcase Image & Floating Cards */}
-            <div className="lg:col-span-5 relative mt-4 lg:mt-0 flex justify-center">
-              <div className="relative w-full max-w-[420px] lg:max-w-none">
-                {/* Glowing Aura Effect */}
-                <div className="absolute inset-0 bg-gradient-to-tr from-emerald-500/30 to-teal-500/20 rounded-3xl blur-2xl transform scale-95" />
+            {/* Right Column: Hero Product Showcase (Rendered in Split and Video layouts) */}
+            {!isCentered && !isFullwidth && (
+              <div className="lg:col-span-5 relative mt-4 lg:mt-0 flex justify-center">
+                <div className="relative w-full max-w-[420px] lg:max-w-none">
+                  {/* Glowing Aura Effect */}
+                  <div className="absolute inset-0 bg-gradient-to-tr from-emerald-500/30 to-teal-500/20 rounded-3xl blur-2xl transform scale-95" />
 
-                {/* Hero Showcase Card */}
-                <div className="relative rounded-3xl border border-white/15 bg-gradient-to-b from-slate-900/90 to-slate-950/90 p-4 sm:p-5 shadow-2xl backdrop-blur-xl">
-                  <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-slate-800">
-                    <ImageWithFallback
-                      src="https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow1.jpg?v=1770526158"
-                      alt="CervicalPro Flagship Traction Device"
-                      className="h-full w-full object-cover"
-                      loading="eager"
-                    />
-                    {/* Badge */}
-                    <div className="absolute top-3 left-3">
-                      <span className="rounded-full bg-emerald-500 px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-950 shadow-md">
-                        Flagship SKU
-                      </span>
+                  {/* Hero Showcase Card */}
+                  <div className="relative rounded-3xl border border-white/15 bg-gradient-to-b from-slate-900/90 to-slate-950/90 p-4 sm:p-5 shadow-2xl backdrop-blur-xl">
+                    <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-slate-800">
+                      <ImageWithFallback
+                        src={activeSpotlight.primary_image}
+                        alt={activeSpotlight.name}
+                        className="h-full w-full object-cover"
+                        loading="eager"
+                      />
+                      <div className="absolute top-3 left-3">
+                        <span
+                          className="rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-950 shadow-md"
+                          style={{ backgroundColor: "var(--color-primary, #00b67a)" }}
+                        >
+                          Flagship SKU
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Showcase Meta Info */}
+                    <div className="mt-4 flex items-center justify-between text-left">
+                      <div>
+                        <h4 className="font-heading text-base sm:text-lg font-bold text-white">
+                          {activeSpotlight.name}
+                        </h4>
+                        <p className="text-xs text-slate-400">Triple-Angle Spinal Decompression</p>
+                      </div>
+                      <div className="text-right">
+                        <div
+                          className="font-heading text-lg sm:text-xl font-bold"
+                          style={{ color: "var(--color-primary, #00b67a)" }}
+                        >
+                          {formatPrice(activeSpotlight.base_price)}
+                        </div>
+                        {activeSpotlight.compare_at_price && (
+                          <div className="text-xs text-slate-400 line-through">
+                            {formatPrice(activeSpotlight.compare_at_price)}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  {/* Showcase Meta Info */}
-                  <div className="mt-4 flex items-center justify-between text-left">
+                  {/* Floating Micro-Badge Top Right */}
+                  <div className="absolute -top-4 -right-2 sm:-right-4 rounded-xl border border-white/20 bg-slate-900/90 p-3 shadow-xl backdrop-blur-md flex items-center gap-2.5 hidden sm:flex">
+                    <div
+                      className="flex h-9 w-9 items-center justify-center rounded-lg"
+                      style={{
+                        backgroundColor: "rgba(0, 182, 122, 0.2)",
+                        color: "var(--color-primary, #00b67a)",
+                      }}
+                    >
+                      <Clock className="h-5 w-5" />
+                    </div>
                     <div>
-                      <h4 className="font-heading text-base sm:text-lg font-bold text-white">
-                        CervicalPro™ Traction Device
-                      </h4>
-                      <p className="text-xs text-slate-400">Triple-Angle Spinal Decompression</p>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-heading text-lg sm:text-xl font-bold text-emerald-400">₹1,499</div>
-                      <div className="text-xs text-slate-400 line-through">₹3,999</div>
+                      <div className="text-xs font-bold text-white">10 Mins / Day</div>
+                      <div className="text-[10px] text-slate-400">Rapid Pain Relief</div>
                     </div>
                   </div>
-                </div>
 
-                {/* Floating Micro-Badge Top Right */}
-                <div className="absolute -top-4 -right-2 sm:-right-4 rounded-xl border border-white/20 bg-slate-900/90 p-3 shadow-xl backdrop-blur-md flex items-center gap-2.5 animate-bounce-subtle hidden sm:flex">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400">
-                    <Clock className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-white">10 Mins / Day</div>
-                    <div className="text-[10px] text-slate-400">Rapid Pain Relief</div>
-                  </div>
-                </div>
-
-                {/* Floating Micro-Badge Bottom Left */}
-                <div className="absolute -bottom-4 -left-2 sm:-left-4 rounded-xl border border-white/20 bg-slate-900/90 p-3 shadow-xl backdrop-blur-md flex items-center gap-2.5 hidden sm:flex">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
-                    <Award className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-white">Physician Certified</div>
-                    <div className="text-[10px] text-slate-400">100% Medical Grade</div>
+                  {/* Floating Micro-Badge Bottom Left */}
+                  <div className="absolute -bottom-4 -left-2 sm:-left-4 rounded-xl border border-white/20 bg-slate-900/90 p-3 shadow-xl backdrop-blur-md flex items-center gap-2.5 hidden sm:flex">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
+                      <Award className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-white">Physician Certified</div>
+                      <div className="text-[10px] text-slate-400">100% Medical Grade</div>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
         </Container>
       </section>
+    );
+  };
 
-      {/* ========================================================================= */}
-      {/* 2. TRUST BADGES (Dynamic Grid from CRO System) */}
-      {/* ========================================================================= */}
-      <section className="py-6 sm:py-8 -mt-6 sm:-mt-8 relative z-20">
+  // 2. TRUST BAR SECTION
+  const renderTrustBarSection = () => {
+    if (homepageConfig?.trust_bar?.enabled === false) return null;
+    return (
+      <section key="trust_bar" className="py-6 sm:py-8 -mt-6 sm:-mt-8 relative z-20">
         <Container>
-          <TrustBadges columns={4} className="shadow-lg" />
+          <TrustBar />
         </Container>
       </section>
+    );
+  };
 
-      {/* ========================================================================= */}
-      {/* 3. FEATURED PRODUCTS SECTION (Best Sellers Horizontal Scroll Row) */}
-      {/* ========================================================================= */}
-      <section className="py-12 sm:py-16 lg:py-20">
+  // 3. FEATURED PRODUCTS (BEST SELLERS) SECTION
+  const renderFeaturedSection = () => {
+    return (
+      <section key="featured_products" className="py-12 sm:py-16 lg:py-20">
         <Container>
           <div className="flex items-center justify-between mb-8">
             <SectionHeader
@@ -941,14 +1218,14 @@ export function HomePage() {
             <div className="hidden sm:flex items-center gap-2 shrink-0">
               <button
                 onClick={() => scrollRow(featuredRowRef, "left")}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 cursor-pointer"
                 aria-label="Scroll best sellers left"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
               <button
                 onClick={() => scrollRow(featuredRowRef, "right")}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 cursor-pointer"
                 aria-label="Scroll best sellers right"
               >
                 <ChevronRight className="h-5 w-5" />
@@ -980,11 +1257,17 @@ export function HomePage() {
           </div>
         </Container>
       </section>
+    );
+  };
 
-      {/* ========================================================================= */}
-      {/* 4. SHOP BY CATEGORY SECTION (2×3 Category Card Grid) */}
-      {/* ========================================================================= */}
-      <section id="categories" className="py-12 sm:py-16 lg:py-20 bg-slate-100/70 border-y border-slate-200/60">
+  // 4. CATEGORIES SECTION
+  const renderCategoriesSection = () => {
+    return (
+      <section
+        id="categories"
+        key="categories"
+        className="py-12 sm:py-16 lg:py-20 bg-slate-100/70 border-y border-slate-200/60"
+      >
         <Container>
           <SectionHeader
             label={labelCategories}
@@ -1014,11 +1297,21 @@ export function HomePage() {
           </div>
         </Container>
       </section>
+    );
+  };
 
-      {/* ========================================================================= */}
-      {/* 5. SPOTLIGHT PRODUCT SECTION (Flagship Showcase Buy Box) */}
-      {/* ========================================================================= */}
-      <section className="py-8 sm:py-16 lg:py-20 bg-white">
+  // 5. SPOTLIGHT PRODUCT SECTION
+  const renderSpotlightSection = () => {
+    const spotlightConfig = homepageConfig?.spotlight_product;
+    if (spotlightConfig?.enabled === false) return null;
+
+    const spotlightTitle = spotlightConfig?.section_title || "Clinically Proven Cervical Relief";
+    const spotlightSubtitle = spotlightConfig?.section_subtitle || "Experience therapeutic grade neck decompression at home";
+    const showCountdown = spotlightConfig?.show_countdown !== false;
+    const showBundleSelector = spotlightConfig?.show_bundle_selector !== false;
+
+    return (
+      <section key="spotlight" className="py-8 sm:py-16 lg:py-20 bg-white">
         <Container>
           <div className="rounded-2xl sm:rounded-3xl border border-emerald-100 bg-gradient-to-br from-emerald-50/40 via-white to-slate-50 p-3.5 xs:p-5 sm:p-8 lg:p-12 shadow-sm">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-12 items-start">
@@ -1032,7 +1325,10 @@ export function HomePage() {
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 flex flex-col gap-1 sm:gap-1.5">
-                    <span className="rounded-full bg-emerald-600 px-2 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-xs font-bold text-white shadow-xs">
+                    <span
+                      className="rounded-full px-2 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-xs font-bold text-white shadow-xs"
+                      style={{ backgroundColor: "var(--color-primary, #00b67a)" }}
+                    >
                       Flagship Solution
                     </span>
                     <span className="rounded-full bg-red-600 px-2 sm:px-2.5 py-0.5 text-[9px] sm:text-[11px] font-extrabold text-white shadow-xs">
@@ -1049,9 +1345,9 @@ export function HomePage() {
                       type="button"
                       onClick={() => setActiveSpotlightImage(imgUrl)}
                       className={cn(
-                        "relative aspect-square overflow-hidden rounded-lg sm:rounded-xl border-2 transition-all",
+                        "relative aspect-square overflow-hidden rounded-lg sm:rounded-xl border-2 transition-all cursor-pointer",
                         activeSpotlightImage === imgUrl
-                          ? "border-emerald-500 shadow-sm ring-2 ring-emerald-500/20"
+                          ? "border-[var(--color-primary,#00b67a)] shadow-sm ring-2 ring-emerald-500/20"
                           : "border-slate-200 opacity-70 hover:opacity-100"
                       )}
                     >
@@ -1080,17 +1376,26 @@ export function HomePage() {
 
                 {/* Title & Description */}
                 <div>
-                  <h2 className="font-heading text-lg xs:text-xl sm:text-2xl lg:text-3xl font-bold sm:font-extrabold text-slate-900 leading-snug sm:leading-tight">
+                  <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 block">
+                    {spotlightTitle}
+                  </span>
+                  <h2 className="font-heading text-lg xs:text-xl sm:text-2xl lg:text-3xl font-bold sm:font-extrabold text-slate-900 leading-snug sm:leading-tight mt-0.5">
                     {activeSpotlight.name}
                   </h2>
                   <p className="mt-1.5 text-xs sm:text-sm lg:text-base text-slate-600 leading-relaxed font-normal">
-                    {(activeSpotlight as any).short_description ||
+                    {spotlightSubtitle ||
+                      (activeSpotlight as any).short_description ||
                       activeSpotlight.description?.replace(/<[^>]*>?/gm, "")}
                   </p>
                 </div>
 
-                {/* Countdown Urgency Timer */}
-                <CountdownTimer />
+                {/* Countdown Urgency Timer (if configured) */}
+                {showCountdown && (
+                  <CountdownTimer
+                    targetDate={spotlightConfig?.countdown_end_date}
+                    position="product"
+                  />
+                )}
 
                 {/* Pricing Display */}
                 <div className="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4">
@@ -1101,14 +1406,18 @@ export function HomePage() {
                       </span>
                       <PriceDisplay
                         price={
-                          selectedBundleQuantity === 1
+                          activeCustomBundle
+                            ? activeCustomBundle.price
+                            : selectedBundleQuantity === 1
                             ? activeSpotlight.base_price
                             : selectedBundleQuantity === 2
                             ? Math.round(activeSpotlight.base_price * 0.9 * 2)
                             : Math.round(activeSpotlight.base_price * 0.8 * 3)
                         }
                         compareAtPrice={
-                          activeSpotlight.compare_at_price
+                          activeCustomBundle
+                            ? activeCustomBundle.compare_at_price
+                            : activeSpotlight.compare_at_price
                             ? activeSpotlight.compare_at_price * selectedBundleQuantity
                             : null
                         }
@@ -1122,63 +1431,107 @@ export function HomePage() {
                   </div>
 
                   {/* Bundle Selector Chips */}
-                  <div className="mt-3 pt-3 sm:mt-4 sm:pt-4 border-t border-slate-100">
-                    <label className="text-[10px] sm:text-xs font-bold text-slate-800 uppercase tracking-wider block mb-2">
-                      Choose Your Bundle Savings:
-                    </label>
-                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-                      {/* 1 Pack */}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedBundleQuantity(1)}
-                        className={cn(
-                          "flex flex-col items-center justify-center p-1.5 xs:p-2 sm:p-2.5 rounded-lg sm:rounded-xl border text-center transition-all cursor-pointer",
-                          selectedBundleQuantity === 1
-                            ? "border-emerald-600 bg-emerald-50/80 font-bold text-emerald-950 ring-2 ring-emerald-500/20"
-                            : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
-                        )}
-                      >
-                        <span className="text-[11px] xs:text-xs font-bold">1 Unit</span>
-                        <span className="text-[9px] xs:text-[10px] sm:text-[11px] text-slate-500">{formatPrice(1499)}</span>
-                      </button>
+                  {showBundleSelector && (
+                    <div className="mt-3 pt-3 sm:mt-4 sm:pt-4 border-t border-slate-100">
+                      <label className="text-[10px] sm:text-xs font-bold text-slate-800 uppercase tracking-wider block mb-2">
+                        Choose Your Bundle Savings:
+                      </label>
+                      {hasCustomBundles && configuredBundles ? (
+                        <div
+                          className={cn(
+                            "grid gap-1.5 sm:gap-2",
+                            configuredBundles.length === 2 ? "grid-cols-2" : "grid-cols-3"
+                          )}
+                        >
+                          {configuredBundles.map((b) => {
+                            const isSelected = selectedBundleId === b.id;
+                            return (
+                              <button
+                                key={b.id}
+                                type="button"
+                                onClick={() => setSelectedBundleId(b.id)}
+                                className={cn(
+                                  "relative flex flex-col items-center justify-center p-1.5 xs:p-2 sm:p-2.5 rounded-lg sm:rounded-xl border text-center transition-all cursor-pointer",
+                                  isSelected
+                                    ? "border-[var(--color-primary,#00b67a)] bg-emerald-50/80 font-bold text-emerald-950 ring-2 ring-emerald-500/20"
+                                    : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
+                                )}
+                              >
+                                {b.badge && (
+                                  <span className="absolute -top-2 rounded-full bg-[var(--color-primary,#00b67a)] px-1 xs:px-1.5 py-0.2 text-[8px] xs:text-[9px] font-extrabold text-white whitespace-nowrap">
+                                    {b.badge}
+                                  </span>
+                                )}
+                                <span className="text-[11px] xs:text-xs font-bold">{b.name}</span>
+                                <span className="text-[9px] xs:text-[10px] sm:text-[11px] text-slate-500">
+                                  {formatPrice(b.price)}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                          {/* 1 Pack */}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedBundleQuantity(1)}
+                            className={cn(
+                              "flex flex-col items-center justify-center p-1.5 xs:p-2 sm:p-2.5 rounded-lg sm:rounded-xl border text-center transition-all cursor-pointer",
+                              selectedBundleQuantity === 1
+                                ? "border-[var(--color-primary,#00b67a)] bg-emerald-50/80 font-bold text-emerald-950 ring-2 ring-emerald-500/20"
+                                : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
+                            )}
+                          >
+                            <span className="text-[11px] xs:text-xs font-bold">1 Unit</span>
+                            <span className="text-[9px] xs:text-[10px] sm:text-[11px] text-slate-500">
+                              {formatPrice(activeSpotlight.base_price)}
+                            </span>
+                          </button>
 
-                      {/* 2 Pack */}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedBundleQuantity(2)}
-                        className={cn(
-                          "relative flex flex-col items-center justify-center p-1.5 xs:p-2 sm:p-2.5 rounded-lg sm:rounded-xl border text-center transition-all cursor-pointer",
-                          selectedBundleQuantity === 2
-                            ? "border-emerald-600 bg-emerald-50/80 font-bold text-emerald-950 ring-2 ring-emerald-500/20"
-                            : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
-                        )}
-                      >
-                        <span className="absolute -top-2 rounded-full bg-emerald-600 px-1 xs:px-1.5 py-0.2 text-[8px] xs:text-[9px] font-extrabold text-white whitespace-nowrap">
-                          SAVE 10%
-                        </span>
-                        <span className="text-[11px] xs:text-xs font-bold">2 Units</span>
-                        <span className="text-[9px] xs:text-[10px] sm:text-[11px] text-slate-500">{formatPrice(2698)}</span>
-                      </button>
+                          {/* 2 Pack */}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedBundleQuantity(2)}
+                            className={cn(
+                              "relative flex flex-col items-center justify-center p-1.5 xs:p-2 sm:p-2.5 rounded-lg sm:rounded-xl border text-center transition-all cursor-pointer",
+                              selectedBundleQuantity === 2
+                                ? "border-[var(--color-primary,#00b67a)] bg-emerald-50/80 font-bold text-emerald-950 ring-2 ring-emerald-500/20"
+                                : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
+                            )}
+                          >
+                            <span className="absolute -top-2 rounded-full bg-[var(--color-primary,#00b67a)] px-1 xs:px-1.5 py-0.2 text-[8px] xs:text-[9px] font-extrabold text-white whitespace-nowrap">
+                              SAVE 10%
+                            </span>
+                            <span className="text-[11px] xs:text-xs font-bold">2 Units</span>
+                            <span className="text-[9px] xs:text-[10px] sm:text-[11px] text-slate-500">
+                              {formatPrice(Math.round(activeSpotlight.base_price * 0.9 * 2))}
+                            </span>
+                          </button>
 
-                      {/* 3 Pack */}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedBundleQuantity(3)}
-                        className={cn(
-                          "relative flex flex-col items-center justify-center p-1.5 xs:p-2 sm:p-2.5 rounded-lg sm:rounded-xl border text-center transition-all cursor-pointer",
-                          selectedBundleQuantity === 3
-                            ? "border-emerald-600 bg-emerald-50/80 font-bold text-emerald-950 ring-2 ring-emerald-500/20"
-                            : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
-                        )}
-                      >
-                        <span className="absolute -top-2 rounded-full bg-amber-600 px-1 xs:px-1.5 py-0.2 text-[8px] xs:text-[9px] font-extrabold text-white whitespace-nowrap">
-                          <span className="hidden xs:inline">BEST </span>20% OFF
-                        </span>
-                        <span className="text-[11px] xs:text-xs font-bold">3 Units</span>
-                        <span className="text-[9px] xs:text-[10px] sm:text-[11px] text-slate-500">{formatPrice(3597)}</span>
-                      </button>
+                          {/* 3 Pack */}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedBundleQuantity(3)}
+                            className={cn(
+                              "relative flex flex-col items-center justify-center p-1.5 xs:p-2 sm:p-2.5 rounded-lg sm:rounded-xl border text-center transition-all cursor-pointer",
+                              selectedBundleQuantity === 3
+                                ? "border-[var(--color-primary,#00b67a)] bg-emerald-50/80 font-bold text-emerald-950 ring-2 ring-emerald-500/20"
+                                : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
+                            )}
+                          >
+                            <span className="absolute -top-2 rounded-full bg-amber-600 px-1 xs:px-1.5 py-0.2 text-[8px] xs:text-[9px] font-extrabold text-white whitespace-nowrap">
+                              <span className="hidden xs:inline">BEST </span>20% OFF
+                            </span>
+                            <span className="text-[11px] xs:text-xs font-bold">3 Units</span>
+                            <span className="text-[9px] xs:text-[10px] sm:text-[11px] text-slate-500">
+                              {formatPrice(Math.round(activeSpotlight.base_price * 0.8 * 3))}
+                            </span>
+                          </button>
+                        </div>
+                      )}
                     </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Primary Add to Cart Action */}
@@ -1186,10 +1539,10 @@ export function HomePage() {
                   type="button"
                   onClick={handleSpotlightAddToCart}
                   className={cn(
-                    "flex w-full items-center justify-center gap-2 rounded-xl py-3 xs:py-3.5 sm:py-4 px-3 text-xs xs:text-sm sm:text-base font-bold text-white shadow-lg transition-all duration-300 active:scale-[0.98]",
+                    "flex w-full items-center justify-center gap-2 rounded-xl py-3 xs:py-3.5 sm:py-4 px-3 text-xs xs:text-sm sm:text-base font-bold text-white shadow-lg transition-all duration-300 active:scale-[0.98] cursor-pointer",
                     spotlightAdded
                       ? "bg-emerald-700"
-                      : "bg-slate-950 hover:bg-emerald-600 hover:shadow-emerald-600/30"
+                      : "bg-slate-950 hover:bg-[var(--color-primary,#00b67a)] hover:shadow-emerald-600/30"
                   )}
                 >
                   {spotlightAdded ? (
@@ -1201,7 +1554,13 @@ export function HomePage() {
                     <>
                       <Zap className="h-4 w-4 sm:h-5 sm:w-5 text-amber-400 fill-amber-400 shrink-0" />
                       <span className="truncate">
-                        {labelBuyNow} ({selectedBundleQuantity} {selectedBundleQuantity === 1 ? "Unit" : "Units"})
+                        {labelBuyNow} (
+                        {hasCustomBundles && activeCustomBundle
+                          ? activeCustomBundle.name
+                          : `${selectedBundleQuantity} ${
+                              selectedBundleQuantity === 1 ? "Unit" : "Units"
+                            }`}
+                        )
                       </span>
                     </>
                   )}
@@ -1210,15 +1569,15 @@ export function HomePage() {
                 {/* Guarantees List */}
                 <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-1 sm:pt-2 text-center text-[10px] sm:text-xs text-slate-600">
                   <div className="flex flex-col items-center gap-0.5 sm:gap-1">
-                    <Truck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-600" />
+                    <Truck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[var(--color-primary,#00b67a)]" />
                     <span>{labelFreeShipping}</span>
                   </div>
                   <div className="flex flex-col items-center gap-0.5 sm:gap-1">
-                    <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-600" />
+                    <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[var(--color-primary,#00b67a)]" />
                     <span>30-Day Returns</span>
                   </div>
                   <div className="flex flex-col items-center gap-0.5 sm:gap-1">
-                    <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-600" />
+                    <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[var(--color-primary,#00b67a)]" />
                     <span>{labelCod}</span>
                   </div>
                 </div>
@@ -1227,11 +1586,13 @@ export function HomePage() {
           </div>
         </Container>
       </section>
+    );
+  };
 
-      {/* ========================================================================= */}
-      {/* 6. NEW ARRIVALS SECTION (Horizontal Scroll Row) */}
-      {/* ========================================================================= */}
-      <section className="py-12 sm:py-16 lg:py-20 bg-slate-50/70 border-t border-slate-200/60">
+  // 6. NEW ARRIVALS SECTION
+  const renderNewArrivalsSection = () => {
+    return (
+      <section key="new_arrivals" className="py-12 sm:py-16 lg:py-20 bg-slate-50/70 border-t border-slate-200/60">
         <Container>
           <div className="flex items-center justify-between mb-8">
             <SectionHeader
@@ -1250,14 +1611,14 @@ export function HomePage() {
             <div className="hidden sm:flex items-center gap-2 shrink-0">
               <button
                 onClick={() => scrollRow(newArrivalsRowRef, "left")}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 cursor-pointer"
                 aria-label="Scroll new arrivals left"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
               <button
                 onClick={() => scrollRow(newArrivalsRowRef, "right")}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 cursor-pointer"
                 aria-label="Scroll new arrivals right"
               >
                 <ChevronRight className="h-5 w-5" />
@@ -1289,442 +1650,168 @@ export function HomePage() {
           </div>
         </Container>
       </section>
+    );
+  };
 
-      {/* ========================================================================= */}
-      {/* 7. INSTAGRAM REELS SECTION (Social Proof & Video Demonstrations) */}
-      {/* ========================================================================= */}
-      {isReelsSectionEnabled && reelsList.length > 0 && (
-        <section className="py-12 sm:py-16 lg:py-20 bg-slate-50/60 border-y border-slate-100">
-          <Container>
-            <SectionHeader
-              label={sectionLabel}
-              title={sectionTitle}
-              subtitle={sectionSubtitle}
-              align="center"
-            />
+  // 7. INSTAGRAM REELS SECTION
+  const renderReelsSection = () => {
+    const isReelsEnabled = reelsConfig?.enabled !== false;
+    if (!isReelsEnabled || reelsList.length === 0) return null;
 
-            {/* Responsive Grid: 2 columns on mobile/tablet, 4 columns on desktop */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 md:gap-6">
-              {reelsList.map((reel) => (
-                <div
-                  key={reel.id}
-                  onClick={() => {
+    const sectionTitle = reelsConfig?.section_title || "Real Relief. Real People.";
+    const sectionSubtitle =
+      reelsConfig?.section_subtitle ||
+      "Watch how physical therapists, fitness trainers, and desk workers relieve pain with Cervical Pro.";
+    const instagramHandle =
+      storeInfo?.social_links?.instagram
+        ? `@${storeInfo.social_links.instagram.split("/").filter(Boolean).pop()}`
+        : "@CervicalPro";
+    const instagramUrl = storeInfo?.social_links?.instagram || "https://instagram.com";
+
+    return (
+      <section key="reels" className="py-12 sm:py-16 lg:py-20 bg-slate-50/60 border-y border-slate-100">
+        <Container>
+          <SectionHeader
+            label={`${instagramHandle} On Instagram`}
+            title={sectionTitle}
+            subtitle={sectionSubtitle}
+            align="center"
+          />
+
+          {/* Responsive Grid: 2 columns on mobile/tablet, 4 columns on desktop */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 md:gap-6">
+            {reelsList.map((reel) => (
+              <div
+                key={reel.id}
+                onClick={() => {
+                  setActiveReel(reel);
+                  setIsReelPlaying(true);
+                }}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
                     setActiveReel(reel);
                     setIsReelPlaying(true);
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setActiveReel(reel);
-                      setIsReelPlaying(true);
-                    }
-                  }}
-                  className="group relative aspect-[9/16] w-full overflow-hidden rounded-xl sm:rounded-2xl bg-slate-950 shadow-sm sm:shadow-md transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl cursor-pointer ring-1 ring-slate-900/10 select-none focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  {/* 1. Full-bleed Background Image (z-0) */}
-                  <ImageWithFallback
-                    src={reel.thumbnail}
-                    alt={reel.title}
-                    aspectRatio="9/16"
-                    containerClassName="absolute inset-0 h-full w-full z-0"
-                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  />
-
-                  {/* 2. Top-to-Bottom Subtle Dark Vignette (z-10) */}
-                  <div className="absolute inset-x-0 top-0 h-16 sm:h-24 bg-gradient-to-b from-black/75 via-black/20 to-transparent pointer-events-none z-10" />
-
-                  {/* 3. Top Instagram Creator Badge (z-20) - Compact on Mobile */}
-                  <div className="absolute top-2 left-2 sm:top-3 sm:left-3 z-20 flex items-center gap-1 sm:gap-1.5 rounded-full bg-black/70 backdrop-blur-md px-2 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-xs font-medium sm:font-semibold text-white border border-white/15 shadow-sm max-w-[85%]">
-                    <Instagram className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-pink-400 shrink-0" />
-                    <span className="truncate text-white">{reel.creator}</span>
-                  </div>
-
-                  {/* 4. Center Play Button Overlay (z-20) - Proportional on Mobile */}
-                  <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-                    <div className="flex h-8 w-8 sm:h-11 sm:w-11 md:h-12 md:w-12 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md shadow-xl border border-white/25 transition-all duration-300 group-hover:scale-115 group-hover:bg-emerald-500 group-hover:border-emerald-400">
-                      <Play className="h-3.5 w-3.5 sm:h-5 sm:w-5 fill-white text-white ml-0.5" />
-                    </div>
-                  </div>
-
-                  {/* 5. Bottom Gradient Container for Title & Stats (z-20) - Clean & Compact on Mobile */}
-                  <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/70 via-50% to-transparent p-2.5 sm:p-3.5 md:p-4 pt-8 sm:pt-12 text-white pointer-events-none">
-                    <h4 className="font-heading text-[11px] sm:text-xs md:text-sm font-semibold sm:font-bold text-white line-clamp-2 leading-tight sm:leading-snug drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
-                      {reel.title}
-                    </h4>
-                    <div className="mt-1 sm:mt-1.5 flex items-center gap-1.5 sm:gap-2.5 text-[9px] sm:text-[11px] md:text-xs text-slate-200 font-medium drop-shadow-sm">
-                      <span className="flex items-center gap-0.5 sm:gap-1 text-slate-200">
-                        <Eye className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-slate-300 shrink-0" />
-                        {reel.views}
-                      </span>
-                      <span className="text-slate-400">•</span>
-                      <span className="flex items-center gap-0.5 sm:gap-1 text-slate-200">
-                        <Heart
-                          className={cn(
-                            "h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 shrink-0",
-                            likedReels[reel.id]
-                              ? "text-rose-500 fill-rose-500"
-                              : "text-pink-400 fill-pink-400"
-                          )}
-                        />
-                        {reel.likes}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-8 sm:mt-10 text-center">
-              <a
-                href={instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-emerald-600 transition-colors px-4 py-2 rounded-full border border-slate-200 bg-white hover:border-emerald-200 hover:bg-emerald-50/50 shadow-sm"
+                  }
+                }}
+                className="group relative aspect-[9/16] w-full overflow-hidden rounded-xl sm:rounded-2xl bg-slate-950 shadow-sm sm:shadow-md transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl cursor-pointer ring-1 ring-slate-900/10 select-none focus:outline-none focus:ring-2 focus:ring-[var(--color-primary,#00b67a)]"
               >
-                <Instagram className="h-4 w-4 text-pink-500" />
-                <span>Follow {instagramHandle} on Instagram for daily spine health tips →</span>
-              </a>
-            </div>
-          </Container>
-        </section>
-      )}
-
-        {/* =================================================================== */}
-        {/* INTERACTIVE INSTAGRAM REEL MODAL (100% Mobile Responsive) */}
-        {/* =================================================================== */}
-        {activeReel && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-0 sm:p-4 md:p-6 animate-in fade-in duration-200"
-            onClick={() => setActiveReel(null)}
-          >
-            {/* Modal Box */}
-            <div
-              className="relative flex flex-col md:flex-row w-full h-[100dvh] sm:h-[88vh] sm:max-h-[780px] sm:max-w-md md:max-w-4xl bg-black md:bg-slate-900 text-white sm:rounded-3xl overflow-hidden shadow-2xl md:border md:border-slate-800"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Previous Reel Button (Desktop) */}
-              <button
-                onClick={handlePrevReel}
-                className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 z-30 h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white hover:bg-emerald-600 transition-all backdrop-blur-md border border-white/20 shadow-xl"
-                aria-label="Previous reel"
-              >
-                <ChevronLeft className="h-6 w-6" />
-              </button>
-
-              {/* Next Reel Button (Desktop) */}
-              <button
-                onClick={handleNextReel}
-                className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 z-30 h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white hover:bg-emerald-600 transition-all backdrop-blur-md border border-white/20 shadow-xl"
-                aria-label="Next reel"
-              >
-                <ChevronRight className="h-6 w-6" />
-              </button>
-
-              {/* Video Player Container */}
-              <div
-                className="relative w-full h-full md:w-[380px] md:h-full shrink-0 bg-black cursor-pointer overflow-hidden select-none flex flex-col justify-between"
-                onClick={() => setIsReelPlaying(!isReelPlaying)}
-                onDoubleClick={() => toggleReelLike(activeReel.id)}
-              >
-                {/* Background Image with Cover Object-Fit */}
+                {/* 1. Full-bleed Background Image */}
                 <ImageWithFallback
-                  src={activeReel.thumbnail}
-                  alt={activeReel.title}
+                  src={reel.thumbnail}
+                  alt={reel.title}
                   aspectRatio="9/16"
                   containerClassName="absolute inset-0 h-full w-full z-0"
-                  className={cn(
-                    "h-full w-full object-cover transition-transform duration-1000",
-                    isReelPlaying ? "scale-105" : "scale-100"
-                  )}
+                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 />
 
-                {/* Top and Bottom Dark Vignette Gradients */}
-                <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/85 via-black/40 to-transparent pointer-events-none z-10" />
-                <div className="absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-black via-black/80 via-55% to-transparent pointer-events-none z-10" />
+                {/* 2. Top-to-Bottom Subtle Dark Vignette */}
+                <div className="absolute inset-x-0 top-0 h-16 sm:h-24 bg-gradient-to-b from-black/75 via-black/20 to-transparent pointer-events-none z-10" />
 
-                {/* 1. TOP BAR (Progress Bar + Header + Close Button) */}
-                <div className="relative z-20 pt-3 px-3 sm:pt-4 sm:px-4">
-                  {/* Story Progress Bar */}
-                  <div className="h-1 w-full bg-white/30 rounded-full overflow-hidden mb-3">
-                    <div
-                      className={cn(
-                        "h-full bg-white rounded-full",
-                        isReelPlaying ? "w-full transition-all duration-[6000ms] ease-linear" : "w-1/2"
-                      )}
-                    />
-                  </div>
+                {/* 3. Top Instagram Creator Badge */}
+                <div className="absolute top-2 left-2 sm:top-3 sm:left-3 z-20 flex items-center gap-1 sm:gap-1.5 rounded-full bg-black/70 backdrop-blur-md px-2 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-xs font-medium sm:font-semibold text-white border border-white/15 shadow-sm max-w-[85%]">
+                  <Instagram className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-pink-400 shrink-0" />
+                  <span className="truncate text-white">{reel.creator}</span>
+                </div>
 
-                  {/* Header Row */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 p-0.5">
-                        <div className="flex h-full w-full items-center justify-center rounded-full bg-black">
-                          <Instagram className="h-4 w-4 text-white" />
-                        </div>
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-1">
-                          <span className="text-xs font-bold text-white drop-shadow-md">{activeReel.creator}</span>
-                          <CheckCircle2 className="h-3 w-3 text-blue-400 fill-blue-400" />
-                        </div>
-                        <span className="text-[10px] text-slate-200 block drop-shadow-sm">{activeReel.creatorRole}</span>
-                      </div>
-                    </div>
-
-                    {/* Close Button */}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveReel(null);
-                      }}
-                      className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/90 hover:scale-105 transition-all backdrop-blur-md border border-white/20 shadow-lg"
-                      aria-label="Close modal"
-                    >
-                      <X className="h-4 w-4 sm:h-5 sm:w-5" />
-                    </button>
+                {/* 4. Center Play Button Overlay */}
+                <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
+                  <div
+                    className="flex h-8 w-8 sm:h-11 sm:w-11 md:h-12 md:w-12 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md shadow-xl border border-white/25 transition-all duration-300 group-hover:scale-115 group-hover:bg-[var(--color-primary,#00b67a)] group-hover:border-emerald-400"
+                  >
+                    <Play className="h-3.5 w-3.5 sm:h-5 sm:w-5 fill-white text-white ml-0.5" />
                   </div>
                 </div>
 
-                {/* 2. CENTER PLAY/PAUSE & HEART BURST */}
-                {reelHeartAnim && (
-                  <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none animate-ping">
-                    <Heart className="h-24 w-24 text-rose-500 fill-rose-500 drop-shadow-2xl" />
-                  </div>
-                )}
-
-                {!isReelPlaying && (
-                  <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40 pointer-events-none">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white/30 backdrop-blur-md text-white">
-                      <Play className="h-8 w-8 fill-current ml-1" />
-                    </div>
-                  </div>
-                )}
-
-                {/* 3. RIGHT FLOATING ACTIONS (Mobile Only) */}
-                <div className="absolute right-3 bottom-28 z-20 flex md:hidden flex-col items-center gap-3">
-                  {/* Like Button */}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleReelLike(activeReel.id);
-                    }}
-                    className="flex flex-col items-center gap-1 group"
-                  >
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 backdrop-blur-md text-white border border-white/20 shadow-lg transition-transform active:scale-125">
+                {/* 5. Bottom Gradient Container for Title & Stats */}
+                <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/70 via-50% to-transparent p-2.5 sm:p-3.5 md:p-4 pt-8 sm:pt-12 text-white pointer-events-none">
+                  <h4 className="font-heading text-[11px] sm:text-xs md:text-sm font-semibold sm:font-bold text-white line-clamp-2 leading-tight sm:leading-snug drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
+                    {reel.title}
+                  </h4>
+                  <div className="mt-1 sm:mt-1.5 flex items-center gap-1.5 sm:gap-2.5 text-[9px] sm:text-[11px] md:text-xs text-slate-200 font-medium drop-shadow-sm">
+                    <span className="flex items-center gap-0.5 sm:gap-1 text-slate-200">
+                      <Eye className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-slate-300 shrink-0" />
+                      {reel.views}
+                    </span>
+                    <span className="text-slate-400">•</span>
+                    <span className="flex items-center gap-0.5 sm:gap-1 text-slate-200">
                       <Heart
                         className={cn(
-                          "h-5 w-5",
-                          likedReels[activeReel.id]
+                          "h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 shrink-0",
+                          likedReels[reel.id]
                             ? "text-rose-500 fill-rose-500"
-                            : "text-white"
+                            : "text-pink-400 fill-pink-400"
                         )}
                       />
-                    </div>
-                    <span className="text-[10px] font-bold text-white drop-shadow-md">
-                      {likedReels[activeReel.id] ? "Liked" : activeReel.likes}
+                      {reel.likes}
                     </span>
-                  </button>
-
-                  {/* Views */}
-                  <div className="flex flex-col items-center gap-1">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 backdrop-blur-md text-white border border-white/20 shadow-lg">
-                      <Eye className="h-5 w-5 text-slate-200" />
-                    </div>
-                    <span className="text-[10px] font-bold text-white drop-shadow-md">{activeReel.views}</span>
-                  </div>
-
-                  {/* Mute/Unmute */}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsReelMuted(!isReelMuted);
-                    }}
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 backdrop-blur-md text-white border border-white/20 shadow-lg"
-                    aria-label={isReelMuted ? "Unmute" : "Mute"}
-                  >
-                    {isReelMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-                  </button>
-                </div>
-
-                {/* 4. BOTTOM OVERLAY (Mobile View: Caption & Featured Product Bar) */}
-                <div className="relative z-20 pb-4 px-3 sm:pb-4 sm:px-4 md:hidden pointer-events-none">
-                  <div className="pr-14">
-                    <h3 className="text-xs sm:text-sm font-bold text-white leading-snug drop-shadow-md line-clamp-2">
-                      {activeReel.title}
-                    </h3>
-                    <p className="mt-1 text-[11px] text-slate-200 leading-tight line-clamp-2 drop-shadow-sm font-normal">
-                      {activeReel.caption}
-                    </p>
-                  </div>
-
-                  {/* Floating Product Card & Quick Buy CTA */}
-                  <div className="mt-2.5 flex items-center justify-between bg-black/80 backdrop-blur-md p-2 rounded-xl border border-white/20 shadow-2xl pointer-events-auto">
-                    <div className="flex items-center gap-2 min-w-0 pr-2">
-                      <div className="h-9 w-9 rounded-lg bg-slate-800 overflow-hidden shrink-0 border border-white/10">
-                        <img
-                          src={activeReel.thumbnail}
-                          alt={activeReel.productName}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="text-[11px] font-bold text-white truncate">
-                          {activeReel.productName}
-                        </h4>
-                        <span className="text-[11px] font-extrabold text-emerald-400">
-                          {activeReel.productPrice}
-                        </span>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => {
-                        setActiveReel(null);
-                        navigate(activeReel.productUrl || "/category/neck-care");
-                      }}
-                      className="px-3 py-1.5 text-[11px] font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-lg transition-colors whitespace-nowrap shadow-md shrink-0"
-                    >
-                      Shop Now
-                    </button>
                   </div>
                 </div>
               </div>
-
-              {/* 5. RIGHT COLUMN (Desktop Sidebar View: Visible on md+) */}
-              <div className="hidden md:flex flex-col flex-1 p-6 bg-slate-900 justify-between overflow-y-auto">
-                <div>
-                  {/* Creator Header */}
-                  <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 p-0.5">
-                        <div className="flex h-full w-full items-center justify-center rounded-full bg-slate-900">
-                          <Instagram className="h-5 w-5 text-white" />
-                        </div>
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-sm text-white">{activeReel.creator}</span>
-                          <CheckCircle2 className="h-3.5 w-3.5 text-blue-400 fill-blue-400" />
-                        </div>
-                        <span className="text-xs text-slate-400">{activeReel.creatorRole}</span>
-                      </div>
-                    </div>
-                    <a
-                      href={activeReel.videoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3 py-1 text-xs font-semibold text-pink-400 bg-pink-500/10 hover:bg-pink-500/20 rounded-full border border-pink-500/20 transition-colors"
-                    >
-                      Follow
-                    </a>
-                  </div>
-
-                  {/* Reel Caption */}
-                  <div className="mt-4">
-                    <h3 className="font-heading text-lg font-bold text-white leading-snug">
-                      {activeReel.title}
-                    </h3>
-                    <p className="mt-2 text-sm text-slate-300 leading-relaxed">
-                      {activeReel.caption}
-                    </p>
-                  </div>
-
-                  {/* Social Stats Row */}
-                  <div className="mt-4 flex items-center gap-4 py-3 border-y border-slate-800 text-xs text-slate-300">
-                    <button
-                      onClick={() => toggleReelLike(activeReel.id)}
-                      className="flex items-center gap-1.5 hover:text-rose-400 transition-colors"
-                    >
-                      <Heart
-                        className={cn(
-                          "h-4 w-4 transition-transform active:scale-125",
-                          likedReels[activeReel.id]
-                            ? "text-rose-500 fill-rose-500"
-                            : "text-slate-400 hover:text-rose-400"
-                        )}
-                      />
-                      <span className="font-semibold text-white">
-                        {likedReels[activeReel.id] ? "Liked!" : activeReel.likes}
-                      </span>
-                    </button>
-                    <div className="flex items-center gap-1.5">
-                      <Eye className="h-4 w-4 text-slate-400" />
-                      <span>{activeReel.views} Views</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Featured Product Card Banner & Quick Buy CTA */}
-                <div className="mt-4 pt-3 border-t border-slate-800">
-                  <div className="flex items-center justify-between bg-slate-800/80 p-3 rounded-xl border border-slate-700/60 mb-3">
-                    <div className="flex items-center gap-3">
-                      <div className="h-12 w-12 rounded-lg bg-slate-700 overflow-hidden shrink-0">
-                        <img
-                          src={activeReel.thumbnail}
-                          alt={activeReel.productName}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider block">
-                          Featured In This Video
-                        </span>
-                        <h4 className="text-sm font-bold text-white line-clamp-1">
-                          {activeReel.productName}
-                        </h4>
-                        <span className="text-xs font-extrabold text-emerald-400">
-                          {activeReel.productPrice}
-                        </span>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => {
-                        setActiveReel(null);
-                        navigate(activeReel.productUrl || "/category/neck-care");
-                      }}
-                      className="px-3.5 py-2 text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-slate-950 rounded-lg transition-colors whitespace-nowrap"
-                    >
-                      Shop Now
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px] text-slate-400">
-                    <span className="flex items-center gap-1">
-                      <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                      Doctor Certified • 30-Day Money Back
-                    </span>
-                    <a
-                      href={activeReel.videoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-1 text-pink-400 hover:underline"
-                    >
-                      <Instagram className="h-3 w-3" />
-                      <span>Instagram</span>
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
+            ))}
           </div>
-        )}
 
-      {/* ========================================================================= */}
-      {/* 8. CUSTOMER REVIEWS SECTION (Aggregate Review Display) */}
-      {/* ========================================================================= */}
-      <section className="py-12 sm:py-16 lg:py-20 bg-slate-900 text-white">
+          <div className="mt-8 sm:mt-10 text-center">
+            <a
+              href={instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-[var(--color-primary,#00b67a)] transition-colors px-4 py-2 rounded-full border border-slate-200 bg-white hover:border-emerald-200 hover:bg-emerald-50/50 shadow-sm"
+            >
+              <Instagram className="h-4 w-4 text-pink-500" />
+              <span>Follow {instagramHandle} on Instagram for daily spine health tips →</span>
+            </a>
+          </div>
+        </Container>
+      </section>
+    );
+  };
+
+  // 8. TESTIMONIALS SECTION
+  const renderTestimonialsSection = () => {
+    const testimonialsConfig = homepageConfig?.testimonials;
+    if (testimonialsConfig?.enabled === false) return null;
+
+    const sectionTitle = testimonialsConfig?.section_title || "Trusted by 5,000+ Pain-Free Customers";
+    const sectionSubtitle =
+      testimonialsConfig?.section_subtitle ||
+      "Read authentic feedback from everyday desk workers, fitness athletes, and orthopedic doctors.";
+
+    const dbItems = testimonialsConfig?.items;
+    const testimonialsList =
+      dbItems && dbItems.length > 0
+        ? dbItems.map((item, idx) => ({
+            id: item.id || `rev-${idx}`,
+            name: item.name,
+            role: item.location || "Verified Buyer",
+            avatar: item.avatar_url || "https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=120&q=80",
+            rating: item.rating || 5,
+            title: "Remarkable cervical traction at home",
+            comment: item.text,
+            date: item.date || "Recent",
+            verified: item.verified !== false,
+            product: item.product_name || "CervicalPro™ Traction Device",
+            helpful: 42 + idx * 15,
+          }))
+        : CUSTOMER_REVIEWS;
+
+    return (
+      <section key="testimonials" className="py-12 sm:py-16 lg:py-20 bg-slate-900 text-white">
         <Container>
           <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-400 uppercase tracking-wider mb-3">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider mb-3"
+              style={{ color: "var(--color-primary, #00b67a)" }}
+            >
               {labelReviewsTab}
             </span>
             <h2 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight">
-              {homepageConfig?.testimonials?.section_title || "Trusted by 5,000+ Pain-Free Customers"}
+              {sectionTitle}
             </h2>
             <p className="mt-3 text-sm sm:text-base text-slate-400">
-              {homepageConfig?.testimonials?.section_subtitle ||
-                "Read authentic feedback from everyday desk workers, fitness athletes, and orthopedic doctors."}
+              {sectionSubtitle}
             </p>
           </div>
 
@@ -1747,14 +1834,20 @@ export function HomePage() {
                 <div className="flex items-center gap-3">
                   <span className="w-12 text-slate-400">5 Star</span>
                   <div className="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
-                    <div className="h-full bg-emerald-500 rounded-full" style={{ width: "94%" }} />
+                    <div
+                      className="h-full rounded-full"
+                      style={{ width: "94%", backgroundColor: "var(--color-primary, #00b67a)" }}
+                    />
                   </div>
                   <span className="w-10 text-right text-slate-300 font-semibold">94%</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="w-12 text-slate-400">4 Star</span>
                   <div className="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
-                    <div className="h-full bg-emerald-500/80 rounded-full" style={{ width: "5%" }} />
+                    <div
+                      className="h-full rounded-full"
+                      style={{ width: "5%", backgroundColor: "var(--color-primary, #00b67a)" }}
+                    />
                   </div>
                   <span className="w-10 text-right text-slate-300 font-semibold">5%</span>
                 </div>
@@ -1771,7 +1864,7 @@ export function HomePage() {
 
           {/* Testimonial Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {CUSTOMER_REVIEWS.map((rev) => (
+            {testimonialsList.map((rev) => (
               <div
                 key={rev.id}
                 className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-950 p-5 sm:p-6 shadow-sm transition-all hover:border-slate-700"
@@ -1785,7 +1878,10 @@ export function HomePage() {
                       ))}
                     </div>
                     {rev.verified && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
+                      <span
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold"
+                        style={{ color: "var(--color-primary, #00b67a)" }}
+                      >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         <span>Verified Buyer</span>
                       </span>
@@ -1811,7 +1907,10 @@ export function HomePage() {
                         className="h-full w-full object-cover"
                         containerClassName="h-full w-full"
                         fallbackIcon={
-                          <span className="text-xs font-bold text-emerald-400">
+                          <span
+                            className="text-xs font-bold"
+                            style={{ color: "var(--color-primary, #00b67a)" }}
+                          >
                             {rev.name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()}
                           </span>
                         }
@@ -1832,28 +1931,56 @@ export function HomePage() {
           </div>
         </Container>
       </section>
+    );
+  };
 
-      {/* ========================================================================= */}
-      {/* 9. FAQ SECTION (General Store Accordion & Direct Contact CTA) */}
-      {/* ========================================================================= */}
-      <section className="py-12 sm:py-16 lg:py-20 bg-slate-50">
+  // 9. FAQ SECTION
+  const renderFaqSection = () => {
+    const faqConfig = homepageConfig?.faq;
+    if (faqConfig?.enabled === false) return null;
+
+    const sectionTitle = faqConfig?.section_title || "Frequently Asked Questions";
+    const sectionSubtitle =
+      faqConfig?.section_subtitle ||
+      "Everything you need to know about clinical spine care, usage instructions, shipping, and guarantees.";
+
+    const dbFaqs = faqConfig?.items;
+    const faqsList =
+      dbFaqs && dbFaqs.length > 0
+        ? [...dbFaqs]
+            .sort((a, b) => (a.order || 0) - (b.order || 0))
+            .map((item, idx) => ({
+              id: `faq-${idx}`,
+              question: item.question,
+              answer: item.answer,
+            }))
+        : STORE_FAQS;
+
+    const whatsappNumber = storeInfo?.whatsapp_number || "919876543210";
+    const prefilledMessage =
+      storeInfo?.whatsapp_prefilled_message || "Hi, I have a question about CervicalPro products.";
+    const whatsappLink = `https://wa.me/${whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(
+      prefilledMessage
+    )}`;
+
+    return (
+      <section key="faq" className="py-12 sm:py-16 lg:py-20 bg-slate-50">
         <Container size="narrow">
           <SectionHeader
             label="Got Questions?"
-            title={homepageConfig?.faq?.section_title || "Frequently Asked Questions"}
-            subtitle={
-              homepageConfig?.faq?.section_subtitle ||
-              "Everything you need to know about clinical spine care, usage instructions, shipping, and guarantees."
-            }
+            title={sectionTitle}
+            subtitle={sectionSubtitle}
             align="center"
           />
 
           {/* Accordion Component */}
           <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xs">
-            <Accordion type="single" defaultValue="faq-1">
-              {STORE_FAQS.map((faq) => (
+            <Accordion type="single" defaultValue="faq-0">
+              {faqsList.map((faq) => (
                 <AccordionItem key={faq.id} value={faq.id}>
-                  <AccordionTrigger className="text-left font-heading font-bold text-slate-900 hover:text-emerald-600">
+                  <AccordionTrigger
+                    className="text-left font-heading font-bold text-slate-900 transition-colors"
+                  >
                     {faq.question}
                   </AccordionTrigger>
                   <AccordionContent className="text-slate-600 text-sm leading-relaxed pt-1 pb-4 font-normal">
@@ -1864,7 +1991,7 @@ export function HomePage() {
             </Accordion>
           </div>
 
-          {/* "Still Have Questions?" CTA Box */}
+          {/* Direct Support CTA Box */}
           <div className="mt-10 rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50 via-teal-50/50 to-emerald-50 p-6 text-center">
             <h3 className="font-heading text-lg font-bold text-slate-900">
               Still Have Questions or Need Medical Advice?
@@ -1881,7 +2008,7 @@ export function HomePage() {
                 <span>{labelContact}</span>
               </Link>
               <a
-                href={`${SUPPORT_INFO.whatsappUrl}?text=${encodeURIComponent("Hi, I have a question about CervicalPro products.")}`}
+                href={whatsappLink}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-all hover:bg-[#20ba59] active:scale-[0.98]"
@@ -1893,6 +2020,417 @@ export function HomePage() {
           </div>
         </Container>
       </section>
+    );
+  };
+
+  // Map of available sections by section key
+  const sectionMap: Record<string, () => React.ReactNode> = {
+    hero: renderHeroSection,
+    trust_bar: renderTrustBarSection,
+    trust_badges: renderTrustBarSection,
+    trustbar: renderTrustBarSection,
+    featured: renderFeaturedSection,
+    featured_products: renderFeaturedSection,
+    bestsellers: renderFeaturedSection,
+    categories: renderCategoriesSection,
+    category_grid: renderCategoriesSection,
+    shop_by_category: renderCategoriesSection,
+    spotlight: renderSpotlightSection,
+    spotlight_product: renderSpotlightSection,
+    new_arrivals: renderNewArrivalsSection,
+    newarrivals: renderNewArrivalsSection,
+    reels: renderReelsSection,
+    instagram_reels: renderReelsSection,
+    testimonials: renderTestimonialsSection,
+    reviews: renderTestimonialsSection,
+    customer_reviews: renderTestimonialsSection,
+    faq: renderFaqSection,
+    faqs: renderFaqSection,
+  };
+
+  // 10. Dynamic Sections Order (Prompt 17 requirement: Read homepageConfig?.sections_order)
+  const defaultSectionsOrder = [
+    "hero",
+    "trust_bar",
+    "featured_products",
+    "categories",
+    "spotlight",
+    "new_arrivals",
+    "reels",
+    "testimonials",
+    "faq",
+  ];
+
+  const configuredOrder = homepageConfig?.sections_order;
+  const sectionsToRender = useMemo(() => {
+    if (configuredOrder && Array.isArray(configuredOrder) && configuredOrder.length > 0) {
+      return configuredOrder;
+    }
+    return defaultSectionsOrder;
+  }, [configuredOrder]);
+
+  return (
+    <div className="flex flex-col min-h-screen bg-slate-50/50">
+      {/* SEO Head Integration */}
+      <SEOHead
+        title={storeInfo?.store_name ? `${storeInfo.store_name} | Orthopedic Spine & Neck Wellness` : "Orthopedic Spine & Neck Wellness"}
+        description="Doctor-recommended orthopedic products for pain-free living. Explore cervical traction pillows, posture correctors, memory foam lumbar supports, and massage recovery tools."
+        canonicalPath="/"
+        keywords={[
+          "cervical traction device",
+          "neck pain relief india",
+          "posture corrector",
+          "orthopedic pillow",
+          "lumbar support cushion",
+          "spine alignment stretcher",
+        ]}
+      />
+
+      {/* Dynamic Sections in Specified Order */}
+      {sectionsToRender.map((secKey, idx) => {
+        const normalized = secKey.toLowerCase().trim().replace(/-/g, "_");
+        const renderer = sectionMap[normalized];
+        if (!renderer) return null;
+        return <React.Fragment key={`${normalized}-${idx}`}>{renderer()}</React.Fragment>;
+      })}
+
+      {/* =================================================================== */}
+      {/* INTERACTIVE INSTAGRAM REEL MODAL (100% Mobile Responsive) */}
+      {/* =================================================================== */}
+      {activeReel && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-0 sm:p-4 md:p-6 animate-in fade-in duration-200"
+          onClick={() => setActiveReel(null)}
+        >
+          {/* Modal Box */}
+          <div
+            className="relative flex flex-col md:flex-row w-full h-[100dvh] sm:h-[88vh] sm:max-h-[780px] sm:max-w-md md:max-w-4xl bg-black md:bg-slate-900 text-white sm:rounded-3xl overflow-hidden shadow-2xl md:border md:border-slate-800"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Previous Reel Button (Desktop) */}
+            <button
+              onClick={handlePrevReel}
+              className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 z-30 h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white hover:bg-[var(--color-primary,#00b67a)] transition-all backdrop-blur-md border border-white/20 shadow-xl cursor-pointer"
+              aria-label="Previous reel"
+            >
+              <ChevronLeft className="h-6 w-6" />
+            </button>
+
+            {/* Next Reel Button (Desktop) */}
+            <button
+              onClick={handleNextReel}
+              className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 z-30 h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white hover:bg-[var(--color-primary,#00b67a)] transition-all backdrop-blur-md border border-white/20 shadow-xl cursor-pointer"
+              aria-label="Next reel"
+            >
+              <ChevronRight className="h-6 w-6" />
+            </button>
+
+            {/* Video Player Container */}
+            <div
+              className="relative w-full h-full md:w-[380px] md:h-full shrink-0 bg-black cursor-pointer overflow-hidden select-none flex flex-col justify-between"
+              onClick={() => setIsReelPlaying(!isReelPlaying)}
+              onDoubleClick={() => toggleReelLike(activeReel.id)}
+            >
+              {/* Background Video or Image Cover */}
+              {activeReel.videoUrl.endsWith(".mp4") || activeReel.videoUrl.endsWith(".webm") ? (
+                <video
+                  src={activeReel.videoUrl}
+                  autoPlay
+                  loop
+                  muted={isReelMuted}
+                  playsInline
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <ImageWithFallback
+                  src={activeReel.thumbnail}
+                  alt={activeReel.title}
+                  aspectRatio="9/16"
+                  containerClassName="absolute inset-0 h-full w-full z-0"
+                  className={cn(
+                    "h-full w-full object-cover transition-transform duration-1000",
+                    isReelPlaying ? "scale-105" : "scale-100"
+                  )}
+                />
+              )}
+
+              {/* Vignette Gradients */}
+              <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/85 via-black/40 to-transparent pointer-events-none z-10" />
+              <div className="absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-black via-black/80 via-55% to-transparent pointer-events-none z-10" />
+
+              {/* Top Bar (Progress Bar + Header + Close Button) */}
+              <div className="relative z-20 pt-3 px-3 sm:pt-4 sm:px-4">
+                <div className="h-1 w-full bg-white/30 rounded-full overflow-hidden mb-3">
+                  <div
+                    className={cn(
+                      "h-full bg-white rounded-full",
+                      isReelPlaying ? "w-full transition-all duration-[6000ms] ease-linear" : "w-1/2"
+                    )}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 p-0.5">
+                      <div className="flex h-full w-full items-center justify-center rounded-full bg-black">
+                        <Instagram className="h-4 w-4 text-white" />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs font-bold text-white drop-shadow-md">{activeReel.creator}</span>
+                        <CheckCircle2 className="h-3 w-3 text-blue-400 fill-blue-400" />
+                      </div>
+                      <span className="text-[10px] text-slate-200 block drop-shadow-sm">{activeReel.creatorRole}</span>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveReel(null);
+                    }}
+                    className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/90 hover:scale-105 transition-all backdrop-blur-md border border-white/20 shadow-lg cursor-pointer"
+                    aria-label="Close modal"
+                  >
+                    <X className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Center Play/Pause & Heart Burst */}
+              {reelHeartAnim && (
+                <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none animate-ping">
+                  <Heart className="h-24 w-24 text-rose-500 fill-rose-500 drop-shadow-2xl" />
+                </div>
+              )}
+
+              {!isReelPlaying && (
+                <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40 pointer-events-none">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white/30 backdrop-blur-md text-white">
+                    <Play className="h-8 w-8 fill-current ml-1" />
+                  </div>
+                </div>
+              )}
+
+              {/* Right Floating Actions (Mobile Only) */}
+              <div className="absolute right-3 bottom-28 z-20 flex md:hidden flex-col items-center gap-3">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleReelLike(activeReel.id);
+                  }}
+                  className="flex flex-col items-center gap-1 group cursor-pointer"
+                >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 backdrop-blur-md text-white border border-white/20 shadow-lg transition-transform active:scale-125">
+                    <Heart
+                      className={cn(
+                        "h-5 w-5",
+                        likedReels[activeReel.id]
+                          ? "text-rose-500 fill-rose-500"
+                          : "text-white"
+                      )}
+                    />
+                  </div>
+                  <span className="text-[10px] font-bold text-white drop-shadow-md">
+                    {likedReels[activeReel.id] ? "Liked" : activeReel.likes}
+                  </span>
+                </button>
+
+                <div className="flex flex-col items-center gap-1">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 backdrop-blur-md text-white border border-white/20 shadow-lg">
+                    <Eye className="h-5 w-5 text-slate-200" />
+                  </div>
+                  <span className="text-[10px] font-bold text-white drop-shadow-md">{activeReel.views}</span>
+                </div>
+
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsReelMuted(!isReelMuted);
+                  }}
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 backdrop-blur-md text-white border border-white/20 shadow-lg cursor-pointer"
+                  aria-label={isReelMuted ? "Unmute" : "Mute"}
+                >
+                  {isReelMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                </button>
+              </div>
+
+              {/* Bottom Overlay (Mobile View: Caption & Featured Product Bar) */}
+              <div className="relative z-20 pb-4 px-3 sm:pb-4 sm:px-4 md:hidden pointer-events-none">
+                <div className="pr-14">
+                  <h3 className="text-xs sm:text-sm font-bold text-white leading-snug drop-shadow-md line-clamp-2">
+                    {activeReel.title}
+                  </h3>
+                  <p className="mt-1 text-[11px] text-slate-200 leading-tight line-clamp-2 drop-shadow-sm font-normal">
+                    {activeReel.caption}
+                  </p>
+                </div>
+
+                {/* Floating Product Card & Quick Buy CTA */}
+                <div className="mt-2.5 flex items-center justify-between bg-black/80 backdrop-blur-md p-2 rounded-xl border border-white/20 shadow-2xl pointer-events-auto">
+                  <div className="flex items-center gap-2 min-w-0 pr-2">
+                    <div className="h-9 w-9 rounded-lg bg-slate-800 overflow-hidden shrink-0 border border-white/10">
+                      <img
+                        src={activeReel.thumbnail}
+                        alt={activeReel.productName}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="text-[11px] font-bold text-white truncate">
+                        {activeReel.productName}
+                      </h4>
+                      <span
+                        className="text-[11px] font-extrabold"
+                        style={{ color: "var(--color-primary, #00b67a)" }}
+                      >
+                        {activeReel.productPrice}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setActiveReel(null);
+                      navigate(activeReel.productUrl || "/products");
+                    }}
+                    className="px-3 py-1.5 text-[11px] font-bold text-slate-950 rounded-lg transition-colors whitespace-nowrap shadow-md shrink-0 cursor-pointer"
+                    style={{ backgroundColor: "var(--color-primary, #00b67a)" }}
+                  >
+                    Shop Now
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column (Desktop Sidebar View) */}
+            <div className="hidden md:flex flex-col flex-1 p-6 bg-slate-900 justify-between overflow-y-auto">
+              <div>
+                {/* Creator Header */}
+                <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 p-0.5">
+                      <div className="flex h-full w-full items-center justify-center rounded-full bg-slate-900">
+                        <Instagram className="h-5 w-5 text-white" />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-bold text-sm text-white">{activeReel.creator}</span>
+                        <CheckCircle2 className="h-3.5 w-3.5 text-blue-400 fill-blue-400" />
+                      </div>
+                      <span className="text-xs text-slate-400">{activeReel.creatorRole}</span>
+                    </div>
+                  </div>
+                  <a
+                    href={activeReel.videoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1 text-xs font-semibold text-pink-400 bg-pink-500/10 hover:bg-pink-500/20 rounded-full border border-pink-500/20 transition-colors"
+                  >
+                    Follow
+                  </a>
+                </div>
+
+                {/* Reel Caption */}
+                <div className="mt-4">
+                  <h3 className="font-heading text-lg font-bold text-white leading-snug">
+                    {activeReel.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-slate-300 leading-relaxed">
+                    {activeReel.caption}
+                  </p>
+                </div>
+
+                {/* Social Stats Row */}
+                <div className="mt-4 flex items-center gap-4 py-3 border-y border-slate-800 text-xs text-slate-300">
+                  <button
+                    onClick={() => toggleReelLike(activeReel.id)}
+                    className="flex items-center gap-1.5 hover:text-rose-400 transition-colors cursor-pointer"
+                  >
+                    <Heart
+                      className={cn(
+                        "h-4 w-4 transition-transform active:scale-125",
+                        likedReels[activeReel.id]
+                          ? "text-rose-500 fill-rose-500"
+                          : "text-slate-400 hover:text-rose-400"
+                      )}
+                    />
+                    <span className="font-semibold text-white">
+                      {likedReels[activeReel.id] ? "Liked!" : activeReel.likes}
+                    </span>
+                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <Eye className="h-4 w-4 text-slate-400" />
+                    <span>{activeReel.views} Views</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Featured Product Card Banner & Quick Buy CTA */}
+              <div className="mt-4 pt-3 border-t border-slate-800">
+                <div className="flex items-center justify-between bg-slate-800/80 p-3 rounded-xl border border-slate-700/60 mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-12 w-12 rounded-lg bg-slate-700 overflow-hidden shrink-0">
+                      <img
+                        src={activeReel.thumbnail}
+                        alt={activeReel.productName}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <div>
+                      <span
+                        className="text-[10px] uppercase font-bold tracking-wider block"
+                        style={{ color: "var(--color-primary, #00b67a)" }}
+                      >
+                        Featured In This Video
+                      </span>
+                      <h4 className="text-sm font-bold text-white line-clamp-1">
+                        {activeReel.productName}
+                      </h4>
+                      <span
+                        className="text-xs font-extrabold"
+                        style={{ color: "var(--color-primary, #00b67a)" }}
+                      >
+                        {activeReel.productPrice}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setActiveReel(null);
+                      navigate(activeReel.productUrl || "/products");
+                    }}
+                    className="px-3.5 py-2 text-xs font-bold text-slate-950 rounded-lg transition-colors whitespace-nowrap cursor-pointer hover:brightness-105"
+                    style={{ backgroundColor: "var(--color-primary, #00b67a)" }}
+                  >
+                    Shop Now
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <span className="flex items-center gap-1">
+                    <ShieldCheck
+                      className="h-3.5 w-3.5"
+                      style={{ color: "var(--color-primary, #00b67a)" }}
+                    />
+                    Doctor Certified • 30-Day Money Back
+                  </span>
+                  <a
+                    href={activeReel.videoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-pink-400 hover:underline"
+                  >
+                    <Instagram className="h-3 w-3" />
+                    <span>Instagram</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
