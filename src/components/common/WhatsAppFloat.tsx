@@ -1,0 +1,175 @@
+import React, { useState, useEffect } from "react";
+import { X } from "lucide-react";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useStickyBuyBar } from "@/hooks/useStickyBuyBar";
+import type { StoreInfo, CROConfig } from "@/types/storeSettings";
+import { WhatsAppBrandIcon } from "@/components/icons/BrandIcons";
+import { cn } from "@/lib/utils";
+
+export interface WhatsAppFloatProps {
+  className?: string;
+  defaultMessage?: string;
+}
+
+export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
+  className,
+  defaultMessage = "Hi CervicalPro Team! I have a question about your cervical traction devices and posture correctors.",
+}) => {
+  const [isTooltipOpen, setIsTooltipOpen] = useState(false);
+  const [isDismissed, setIsDismissed] = useState(false);
+  const [isScrollMet, setIsScrollMet] = useState(false);
+
+  const { visible: isStickyBarVisible, height: stickyBarHeight } = useStickyBuyBar();
+
+  const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
+  const { data: croConfig } = useStoreSettings<CROConfig>("cro_config");
+
+  const config = croConfig?.whatsapp_float;
+  const isEnabled = config?.enabled !== false;
+  const position = config?.position || "bottom-right";
+  const size = config?.size || "md";
+  const pulseAnimation = config?.pulse_animation !== false;
+  const tooltipText =
+    config?.tooltip_text ||
+    "Got neck pain questions? Chat directly with our clinic specialists on WhatsApp!";
+  const scrollThresholdPercent = config?.show_after_scroll_percent ?? 0;
+
+  // Track scroll percentage
+  useEffect(() => {
+    if (scrollThresholdPercent <= 0) {
+      setIsScrollMet(true);
+      return;
+    }
+
+    const handleScroll = () => {
+      const scrollY = window.scrollY;
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      if (docHeight <= 0) {
+        setIsScrollMet(true);
+        return;
+      }
+      const currentScrollPercent = (scrollY / docHeight) * 100;
+      setIsScrollMet(currentScrollPercent >= scrollThresholdPercent);
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [scrollThresholdPercent]);
+
+  if (isDismissed || !isEnabled || !isScrollMet) {
+    return null;
+  }
+
+  // Format WhatsApp number
+  const rawPhone =
+    storeInfo?.whatsapp_number ||
+    storeInfo?.contact_phone ||
+    "919876543210";
+  const cleanPhone = (rawPhone || "").replace(/\D/g, "");
+  const finalPhone = cleanPhone.startsWith("91") ? cleanPhone : `91${cleanPhone}`;
+  const prefilledText =
+    storeInfo?.whatsapp_prefilled_message || defaultMessage;
+  const whatsappUrl = `https://wa.me/${finalPhone}?text=${encodeURIComponent(prefilledText)}`;
+
+  // Dynamic upward translation when StickyBuyBar is visible
+  const effectiveHeight = stickyBarHeight > 0 ? stickyBarHeight : 76;
+  const translateYStyle = isStickyBarVisible
+    ? { transform: `translateY(-${effectiveHeight + 8}px)` }
+    : undefined;
+
+  // Size mappings
+  const sizeClasses = {
+    sm: "h-11 w-11",
+    md: "h-14 w-14",
+    lg: "h-16 w-16",
+  }[size];
+
+  const iconSizes = {
+    sm: 22,
+    md: 28,
+    lg: 32,
+  }[size];
+
+  const isLeft = position === "bottom-left";
+
+  return (
+    <div
+      style={translateYStyle}
+      className={cn(
+        "fixed z-40 flex items-center gap-3 transition-all duration-300 ease-out will-change-transform",
+        isLeft
+          ? "bottom-4 left-4 sm:bottom-6 sm:left-6 flex-row"
+          : "bottom-4 right-4 sm:bottom-6 sm:right-6 flex-row-reverse",
+        className
+      )}
+    >
+      {/* Floating Action Button */}
+      <a
+        href={whatsappUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat with Orthopedic Expert on WhatsApp"
+        onMouseEnter={() => setIsTooltipOpen(true)}
+        onMouseLeave={() => setIsTooltipOpen(false)}
+        className={cn(
+          "group relative flex items-center justify-center rounded-full bg-[#25D366] text-white shadow-xl shadow-[#25D366]/35 hover:scale-108 active:scale-95 transition-all duration-300 ease-out cursor-pointer",
+          sizeClasses
+        )}
+      >
+        {/* Pulsing Outer Halo Effect */}
+        {pulseAnimation && (
+          <span className="absolute -inset-1 rounded-full bg-[#25D366] opacity-30 animate-ping pointer-events-none" />
+        )}
+
+        {/* WhatsApp Brand Icon */}
+        <WhatsAppBrandIcon
+          size={iconSizes}
+          className="fill-white transition-transform duration-300 group-hover:scale-110"
+        />
+
+        {/* Live Online Badge */}
+        <span className="absolute top-0 right-0 flex h-3.5 w-3.5">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75" />
+          <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-400 border-2 border-white" />
+        </span>
+      </a>
+
+      {/* Interactive Tooltip Card */}
+      <div
+        className={cn(
+          "hidden sm:flex items-center gap-2 rounded-2xl bg-white/98 backdrop-blur-md p-3.5 shadow-xl border border-slate-100 text-slate-800 transition-all duration-300 ease-out max-w-xs",
+          isLeft ? "origin-left" : "origin-right",
+          isTooltipOpen
+            ? "opacity-100 scale-100 translate-x-0"
+            : isLeft
+            ? "opacity-0 scale-95 -translate-x-4 pointer-events-none"
+            : "opacity-0 scale-95 translate-x-4 pointer-events-none"
+        )}
+      >
+        <div className="flex-1">
+          <div className="flex items-center gap-1.5 font-heading text-xs font-bold text-slate-900">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span>Orthopedic Support</span>
+          </div>
+          <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
+            {tooltipText}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setIsDismissed(true)}
+          aria-label="Dismiss WhatsApp Tooltip"
+          className="text-slate-400 hover:text-slate-600 p-1 -mr-1 -mt-1 rounded-lg cursor-pointer"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default WhatsAppFloat;
+

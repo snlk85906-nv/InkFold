@@ -7,6 +7,7 @@ import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { SEOHead } from "@/components/common/SEOHead";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
+import { TrustBadges } from "@/components/common/TrustBadges";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductInfo } from "@/components/product/ProductInfo";
 import { ProductDescriptionTabs } from "@/components/product/ProductDescriptionTabs";
@@ -222,6 +223,13 @@ export default function ProductDetailPage() {
 
       {/* ─── DYNAMIC CUSTOMER REVIEWS SECTION ──────────────────────── */}
       <ReviewSection productId={product.id} productName={product.name} />
+
+      {/* ─── CRO TRUST BADGES (PRODUCT FOOTER POSITION) ───────────── */}
+      <section className="py-8 bg-white/60 border-y border-slate-200/80">
+        <Container>
+          <TrustBadges position="product_footer" columns={4} />
+        </Container>
+      </section>
 
       {/* ─── PRODUCT FAQS ACCORDION ────────────────────────────────── */}
       <ProductFAQ faqs={product.faqs} productName={product.name} />

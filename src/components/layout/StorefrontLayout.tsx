@@ -5,8 +5,9 @@ import { AnnouncementBar } from "./AnnouncementBar";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { CartDrawer } from "./CartDrawer";
-import { WhatsAppFloat } from "@/components/cro/WhatsAppFloat";
-import { ExitIntentPopup } from "@/components/cro/ExitIntentPopup";
+import { WhatsAppFloat } from "@/components/common/WhatsAppFloat";
+import { ExitIntentPopup } from "@/components/common/ExitIntentPopup";
+import { SocialProofToast } from "@/components/common/SocialProofToast";
 import { ScrollToTop } from "@/components/common/ScrollToTop";
 import { CustomScriptInjector } from "@/components/common/CustomScriptInjector";
 
@@ -45,10 +46,13 @@ export function StorefrontLayout() {
       {/* 5. Floating WhatsApp Support with Pulsing Halo & Live Chat */}
       <WhatsAppFloat />
 
-      {/* 6. Slide-Over Mini-Cart Drawer with Free Shipping Progress */}
+      {/* 6. Live Social Proof Toast Notifications */}
+      <SocialProofToast />
+
+      {/* 7. Slide-Over Mini-Cart Drawer with Free Shipping Progress */}
       <CartDrawer />
 
-      {/* 7. Exit-Intent Discount Capture Modal */}
+      {/* 8. Exit-Intent Discount Capture Modal */}
       <ExitIntentPopup />
 
       {/* 8. Notification Toaster */}

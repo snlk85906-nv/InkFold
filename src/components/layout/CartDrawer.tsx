@@ -19,6 +19,7 @@ import { useIntegrationsSettings } from "@/hooks/useStoreSettings";
 import { shopifyCheckout } from "@/integrations";
 import { PriceDisplay } from "@/components/common/PriceDisplay";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
+import { FreeShippingBar } from "@/components/common/FreeShippingBar";
 import { formatPrice, cn } from "@/lib/utils";
 
 export const CartDrawer: React.FC = () => {
@@ -102,33 +103,8 @@ export const CartDrawer: React.FC = () => {
     >
       <div className="flex flex-col h-full justify-between">
         {/* Top Free Shipping Progress Bar */}
-        <div className="border-b border-slate-100 bg-slate-50/80 px-5 py-3 shrink-0">
-          <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-            <div className="flex items-center gap-1.5">
-              <Truck className="h-3.5 w-3.5 text-emerald-600" />
-              {isFreeShippingEligible && subtotal > 0 ? (
-                <span className="text-emerald-700">🎉 You've unlocked FREE Shipping!</span>
-              ) : (
-                <span className="text-slate-700">
-                  Add <span className="text-emerald-600">{formatPrice(freeShippingRemaining)}</span> more for FREE Shipping!
-                </span>
-              )}
-            </div>
-            <span className="text-[10px] text-slate-400 font-semibold">{progressPercent}%</span>
-          </div>
-
-          {/* Progress Indicator */}
-          <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
-            <div
-              className={cn(
-                "h-full transition-all duration-500 rounded-full",
-                isFreeShippingEligible && subtotal > 0
-                  ? "bg-emerald-500"
-                  : "bg-gradient-to-r from-emerald-500 to-teal-500"
-              )}
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
+        <div className="border-b border-slate-100 bg-slate-50/80 px-4 py-2.5 shrink-0">
+          <FreeShippingBar cartTotal={subtotal} position="cart" className="border-0 bg-transparent p-0 shadow-none" />
         </div>
 
         {/* Middle Line Items List */}

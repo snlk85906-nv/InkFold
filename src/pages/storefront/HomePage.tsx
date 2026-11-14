@@ -48,8 +48,9 @@ import { CategoryCard, CategoryCardSkeleton } from "@/components/category/Catego
 import { PriceDisplay } from "@/components/common/PriceDisplay";
 import { StarRatingDisplay } from "@/components/common/StarRatingDisplay";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
-import { CountdownTimer } from "@/components/product/CountdownTimer";
-import { LiveViewers } from "@/components/product/LiveViewers";
+import { CountdownTimer } from "@/components/common/CountdownTimer";
+import { LiveViewers } from "@/components/common/LiveViewers";
+import { TrustBadges } from "@/components/common/TrustBadges";
 import { WhatsAppBrandIcon } from "@/components/icons";
 import { SUPPORT_INFO } from "@/config/constants";
 import {
@@ -819,6 +820,11 @@ export function HomePage() {
                 </a>
               </div>
 
+              {/* Dynamic CRO Hero Countdown Timer (respects cro_config.countdown_timer.position) */}
+              <div className="mt-6 flex justify-center lg:justify-start">
+                <CountdownTimer position="hero" />
+              </div>
+
               {/* Trust Stats Bar */}
               <div className="mt-10 sm:mt-12 pt-8 border-t border-slate-800/80 grid grid-cols-3 gap-2 sm:gap-4 max-w-lg mx-auto lg:mx-0">
                 <div className="text-center lg:text-left">
@@ -905,11 +911,11 @@ export function HomePage() {
       </section>
 
       {/* ========================================================================= */}
-      {/* 2. TRUST BAR (4-Pillar Grid from CRO System) */}
+      {/* 2. TRUST BADGES (Dynamic Grid from CRO System) */}
       {/* ========================================================================= */}
       <section className="py-6 sm:py-8 -mt-6 sm:-mt-8 relative z-20">
         <Container>
-          <TrustBar className="shadow-lg bg-white" />
+          <TrustBadges columns={4} className="shadow-lg" />
         </Container>
       </section>
 

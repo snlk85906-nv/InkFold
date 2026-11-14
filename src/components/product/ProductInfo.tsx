@@ -14,8 +14,10 @@ import {
 import { toast } from "sonner";
 import { PriceDisplay } from "@/components/common/PriceDisplay";
 import { StarRatingDisplay } from "@/components/common/StarRatingDisplay";
-import { LiveViewers } from "@/components/cro/LiveViewers";
-import { CountdownTimer } from "@/components/cro/CountdownTimer";
+import { LiveViewers } from "@/components/common/LiveViewers";
+import { CountdownTimer } from "@/components/common/CountdownTimer";
+import { StockUrgency } from "@/components/common/StockUrgency";
+import { TrustBadges } from "@/components/common/TrustBadges";
 import { StockIndicator } from "./StockIndicator";
 import { VariantSelector } from "./VariantSelector";
 import { BundlePicker } from "./BundlePicker";
@@ -253,7 +255,8 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
           <StockIndicator stockQuantity={effectiveStock} />
           <CodAvailabilityBadge productId={product.id} size="sm" variant="pill" />
         </div>
-        <CountdownTimer metadata={(product as any).metadata} />
+        <StockUrgency currentStock={effectiveStock} />
+        <CountdownTimer position="product" metadata={(product as any).metadata} />
       </div>
 
       {/* ─── SELECTION AREA: BUNDLES OR VARIANTS ────────────────────── */}
@@ -337,48 +340,8 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
         )}
       </div>
 
-      {/* ─── TRUST BADGES: VERTICAL ON MOBILE (1-COL), 2-COL ON DESKTOP ─── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 pt-4 border-t border-slate-200/80">
-        <div className="flex items-center gap-3 rounded-xl bg-slate-50/80 p-3 border border-slate-200/60 shadow-2xs">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
-            <Truck className="h-4.5 w-4.5" />
-          </div>
-          <div>
-            <div className="text-xs font-bold text-slate-900">Free Express Shipping</div>
-            <div className="text-[11px] text-slate-500">Delivered in 2-4 days</div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 rounded-xl bg-slate-50/80 p-3 border border-slate-200/60 shadow-2xs">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
-            <ShieldCheck className="h-4.5 w-4.5" />
-          </div>
-          <div>
-            <div className="text-xs font-bold text-slate-900">256-Bit SSL Encrypted</div>
-            <div className="text-[11px] text-slate-500">UPI, Cards, NetBanking, COD</div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 rounded-xl bg-slate-50/80 p-3 border border-slate-200/60 shadow-2xs">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
-            <RotateCcw className="h-4.5 w-4.5" />
-          </div>
-          <div>
-            <div className="text-xs font-bold text-slate-900">30-Day Risk-Free Trial</div>
-            <div className="text-[11px] text-slate-500">Hassle-free money back</div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 rounded-xl bg-slate-50/80 p-3 border border-slate-200/60 shadow-2xs">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-100 text-teal-700">
-            <Headphones className="h-4.5 w-4.5" />
-          </div>
-          <div>
-            <div className="text-xs font-bold text-slate-900">24/7 Doctor Support</div>
-            <div className="text-[11px] text-slate-500">WhatsApp &amp; Phone care</div>
-          </div>
-        </div>
-      </div>
+      {/* ─── TRUST BADGES FROM CRO CONFIG ─────────────────────────── */}
+      <TrustBadges position="below_atc" columns={2} className="pt-4 border-t border-slate-200/80" />
 
       {/* Checkout Authentication Gate Modal */}
       <CheckoutAuthGate
