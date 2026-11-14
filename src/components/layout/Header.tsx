@@ -22,7 +22,15 @@ import { getUserInitials } from "@/lib/avatar";
 
 export const Header: React.FC = () => {
   const { data: navConfig } = useStoreSettings<NavigationConfig>("navigation_config");
-  const shopLabel = useLabel("nav_shop", {});
+  const navHome = useLabel("nav_home");
+  const navShop = useLabel("nav_shop");
+  const navCategories = useLabel("nav_categories");
+  const navAbout = useLabel("nav_about");
+  const navContact = useLabel("nav_contact");
+  const navTrackOrder = useLabel("nav_track_order");
+  const searchPlaceholder = useLabel("search_placeholder");
+  const bestsellerBadge = useLabel("bestseller_badge");
+
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -113,7 +121,24 @@ export const Header: React.FC = () => {
             aria-label="Main Navigation"
             className="hidden lg:flex items-center gap-1 xl:gap-2 text-sm font-semibold text-slate-700"
           >
-            {navConfig?.header?.main_nav?.map((item) => (
+            {(navConfig?.header?.main_nav && navConfig.header.main_nav.length > 0
+              ? navConfig.header.main_nav.map((item) => {
+                  let label = item.label;
+                  if (item.id === "home" && (!label || label === "Home")) label = navHome;
+                  else if (item.id === "shop" && (!label || label === "Shop" || label === "Shop All")) label = navShop;
+                  else if (item.id === "about" && (!label || label === "About" || label === "About Us")) label = navAbout;
+                  else if (item.id === "contact" && (!label || label === "Contact" || label === "Contact Us")) label = navContact;
+                  else if (item.id === "track" && (!label || label === "Track Order" || label === "Track")) label = navTrackOrder;
+                  return { ...item, label };
+                })
+              : [
+                  { id: "home", label: navHome, link: "/", highlight: false },
+                  { id: "shop", label: navShop, link: "/products", highlight: false },
+                  { id: "about", label: navAbout, link: "/about", highlight: false },
+                  { id: "contact", label: navContact, link: "/contact", highlight: false },
+                  { id: "track", label: navTrackOrder, link: "/track", highlight: true },
+                ]
+            ).map((item) => (
               <Link
                 key={item.id}
                 to={item.link}
@@ -148,7 +173,7 @@ export const Header: React.FC = () => {
                     : "text-slate-700"
                 )}
               >
-                <span>Categories</span>
+                <span>{navCategories}</span>
                 <ChevronDown
                   className={cn(
                     "h-3.5 w-3.5 transition-transform duration-200",
@@ -177,7 +202,7 @@ export const Header: React.FC = () => {
                   )}
                 >
                   <Flame className="h-3.5 w-3.5 text-amber-500" />
-                  <span>Best Sellers</span>
+                  <span>{bestsellerBadge}</span>
                 </Link>
 
                 <Link
@@ -187,7 +212,7 @@ export const Header: React.FC = () => {
                     isCurrentRoute("/contact") ? "text-emerald-600 font-bold" : "text-slate-700"
                   )}
                 >
-                  Contact
+                  {navContact}
                 </Link>
               </>
             )}
@@ -196,7 +221,7 @@ export const Header: React.FC = () => {
           {/* ─── RIGHT: SEARCH, ACCOUNT, CART ACTIONS ─── */}
           <div className="flex items-center gap-0.5 xs:gap-1 sm:gap-2 shrink-0">
             {/* Search Bar Component (Expandable inline on desktop / modal on mobile) */}
-            <SearchBar onExpandedChange={setIsSearchExpanded} />
+            <SearchBar onExpandedChange={setIsSearchExpanded} placeholder={searchPlaceholder} />
 
             {/* User / Account Icon or Google Profile Picture */}
             {isAuthenticated ? (

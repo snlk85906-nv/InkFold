@@ -15,6 +15,7 @@ import {
 import { useDebounce } from "@/hooks/useDebounce";
 import { useSearchProducts } from "@/hooks/useProducts";
 import { useCategories } from "@/hooks/useCategories";
+import { useLabel } from "@/hooks/useLabel";
 import { PriceDisplay } from "@/components/common/PriceDisplay";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,7 @@ interface SearchBarProps {
   isMobileDrawer?: boolean;
   onNavigate?: () => void;
   onExpandedChange?: (expanded: boolean) => void;
+  placeholder?: string;
 }
 
 export const SearchBar: React.FC<SearchBarProps> = ({
@@ -42,7 +44,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   isMobileDrawer = false,
   onNavigate,
   onExpandedChange,
+  placeholder,
 }) => {
+  const defaultPlaceholder = useLabel("search_placeholder");
+  const effectivePlaceholder = placeholder || defaultPlaceholder;
   const [isExpanded, setIsExpanded] = useState(false);
   const [isMobileModalOpen, setIsMobileModalOpen] = useState(false);
   const [isInputFocused, setIsInputFocused] = useState(false);
@@ -134,6 +139,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   }, []);
 
   const debouncedQuery = useDebounce(query.trim(), 300);
+  const noResultsText = useLabel("search_no_results", { query: debouncedQuery });
   const isQueryValid = debouncedQuery.length >= 2;
 
   // Search products via query hook
@@ -282,7 +288,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => setIsInputFocused(true)}
-              placeholder="Search products, conditions, braces..."
+              placeholder={effectivePlaceholder}
               aria-label="Search store products"
               className="w-full rounded-full border border-slate-300 bg-slate-50/90 py-1.5 pl-9 pr-16 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all shadow-xs"
             />
@@ -439,7 +445,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 </div>
                 {searchResults.length === 0 ? (
                   <div className="py-6 text-center text-xs text-slate-500">
-                    No products found for &ldquo;{debouncedQuery}&rdquo;
+                    {noResultsText}
                   </div>
                 ) : (
                   <div className="space-y-1">
@@ -513,7 +519,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search traction, posture, pillows..."
+                placeholder={effectivePlaceholder}
                 aria-label="Search input"
                 className="w-full rounded-full border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
               />
@@ -642,7 +648,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                   </div>
                   {searchResults.length === 0 ? (
                     <div className="rounded-xl bg-slate-50 py-12 text-center text-xs text-slate-500">
-                      No products matched &ldquo;{debouncedQuery}&rdquo;
+                      {noResultsText}
                     </div>
                   ) : (
                     <div className="divide-y divide-slate-100">

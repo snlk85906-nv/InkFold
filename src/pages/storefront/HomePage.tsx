@@ -59,6 +59,7 @@ import {
 } from "@/hooks/useProducts";
 import { useCategories } from "@/hooks/useCategories";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useLabel } from "@/hooks/useLabel";
 import type { HomepageConfig } from "@/types/storeSettings";
 import {
   type ReelItem,
@@ -550,7 +551,18 @@ export function HomePage() {
   const navigate = useNavigate();
   const { addItem, openCart } = useCart();
 
-  // 1. Data Fetching via TanStack Query Hooks
+  // 1. Data Fetching via TanStack Query Hooks & Labels
+  const labelBestseller = useLabel("bestseller_badge");
+  const labelNewBadge = useLabel("new_badge");
+  const labelShop = useLabel("nav_shop");
+  const labelCategories = useLabel("nav_categories");
+  const labelContact = useLabel("nav_contact");
+  const labelBuyNow = useLabel("buy_now");
+  const labelAddedToCart = useLabel("added_to_cart");
+  const labelFreeShipping = useLabel("free_shipping_badge");
+  const labelReviewsTab = useLabel("reviews_tab");
+  const labelCod = useLabel("cod_label");
+
   const { data: featuredData, isLoading: isFeaturedLoading } = useFeaturedProducts(8);
   const { data: newArrivalsData, isLoading: isNewArrivalsLoading } = useNewArrivals(8);
   const { data: categoriesData, isLoading: isCategoriesLoading } = useCategories();
@@ -795,14 +807,14 @@ export function HomePage() {
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-7 py-4 text-base font-bold text-slate-950 shadow-lg shadow-emerald-500/25 transition-all duration-300 hover:bg-emerald-400 hover:scale-[1.02] hover:shadow-emerald-500/40 active:scale-[0.98]"
                 >
                   <ShoppingBag className="h-5 w-5" />
-                  <span>{hero?.primary_cta?.text || "Shop Best Sellers"}</span>
+                  <span>{hero?.primary_cta?.text || `${labelShop} ${labelBestseller}`}</span>
                 </Link>
 
                 <a
                   href={hero?.secondary_cta?.link || "#categories"}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-7 py-4 text-base font-semibold text-white backdrop-blur-md transition-all duration-300 hover:bg-slate-700 hover:border-slate-600 hover:scale-[1.02] active:scale-[0.98]"
                 >
-                  <span>{hero?.secondary_cta?.text || "Explore Categories"}</span>
+                  <span>{hero?.secondary_cta?.text || `Explore ${labelCategories}`}</span>
                   <ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-1" />
                 </a>
               </div>
@@ -908,14 +920,14 @@ export function HomePage() {
         <Container>
           <div className="flex items-center justify-between mb-8">
             <SectionHeader
-              label="Best Sellers"
+              label={labelBestseller}
               title="Doctor-Approved Top Picks"
               subtitle="Physician-validated cervical traction, lumbar alignment, and muscle therapy products."
               align="left"
               className="mb-0"
               viewAllLink={{
                 href: "/products",
-                text: "View All Products",
+                text: `${labelShop} All`,
               }}
             />
 
@@ -969,7 +981,7 @@ export function HomePage() {
       <section id="categories" className="py-12 sm:py-16 lg:py-20 bg-slate-100/70 border-y border-slate-200/60">
         <Container>
           <SectionHeader
-            label="Shop By Category"
+            label={labelCategories}
             title="Targeted Orthopedic Solutions"
             subtitle="Explore clinically calibrated products engineered for every joint, muscle, and posture need."
             align="center"
@@ -990,7 +1002,7 @@ export function HomePage() {
               to="/products"
               className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-800 shadow-2xs transition-all hover:bg-slate-50 hover:border-slate-400 active:scale-98"
             >
-              <span>Explore All Categories & Collections</span>
+              <span>Explore All {labelCategories} & Collections</span>
               <ArrowRight className="h-4 w-4 text-slate-500" />
             </Link>
           </div>
@@ -1177,13 +1189,13 @@ export function HomePage() {
                   {spotlightAdded ? (
                     <>
                       <Check className="h-4 w-4 sm:h-5 sm:w-5 text-white animate-scale-in" />
-                      <span>Added to Cart!</span>
+                      <span>{labelAddedToCart}</span>
                     </>
                   ) : (
                     <>
                       <Zap className="h-4 w-4 sm:h-5 sm:w-5 text-amber-400 fill-amber-400 shrink-0" />
                       <span className="truncate">
-                        Claim Spotlight Deal ({selectedBundleQuantity} {selectedBundleQuantity === 1 ? "Unit" : "Units"})
+                        {labelBuyNow} ({selectedBundleQuantity} {selectedBundleQuantity === 1 ? "Unit" : "Units"})
                       </span>
                     </>
                   )}
@@ -1193,7 +1205,7 @@ export function HomePage() {
                 <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-1 sm:pt-2 text-center text-[10px] sm:text-xs text-slate-600">
                   <div className="flex flex-col items-center gap-0.5 sm:gap-1">
                     <Truck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-600" />
-                    <span>Free Shipping</span>
+                    <span>{labelFreeShipping}</span>
                   </div>
                   <div className="flex flex-col items-center gap-0.5 sm:gap-1">
                     <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-600" />
@@ -1201,7 +1213,7 @@ export function HomePage() {
                   </div>
                   <div className="flex flex-col items-center gap-0.5 sm:gap-1">
                     <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-600" />
-                    <span>COD Available</span>
+                    <span>{labelCod}</span>
                   </div>
                 </div>
               </div>
@@ -1217,14 +1229,14 @@ export function HomePage() {
         <Container>
           <div className="flex items-center justify-between mb-8">
             <SectionHeader
-              label="Latest Releases"
+              label={labelNewBadge}
               title="New Arrivals"
               subtitle="Discover our newest innovations in micro-current therapy, decompression collars, and posture alignment."
               align="left"
               className="mb-0"
               viewAllLink={{
                 href: "/products?sort=newest",
-                text: "View All New Arrivals",
+                text: `View All ${labelNewBadge}`,
               }}
             />
 
@@ -1699,13 +1711,14 @@ export function HomePage() {
         <Container>
           <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-400 uppercase tracking-wider mb-3">
-              Verified Testimonials
+              {labelReviewsTab}
             </span>
             <h2 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight">
-              Trusted by 5,000+ Pain-Free Customers
+              {homepageConfig?.testimonials?.section_title || "Trusted by 5,000+ Pain-Free Customers"}
             </h2>
             <p className="mt-3 text-sm sm:text-base text-slate-400">
-              Read authentic feedback from everyday desk workers, fitness athletes, and orthopedic doctors.
+              {homepageConfig?.testimonials?.section_subtitle ||
+                "Read authentic feedback from everyday desk workers, fitness athletes, and orthopedic doctors."}
             </p>
           </div>
 
@@ -1821,8 +1834,11 @@ export function HomePage() {
         <Container size="narrow">
           <SectionHeader
             label="Got Questions?"
-            title="Frequently Asked Questions"
-            subtitle="Everything you need to know about clinical spine care, usage instructions, shipping, and guarantees."
+            title={homepageConfig?.faq?.section_title || "Frequently Asked Questions"}
+            subtitle={
+              homepageConfig?.faq?.section_subtitle ||
+              "Everything you need to know about clinical spine care, usage instructions, shipping, and guarantees."
+            }
             align="center"
           />
 
@@ -1856,7 +1872,7 @@ export function HomePage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-all hover:bg-slate-800"
               >
                 <Mail className="h-4 w-4 text-slate-400" />
-                <span>Contact Support Page</span>
+                <span>{labelContact}</span>
               </Link>
               <a
                 href={`${SUPPORT_INFO.whatsappUrl}?text=${encodeURIComponent("Hi, I have a question about CervicalPro products.")}`}

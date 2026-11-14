@@ -24,6 +24,18 @@ import {
   type IntegrationsSettings,
 } from "@/types/integration";
 
+const KEY_ALIASES: Record<string, string> = {
+  announcement_bar_config: "homepage_config",
+  announcement_bar: "homepage_config",
+  shipping: "shipping_config",
+  cro: "cro_config",
+  theme: "theme_config",
+  typography: "typography_config",
+  branding: "brand_assets",
+  localization: "localization_config",
+  seo: "seo_defaults",
+};
+
 /**
  * Universal hook to fetch a typed store configuration by key from Supabase `store_settings`.
  * Matches PRD Section 17.2 and 18.1.
@@ -40,18 +52,19 @@ export function useStoreSettings<T = unknown>(
 export function useStoreSettings<K extends StoreSettingsKey, T = StoreSettingsMap[K]>(
   key: K | string
 ): UseQueryResult<T | null, Error> {
+  const dbKey = KEY_ALIASES[key as string] || (key as string);
+
   return useQuery<T | null, Error>({
-    queryKey: ["store-settings", key],
+    queryKey: ["store-settings", dbKey],
     queryFn: async (): Promise<T | null> => {
       const { data, error } = await supabase
         .from("store_settings")
         .select("value")
-        .eq("key", key)
-        .single();
+        .eq("key", dbKey)
+        .maybeSingle();
 
       if (error) {
         if (error.code === "PGRST116") {
-          // Row not found — return null (component handles with defaults)
           return null;
         }
         throw error;

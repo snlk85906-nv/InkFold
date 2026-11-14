@@ -18,6 +18,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/Accordion";
 import { useAuth } from "@/hooks/useAuth";
 import { useCategoryTree } from "@/hooks/useCategories";
+import { useLabel } from "@/hooks/useLabel";
 import { SUPPORT_INFO, SOCIAL_LINKS } from "@/config/constants";
 import {
   WhatsAppBrandIcon,
@@ -39,6 +40,15 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
   const { isAuthenticated, user, profile, avatarUrl, displayName, signOut } = useAuth();
   const { categoriesTree } = useCategoryTree();
 
+  const navHome = useLabel("nav_home");
+  const navShop = useLabel("nav_shop");
+  const navCategories = useLabel("nav_categories");
+  const navAbout = useLabel("nav_about");
+  const navContact = useLabel("nav_contact");
+  const navTrackOrder = useLabel("nav_track_order");
+  const bestsellerBadge = useLabel("bestseller_badge");
+  const menuTitle = useLabel("mobile_menu_title");
+
   const handleSignOut = async () => {
     await signOut();
     onClose();
@@ -53,6 +63,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
       className="p-0 flex flex-col bg-white"
       showCloseButton={true}
       title={<BrandLogo variant="full" />}
+      aria-label={menuTitle}
     >
       <div className="flex flex-col h-full justify-between">
         {/* Navigation Section */}
@@ -65,7 +76,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700 transition"
             >
               <Home className="h-4 w-4 text-emerald-600" />
-              <span>Home</span>
+              <span>{navHome}</span>
             </Link>
 
             <Link
@@ -74,7 +85,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700 transition"
             >
               <ShoppingBag className="h-4 w-4 text-emerald-600" />
-              <span>All Products</span>
+              <span>{navShop}</span>
             </Link>
 
             {/* Accordion for Categories */}
@@ -84,7 +95,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                   <AccordionTrigger className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700 transition">
                     <div className="flex items-center gap-3">
                       <Layers className="h-4 w-4 text-emerald-600" />
-                      <span>Categories</span>
+                      <span>{navCategories}</span>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent className="pt-1 pb-2 pl-4">
@@ -167,7 +178,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700 transition"
             >
               <Award className="h-4 w-4 text-emerald-600" />
-              <span>Best Sellers</span>
+              <span>{bestsellerBadge}</span>
             </Link>
 
             <Link
@@ -176,7 +187,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700 transition"
             >
               <Phone className="h-4 w-4 text-emerald-600" />
-              <span>Contact Us</span>
+              <span>{navContact}</span>
             </Link>
 
             <Link
@@ -185,7 +196,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700 transition"
             >
               <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              <span>About Us</span>
+              <span>{navAbout}</span>
             </Link>
           </nav>
 
@@ -198,7 +209,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
             >
               <div className="flex items-center gap-2.5">
                 <Truck className="h-4 w-4 text-slate-400" />
-                <span>Track Your Order</span>
+                <span>{navTrackOrder}</span>
               </div>
               <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
             </Link>

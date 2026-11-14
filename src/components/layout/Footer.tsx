@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useCategories } from "@/hooks/useCategories";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useLabel } from "@/hooks/useLabel";
 import type { NavigationConfig, StoreInfo } from "@/types/storeSettings";
 import { SOCIAL_LINKS, SUPPORT_INFO } from "@/config/constants";
 import {
@@ -35,6 +36,20 @@ export const Footer: React.FC = () => {
   const { data: categories = [] } = useCategories();
   const { data: navConfig } = useStoreSettings<NavigationConfig>("navigation_config");
   const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
+
+  // Call hooks unconditionally at top level
+  const defaultNewsletterTitle = useLabel("footer_newsletter_title");
+  const defaultNewsletterSubtitle = useLabel("footer_newsletter_subtitle");
+  const defaultNewsletterButtonText = useLabel("footer_newsletter_cta");
+  const copyrightText = useLabel("footer_copyright", {
+    year: new Date().getFullYear(),
+    store_name: storeInfo?.store_name || "Cervical Pro",
+  });
+
+  const newsletterTitle = navConfig?.footer?.newsletter_title || defaultNewsletterTitle;
+  const newsletterSubtitle = navConfig?.footer?.newsletter_subtitle || defaultNewsletterSubtitle;
+  const newsletterButtonText = navConfig?.footer?.newsletter_button_text || defaultNewsletterButtonText;
+  const newsletterPlaceholder = navConfig?.footer?.newsletter_placeholder || "Enter your email";
 
   const topCategories =
     categories.length > 0
@@ -260,11 +275,42 @@ export const Footer: React.FC = () => {
           )}
         </div>
 
-        {/* ─── BOTTOM BAR: COPYRIGHT ONLY (CENTERED) ─── */}
+        {/* ─── NEWSLETTER SUBSCRIPTION SECTION ─── */}
+        {navConfig?.footer?.show_newsletter !== false && (
+          <div className="mt-12 rounded-2xl border border-slate-800 bg-slate-900/60 p-6 sm:p-8">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="text-center md:text-left">
+                <h4 className="font-heading text-base sm:text-lg font-bold text-white">
+                  {newsletterTitle}
+                </h4>
+                <p className="mt-1 text-xs sm:text-sm text-slate-400">
+                  {newsletterSubtitle}
+                </p>
+              </div>
+              <form
+                onSubmit={(e) => e.preventDefault()}
+                className="flex w-full md:w-auto max-w-md items-center gap-2"
+              >
+                <input
+                  type="email"
+                  placeholder={newsletterPlaceholder}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="rounded-xl bg-emerald-600 px-5 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-emerald-500 transition-colors shrink-0 cursor-pointer"
+                >
+                  {newsletterButtonText}
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ─── BOTTOM BAR: COPYRIGHT (CENTERED) ─── */}
         <div className="mt-12 sm:mt-16 border-t border-slate-800/90 pt-8 text-center text-xs text-slate-500">
           <p>
-            &copy; {new Date().getFullYear()} {storeInfo?.store_name || "Cervical Pro"}
-            {storeInfo?.legal_name ? ` (${storeInfo.legal_name})` : ""}. All rights reserved.
+            {copyrightText}
           </p>
         </div>
       </div>

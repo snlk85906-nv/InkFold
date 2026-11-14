@@ -1,35 +1,17 @@
 import React from "react";
-import { Truck, ShieldCheck, RotateCcw, Headphones } from "lucide-react";
+import { Truck, ShieldCheck, RotateCcw, Headphones, CheckCircle2 } from "lucide-react";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useLabel } from "@/hooks/useLabel";
+import type { HomepageConfig } from "@/types/storeSettings";
 import { cn } from "@/lib/utils";
 
-interface TrustPillar {
-  icon: React.ElementType;
-  title: string;
-  subtitle: string;
-}
-
-const TRUST_PILLARS: TrustPillar[] = [
-  {
-    icon: Truck,
-    title: "Free Express Shipping",
-    subtitle: "On all orders across India above ₹999",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Clinical Certification",
-    subtitle: "Doctor certified & 100% genuine medical tech",
-  },
-  {
-    icon: RotateCcw,
-    title: "30-Day Risk-Free Trial",
-    subtitle: "100% money-back satisfaction guarantee",
-  },
-  {
-    icon: Headphones,
-    title: "24/7 Expert Support",
-    subtitle: "Direct clinic assistance via WhatsApp & phone",
-  },
-];
+const ICON_MAP: Record<string, React.ElementType> = {
+  truck: Truck,
+  "shield-check": ShieldCheck,
+  "rotate-ccw": RotateCcw,
+  headphones: Headphones,
+  "check-circle-2": CheckCircle2,
+};
 
 interface TrustBarProps {
   className?: string;
@@ -40,6 +22,42 @@ export const TrustBar: React.FC<TrustBarProps> = ({
   className,
   variant = "card",
 }) => {
+  const { data: homepageConfig } = useStoreSettings<HomepageConfig>("homepage_config");
+  const freeShippingLabel = useLabel("free_shipping_badge");
+
+  const fallbackPillars = [
+    {
+      icon: Truck,
+      title: `${freeShippingLabel} Express`,
+      subtitle: "On all orders across India above ₹999",
+    },
+    {
+      icon: ShieldCheck,
+      title: "Clinical Guarantee",
+      subtitle: "Doctor certified & 100% genuine medical tech",
+    },
+    {
+      icon: RotateCcw,
+      title: "30-Day Risk-Free Trial",
+      subtitle: "100% money-back satisfaction guarantee",
+    },
+    {
+      icon: Headphones,
+      title: "24/7 Expert Support",
+      subtitle: "Direct clinic assistance via WhatsApp & phone",
+    },
+  ];
+
+  const dbItems = homepageConfig?.trust_bar?.items;
+  const pillars =
+    dbItems && dbItems.length > 0
+      ? dbItems.map((item) => ({
+          icon: ICON_MAP[item.icon] || ShieldCheck,
+          title: item.title,
+          subtitle: item.subtitle,
+        }))
+      : fallbackPillars;
+
   return (
     <section
       aria-label="Store Guarantees & Trust Factors"
@@ -50,7 +68,7 @@ export const TrustBar: React.FC<TrustBarProps> = ({
       )}
     >
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-        {TRUST_PILLARS.map((pillar, index) => {
+        {pillars.map((pillar, index) => {
           const Icon = pillar.icon;
           return (
             <div
