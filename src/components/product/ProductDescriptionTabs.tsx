@@ -36,29 +36,29 @@ export interface ProductDescriptionTabsProps {
 function renderTabIcon(iconName?: string, className = "h-5 w-5") {
   switch (iconName) {
     case "truck":
-      return <Truck className={cn(className, "text-emerald-600")} />;
+      return <Truck className={cn(className, "text-[var(--color-primary)]")} />;
     case "package":
       return <Package className={cn(className, "text-indigo-600")} />;
     case "shield":
       return <ShieldCheck className={cn(className, "text-blue-600")} />;
     case "rotate-ccw":
-      return <RotateCcw className={cn(className, "text-emerald-700")} />;
+      return <RotateCcw className={cn(className, "text-[var(--color-primary-dark)]")} />;
     case "sparkles":
-      return <Sparkles className={cn(className, "text-amber-500")} />;
+      return <Sparkles className={cn(className, "text-[var(--color-accent)]")} />;
     case "star":
-      return <Star className={cn(className, "text-amber-500")} />;
+      return <Star className={cn(className, "text-[var(--color-accent)]")} />;
     case "heart":
       return <Heart className={cn(className, "text-rose-500")} />;
     case "clock":
       return <Clock className={cn(className, "text-blue-500")} />;
     case "zap":
-      return <Zap className={cn(className, "text-amber-500")} />;
+      return <Zap className={cn(className, "text-[var(--color-accent)]")} />;
     case "award":
       return <Award className={cn(className, "text-indigo-600")} />;
     case "info":
       return <Info className={cn(className, "text-slate-600")} />;
     default:
-      return <ShieldCheck className={cn(className, "text-emerald-600")} />;
+      return <ShieldCheck className={cn(className, "text-[var(--color-primary)]")} />;
   }
 }
 
@@ -119,7 +119,7 @@ export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
                   <div className="lg:col-span-7 space-y-4 text-slate-700 leading-relaxed text-xs sm:text-sm md:text-base">
                     {tab.heading && (
-                      <h3 className="font-heading text-lg sm:text-xl font-bold text-slate-900">
+                      <h3 className="font-heading text-lg sm:text-xl font-bold text-[var(--color-text-primary)]">
                         {tab.heading}
                       </h3>
                     )}
@@ -144,9 +144,9 @@ export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
                         {tab.badge_items.map((badge: string, idx: number) => (
                           <div
                             key={idx}
-                            className="flex items-center gap-2 rounded-xl bg-emerald-50/60 p-2.5 sm:p-3 border border-emerald-100 text-xs font-semibold text-emerald-900"
+                            className="flex items-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-primary-light)]/60 p-2.5 sm:p-3 border border-[var(--color-primary)]/20 text-xs font-semibold text-[var(--color-primary-dark)]"
                           >
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                            <CheckCircle2 className="h-4 w-4 text-[var(--color-primary)] shrink-0" />
                             <span>{badge}</span>
                           </div>
                         ))}
@@ -156,14 +156,14 @@ export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
 
                   {/* Side Card (e.g. Physician Quality Tested) */}
                   {tab.side_card && tab.side_card.title && (
-                    <div className="lg:col-span-5 rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-50 p-5 sm:p-6 text-center">
-                      <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 mx-auto mb-3 sm:mb-4">
+                    <div className="lg:col-span-5 rounded-[var(--radius-card)] overflow-hidden border border-slate-200 shadow-sm bg-[var(--color-bg-secondary)] p-5 sm:p-6 text-center">
+                      <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-[var(--color-primary-light)] text-[var(--color-primary-dark)] mx-auto mb-3 sm:mb-4">
                         {renderTabIcon(tab.side_card.icon, "h-7 w-7 sm:h-8 sm:w-8")}
                       </div>
-                      <h4 className="font-heading text-base sm:text-lg font-bold text-slate-900 mb-1">
+                      <h4 className="font-heading text-base sm:text-lg font-bold text-[var(--color-text-primary)] mb-1">
                         {tab.side_card.title}
                       </h4>
-                      <p className="text-xs text-slate-600 leading-relaxed">
+                      <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
                         {tab.side_card.description}
                       </p>
                     </div>
@@ -173,7 +173,7 @@ export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
 
               {/* ── 2. TECHNICAL SPECS TABLE ── */}
               {tab.layout_type === "specs_table" && (
-                <div className="w-full max-w-3xl overflow-x-auto rounded-2xl border border-slate-200 shadow-2xs">
+                <div className="w-full max-w-3xl overflow-x-auto rounded-[var(--radius-card)] border border-slate-200 shadow-2xs">
                   <table className="w-full text-left text-xs sm:text-sm">
                     <tbody className="divide-y divide-slate-200">
                       {(tab.specs_items && tab.specs_items.length > 0
@@ -181,7 +181,7 @@ export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
                         : [
                             { label: "SKU Model", value: product.sku || "CP-ROLL-06" },
                             {
-                              label: "Material Composition",
+                               label: "Material Composition",
                               value: "Hypoallergenic Medical-Grade Velour & Memory Latex",
                             },
                             { label: "Recommended Usage", value: "10–15 minutes, 1–2 times daily" },
@@ -196,8 +196,8 @@ export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
                             },
                           ]
                       ).map((row: { label: string; value: string }, idx: number) => (
-                        <tr key={idx} className={idx % 2 === 0 ? "bg-slate-50/70" : "bg-white"}>
-                          <td className="py-2.5 px-3 sm:py-3 sm:px-4 font-bold text-slate-900 w-1/3 min-w-[120px]">
+                        <tr key={idx} className={idx % 2 === 0 ? "bg-[var(--color-bg-secondary)]/70" : "bg-white"}>
+                          <td className="py-2.5 px-3 sm:py-3 sm:px-4 font-bold text-[var(--color-text-primary)] w-1/3 min-w-[120px]">
                             {row.label}
                           </td>
                           <td className="py-2.5 px-3 sm:py-3 sm:px-4 text-slate-700">
@@ -224,15 +224,15 @@ export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
                       {tab.feature_cards.map((card: TabFeatureCard, idx: number) => (
                         <div
                           key={idx}
-                          className="p-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-200/80"
+                          className="p-3.5 sm:p-4 rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)] border border-slate-200/80"
                         >
                           <div className="mb-1.5 sm:mb-2">
                             {renderTabIcon(card.icon, "h-5 w-5 sm:h-6 sm:w-6")}
                           </div>
-                          <div className="font-bold text-slate-900 text-xs sm:text-sm">
+                          <div className="font-bold text-[var(--color-text-primary)] text-xs sm:text-sm">
                             {card.title}
                           </div>
-                          <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">
+                          <div className="text-[11px] sm:text-xs text-[var(--color-text-secondary)] mt-0.5 sm:mt-1">
                             {card.description}
                           </div>
                         </div>
@@ -241,7 +241,7 @@ export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
                   )}
 
                   {tab.content && (
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
                       {tab.content}
                     </p>
                   )}
@@ -251,14 +251,14 @@ export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
               {/* ── 4. CALLOUT / RISK-FREE TRIAL BANNER ── */}
               {tab.layout_type === "callout_box" && (
                 <div className="space-y-4 text-slate-700 text-xs sm:text-sm leading-relaxed max-w-3xl">
-                  <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5 sm:space-y-2">
-                    <div className="flex items-center gap-2 text-emerald-900 font-bold text-sm sm:text-base">
+                  <div className="p-4 sm:p-5 rounded-[var(--radius-card)] bg-[var(--color-primary-light)] border border-[var(--color-primary)]/30 space-y-1.5 sm:space-y-2">
+                    <div className="flex items-center gap-2 text-[var(--color-primary-dark)] font-bold text-sm sm:text-base">
                       {renderTabIcon(tab.side_card?.icon || "rotate-ccw", "h-4 w-4 sm:h-5 sm:w-5")}
                       <span>
                         {tab.side_card?.title || tab.title || "100% Risk-Free 30-Day In-Home Trial"}
                       </span>
                     </div>
-                    <p className="text-xs sm:text-sm text-emerald-800 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[var(--color-primary-dark)] leading-relaxed">
                       {tab.side_card?.description ||
                         tab.content ||
                         "We are confident you will experience profound neck comfort. Try your product for a full 30 days. If you're not completely pain-free and delighted, contact our support team for an effortless return and 100% refund."}
@@ -271,7 +271,7 @@ export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
               {tab.layout_type === "custom_html" && (
                 <div className="space-y-4 text-slate-700 text-xs sm:text-sm leading-relaxed max-w-3xl">
                   {tab.heading && (
-                    <h3 className="font-heading text-lg sm:text-xl font-bold text-slate-900">
+                    <h3 className="font-heading text-lg sm:text-xl font-bold text-[var(--color-text-primary)]">
                       {tab.heading}
                     </h3>
                   )}

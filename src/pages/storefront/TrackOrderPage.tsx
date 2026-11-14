@@ -135,7 +135,7 @@ export const TrackOrderPage: React.FC = () => {
   const currentStageIndex = getStageIndex(orderResult?.status);
 
   return (
-    <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
+    <div className="min-h-screen bg-[var(--color-bg-secondary)]/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
         title="Track Your Order"
         description="Check real-time shipping status, courier partner tracking numbers, and delivery updates for your Cervical Pro order."
@@ -155,20 +155,20 @@ export const TrackOrderPage: React.FC = () => {
         {/* Page Header */}
         <div className="text-center max-w-xl mx-auto mb-8 sm:mb-10">
           <div className="inline-flex items-center justify-center gap-3 sm:gap-4 mb-2">
-            <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs">
+            <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-primary)]/15 text-[var(--color-primary-dark)] shadow-2xs">
               <Truck className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
-            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 text-left">
+            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--color-text-primary)] text-left">
               Track Your Order
             </h1>
           </div>
-          <p className="mt-2 text-xs sm:text-sm text-slate-500 leading-relaxed">
+          <p className="mt-2 text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
             Enter your Order ID (e.g. <strong className="text-slate-700 font-mono">ORD-729415</strong>) and phone or email to view live dispatch and courier tracking updates.
           </p>
         </div>
 
         {/* Search Lookup Form Card */}
-        <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs mb-8">
+        <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs mb-8">
           <form onSubmit={handleSearchSubmit} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-end">
               <div className="sm:col-span-5">
@@ -205,7 +205,7 @@ export const TrackOrderPage: React.FC = () => {
                   fullWidth
                   loading={isLoading}
                   leftIcon={<Search className="h-4 w-4" />}
-                  className="h-11 text-sm font-bold shadow-sm"
+                  className="h-11 text-sm font-bold shadow-sm rounded-[var(--radius-button)]"
                 >
                   Track
                 </Button>
@@ -229,7 +229,7 @@ export const TrackOrderPage: React.FC = () => {
                     setOrderNumberInput("ORD-729415");
                     fetchOrder("ORD-729415");
                   }}
-                  className="inline-flex items-center font-mono font-bold text-emerald-600 bg-emerald-50/80 hover:bg-emerald-100/80 border border-emerald-200/60 px-2 py-0.5 rounded transition-colors cursor-pointer"
+                  className="inline-flex items-center font-mono font-bold text-[var(--color-primary)] bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 border border-[var(--color-primary)]/20 px-2 py-0.5 rounded transition-colors cursor-pointer"
                 >
                   ORD-729415
                 </button>
@@ -242,32 +242,32 @@ export const TrackOrderPage: React.FC = () => {
         {hasSearched && orderResult && (
           <div className="space-y-6 animate-in fade-in-50 duration-300">
             {/* Status Summary Banner */}
-            <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs p-6 sm:p-8 space-y-6">
+            <div className="overflow-hidden rounded-[var(--radius-card)] border border-slate-200/80 bg-white shadow-xs p-6 sm:p-8 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-6">
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <h2 className="font-heading text-lg sm:text-xl font-extrabold text-slate-900">
+                    <h2 className="font-heading text-lg sm:text-xl font-extrabold text-[var(--color-text-primary)]">
                       Order #{orderResult.order_number}
                     </h2>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-0.5 text-xs font-extrabold uppercase tracking-wide text-emerald-800">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 px-3 py-0.5 text-xs font-extrabold uppercase tracking-wide text-[var(--color-primary-dark)]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] animate-pulse" />
                       {orderResult.status?.replace("_", " ")}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-1.5 flex items-center gap-1.5">
+                  <p className="text-xs text-[var(--color-text-muted)] mt-1.5 flex items-center gap-1.5">
                     <Clock className="h-3.5 w-3.5 text-slate-400" />
                     Placed on {orderResult.created_at ? formatDate(orderResult.created_at, "long") : "Recent"}
                   </p>
                 </div>
 
                 {orderResult.tracking_number && (
-                  <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 text-xs sm:text-right">
+                  <div className="rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)] border border-slate-200/80 p-3.5 text-xs sm:text-right">
                     <span className="text-slate-400 block text-[10px] font-bold uppercase tracking-wider">
                       Carrier & AWB Tracking
                     </span>
-                    <span className="font-bold text-slate-800 mt-0.5 block">
+                    <span className="font-bold text-[var(--color-text-primary)] mt-0.5 block">
                       {orderResult.carrier || "Courier Partner"}:{" "}
-                      <strong className="font-mono text-emerald-700 bg-emerald-50/80 px-1.5 py-0.5 rounded border border-emerald-200/60 ml-1">
+                      <strong className="font-mono text-[var(--color-primary-dark)] bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 px-1.5 py-0.5 rounded ml-1">
                         {orderResult.tracking_number}
                       </strong>
                     </span>
@@ -276,7 +276,7 @@ export const TrackOrderPage: React.FC = () => {
                         href={orderResult.tracking_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-1.5 inline-flex items-center gap-1 font-bold text-emerald-600 hover:text-emerald-700 block text-[11px]"
+                        className="mt-1.5 inline-flex items-center gap-1 font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] block text-[11px]"
                       >
                         Open Live Courier Portal <ExternalLink className="h-3 w-3" />
                       </a>
@@ -286,13 +286,13 @@ export const TrackOrderPage: React.FC = () => {
               </div>
 
               {/* Visual Multi-Step Progress Timeline */}
-              <div className="rounded-2xl bg-slate-50/80 border border-slate-200/70 p-5 sm:p-7">
+              <div className="rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)]/80 border border-slate-200/70 p-5 sm:p-7">
                 <div className="flex items-center justify-between mb-6 sm:mb-8">
                   <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-emerald-600" />
+                    <Clock className="h-4 w-4 text-[var(--color-primary)]" />
                     Shipment Progress Timeline
                   </h3>
-                  <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2.5 py-0.5 rounded-full">
+                  <span className="text-xs font-semibold text-[var(--color-primary-dark)] bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 px-2.5 py-0.5 rounded-full">
                     Step {Math.min(currentStageIndex + 1, TIMELINE_STAGES.length)} of {TIMELINE_STAGES.length}
                   </span>
                 </div>
@@ -302,7 +302,7 @@ export const TrackOrderPage: React.FC = () => {
                   {/* Connecting Line Track & Progress (Aligned with center of 40px/h-10 circle at top-5) */}
                   <div className="absolute top-5 left-[10%] right-[10%] -translate-y-1/2 h-1.5 bg-slate-200 rounded-full z-0">
                     <div
-                      className="h-full bg-emerald-500 rounded-full transition-all duration-500 ease-out"
+                      className="h-full bg-[var(--color-primary)] rounded-full transition-all duration-500 ease-out"
                       style={{
                         width: `${(currentStageIndex / (TIMELINE_STAGES.length - 1)) * 100}%`,
                       }}
@@ -325,9 +325,9 @@ export const TrackOrderPage: React.FC = () => {
                             className={cn(
                               "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 transition-all shadow-xs",
                               isCompleted
-                                ? "border-emerald-600 bg-emerald-600 text-white"
+                                ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
                                 : isCurrent
-                                ? "border-emerald-600 bg-white text-emerald-700 ring-4 ring-emerald-500/20 shadow-sm"
+                                ? "border-[var(--color-primary)] bg-white text-[var(--color-primary-dark)] ring-4 ring-[var(--color-primary)]/20 shadow-sm"
                                 : "border-slate-300 bg-white text-slate-400"
                             )}
                           >
@@ -344,9 +344,9 @@ export const TrackOrderPage: React.FC = () => {
                               className={cn(
                                 "font-heading text-xs lg:text-sm font-bold leading-tight",
                                 isCurrent
-                                  ? "text-emerald-700"
+                                  ? "text-[var(--color-primary-dark)]"
                                   : isCompleted
-                                  ? "text-slate-900"
+                                  ? "text-[var(--color-text-primary)]"
                                   : "text-slate-400"
                               )}
                             >
@@ -377,9 +377,9 @@ export const TrackOrderPage: React.FC = () => {
                             className={cn(
                               "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition-all z-10 shadow-xs",
                               isCompleted
-                                ? "border-emerald-600 bg-emerald-600 text-white"
+                                ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
                                 : isCurrent
-                                ? "border-emerald-600 bg-white text-emerald-700 ring-4 ring-emerald-500/20"
+                                ? "border-[var(--color-primary)] bg-white text-[var(--color-primary-dark)] ring-4 ring-[var(--color-primary)]/20"
                                 : "border-slate-300 bg-white text-slate-400"
                             )}
                           >
@@ -395,7 +395,7 @@ export const TrackOrderPage: React.FC = () => {
                             <div
                               className={cn(
                                 "w-0.5 my-1 min-h-[36px] flex-1",
-                                isCompleted ? "bg-emerald-500" : "bg-slate-200"
+                                isCompleted ? "bg-[var(--color-primary)]" : "bg-slate-200"
                               )}
                             />
                           )}
@@ -408,16 +408,16 @@ export const TrackOrderPage: React.FC = () => {
                               className={cn(
                                 "font-heading text-sm font-bold",
                                 isCurrent
-                                  ? "text-emerald-700"
+                                  ? "text-[var(--color-primary-dark)]"
                                   : isCompleted
-                                  ? "text-slate-900"
+                                  ? "text-[var(--color-text-primary)]"
                                   : "text-slate-400"
                               )}
                             >
                               {stage.label}
                             </h4>
                             {isCurrent && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--color-primary)]/15 text-[var(--color-primary-dark)]">
                                 Current
                               </span>
                             )}
@@ -434,9 +434,9 @@ export const TrackOrderPage: React.FC = () => {
             {/* Two-Column Details Breakdown: Items + Address */}
             <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
               {/* Left Column: Items */}
-              <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-4 md:col-span-7">
-                <h3 className="font-heading text-sm font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-                  <Package className="h-4 w-4 text-emerald-600" />
+              <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-6 shadow-xs space-y-4 md:col-span-7">
+                <h3 className="font-heading text-sm font-bold text-[var(--color-text-primary)] border-b border-slate-100 pb-3 flex items-center gap-2">
+                  <Package className="h-4 w-4 text-[var(--color-primary)]" />
                   Order Items
                 </h3>
 
@@ -444,7 +444,7 @@ export const TrackOrderPage: React.FC = () => {
                   {orderResult.order_items && orderResult.order_items.length > 0 ? (
                     orderResult.order_items.map((item) => (
                       <div key={item.id} className="flex items-center gap-3 py-3 first:pt-0">
-                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 border border-slate-200/70">
+                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[var(--radius-button)] bg-[var(--color-bg-secondary)] border border-slate-200/70">
                           <ImageWithFallback
                             src={item.image_url || "/placeholder-product.webp"}
                             alt={item.product_name}
@@ -454,16 +454,16 @@ export const TrackOrderPage: React.FC = () => {
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <h4 className="font-heading text-xs font-bold text-slate-900 truncate">
+                          <h4 className="font-heading text-xs font-bold text-[var(--color-text-primary)] truncate">
                             {item.product_name}
                           </h4>
                           <div className="text-[11px] text-slate-500">
-                            Qty: <strong className="text-slate-800">{item.quantity}</strong>
+                            Qty: <strong className="text-[var(--color-text-primary)]">{item.quantity}</strong>
                             {item.variant_name && <span className="ml-2">({item.variant_name})</span>}
                           </div>
                         </div>
 
-                        <div className="text-right font-heading text-xs font-bold text-slate-900">
+                        <div className="text-right font-heading text-xs font-bold text-[var(--color-text-primary)]">
                           {formatPrice(item.total_price || item.unit_price * item.quantity)}
                         </div>
                       </div>
@@ -473,22 +473,22 @@ export const TrackOrderPage: React.FC = () => {
                   )}
                 </div>
 
-                <div className="border-t border-slate-100 pt-3 flex justify-between text-xs font-bold text-slate-900">
+                <div className="border-t border-slate-100 pt-3 flex justify-between text-xs font-bold text-[var(--color-text-primary)]">
                   <span>Total Amount Paid</span>
-                  <span className="text-emerald-700 text-sm">{formatPrice(orderResult.total)}</span>
+                  <span className="text-[var(--color-primary-dark)] text-sm">{formatPrice(orderResult.total)}</span>
                 </div>
               </div>
 
               {/* Right Column: Destination Address */}
-              <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-4 md:col-span-5">
-                <h3 className="font-heading text-sm font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-emerald-600" />
+              <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-6 shadow-xs space-y-4 md:col-span-5">
+                <h3 className="font-heading text-sm font-bold text-[var(--color-text-primary)] border-b border-slate-100 pb-3 flex items-center gap-2">
+                  <MapPin className="h-4 w-4 text-[var(--color-primary)]" />
                   Delivery Destination
                 </h3>
 
                 {orderResult.shipping_address ? (
                   <div className="text-xs text-slate-700 space-y-1">
-                    <p className="font-bold text-slate-900 text-sm">
+                    <p className="font-bold text-[var(--color-text-primary)] text-sm">
                       {orderResult.shipping_address.full_name}
                     </p>
                     <p>{orderResult.shipping_address.address_line_1}</p>
@@ -507,8 +507,8 @@ export const TrackOrderPage: React.FC = () => {
                   <p className="text-xs text-slate-500">Address recorded on file.</p>
                 )}
 
-                <div className="rounded-2xl bg-emerald-50/60 p-3.5 border border-emerald-100 text-xs text-slate-700 space-y-1 mt-4">
-                  <div className="font-bold text-emerald-900 flex items-center gap-1.5">
+                <div className="rounded-[var(--radius-card)] bg-[var(--color-primary)]/5 p-3.5 border border-[var(--color-primary)]/20 text-xs text-slate-700 space-y-1 mt-4">
+                  <div className="font-bold text-[var(--color-primary-dark)] flex items-center gap-1.5">
                     <WhatsAppBrandIcon size={16} className="fill-[#25D366]" />
                     Need to modify address or expedite?
                   </div>
@@ -519,7 +519,7 @@ export const TrackOrderPage: React.FC = () => {
                     href={SUPPORT_INFO.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline pt-1"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--color-primary-dark)] hover:underline pt-1"
                   >
                     Chat on WhatsApp <ExternalLink className="h-3 w-3" />
                   </a>

@@ -113,15 +113,15 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, className }
       )}
     >
       {/* Top Header Bar */}
-      <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-6 py-3">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-          <Layers className="h-3.5 w-3.5 text-emerald-600" />
+      <div className="flex items-center justify-between border-b border-slate-100 bg-[var(--color-bg-secondary)]/70 px-6 py-3">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
+          <Layers className="h-3.5 w-3.5 text-[var(--color-primary)]" />
           <span>Shop by Medical & Wellness Category</span>
         </div>
         <Link
           to="/products"
           onClick={onClose}
-          className="group inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition"
+          className="group inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] transition"
         >
           <span>View All Products</span>
           <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -131,8 +131,8 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, className }
       {/* Categories 2-Column Grid */}
       <div className="p-6">
         {isLoading && categoriesTree.length === 0 ? (
-          <div className="flex h-48 items-center justify-center gap-2 text-sm text-slate-400">
-            <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
+          <div className="flex h-48 items-center justify-center gap-2 text-sm text-[var(--color-text-muted)]">
+            <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)]" />
             <span>Loading categories...</span>
           </div>
         ) : (
@@ -140,13 +140,13 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, className }
             {displayCategories.map((category) => (
               <div
                 key={category.id}
-                className="group relative flex gap-4 rounded-xl border border-transparent p-3 transition-all duration-200 hover:border-slate-200/70 hover:bg-slate-50/90 hover:shadow-xs"
+                className="group relative flex gap-4 rounded-[var(--radius-card)] border border-transparent p-3 transition-all duration-200 hover:border-slate-200/70 hover:bg-[var(--color-bg-secondary)]/90 hover:shadow-xs"
               >
                 {/* Category Thumbnail Image */}
                 <Link
                   to={`/category/${category.slug}`}
                   onClick={onClose}
-                  className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100 shadow-inner"
+                  className="relative h-20 w-20 shrink-0 overflow-hidden rounded-[var(--radius-button)] bg-[var(--color-bg-secondary)] shadow-inner"
                 >
                   <ImageWithFallback
                     src={category.image_url || undefined}
@@ -154,7 +154,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, className }
                     aspectRatio="square"
                     className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-transparent to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-bg-dark)]/40 via-transparent to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
                 </Link>
 
                 {/* Category Details & Sub-Links */}
@@ -164,19 +164,19 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, className }
                       <Link
                         to={`/category/${category.slug}`}
                         onClick={onClose}
-                        className="font-heading text-sm font-bold text-slate-900 transition hover:text-emerald-600 truncate"
+                        className="font-heading text-sm font-bold text-[var(--color-text-primary)] transition hover:text-[var(--color-primary)] truncate"
                       >
                         {category.name}
                       </Link>
                       {category.product_count !== undefined && category.product_count > 0 && (
-                        <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                        <span className="shrink-0 rounded-[var(--radius-badge)] bg-[var(--color-bg-tertiary)] px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                           {category.product_count}
                         </span>
                       )}
                     </div>
 
                     {category.description && (
-                      <p className="mt-0.5 text-xs text-slate-500 line-clamp-1 leading-relaxed">
+                      <p className="mt-0.5 text-xs text-[var(--color-text-secondary)] line-clamp-1 leading-relaxed">
                         {category.description}
                       </p>
                     )}
@@ -190,9 +190,9 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, className }
                           key={child.id}
                           to={`/category/${child.slug}`}
                           onClick={onClose}
-                          className="hover:text-emerald-600 transition flex items-center gap-0.5 text-[11px] font-medium"
+                          className="hover:text-[var(--color-primary)] transition flex items-center gap-0.5 text-[11px] font-medium"
                         >
-                          <ChevronRight className="h-2.5 w-2.5 text-slate-400" />
+                          <ChevronRight className="h-2.5 w-2.5 text-[var(--color-text-muted)]" />
                           <span>{child.name}</span>
                         </Link>
                       ))}
@@ -201,7 +201,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, className }
                     <Link
                       to={`/category/${category.slug}`}
                       onClick={onClose}
-                      className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:text-emerald-700"
+                      className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)]"
                     >
                       <span>Explore items</span>
                       <ChevronRight className="h-3 w-3" />
@@ -215,16 +215,16 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, className }
       </div>
 
       {/* Featured Banner at Bottom */}
-      <div className="border-t border-slate-100 bg-gradient-to-r from-emerald-600 to-teal-700 px-6 py-3 text-white">
+      <div className="border-t border-slate-100 bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-dark)] px-6 py-3 text-white">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-semibold">
-            <Sparkles className="h-4 w-4 text-amber-300 animate-pulse" />
+            <Sparkles className="h-4 w-4 text-[var(--color-accent)] animate-pulse" />
             <span>Discover our newest spine & orthopedic innovations with clinical 30-day trials.</span>
           </div>
           <Link
             to="/products?sort=newest"
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur-xs transition hover:bg-white hover:text-emerald-800"
+            className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur-xs transition hover:bg-white hover:text-[var(--color-primary-dark)]"
           >
             <span>New Arrivals</span>
             <ArrowRight className="h-3.5 w-3.5" />

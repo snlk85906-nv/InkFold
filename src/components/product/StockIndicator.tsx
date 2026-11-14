@@ -56,8 +56,8 @@ export const StockIndicator: React.FC<StockIndicatorProps> = ({
   }
 
   return (
-    <div className={cn("flex items-center gap-1.5 text-xs font-bold text-emerald-700", className)}>
-      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+    <div className={cn("flex items-center gap-1.5 text-xs font-bold text-[var(--color-primary-dark)]", className)}>
+      <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--color-primary)]" />
       <span>In Stock — Ready to dispatch in 24 hours</span>
     </div>
   );

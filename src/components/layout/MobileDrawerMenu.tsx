@@ -498,7 +498,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                     type="button"
                     onClick={handleSignOut}
                     title={signOutLabel}
-                    className="p-1.5 text-[var(--color-text-muted,#94a3b8)] hover:text-red-600 rounded-lg hover:bg-slate-50 transition cursor-pointer"
+                    className="p-1.5 text-[var(--color-text-muted,#94a3b8)] hover:text-[var(--color-danger)] rounded-[var(--radius-button)] hover:bg-[var(--color-bg-secondary)] transition cursor-pointer"
                   >
                     <LogOut className="h-4 w-4" />
                   </button>
@@ -508,14 +508,14 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                   <Link
                     to="/login"
                     onClick={onClose}
-                    className="btn btn-primary w-full py-2.5 text-xs font-bold text-center"
+                    className="btn btn-primary rounded-[var(--radius-button)] w-full py-2.5 text-xs font-bold text-center"
                   >
                     {signInLabel}
                   </Link>
                   <Link
                     to="/register"
                     onClick={onClose}
-                    className="btn btn-outline w-full py-2.5 text-xs font-bold text-center"
+                    className="btn btn-outline rounded-[var(--radius-button)] w-full py-2.5 text-xs font-bold text-center"
                   >
                     {registerLabel}
                   </Link>
@@ -530,7 +530,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-2.5 px-4 text-xs font-bold text-white shadow-sm hover:opacity-95 transition"
+              className="flex items-center justify-center gap-2 rounded-[var(--radius-card)] bg-[#25D366] py-2.5 px-4 text-xs font-bold text-white shadow-sm hover:opacity-95 transition"
             >
               <WhatsAppBrandIcon size={18} className="fill-white" />
               <span>{whatsappSupportText}</span>
@@ -543,7 +543,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Instagram"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-200 text-slate-700 hover:bg-[#E4405F] hover:text-white transition"
+                  className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)] hover:bg-[#E4405F] hover:text-white transition"
                 >
                   <InstagramBrandIcon size={14} />
                 </a>
@@ -552,7 +552,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Facebook"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-200 text-slate-700 hover:bg-[#1877F2] hover:text-white transition"
+                  className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)] hover:bg-[#1877F2] hover:text-white transition"
                 >
                   <FacebookBrandIcon size={14} />
                 </a>
@@ -561,7 +561,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="YouTube"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-200 text-slate-700 hover:bg-[#FF0000] hover:text-white transition"
+                  className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)] hover:bg-[#FF0000] hover:text-white transition"
                 >
                   <YoutubeBrandIcon size={14} />
                 </a>
@@ -570,7 +570,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="X"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-200 text-slate-700 hover:bg-black hover:text-white transition"
+                  className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)] hover:bg-black hover:text-white transition"
                 >
                   <XBrandIcon size={12} />
                 </a>

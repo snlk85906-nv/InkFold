@@ -859,8 +859,8 @@ export function HomePage() {
             <span
               className="bg-clip-text text-transparent font-extrabold"
               style={{
-                backgroundImage: `linear-gradient(to right, var(--color-primary, #00b67a), #5eead4, var(--color-primary-light, #a7f3d0))`,
-                color: "var(--color-primary, #00b67a)",
+                backgroundImage: `linear-gradient(to right, var(--color-primary), #5eead4, var(--color-primary-light))`,
+                color: "var(--color-primary)",
               }}
             >
               {matched}
@@ -877,8 +877,8 @@ export function HomePage() {
         <span
           className="bg-clip-text text-transparent font-extrabold"
           style={{
-            backgroundImage: `linear-gradient(to right, var(--color-primary, #00b67a), #5eead4, var(--color-primary-light, #a7f3d0))`,
-            color: "var(--color-primary, #00b67a)",
+            backgroundImage: `linear-gradient(to right, var(--color-primary), #5eead4, var(--color-primary-light))`,
+            color: "var(--color-primary)",
           }}
         >
           Wellness Solutions
@@ -890,17 +890,17 @@ export function HomePage() {
   // Helper for CTA styling
   const getPrimaryCtaClasses = (style?: string) => {
     if (style === "gradient") {
-      return "bg-gradient-to-r from-[var(--color-primary,#00b67a)] to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/25 hover:brightness-110";
+      return "bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-dark)] text-slate-950 shadow-lg hover:brightness-110";
     }
     if (style === "outline") {
-      return "border-2 border-[var(--color-primary,#00b67a)] text-[var(--color-primary,#00b67a)] bg-transparent hover:bg-[var(--color-primary,#00b67a)]/10";
+      return "border-2 border-[var(--color-primary)] text-[var(--color-primary)] bg-transparent hover:bg-[var(--color-primary)]/10";
     }
-    return "bg-[var(--color-primary,#00b67a)] text-slate-950 shadow-lg shadow-emerald-500/25 hover:bg-[var(--color-primary-hover,#009a67)]";
+    return "bg-[var(--color-primary)] text-slate-950 shadow-lg hover:bg-[var(--color-primary-hover)]";
   };
 
   const getSecondaryCtaClasses = (style?: string) => {
     if (style === "text") {
-      return "text-white hover:text-[var(--color-primary,#00b67a)] underline underline-offset-4 bg-transparent";
+      return "text-white hover:text-[var(--color-primary)] underline underline-offset-4 bg-transparent";
     }
     if (style === "solid") {
       return "bg-slate-800 text-white hover:bg-slate-700 border border-slate-700";
@@ -923,7 +923,7 @@ export function HomePage() {
     return (
       <section
         key="hero"
-        className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white pt-10 pb-16 sm:pt-16 sm:pb-24 lg:pt-20 lg:pb-28"
+        className="relative overflow-hidden bg-gradient-to-br from-[var(--color-bg-dark)] via-slate-900 to-[var(--color-primary-dark)] text-white pt-10 pb-16 sm:pt-16 sm:pb-24 lg:pt-20 lg:pb-28"
       >
         {/* Dynamic Background Video or Image if configured */}
         {hero?.background_video_url ? (
@@ -951,9 +951,9 @@ export function HomePage() {
 
         {/* Ambient Gradient Meshes */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute -top-32 -left-32 h-96 w-96 rounded-full bg-emerald-500/15 blur-3xl" />
+          <div className="absolute -top-32 -left-32 h-96 w-96 rounded-full bg-[var(--color-primary)]/15 blur-3xl" />
           <div className="absolute top-1/3 -right-32 h-[450px] w-[450px] rounded-full bg-teal-500/10 blur-3xl" />
-          <div className="absolute -bottom-24 left-1/4 h-80 w-80 rounded-full bg-emerald-600/15 blur-3xl" />
+          <div className="absolute -bottom-24 left-1/4 h-80 w-80 rounded-full bg-[var(--color-primary-dark)]/15 blur-3xl" />
           <div
             className="absolute inset-0 opacity-[0.03]"
             style={{
@@ -983,8 +983,8 @@ export function HomePage() {
               )}
             >
               {/* Doctor Recommended / Badge Pill */}
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 backdrop-blur-md mb-6">
-                <ShieldCheck className="h-4 w-4 text-[var(--color-primary,#00b67a)]" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/10 px-3.5 py-1.5 backdrop-blur-md mb-6">
+                <ShieldCheck className="h-4 w-4 text-[var(--color-primary)]" />
                 <span className="text-xs sm:text-sm font-semibold text-emerald-300">
                   {hero?.badge_text || "Doctor-Recommended Orthopedic Care"}
                 </span>
@@ -1011,7 +1011,7 @@ export function HomePage() {
                 <Link
                   to={hero?.primary_cta?.link || "/products"}
                   className={cn(
-                    "w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-7 py-4 text-base font-bold transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]",
+                    "w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-[var(--radius-button)] px-7 py-4 text-base font-bold transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]",
                     getPrimaryCtaClasses(hero?.primary_cta?.style)
                   )}
                 >
@@ -1022,7 +1022,7 @@ export function HomePage() {
                 <a
                   href={hero?.secondary_cta?.link || "#categories"}
                   className={cn(
-                    "w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-7 py-4 text-base font-semibold transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]",
+                    "w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-[var(--radius-button)] px-7 py-4 text-base font-semibold transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]",
                     getSecondaryCtaClasses(hero?.secondary_cta?.style)
                   )}
                 >
@@ -1054,10 +1054,10 @@ export function HomePage() {
                     return (
                       <div key={i} className="flex items-center gap-2.5 text-left">
                         <div
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-button)]"
                           style={{
                             backgroundColor: "rgba(0, 182, 122, 0.15)",
-                            color: "var(--color-primary, #00b67a)",
+                            color: "var(--color-primary)",
                           }}
                         >
                           <IconComp className="h-4 w-4" />
@@ -1078,21 +1078,21 @@ export function HomePage() {
                 >
                   <div className="text-center lg:text-left">
                     <div className="font-heading text-xl sm:text-2xl font-bold text-white">5,000+</div>
-                    <div className="text-xs sm:text-sm text-slate-400 font-medium">Happy Customers</div>
+                    <div className="text-xs sm:text-sm text-[var(--color-text-muted)] font-medium">Happy Customers</div>
                   </div>
                   <div className="text-center lg:text-left border-x border-slate-800 px-2 sm:px-4">
                     <div
                       className="font-heading text-xl sm:text-2xl font-bold flex items-center justify-center lg:justify-start gap-1"
-                      style={{ color: "var(--color-primary, #00b67a)" }}
+                      style={{ color: "var(--color-primary)" }}
                     >
                       <span>4.9/5</span>
                       <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
                     </div>
-                    <div className="text-xs sm:text-sm text-slate-400 font-medium">Average Rating</div>
+                    <div className="text-xs sm:text-sm text-[var(--color-text-muted)] font-medium">Average Rating</div>
                   </div>
                   <div className="text-center lg:text-left">
                     <div className="font-heading text-xl sm:text-2xl font-bold text-white">7-Day</div>
-                    <div className="text-xs sm:text-sm text-slate-400 font-medium">Risk-Free Trial</div>
+                    <div className="text-xs sm:text-sm text-[var(--color-text-muted)] font-medium">Risk-Free Trial</div>
                   </div>
                 </div>
               )}
@@ -1106,7 +1106,7 @@ export function HomePage() {
                   <div className="absolute inset-0 bg-gradient-to-tr from-emerald-500/30 to-teal-500/20 rounded-3xl blur-2xl transform scale-95" />
 
                   {/* Hero Showcase Card */}
-                  <div className="relative rounded-3xl border border-white/15 bg-gradient-to-b from-slate-900/90 to-slate-950/90 p-4 sm:p-5 shadow-2xl backdrop-blur-xl">
+                  <div className="relative rounded-3xl border border-white/15 bg-gradient-to-b from-[var(--color-bg-dark-secondary)]/90 to-[var(--color-bg-dark)]/90 p-4 sm:p-5 shadow-2xl backdrop-blur-xl">
                     <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-slate-800">
                       <ImageWithFallback
                         src={activeSpotlight.primary_image}
@@ -1116,8 +1116,8 @@ export function HomePage() {
                       />
                       <div className="absolute top-3 left-3">
                         <span
-                          className="rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-950 shadow-md"
-                          style={{ backgroundColor: "var(--color-primary, #00b67a)" }}
+                          className="rounded-[var(--radius-badge)] px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-950 shadow-md"
+                          style={{ backgroundColor: "var(--color-primary)" }}
                         >
                           Flagship SKU
                         </span>
@@ -1130,17 +1130,17 @@ export function HomePage() {
                         <h4 className="font-heading text-base sm:text-lg font-bold text-white">
                           {activeSpotlight.name}
                         </h4>
-                        <p className="text-xs text-slate-400">Triple-Angle Spinal Decompression</p>
+                        <p className="text-xs text-[var(--color-text-muted)]">Triple-Angle Spinal Decompression</p>
                       </div>
                       <div className="text-right">
                         <div
                           className="font-heading text-lg sm:text-xl font-bold"
-                          style={{ color: "var(--color-primary, #00b67a)" }}
+                          style={{ color: "var(--color-primary)" }}
                         >
                           {formatPrice(activeSpotlight.base_price)}
                         </div>
                         {activeSpotlight.compare_at_price && (
-                          <div className="text-xs text-slate-400 line-through">
+                          <div className="text-xs text-[var(--color-text-muted)] line-through">
                             {formatPrice(activeSpotlight.compare_at_price)}
                           </div>
                         )}
@@ -1149,30 +1149,30 @@ export function HomePage() {
                   </div>
 
                   {/* Floating Micro-Badge Top Right */}
-                  <div className="absolute -top-4 -right-2 sm:-right-4 rounded-xl border border-white/20 bg-slate-900/90 p-3 shadow-xl backdrop-blur-md flex items-center gap-2.5 hidden sm:flex">
+                  <div className="absolute -top-4 -right-2 sm:-right-4 rounded-xl border border-white/20 bg-[var(--color-bg-dark-secondary)]/90 p-3 shadow-xl backdrop-blur-md flex items-center gap-2.5 hidden sm:flex">
                     <div
                       className="flex h-9 w-9 items-center justify-center rounded-lg"
                       style={{
                         backgroundColor: "rgba(0, 182, 122, 0.2)",
-                        color: "var(--color-primary, #00b67a)",
+                        color: "var(--color-primary)",
                       }}
                     >
                       <Clock className="h-5 w-5" />
                     </div>
                     <div>
                       <div className="text-xs font-bold text-white">10 Mins / Day</div>
-                      <div className="text-[10px] text-slate-400">Rapid Pain Relief</div>
+                      <div className="text-[10px] text-[var(--color-text-muted)]">Rapid Pain Relief</div>
                     </div>
                   </div>
 
                   {/* Floating Micro-Badge Bottom Left */}
-                  <div className="absolute -bottom-4 -left-2 sm:-left-4 rounded-xl border border-white/20 bg-slate-900/90 p-3 shadow-xl backdrop-blur-md flex items-center gap-2.5 hidden sm:flex">
+                  <div className="absolute -bottom-4 -left-2 sm:-left-4 rounded-xl border border-white/20 bg-[var(--color-bg-dark-secondary)]/90 p-3 shadow-xl backdrop-blur-md flex items-center gap-2.5 hidden sm:flex">
                     <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400">
                       <Award className="h-5 w-5" />
                     </div>
                     <div>
                       <div className="text-xs font-bold text-white">Physician Certified</div>
-                      <div className="text-[10px] text-slate-400">100% Medical Grade</div>
+                      <div className="text-[10px] text-[var(--color-text-muted)]">100% Medical Grade</div>
                     </div>
                   </div>
                 </div>
@@ -1218,14 +1218,14 @@ export function HomePage() {
             <div className="hidden sm:flex items-center gap-2 shrink-0">
               <button
                 onClick={() => scrollRow(featuredRowRef, "left")}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-[var(--color-primary-light)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary-dark)] cursor-pointer"
                 aria-label="Scroll best sellers left"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
               <button
                 onClick={() => scrollRow(featuredRowRef, "right")}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-[var(--color-primary-light)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary-dark)] cursor-pointer"
                 aria-label="Scroll best sellers right"
               >
                 <ChevronRight className="h-5 w-5" />
@@ -1266,7 +1266,7 @@ export function HomePage() {
       <section
         id="categories"
         key="categories"
-        className="py-12 sm:py-16 lg:py-20 bg-slate-100/70 border-y border-slate-200/60"
+        className="py-12 sm:py-16 lg:py-20 bg-[var(--color-bg-tertiary)]/70 border-y border-slate-200/60"
       >
         <Container>
           <SectionHeader
@@ -1289,10 +1289,10 @@ export function HomePage() {
           <div className="mt-10 text-center">
             <Link
               to="/products"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-800 shadow-2xs transition-all hover:bg-slate-50 hover:border-slate-400 active:scale-98"
+              className="inline-flex items-center gap-2 rounded-[var(--radius-button)] border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-800 shadow-2xs transition-all hover:bg-[var(--color-bg-secondary)] hover:border-slate-400 active:scale-98"
             >
               <span>Explore All {labelCategories} & Collections</span>
-              <ArrowRight className="h-4 w-4 text-slate-500" />
+              <ArrowRight className="h-4 w-4 text-[var(--color-text-secondary)]" />
             </Link>
           </div>
         </Container>
@@ -1313,7 +1313,7 @@ export function HomePage() {
     return (
       <section key="spotlight" className="py-8 sm:py-16 lg:py-20 bg-white">
         <Container>
-          <div className="rounded-2xl sm:rounded-3xl border border-emerald-100 bg-gradient-to-br from-emerald-50/40 via-white to-slate-50 p-3.5 xs:p-5 sm:p-8 lg:p-12 shadow-sm">
+          <div className="rounded-2xl sm:rounded-3xl border border-[var(--color-primary)]/20 bg-gradient-to-br from-[var(--color-primary-light)]/40 via-white to-[var(--color-bg-secondary)] p-3.5 xs:p-5 sm:p-8 lg:p-12 shadow-sm">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-12 items-start">
               {/* Column Left: Gallery Showcase with Thumbnails */}
               <div className="lg:col-span-6 space-y-2.5 sm:space-y-4">
@@ -1327,7 +1327,7 @@ export function HomePage() {
                   <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 flex flex-col gap-1 sm:gap-1.5">
                     <span
                       className="rounded-full px-2 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-xs font-bold text-white shadow-xs"
-                      style={{ backgroundColor: "var(--color-primary, #00b67a)" }}
+                      style={{ backgroundColor: "var(--color-primary)" }}
                     >
                       Flagship Solution
                     </span>
@@ -1347,7 +1347,7 @@ export function HomePage() {
                       className={cn(
                         "relative aspect-square overflow-hidden rounded-lg sm:rounded-xl border-2 transition-all cursor-pointer",
                         activeSpotlightImage === imgUrl
-                          ? "border-[var(--color-primary,#00b67a)] shadow-sm ring-2 ring-emerald-500/20"
+                          ? "border-[var(--color-primary)] shadow-sm ring-2 ring-[var(--color-primary)]/20"
                           : "border-slate-200 opacity-70 hover:opacity-100"
                       )}
                     >
@@ -1376,13 +1376,13 @@ export function HomePage() {
 
                 {/* Title & Description */}
                 <div>
-                  <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 block">
+                  <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)] block">
                     {spotlightTitle}
                   </span>
-                  <h2 className="font-heading text-lg xs:text-xl sm:text-2xl lg:text-3xl font-bold sm:font-extrabold text-slate-900 leading-snug sm:leading-tight mt-0.5">
+                  <h2 className="font-heading text-lg xs:text-xl sm:text-2xl lg:text-3xl font-bold sm:font-extrabold text-[var(--color-text-primary)] leading-snug sm:leading-tight mt-0.5">
                     {activeSpotlight.name}
                   </h2>
-                  <p className="mt-1.5 text-xs sm:text-sm lg:text-base text-slate-600 leading-relaxed font-normal">
+                  <p className="mt-1.5 text-xs sm:text-sm lg:text-base text-[var(--color-text-secondary)] leading-relaxed font-normal">
                     {spotlightSubtitle ||
                       (activeSpotlight as any).short_description ||
                       activeSpotlight.description?.replace(/<[^>]*>?/gm, "")}
@@ -1398,10 +1398,10 @@ export function HomePage() {
                 )}
 
                 {/* Pricing Display */}
-                <div className="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4">
+                <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-3 sm:p-4">
                   <div className="flex items-baseline justify-between gap-2">
                     <div className="min-w-0">
-                      <span className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider block truncate">
+                      <span className="text-[10px] sm:text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider block truncate">
                         Special Promotional Price
                       </span>
                       <PriceDisplay
@@ -1425,7 +1425,7 @@ export function HomePage() {
                         className="mt-0.5"
                       />
                     </div>
-                    <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-xs font-bold text-emerald-700 shrink-0 whitespace-nowrap">
+                    <span className="rounded-md bg-[var(--color-primary-light)] border border-[var(--color-primary)]/30 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-xs font-bold text-[var(--color-primary-dark)] shrink-0 whitespace-nowrap">
                       In Stock (Ready to Ship)
                     </span>
                   </div>
@@ -1433,7 +1433,7 @@ export function HomePage() {
                   {/* Bundle Selector Chips */}
                   {showBundleSelector && (
                     <div className="mt-3 pt-3 sm:mt-4 sm:pt-4 border-t border-slate-100">
-                      <label className="text-[10px] sm:text-xs font-bold text-slate-800 uppercase tracking-wider block mb-2">
+                      <label className="text-[10px] sm:text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider block mb-2">
                         Choose Your Bundle Savings:
                       </label>
                       {hasCustomBundles && configuredBundles ? (
@@ -1453,17 +1453,17 @@ export function HomePage() {
                                 className={cn(
                                   "relative flex flex-col items-center justify-center p-1.5 xs:p-2 sm:p-2.5 rounded-lg sm:rounded-xl border text-center transition-all cursor-pointer",
                                   isSelected
-                                    ? "border-[var(--color-primary,#00b67a)] bg-emerald-50/80 font-bold text-emerald-950 ring-2 ring-emerald-500/20"
+                                    ? "border-[var(--color-primary)] bg-[var(--color-primary-light)]/80 font-bold text-[var(--color-primary-dark)] ring-2 ring-[var(--color-primary)]/20"
                                     : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
                                 )}
                               >
                                 {b.badge && (
-                                  <span className="absolute -top-2 rounded-full bg-[var(--color-primary,#00b67a)] px-1 xs:px-1.5 py-0.2 text-[8px] xs:text-[9px] font-extrabold text-white whitespace-nowrap">
+                                  <span className="absolute -top-2 rounded-full bg-[var(--color-primary)] px-1 xs:px-1.5 py-0.2 text-[8px] xs:text-[9px] font-extrabold text-white whitespace-nowrap">
                                     {b.badge}
                                   </span>
                                 )}
                                 <span className="text-[11px] xs:text-xs font-bold">{b.name}</span>
-                                <span className="text-[9px] xs:text-[10px] sm:text-[11px] text-slate-500">
+                                <span className="text-[9px] xs:text-[10px] sm:text-[11px] text-[var(--color-text-secondary)]">
                                   {formatPrice(b.price)}
                                 </span>
                               </button>
@@ -1479,12 +1479,12 @@ export function HomePage() {
                             className={cn(
                               "flex flex-col items-center justify-center p-1.5 xs:p-2 sm:p-2.5 rounded-lg sm:rounded-xl border text-center transition-all cursor-pointer",
                               selectedBundleQuantity === 1
-                                ? "border-[var(--color-primary,#00b67a)] bg-emerald-50/80 font-bold text-emerald-950 ring-2 ring-emerald-500/20"
+                                ? "border-[var(--color-primary)] bg-[var(--color-primary-light)]/80 font-bold text-[var(--color-primary-dark)] ring-2 ring-[var(--color-primary)]/20"
                                 : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
                             )}
                           >
                             <span className="text-[11px] xs:text-xs font-bold">1 Unit</span>
-                            <span className="text-[9px] xs:text-[10px] sm:text-[11px] text-slate-500">
+                            <span className="text-[9px] xs:text-[10px] sm:text-[11px] text-[var(--color-text-secondary)]">
                               {formatPrice(activeSpotlight.base_price)}
                             </span>
                           </button>
@@ -1496,15 +1496,15 @@ export function HomePage() {
                             className={cn(
                               "relative flex flex-col items-center justify-center p-1.5 xs:p-2 sm:p-2.5 rounded-lg sm:rounded-xl border text-center transition-all cursor-pointer",
                               selectedBundleQuantity === 2
-                                ? "border-[var(--color-primary,#00b67a)] bg-emerald-50/80 font-bold text-emerald-950 ring-2 ring-emerald-500/20"
+                                ? "border-[var(--color-primary)] bg-[var(--color-primary-light)]/80 font-bold text-[var(--color-primary-dark)] ring-2 ring-[var(--color-primary)]/20"
                                 : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
                             )}
                           >
-                            <span className="absolute -top-2 rounded-full bg-[var(--color-primary,#00b67a)] px-1 xs:px-1.5 py-0.2 text-[8px] xs:text-[9px] font-extrabold text-white whitespace-nowrap">
+                            <span className="absolute -top-2 rounded-full bg-[var(--color-primary)] px-1 xs:px-1.5 py-0.2 text-[8px] xs:text-[9px] font-extrabold text-white whitespace-nowrap">
                               SAVE 10%
                             </span>
                             <span className="text-[11px] xs:text-xs font-bold">2 Units</span>
-                            <span className="text-[9px] xs:text-[10px] sm:text-[11px] text-slate-500">
+                            <span className="text-[9px] xs:text-[10px] sm:text-[11px] text-[var(--color-text-secondary)]">
                               {formatPrice(Math.round(activeSpotlight.base_price * 0.9 * 2))}
                             </span>
                           </button>
@@ -1516,7 +1516,7 @@ export function HomePage() {
                             className={cn(
                               "relative flex flex-col items-center justify-center p-1.5 xs:p-2 sm:p-2.5 rounded-lg sm:rounded-xl border text-center transition-all cursor-pointer",
                               selectedBundleQuantity === 3
-                                ? "border-[var(--color-primary,#00b67a)] bg-emerald-50/80 font-bold text-emerald-950 ring-2 ring-emerald-500/20"
+                                ? "border-[var(--color-primary)] bg-[var(--color-primary-light)]/80 font-bold text-[var(--color-primary-dark)] ring-2 ring-[var(--color-primary)]/20"
                                 : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
                             )}
                           >
@@ -1524,7 +1524,7 @@ export function HomePage() {
                               <span className="hidden xs:inline">BEST </span>20% OFF
                             </span>
                             <span className="text-[11px] xs:text-xs font-bold">3 Units</span>
-                            <span className="text-[9px] xs:text-[10px] sm:text-[11px] text-slate-500">
+                            <span className="text-[9px] xs:text-[10px] sm:text-[11px] text-[var(--color-text-secondary)]">
                               {formatPrice(Math.round(activeSpotlight.base_price * 0.8 * 3))}
                             </span>
                           </button>
@@ -1539,10 +1539,10 @@ export function HomePage() {
                   type="button"
                   onClick={handleSpotlightAddToCart}
                   className={cn(
-                    "flex w-full items-center justify-center gap-2 rounded-xl py-3 xs:py-3.5 sm:py-4 px-3 text-xs xs:text-sm sm:text-base font-bold text-white shadow-lg transition-all duration-300 active:scale-[0.98] cursor-pointer",
+                    "flex w-full items-center justify-center gap-2 rounded-[var(--radius-button)] py-3 xs:py-3.5 sm:py-4 px-3 text-xs xs:text-sm sm:text-base font-bold text-white shadow-lg transition-all duration-300 active:scale-[0.98] cursor-pointer",
                     spotlightAdded
-                      ? "bg-emerald-700"
-                      : "bg-slate-950 hover:bg-[var(--color-primary,#00b67a)] hover:shadow-emerald-600/30"
+                      ? "bg-[var(--color-primary-dark)]"
+                      : "bg-[var(--color-bg-dark)] hover:bg-[var(--color-primary)] hover:shadow-[var(--color-primary)]/30"
                   )}
                 >
                   {spotlightAdded ? (
@@ -1569,15 +1569,15 @@ export function HomePage() {
                 {/* Guarantees List */}
                 <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-1 sm:pt-2 text-center text-[10px] sm:text-xs text-slate-600">
                   <div className="flex flex-col items-center gap-0.5 sm:gap-1">
-                    <Truck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[var(--color-primary,#00b67a)]" />
+                    <Truck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[var(--color-primary)]" />
                     <span>{labelFreeShipping}</span>
                   </div>
                   <div className="flex flex-col items-center gap-0.5 sm:gap-1">
-                    <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[var(--color-primary,#00b67a)]" />
+                    <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[var(--color-primary)]" />
                     <span>30-Day Returns</span>
                   </div>
                   <div className="flex flex-col items-center gap-0.5 sm:gap-1">
-                    <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[var(--color-primary,#00b67a)]" />
+                    <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[var(--color-primary)]" />
                     <span>{labelCod}</span>
                   </div>
                 </div>
@@ -1592,7 +1592,7 @@ export function HomePage() {
   // 6. NEW ARRIVALS SECTION
   const renderNewArrivalsSection = () => {
     return (
-      <section key="new_arrivals" className="py-12 sm:py-16 lg:py-20 bg-slate-50/70 border-t border-slate-200/60">
+      <section key="new_arrivals" className="py-12 sm:py-16 lg:py-20 bg-[var(--color-bg-secondary)]/70 border-t border-slate-200/60">
         <Container>
           <div className="flex items-center justify-between mb-8">
             <SectionHeader
@@ -1611,14 +1611,14 @@ export function HomePage() {
             <div className="hidden sm:flex items-center gap-2 shrink-0">
               <button
                 onClick={() => scrollRow(newArrivalsRowRef, "left")}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-[var(--color-primary-light)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary-dark)] cursor-pointer"
                 aria-label="Scroll new arrivals left"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
               <button
                 onClick={() => scrollRow(newArrivalsRowRef, "right")}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-[var(--color-primary-light)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary-dark)] cursor-pointer"
                 aria-label="Scroll new arrivals right"
               >
                 <ChevronRight className="h-5 w-5" />
@@ -1669,7 +1669,7 @@ export function HomePage() {
     const instagramUrl = storeInfo?.social_links?.instagram || "https://instagram.com";
 
     return (
-      <section key="reels" className="py-12 sm:py-16 lg:py-20 bg-slate-50/60 border-y border-slate-100">
+      <section key="reels" className="py-12 sm:py-16 lg:py-20 bg-[var(--color-bg-secondary)]/60 border-y border-slate-100">
         <Container>
           <SectionHeader
             label={`${instagramHandle} On Instagram`}
@@ -1696,7 +1696,7 @@ export function HomePage() {
                     setIsReelPlaying(true);
                   }
                 }}
-                className="group relative aspect-[9/16] w-full overflow-hidden rounded-xl sm:rounded-2xl bg-slate-950 shadow-sm sm:shadow-md transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl cursor-pointer ring-1 ring-slate-900/10 select-none focus:outline-none focus:ring-2 focus:ring-[var(--color-primary,#00b67a)]"
+                className="group relative aspect-[9/16] w-full overflow-hidden rounded-xl sm:rounded-2xl bg-slate-950 shadow-sm sm:shadow-md transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl cursor-pointer ring-1 ring-slate-900/10 select-none focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
               >
                 {/* 1. Full-bleed Background Image */}
                 <ImageWithFallback
@@ -1719,7 +1719,7 @@ export function HomePage() {
                 {/* 4. Center Play Button Overlay */}
                 <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
                   <div
-                    className="flex h-8 w-8 sm:h-11 sm:w-11 md:h-12 md:w-12 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md shadow-xl border border-white/25 transition-all duration-300 group-hover:scale-115 group-hover:bg-[var(--color-primary,#00b67a)] group-hover:border-emerald-400"
+                    className="flex h-8 w-8 sm:h-11 sm:w-11 md:h-12 md:w-12 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md shadow-xl border border-white/25 transition-all duration-300 group-hover:scale-115 group-hover:bg-[var(--color-primary)] group-hover:border-emerald-400"
                   >
                     <Play className="h-3.5 w-3.5 sm:h-5 sm:w-5 fill-white text-white ml-0.5" />
                   </div>
@@ -1758,7 +1758,7 @@ export function HomePage() {
               href={instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-[var(--color-primary,#00b67a)] transition-colors px-4 py-2 rounded-full border border-slate-200 bg-white hover:border-emerald-200 hover:bg-emerald-50/50 shadow-sm"
+              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-[var(--color-primary)] transition-colors px-4 py-2 rounded-full border border-slate-200 bg-white hover:border-[var(--color-primary)]/30 hover:bg-[var(--color-primary-light)]/50 shadow-sm"
             >
               <Instagram className="h-4 w-4 text-pink-500" />
               <span>Follow {instagramHandle} on Instagram for daily spine health tips →</span>
@@ -1798,12 +1798,12 @@ export function HomePage() {
         : CUSTOMER_REVIEWS;
 
     return (
-      <section key="testimonials" className="py-12 sm:py-16 lg:py-20 bg-slate-900 text-white">
+      <section key="testimonials" className="py-12 sm:py-16 lg:py-20 bg-[var(--color-bg-dark)] text-white">
         <Container>
           <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
             <span
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider mb-3"
-              style={{ color: "var(--color-primary, #00b67a)" }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider mb-3"
+              style={{ color: "var(--color-primary)" }}
             >
               {labelReviewsTab}
             </span>
@@ -1816,7 +1816,7 @@ export function HomePage() {
           </div>
 
           {/* Aggregate Stats Box */}
-          <div className="mb-10 max-w-4xl mx-auto rounded-2xl border border-slate-800 bg-slate-950/60 p-6 sm:p-8 backdrop-blur-md">
+          <div className="mb-10 max-w-4xl mx-auto rounded-[var(--radius-card)] border border-slate-800 bg-[var(--color-bg-dark-secondary)]/60 p-6 sm:p-8 backdrop-blur-md">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center text-center md:text-left">
               {/* Star Rating Overview */}
               <div className="space-y-1 md:border-r md:border-slate-800 md:pr-6">
@@ -1836,7 +1836,7 @@ export function HomePage() {
                   <div className="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
                     <div
                       className="h-full rounded-full"
-                      style={{ width: "94%", backgroundColor: "var(--color-primary, #00b67a)" }}
+                      style={{ width: "94%", backgroundColor: "var(--color-primary)" }}
                     />
                   </div>
                   <span className="w-10 text-right text-slate-300 font-semibold">94%</span>
@@ -1846,7 +1846,7 @@ export function HomePage() {
                   <div className="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
                     <div
                       className="h-full rounded-full"
-                      style={{ width: "5%", backgroundColor: "var(--color-primary, #00b67a)" }}
+                      style={{ width: "5%", backgroundColor: "var(--color-primary)" }}
                     />
                   </div>
                   <span className="w-10 text-right text-slate-300 font-semibold">5%</span>
@@ -1854,7 +1854,7 @@ export function HomePage() {
                 <div className="flex items-center gap-3">
                   <span className="w-12 text-slate-400">3 Star</span>
                   <div className="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
-                    <div className="h-full bg-amber-500 rounded-full" style={{ width: "1%" }} />
+                    <div className="h-full bg-[var(--color-accent)] rounded-full" style={{ width: "1%" }} />
                   </div>
                   <span className="w-10 text-right text-slate-300 font-semibold">1%</span>
                 </div>
@@ -1867,7 +1867,7 @@ export function HomePage() {
             {testimonialsList.map((rev) => (
               <div
                 key={rev.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-950 p-5 sm:p-6 shadow-sm transition-all hover:border-slate-700"
+                className="flex flex-col justify-between rounded-[var(--radius-card)] border border-slate-800 bg-[var(--color-bg-dark-secondary)] p-5 sm:p-6 shadow-sm transition-all hover:border-slate-700"
               >
                 <div>
                   {/* Rating & Verified Tag */}
@@ -1880,7 +1880,7 @@ export function HomePage() {
                     {rev.verified && (
                       <span
                         className="inline-flex items-center gap-1 text-[11px] font-semibold"
-                        style={{ color: "var(--color-primary, #00b67a)" }}
+                        style={{ color: "var(--color-primary)" }}
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         <span>Verified Buyer</span>
@@ -1909,7 +1909,7 @@ export function HomePage() {
                         fallbackIcon={
                           <span
                             className="text-xs font-bold"
-                            style={{ color: "var(--color-primary, #00b67a)" }}
+                            style={{ color: "var(--color-primary)" }}
                           >
                             {rev.name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()}
                           </span>
@@ -1964,7 +1964,7 @@ export function HomePage() {
     )}`;
 
     return (
-      <section key="faq" className="py-12 sm:py-16 lg:py-20 bg-slate-50">
+      <section key="faq" className="py-12 sm:py-16 lg:py-20 bg-[var(--color-bg-secondary)]">
         <Container size="narrow">
           <SectionHeader
             label="Got Questions?"
@@ -1974,16 +1974,16 @@ export function HomePage() {
           />
 
           {/* Accordion Component */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xs">
+          <div className="rounded-[var(--radius-card)] border border-slate-200 bg-white p-4 sm:p-6 shadow-xs">
             <Accordion type="single" defaultValue="faq-0">
               {faqsList.map((faq) => (
                 <AccordionItem key={faq.id} value={faq.id}>
                   <AccordionTrigger
-                    className="text-left font-heading font-bold text-slate-900 transition-colors"
+                    className="text-left font-heading font-bold text-[var(--color-text-primary)] transition-colors"
                   >
                     {faq.question}
                   </AccordionTrigger>
-                  <AccordionContent className="text-slate-600 text-sm leading-relaxed pt-1 pb-4 font-normal">
+                  <AccordionContent className="text-[var(--color-text-secondary)] text-sm leading-relaxed pt-1 pb-4 font-normal">
                     {faq.answer}
                   </AccordionContent>
                 </AccordionItem>
@@ -1992,17 +1992,17 @@ export function HomePage() {
           </div>
 
           {/* Direct Support CTA Box */}
-          <div className="mt-10 rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50 via-teal-50/50 to-emerald-50 p-6 text-center">
-            <h3 className="font-heading text-lg font-bold text-slate-900">
+          <div className="mt-10 rounded-[var(--radius-card)] border border-[var(--color-primary)]/30 bg-gradient-to-r from-[var(--color-primary-light)] via-teal-50/50 to-[var(--color-primary-light)] p-6 text-center">
+            <h3 className="font-heading text-lg font-bold text-[var(--color-text-primary)]">
               Still Have Questions or Need Medical Advice?
             </h3>
-            <p className="mt-1.5 text-xs sm:text-sm text-slate-600 max-w-lg mx-auto">
+            <p className="mt-1.5 text-xs sm:text-sm text-[var(--color-text-secondary)] max-w-lg mx-auto">
               Our orthopedic support staff and clinical consultants are available 24/7 via WhatsApp and email to assist you with customized recommendations.
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <Link
                 to="/contact"
-                className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-all hover:bg-slate-800"
+                className="inline-flex items-center gap-2 rounded-[var(--radius-button)] bg-[var(--color-bg-dark)] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-all hover:bg-slate-800"
               >
                 <Mail className="h-4 w-4 text-slate-400" />
                 <span>{labelContact}</span>
@@ -2011,7 +2011,7 @@ export function HomePage() {
                 href={whatsappLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-all hover:bg-[#20ba59] active:scale-[0.98]"
+                className="inline-flex items-center gap-2 rounded-[var(--radius-button)] bg-[#25D366] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-all hover:bg-[#20ba59] active:scale-[0.98]"
               >
                 <WhatsAppBrandIcon size={18} className="fill-white shrink-0" />
                 <span>Chat on WhatsApp</span>
@@ -2110,7 +2110,7 @@ export function HomePage() {
             {/* Previous Reel Button (Desktop) */}
             <button
               onClick={handlePrevReel}
-              className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 z-30 h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white hover:bg-[var(--color-primary,#00b67a)] transition-all backdrop-blur-md border border-white/20 shadow-xl cursor-pointer"
+              className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 z-30 h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white hover:bg-[var(--color-primary)] transition-all backdrop-blur-md border border-white/20 shadow-xl cursor-pointer"
               aria-label="Previous reel"
             >
               <ChevronLeft className="h-6 w-6" />
@@ -2119,7 +2119,7 @@ export function HomePage() {
             {/* Next Reel Button (Desktop) */}
             <button
               onClick={handleNextReel}
-              className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 z-30 h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white hover:bg-[var(--color-primary,#00b67a)] transition-all backdrop-blur-md border border-white/20 shadow-xl cursor-pointer"
+              className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 z-30 h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white hover:bg-[var(--color-primary)] transition-all backdrop-blur-md border border-white/20 shadow-xl cursor-pointer"
               aria-label="Next reel"
             >
               <ChevronRight className="h-6 w-6" />
@@ -2283,7 +2283,7 @@ export function HomePage() {
                       </h4>
                       <span
                         className="text-[11px] font-extrabold"
-                        style={{ color: "var(--color-primary, #00b67a)" }}
+                        style={{ color: "var(--color-primary)" }}
                       >
                         {activeReel.productPrice}
                       </span>
@@ -2295,7 +2295,7 @@ export function HomePage() {
                       navigate(activeReel.productUrl || "/products");
                     }}
                     className="px-3 py-1.5 text-[11px] font-bold text-slate-950 rounded-lg transition-colors whitespace-nowrap shadow-md shrink-0 cursor-pointer"
-                    style={{ backgroundColor: "var(--color-primary, #00b67a)" }}
+                    style={{ backgroundColor: "var(--color-primary)" }}
                   >
                     Shop Now
                   </button>
@@ -2381,7 +2381,7 @@ export function HomePage() {
                     <div>
                       <span
                         className="text-[10px] uppercase font-bold tracking-wider block"
-                        style={{ color: "var(--color-primary, #00b67a)" }}
+                        style={{ color: "var(--color-primary)" }}
                       >
                         Featured In This Video
                       </span>
@@ -2390,7 +2390,7 @@ export function HomePage() {
                       </h4>
                       <span
                         className="text-xs font-extrabold"
-                        style={{ color: "var(--color-primary, #00b67a)" }}
+                        style={{ color: "var(--color-primary)" }}
                       >
                         {activeReel.productPrice}
                       </span>
@@ -2402,7 +2402,7 @@ export function HomePage() {
                       navigate(activeReel.productUrl || "/products");
                     }}
                     className="px-3.5 py-2 text-xs font-bold text-slate-950 rounded-lg transition-colors whitespace-nowrap cursor-pointer hover:brightness-105"
-                    style={{ backgroundColor: "var(--color-primary, #00b67a)" }}
+                    style={{ backgroundColor: "var(--color-primary)" }}
                   >
                     Shop Now
                   </button>
@@ -2412,7 +2412,7 @@ export function HomePage() {
                   <span className="flex items-center gap-1">
                     <ShieldCheck
                       className="h-3.5 w-3.5"
-                      style={{ color: "var(--color-primary, #00b67a)" }}
+                      style={{ color: "var(--color-primary)" }}
                     />
                     Doctor Certified • 30-Day Money Back
                   </span>

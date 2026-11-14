@@ -132,20 +132,20 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="otp-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-bg-dark-secondary)]/60 p-4 backdrop-blur-xs animate-fade-in"
     >
-      <div className="relative w-full max-w-md rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
+      <div className="relative w-full max-w-md rounded-[var(--radius-card)] bg-white p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs">
+            <div className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-primary)]/15 text-[var(--color-primary-dark)] shadow-2xs">
               <Lock className="h-5 w-5" />
             </div>
             <div>
-              <h3 id="otp-modal-title" className="font-heading text-lg font-bold text-slate-900">
+              <h3 id="otp-modal-title" className="font-heading text-lg font-bold text-[var(--color-text-primary)]">
                 Verify Mobile Number
               </h3>
-              <p className="text-xs text-slate-500">Required for Cash on Delivery confirmation</p>
+              <p className="text-xs text-[var(--color-text-secondary)]">Required for Cash on Delivery confirmation</p>
             </div>
           </div>
 
@@ -153,7 +153,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition"
+            className="rounded-[var(--radius-badge)] p-2 text-[var(--color-text-muted)] hover:bg-slate-100 hover:text-slate-600 transition"
           >
             <X className="h-5 w-5" />
           </button>
@@ -163,14 +163,14 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
         {isVerified ? (
           /* Success Animation State */
           <div className="py-6 text-center space-y-4 animate-scale-in">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-md">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[var(--radius-badge)] bg-[var(--color-primary)]/15 text-[var(--color-primary)] shadow-md">
               <CheckCircle2 className="h-10 w-10 animate-bounce" />
             </div>
             <div className="space-y-1">
-              <h4 className="font-heading text-lg font-bold text-slate-900">
+              <h4 className="font-heading text-lg font-bold text-[var(--color-text-primary)]">
                 Number Verified Successfully!
               </h4>
-              <p className="text-xs text-slate-500">Confirming and placing your order now...</p>
+              <p className="text-xs text-[var(--color-text-secondary)]">Confirming and placing your order now...</p>
             </div>
           </div>
         ) : (
@@ -179,7 +179,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 We've sent a 4-digit code via WhatsApp/SMS to:
               </p>
-              <div className="flex items-center justify-center sm:justify-start gap-1.5 font-mono text-base font-bold text-slate-900 bg-slate-100/80 px-3 py-1.5 rounded-xl w-fit">
+              <div className="flex items-center justify-center sm:justify-start gap-1.5 font-mono text-base font-bold text-[var(--color-text-primary)] bg-[var(--color-bg-tertiary)]/80 px-3 py-1.5 rounded-[var(--radius-button)] w-fit">
                 <span>+91 {cleanDisplayPhone}</span>
               </div>
             </div>
@@ -201,10 +201,10 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
                   onKeyDown={(e) => handleKeyDown(index, e)}
                   disabled={isVerifying || isSending}
                   className={cn(
-                    "h-14 w-14 rounded-2xl border-2 bg-slate-50/80 text-center font-heading text-2xl font-extrabold text-slate-900 transition-all duration-200 focus:bg-white focus:outline-hidden focus:ring-4",
+                    "h-14 w-14 rounded-2xl border-2 bg-[var(--color-bg-secondary)]/80 text-center font-heading text-2xl font-extrabold text-[var(--color-text-primary)] transition-all duration-200 focus:bg-white focus:outline-hidden focus:ring-4",
                     error
                       ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/15 text-rose-900"
-                      : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/15"
+                      : "border-slate-200 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)]/15"
                   )}
                 />
               ))}
@@ -219,9 +219,9 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
             )}
 
             {/* Timers & Resend Controls */}
-            <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
+            <div className="flex items-center justify-between text-xs text-[var(--color-text-secondary)] pt-1">
               <span className="flex items-center gap-1.5 font-medium">
-                <Clock className="h-3.5 w-3.5 text-slate-400" />
+                <Clock className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
                 <span>
                   Expires in:{" "}
                   <strong className={cn("font-mono", isExpired ? "text-rose-600" : "text-slate-800")}>
@@ -235,21 +235,21 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
                   type="button"
                   onClick={handleResend}
                   disabled={isSending}
-                  className="flex items-center gap-1 font-bold text-emerald-600 hover:text-emerald-700 underline cursor-pointer"
+                  className="flex items-center gap-1 font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] underline cursor-pointer"
                 >
                   <RefreshCw className={cn("h-3 w-3", isSending && "animate-spin")} />
                   <span>Resend Code</span>
                 </button>
               ) : (
-                <span className="text-slate-400 text-[11px]">Resend in {resendCooldown}s</span>
+                <span className="text-[var(--color-text-muted)] text-[11px]">Resend in {resendCooldown}s</span>
               )}
             </div>
 
             {/* Demo / Sandbox Helper Badge */}
             {debugOtp && (
-              <div className="rounded-xl bg-emerald-50/80 border border-emerald-200/80 p-2.5 text-[11px] text-emerald-800 flex items-center justify-between">
+              <div className="rounded-xl bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 p-2.5 text-[11px] text-[var(--color-primary-dark)] flex items-center justify-between">
                 <span>Demo Code:</span>
-                <span className="font-mono font-extrabold text-emerald-900 bg-white px-2 py-0.5 rounded border border-emerald-200">
+                <span className="font-mono font-extrabold text-[var(--color-primary-dark)] bg-white px-2 py-0.5 rounded border border-[var(--color-primary)]/20">
                   {debugOtp}
                 </span>
               </div>
@@ -265,7 +265,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
                 loading={isVerifying || isSending}
                 disabled={!isComplete || isExpired}
                 onClick={handleManualSubmit}
-                className="py-3.5 font-bold shadow-md shadow-emerald-600/20"
+                className="py-3.5 font-bold shadow-md shadow-[var(--color-primary)]/20 rounded-[var(--radius-button)]"
               >
                 Verify & Place Order
               </Button>
@@ -277,9 +277,9 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
                     onClose();
                     onSwitchToPrepaid();
                   }}
-                  className="w-full text-center text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline py-1.5 flex items-center justify-center gap-1.5"
+                  className="w-full text-center text-xs font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] hover:underline py-1.5 flex items-center justify-center gap-1.5"
                 >
-                  <Zap className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
+                  <Zap className="h-3.5 w-3.5 text-[var(--color-accent)] fill-[var(--color-accent)]" />
                   <span>Skip verification: Pay online & save ₹{prepaidDiscount} →</span>
                 </button>
               )}

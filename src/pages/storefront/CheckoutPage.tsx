@@ -577,7 +577,7 @@ export const CheckoutPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
+    <div className="min-h-screen bg-[var(--color-bg-secondary)]/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
         title="Secure Checkout"
         description="Complete your purchase with encrypted SSL checkout. Instant order confirmation for Cervical Pro orthopedic devices."
@@ -600,22 +600,22 @@ export const CheckoutPage: React.FC = () => {
         <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-3 sm:gap-3.5">
-              <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs">
+              <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-primary)]/15 text-[var(--color-primary-dark)] shadow-2xs">
                 <Lock className="h-5 w-5" />
               </div>
-              <h1 className="font-heading text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl leading-tight">
+              <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[var(--color-text-primary)] sm:text-3xl leading-tight">
                 Secure Checkout
               </h1>
             </div>
-            <p className="mt-1 text-xs text-slate-500 sm:text-sm flex items-center gap-1.5">
-              <Lock className="h-3.5 w-3.5 text-emerald-600" />
+            <p className="mt-1 text-xs text-[var(--color-text-secondary)] sm:text-sm flex items-center gap-1.5">
+              <Lock className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               256-bit SSL encrypted checkout. Your information is safe & confidential.
             </p>
           </div>
 
           <Link
             to="/cart"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-emerald-600 hover:text-emerald-700 transition"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] transition"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Cart
@@ -635,13 +635,13 @@ export const CheckoutPage: React.FC = () => {
 
         {/* Guest Checkout Login Prompt Banner */}
         {!isAuthenticated && checkoutSettings.guest_checkout_enabled && (
-          <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 sm:p-5 shadow-xs animate-in fade-in">
+          <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/10 p-4 sm:p-5 shadow-xs animate-in fade-in">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shrink-0 shadow-xs">
+              <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-primary)] text-white shrink-0 shadow-xs">
                 <Lock className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="font-heading text-sm sm:text-base font-bold text-slate-900">
+                <h3 className="font-heading text-sm sm:text-base font-bold text-[var(--color-text-primary)]">
                   Log in for faster checkout &amp; saved addresses
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5">
@@ -654,7 +654,7 @@ export const CheckoutPage: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => setShowAuthGateModal(true)}
-              className="shrink-0 border-emerald-600 text-emerald-700 hover:bg-emerald-600 hover:text-white font-bold"
+              className="shrink-0 border-[var(--color-primary)] text-[var(--color-primary-dark)] hover:bg-[var(--color-primary)] hover:text-white font-bold rounded-[var(--radius-button)]"
             >
               Log In / Sign Up
             </Button>
@@ -667,17 +667,17 @@ export const CheckoutPage: React.FC = () => {
             {/* Left 65% Column: Steps 1 & 2 */}
             <div className="space-y-6 lg:col-span-7 xl:col-span-8">
               {/* Step 1: Contact & Shipping Address Card */}
-              <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs space-y-6">
+              <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs space-y-6">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 font-heading text-sm font-bold text-white shadow-xs">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-primary)] font-heading text-sm font-bold text-white shadow-xs">
                       1
                     </div>
                     <div>
-                      <h2 className="font-heading text-base sm:text-lg font-bold text-slate-900">
+                      <h2 className="font-heading text-base sm:text-lg font-bold text-[var(--color-text-primary)]">
                         Contact & Shipping Details
                       </h2>
-                      <p className="text-xs text-slate-500">Where should we deliver your order?</p>
+                      <p className="text-xs text-[var(--color-text-secondary)]">Where should we deliver your order?</p>
                     </div>
                   </div>
 
@@ -685,7 +685,7 @@ export const CheckoutPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowAuthGateModal(true)}
-                      className="text-xs font-bold text-emerald-600 hover:text-emerald-700 cursor-pointer"
+                      className="text-xs font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] cursor-pointer"
                     >
                       Log In for Faster Checkout
                     </button>
@@ -780,7 +780,7 @@ export const CheckoutPage: React.FC = () => {
                       label="Country"
                       value="India 🇮🇳"
                       disabled
-                      className="bg-slate-100/70 font-semibold"
+                      className="bg-[var(--color-bg-tertiary)]/70 font-semibold"
                     />
                   </div>
 
@@ -797,16 +797,16 @@ export const CheckoutPage: React.FC = () => {
               </div>
 
               {/* Step 2: Payment Method Card */}
-              <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs space-y-6">
+              <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xs space-y-6">
                 <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 font-heading text-sm font-bold text-white shadow-xs">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-primary)] font-heading text-sm font-bold text-white shadow-xs">
                     2
                   </div>
                   <div>
-                    <h2 className="font-heading text-base sm:text-lg font-bold text-slate-900">
+                    <h2 className="font-heading text-base sm:text-lg font-bold text-[var(--color-text-primary)]">
                       Payment Method
                     </h2>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-[var(--color-text-secondary)]">
                       Choose how you would like to pay for your order
                     </p>
                   </div>
@@ -817,9 +817,9 @@ export const CheckoutPage: React.FC = () => {
                   {/* Option 1: Razorpay / Online Payment */}
                   <label
                     className={cn(
-                      "flex cursor-pointer flex-col gap-3 rounded-2xl border p-4 sm:p-5 transition-all",
+                      "flex cursor-pointer flex-col gap-3 rounded-[var(--radius-card)] border p-4 sm:p-5 transition-all",
                       selectedPaymentMethod === "razorpay"
-                        ? "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/20 shadow-xs"
+                        ? "border-[var(--color-primary)] bg-[var(--color-primary)]/5 ring-2 ring-[var(--color-primary)]/20 shadow-xs"
                         : "border-slate-200 bg-white hover:border-slate-300"
                     )}
                   >
@@ -828,36 +828,36 @@ export const CheckoutPage: React.FC = () => {
                         <input
                           type="radio"
                           value="razorpay"
-                          className="h-4 w-4 text-emerald-600 focus:ring-emerald-500"
+                          className="h-4 w-4 text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
                           {...register("paymentMethod")}
                         />
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-heading text-sm sm:text-base font-bold text-slate-900">
+                            <span className="font-heading text-sm sm:text-base font-bold text-[var(--color-text-primary)]">
                               Online Payment via Razorpay
                             </span>
-                            <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
+                            <span className="rounded-md bg-[var(--color-primary)]/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--color-primary-dark)]">
                               Recommended
                             </span>
                             {isPrepaidDiscountApplied && (
-                              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
+                              <span className="rounded-md bg-[var(--color-accent)]/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--color-accent)]">
                                 Save ₹{prepaidDiscountValue}
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-slate-500 mt-0.5">
+                          <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
                             UPI (Google Pay, PhonePe, Paytm), Credit/Debit Cards, NetBanking
                           </p>
                         </div>
                       </div>
 
-                      <CreditCard className="h-5 w-5 text-emerald-600 shrink-0 hidden sm:block" />
+                      <CreditCard className="h-5 w-5 text-[var(--color-primary)] shrink-0 hidden sm:block" />
                     </div>
 
                     {selectedPaymentMethod === "razorpay" && (
-                      <div className="mt-1 rounded-xl bg-white border border-emerald-100 p-3 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="mt-1 rounded-[var(--radius-button)] bg-white border border-[var(--color-primary)]/20 p-3 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                          <CheckCircle2 className="h-4 w-4 text-[var(--color-primary)] shrink-0" />
                           <span>Instant order dispatch & 100% buyer protection guaranteed.</span>
                         </div>
                         <div className="flex items-center gap-1.5 font-semibold text-[11px] text-slate-700 shrink-0">
@@ -873,9 +873,9 @@ export const CheckoutPage: React.FC = () => {
                   <div className="space-y-3">
                     <label
                       className={cn(
-                        "flex cursor-pointer flex-col gap-3 rounded-2xl border p-4 sm:p-5 transition-all",
+                        "flex cursor-pointer flex-col gap-3 rounded-[var(--radius-card)] border p-4 sm:p-5 transition-all",
                         selectedPaymentMethod === "cod"
-                          ? "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/20 shadow-xs"
+                          ? "border-[var(--color-primary)] bg-[var(--color-primary)]/5 ring-2 ring-[var(--color-primary)]/20 shadow-xs"
                           : "border-slate-200 bg-white hover:border-slate-300"
                       )}
                     >
@@ -884,12 +884,12 @@ export const CheckoutPage: React.FC = () => {
                           <input
                             type="radio"
                             value="cod"
-                            className="h-4 w-4 text-emerald-600 focus:ring-emerald-500"
+                            className="h-4 w-4 text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
                             {...register("paymentMethod")}
                           />
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-heading text-sm sm:text-base font-bold text-slate-900">
+                              <span className="font-heading text-sm sm:text-base font-bold text-[var(--color-text-primary)]">
                                 Cash on Delivery (COD)
                               </span>
 
@@ -914,7 +914,7 @@ export const CheckoutPage: React.FC = () => {
                               )}
                             </div>
 
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
                               Pay in cash or UPI to delivery executive at your doorstep
                             </p>
                           </div>
@@ -948,12 +948,12 @@ export const CheckoutPage: React.FC = () => {
 
             {/* Right 35% Column: Sticky Order Summary Sidebar */}
             <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24 space-y-4">
-              <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-6">
+              <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-6 shadow-[var(--shadow-card)] space-y-6">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                  <h2 className="font-heading text-lg font-extrabold text-slate-900">
+                  <h2 className="font-heading text-lg font-extrabold text-[var(--color-text-primary)]">
                     Order Summary
                   </h2>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                  <span className="rounded-[var(--radius-badge)] bg-[var(--color-primary)]/10 px-2.5 py-0.5 text-xs font-bold text-[var(--color-primary-dark)]">
                     {itemCount} {itemCount === 1 ? "Item" : "Items"}
                   </span>
                 </div>
@@ -962,7 +962,7 @@ export const CheckoutPage: React.FC = () => {
                 <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 pr-1 space-y-3">
                   {items.map((item) => (
                     <div key={item.id} className="flex gap-3 pt-3 first:pt-0 items-center">
-                      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 border border-slate-200/70">
+                      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[var(--radius-button)] bg-[var(--color-bg-secondary)] border border-slate-200/70">
                         <ImageWithFallback
                           src={item.imageUrl}
                           alt={item.productName}
@@ -975,16 +975,16 @@ export const CheckoutPage: React.FC = () => {
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <h4 className="font-heading text-xs font-bold text-slate-900 truncate">
+                        <h4 className="font-heading text-xs font-bold text-[var(--color-text-primary)] truncate">
                           {item.productName}
                         </h4>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[11px] text-[var(--color-text-muted)]">
                           {item.bundleName || item.variantName || `Qty: ${item.quantity}`}
                         </div>
                       </div>
 
                       <div className="text-right">
-                        <div className="font-heading text-xs font-bold text-slate-900">
+                        <div className="font-heading text-xs font-bold text-[var(--color-text-primary)]">
                           {formatPrice(item.unitPrice * item.quantity)}
                         </div>
                       </div>
@@ -994,9 +994,9 @@ export const CheckoutPage: React.FC = () => {
 
                 {/* Applied Coupon Tag */}
                 {appliedCoupon && (
-                  <div className="flex items-center justify-between rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-800">
+                  <div className="flex items-center justify-between rounded-[var(--radius-button)] bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 px-3 py-2 text-xs font-semibold text-[var(--color-primary-dark)]">
                     <span className="flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                      <Sparkles className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                       Promo Code: <strong className="font-mono">{appliedCoupon.code}</strong>
                     </span>
                     <span>-{formatPrice(appliedCoupon.discountAmount)}</span>
@@ -1005,9 +1005,9 @@ export const CheckoutPage: React.FC = () => {
 
                 {/* Prepaid Online Discount Tag */}
                 {isPrepaidDiscountApplied && selectedPaymentMethod === "razorpay" && (
-                  <div className="flex items-center justify-between rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-800">
+                  <div className="flex items-center justify-between rounded-[var(--radius-button)] bg-[var(--color-accent)]/10 border border-[var(--color-accent)]/30 px-3 py-2 text-xs font-semibold text-[var(--color-accent)]">
                     <span className="flex items-center gap-1.5">
-                      <Zap className="h-3.5 w-3.5 text-amber-600 fill-amber-600" />
+                      <Zap className="h-3.5 w-3.5 text-[var(--color-accent)] fill-[var(--color-accent)]" />
                       Prepaid Online Discount:
                     </span>
                     <span>-{formatPrice(prepaidDiscountValue)}</span>
@@ -1018,11 +1018,11 @@ export const CheckoutPage: React.FC = () => {
                 <div className="space-y-2.5 border-t border-slate-100 pt-4 text-xs sm:text-sm text-slate-600">
                   <div className="flex justify-between">
                     <span>Items Subtotal</span>
-                    <span className="font-semibold text-slate-900">{formatPrice(subtotal)}</span>
+                    <span className="font-semibold text-[var(--color-text-primary)]">{formatPrice(subtotal)}</span>
                   </div>
 
                   {savings > 0 && (
-                    <div className="flex justify-between text-emerald-600 font-medium">
+                    <div className="flex justify-between text-[var(--color-primary)] font-medium">
                       <span>Total Savings</span>
                       <span>-{formatPrice(savings)}</span>
                     </div>
@@ -1032,16 +1032,16 @@ export const CheckoutPage: React.FC = () => {
                     <span>Shipping Rate</span>
                     <span>
                       {summary.isFreeShippingEligible ? (
-                        <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-extrabold uppercase text-emerald-800">
+                        <span className="rounded-[var(--radius-badge)] bg-[var(--color-primary)]/15 px-2 py-0.5 text-xs font-extrabold uppercase text-[var(--color-primary-dark)]">
                           FREE
                         </span>
                       ) : (
-                        <span className="font-semibold text-slate-900">{formatPrice(summary.shipping)}</span>
+                        <span className="font-semibold text-[var(--color-text-primary)]">{formatPrice(summary.shipping)}</span>
                       )}
                     </span>
                   </div>
 
-                  <div className="flex justify-between text-slate-500 text-xs">
+                  <div className="flex justify-between text-[var(--color-text-secondary)] text-xs">
                     <span>Taxes & GST (Included)</span>
                     <span className="font-medium text-slate-700">₹0</span>
                   </div>
@@ -1050,10 +1050,10 @@ export const CheckoutPage: React.FC = () => {
                   <div className="border-t border-slate-200 pt-3">
                     <div className="flex items-baseline justify-between">
                       <div>
-                        <span className="font-heading text-base font-extrabold text-slate-900">Total Payable</span>
-                        <p className="text-[11px] text-slate-400">All taxes included</p>
+                        <span className="font-heading text-base font-extrabold text-[var(--color-text-primary)]">Total Payable</span>
+                        <p className="text-[11px] text-[var(--color-text-muted)]">All taxes included</p>
                       </div>
-                      <span className="font-heading text-2xl sm:text-3xl font-extrabold text-emerald-700">
+                      <span className="font-heading text-2xl sm:text-3xl font-extrabold text-[var(--color-primary-dark)]">
                         {formatPrice(finalPayableTotal)}
                       </span>
                     </div>
@@ -1070,7 +1070,7 @@ export const CheckoutPage: React.FC = () => {
                     loading={isSubmitting}
                     disabled={selectedPaymentMethod === "cod" && !rtoValidation.allowed}
                     rightIcon={<Check className="h-5 w-5" />}
-                    className="py-4 text-base font-bold shadow-lg shadow-emerald-600/20"
+                    className="py-4 text-base font-bold shadow-[var(--shadow-card)] rounded-[var(--radius-button)]"
                   >
                     {selectedPaymentMethod === "cod" && rtoValidation.requiresDeposit
                       ? `Pay ₹${rtoValidation.depositAmount} Deposit & Order`
@@ -1079,19 +1079,19 @@ export const CheckoutPage: React.FC = () => {
                       : `Place Order — ${formatPrice(finalPayableTotal)}`}
                   </Button>
 
-                  <p className="text-center text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
-                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                  <p className="text-center text-[11px] text-[var(--color-text-muted)] flex items-center justify-center gap-1.5">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                     Guaranteed Safe & Secure Checkout
                   </p>
                 </div>
 
                 {/* Trust Seal Banner */}
-                <div className="rounded-2xl bg-slate-50 p-4 border border-slate-100 space-y-2 text-xs text-slate-600">
+                <div className="rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)] p-4 border border-slate-100 space-y-2 text-xs text-slate-600">
                   <div className="flex items-center gap-2 font-bold text-slate-800">
-                    <RotateCcw className="h-4 w-4 text-emerald-600" />
+                    <RotateCcw className="h-4 w-4 text-[var(--color-primary)]" />
                     <span>30-Day Risk-Free Guarantee</span>
                   </div>
-                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                  <p className="text-[11px] text-[var(--color-text-secondary)] leading-relaxed">
                     If you don't feel noticeable relief within 30 days of daily use, contact our team for a straightforward refund.
                   </p>
                 </div>

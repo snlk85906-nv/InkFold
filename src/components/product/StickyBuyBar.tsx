@@ -217,7 +217,7 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
       <Container className="px-3 sm:px-6 flex items-center justify-between gap-3 sm:gap-6">
         {/* Left: Thumbnail, Title, and Desktop Trust Info Bar */}
         <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
-          <div className="relative h-10 w-10 sm:h-12 sm:w-12 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-2xs">
+          <div className="relative h-10 w-10 sm:h-12 sm:w-12 shrink-0 overflow-hidden rounded-[var(--radius-button)] border border-slate-200 bg-[var(--color-bg-tertiary)] shadow-2xs">
             <ImageWithFallback
               src={product.primary_image}
               alt={product.name}
@@ -227,32 +227,32 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
           </div>
 
           <div className="min-w-0 flex-1">
-            <h4 className="font-heading text-xs sm:text-sm font-bold text-slate-900 truncate">
+            <h4 className="font-heading text-xs sm:text-sm font-bold text-[var(--color-text-primary)] truncate">
               {product.name}
             </h4>
 
             {/* Desktop Only: Kit / Free Shipping / Secure Checkout Info Bar */}
-            <div className="hidden md:inline-flex items-center divide-x divide-slate-200 rounded-md border border-slate-200 bg-slate-50/70 px-2 py-0.5 text-[11px] text-slate-600 mt-1">
-              <span className="pr-2 font-bold text-emerald-700">
+            <div className="hidden md:inline-flex items-center divide-x divide-slate-200 rounded-md border border-slate-200 bg-[var(--color-bg-secondary)]/70 px-2 py-0.5 text-[11px] text-slate-600 mt-1">
+              <span className="pr-2 font-bold text-[var(--color-primary-dark)]">
                 {kitLabel}
               </span>
               <span className="px-2 flex items-center gap-1 text-slate-600 font-medium">
-                <Truck className="h-3 w-3 text-emerald-600 shrink-0" />
+                <Truck className="h-3 w-3 text-[var(--color-primary)] shrink-0" />
                 <span>Free Shipping</span>
               </span>
               <span className="pl-2 flex items-center gap-1 text-slate-600 font-medium">
-                <ShieldCheck className="h-3 w-3 text-emerald-600 shrink-0" />
+                <ShieldCheck className="h-3 w-3 text-[var(--color-primary)] shrink-0" />
                 <span>Secure Checkout</span>
               </span>
             </div>
 
             {/* Mobile Only: Inline Price */}
             <div className="flex items-center gap-1.5 mt-0.5 md:hidden">
-              <span className="font-heading text-xs font-extrabold text-slate-900">
+              <span className="font-heading text-xs font-extrabold text-[var(--color-text-primary)]">
                 {formatPrice(displayPrice)}
               </span>
               {displayCompareAt && displayCompareAt > displayPrice && (
-                <span className="text-[10px] text-slate-400 line-through">
+                <span className="text-[10px] text-[var(--color-text-muted)] line-through">
                   {formatPrice(displayCompareAt)}
                 </span>
               )}
@@ -265,17 +265,17 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
           {/* Desktop Pricing & Savings */}
           <div className="hidden md:flex flex-col items-end">
             <div className="flex items-baseline gap-1.5">
-              <span className="font-heading text-lg lg:text-xl font-extrabold text-slate-900">
+              <span className="font-heading text-lg lg:text-xl font-extrabold text-[var(--color-text-primary)]">
                 {formatPrice(displayPrice)}
               </span>
               {displayCompareAt && displayCompareAt > displayPrice && (
-                <span className="text-xs text-slate-400 line-through">
+                <span className="text-xs text-[var(--color-text-muted)] line-through">
                   {formatPrice(displayCompareAt)}
                 </span>
               )}
             </div>
             {savings > 0 && (
-              <div className="text-[11px] lg:text-xs font-bold text-emerald-600">
+              <div className="text-[11px] lg:text-xs font-bold text-[var(--color-primary)]">
                 Save {formatPrice(savings)} ({discountPercent}% OFF)
               </div>
             )}
@@ -286,7 +286,7 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
             {isOutOfStock ? (
               <button
                 disabled
-                className="min-h-[42px] rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-slate-400 cursor-not-allowed shrink-0"
+                className="min-h-[42px] rounded-[var(--radius-button)] bg-[var(--color-bg-tertiary)] px-4 py-2 text-xs font-bold text-[var(--color-text-muted)] cursor-not-allowed shrink-0"
               >
                 Sold Out
               </button>
@@ -298,10 +298,10 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
                   onClick={handleQuickAdd}
                   aria-label={`Add ${product.name} to cart`}
                   className={cn(
-                    "hidden md:flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border-2 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold transition-all duration-200 active:scale-98 cursor-pointer shrink-0 shadow-2xs",
+                    "hidden md:flex min-h-[42px] items-center justify-center gap-1.5 rounded-[var(--radius-button)] border-2 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold transition-all duration-200 active:scale-98 cursor-pointer shrink-0 shadow-2xs",
                     isAdded
-                      ? "border-emerald-600 bg-emerald-600 text-white"
-                      : "border-slate-900 bg-white text-slate-900 hover:bg-slate-900 hover:text-white"
+                      ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
+                      : "border-[var(--color-bg-dark)] bg-white text-[var(--color-text-primary)] hover:bg-[var(--color-bg-dark)] hover:text-white"
                   )}
                 >
                   {isAdded ? (
@@ -323,7 +323,7 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
                   onClick={handleBuyNow}
                   disabled={isBuyingNow}
                   aria-label={`Buy ${product.name} now`}
-                  className="min-h-[42px] flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 sm:px-5 py-2 text-xs sm:text-sm font-extrabold text-white shadow-md shadow-emerald-900/15 transition-all duration-200 active:scale-98 cursor-pointer shrink-0 disabled:opacity-75 whitespace-nowrap"
+                  className="min-h-[42px] flex items-center justify-center gap-1.5 rounded-[var(--radius-button)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-4 sm:px-5 py-2 text-xs sm:text-sm font-extrabold text-white shadow-md shadow-emerald-900/15 transition-all duration-200 active:scale-98 cursor-pointer shrink-0 disabled:opacity-75 whitespace-nowrap"
                 >
                   <Zap className="h-4 w-4 fill-amber-300 text-amber-300 shrink-0" />
                   <span>{isBuyingNow ? "Redirecting..." : "Buy Now"}</span>

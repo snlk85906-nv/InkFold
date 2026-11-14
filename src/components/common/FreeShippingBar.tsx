@@ -62,27 +62,27 @@ export const FreeShippingBar: React.FC<FreeShippingBarProps> = ({
   return (
     <div
       className={cn(
-        "rounded-xl border border-slate-200/80 bg-slate-50/90 p-3 sm:p-3.5 shadow-2xs space-y-2",
+        "rounded-[var(--radius-card)] border border-slate-200/80 bg-[var(--color-bg-secondary)]/90 p-3 sm:p-3.5 shadow-2xs space-y-2",
         className
       )}
     >
       <div className="flex items-center justify-between text-xs font-bold">
         <div className="flex items-center gap-1.5 min-w-0">
           {isUnlocked ? (
-            <Sparkles className="h-4 w-4 text-emerald-600 shrink-0" />
+            <Sparkles className="h-4 w-4 text-[var(--color-primary)] shrink-0" />
           ) : (
-            <Truck className="h-4 w-4 text-emerald-600 shrink-0" />
+            <Truck className="h-4 w-4 text-[var(--color-primary)] shrink-0" />
           )}
           <span
             className={cn(
               "truncate",
-              isUnlocked ? "text-emerald-700 font-extrabold" : "text-slate-700"
+              isUnlocked ? "text-[var(--color-primary-dark)] font-extrabold" : "text-slate-700"
             )}
           >
             {messageText}
           </span>
         </div>
-        <span className="text-[11px] font-semibold text-slate-400 shrink-0 ml-2">
+        <span className="text-[11px] font-semibold text-[var(--color-text-muted)] shrink-0 ml-2">
           {progressPercent}%
         </span>
       </div>

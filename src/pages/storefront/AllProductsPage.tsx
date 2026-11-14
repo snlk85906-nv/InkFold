@@ -378,7 +378,7 @@ export function AllProductsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 pb-16 sm:pb-24">
+    <div className="min-h-screen bg-[var(--color-bg-secondary)]/50 pb-16 sm:pb-24">
       {/* SEO Head */}
       <SEOHead
         title="All Products"
@@ -398,10 +398,10 @@ export function AllProductsPage() {
           <div className="mt-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <div className="flex items-center gap-3 sm:gap-3.5">
-                <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs">
+                <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-primary)]/15 text-[var(--color-primary-dark)] shadow-2xs">
                   <Package className="h-5 w-5" />
                 </div>
-                <h1 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                <h1 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-[var(--color-text-primary)] tracking-tight leading-tight">
                   All Orthopedic Products
                 </h1>
               </div>
@@ -409,7 +409,7 @@ export function AllProductsPage() {
                 Physician-engineered cervical decompression, posture correction, and spinal recovery essentials.
               </p>
             </div>
-            <div className="text-xs font-semibold text-slate-500">
+            <div className="text-xs font-semibold text-[var(--color-text-secondary)]">
               Showing {totalCount} {totalCount === 1 ? "Product" : "Products"}
             </div>
           </div>
@@ -424,18 +424,18 @@ export function AllProductsPage() {
             <button
               type="button"
               onClick={() => setMobileFiltersOpen(true)}
-              className="lg:hidden inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50 active:scale-98"
+              className="lg:hidden inline-flex items-center gap-2 rounded-[var(--radius-button)] border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition-colors hover:bg-[var(--color-bg-secondary)] active:scale-98"
             >
-              <SlidersHorizontal className="h-4 w-4 text-emerald-600" />
+              <SlidersHorizontal className="h-4 w-4 text-[var(--color-primary)]" />
               <span>Filters</span>
               {activeFiltersCount > 0 && (
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-extrabold text-white">
+                <span className="flex h-5 w-5 items-center justify-center rounded-[var(--radius-badge)] bg-[var(--color-primary)] text-[10px] font-extrabold text-white">
                   {activeFiltersCount}
                 </span>
               )}
             </button>
 
-            <span className="hidden sm:inline-block text-xs font-medium text-slate-500">
+            <span className="hidden sm:inline-block text-xs font-medium text-[var(--color-text-secondary)]">
               {totalCount > 0 ? (
                 <>
                   Showing <b>1 - {Math.min(products.length, ITEMS_PER_PAGE)}</b> of{" "}
@@ -460,7 +460,7 @@ export function AllProductsPage() {
                 id="plp-sort"
                 value={sort}
                 onChange={(e) => handleSortChange(e.target.value as ProductSortOption)}
-                className="appearance-none rounded-xl border border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-bold text-slate-800 shadow-2xs outline-none transition-all hover:border-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer"
+                className="appearance-none rounded-[var(--radius-button)] border border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-bold text-slate-800 shadow-2xs outline-none transition-all hover:border-slate-400 focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/20 cursor-pointer"
               >
                 {SORT_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -468,7 +468,7 @@ export function AllProductsPage() {
                   </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--color-text-muted)]" />
             </div>
           </div>
         </div>

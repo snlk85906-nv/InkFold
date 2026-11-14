@@ -118,7 +118,7 @@ export const SocialProofToast: React.FC<SocialProofToastProps> = ({
     >
       <div className="flex items-start gap-3">
         {/* Verification Icon Badge */}
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/60 shadow-2xs">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-card)] bg-[var(--color-primary)]/10 text-[var(--color-primary)] border border-[var(--color-primary)]/20 shadow-2xs">
           <ShoppingBag className="h-5 w-5" />
         </div>
 
@@ -126,13 +126,13 @@ export const SocialProofToast: React.FC<SocialProofToastProps> = ({
         <div className="flex-1 min-w-0 pr-1">
           <div className="flex items-center gap-1.5 text-xs text-slate-600">
             <span className="truncate">{current.text}</span>
-            <CheckCircle2 className="h-3 w-3 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="h-3 w-3 text-[var(--color-primary)] shrink-0" />
           </div>
-          <div className="font-heading text-xs sm:text-sm font-bold text-slate-900 truncate mt-0.5">
+          <div className="font-heading text-xs sm:text-sm font-bold text-[var(--color-text-primary)] truncate mt-0.5">
             {current.product_name}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">
-            {current.time_ago} &bull; <span className="text-emerald-700 font-semibold">Verified Purchase</span>
+          <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5">
+            {current.time_ago} &bull; <span className="text-[var(--color-primary-dark)] font-semibold">Verified Purchase</span>
           </div>
         </div>
 
@@ -140,7 +140,7 @@ export const SocialProofToast: React.FC<SocialProofToastProps> = ({
         <button
           type="button"
           onClick={() => setIsDismissed(true)}
-          className="text-slate-400 hover:text-slate-600 p-1 -mr-1 -mt-1 rounded-md cursor-pointer transition-colors"
+          className="text-[var(--color-text-muted)] hover:text-slate-600 p-1 -mr-1 -mt-1 rounded-md cursor-pointer transition-colors"
           aria-label="Dismiss notification"
         >
           <X className="h-3.5 w-3.5" />

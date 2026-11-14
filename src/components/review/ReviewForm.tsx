@@ -57,9 +57,9 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
   // 1. Loading State while checking eligibility
   if (isCheckingEligibility) {
     return (
-      <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center animate-pulse">
-        <Loader2 className="h-8 w-8 text-emerald-600 animate-spin mx-auto mb-3" />
-        <p className="text-sm font-medium text-slate-500">Checking verified purchase status...</p>
+      <div className="rounded-[var(--radius-card)] border border-slate-200 bg-white p-8 text-center animate-pulse">
+        <Loader2 className="h-8 w-8 text-[var(--color-primary)] animate-spin mx-auto mb-3" />
+        <p className="text-sm font-medium text-[var(--color-text-secondary)]">Checking verified purchase status...</p>
       </div>
     );
   }
@@ -67,15 +67,15 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
   // 2. Unauthenticated State
   if (!isAuthenticated) {
     return (
-      <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 text-center space-y-4 shadow-xs">
+      <div className="rounded-[var(--radius-card)] border border-slate-200/90 bg-white p-6 sm:p-8 text-center space-y-4 shadow-xs">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-600">
           <Lock className="h-6 w-6" />
         </div>
         <div className="space-y-1">
-          <h3 className="font-heading text-lg font-bold text-slate-900">
+          <h3 className="font-heading text-lg font-bold text-[var(--color-text-primary)]">
             Sign In to Leave a Review
           </h3>
-          <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+          <p className="text-xs sm:text-sm text-[var(--color-text-secondary)] max-w-md mx-auto">
             To ensure genuine verified patient & customer feedback, only registered customers who
             have purchased {productName} can write a review.
           </p>
@@ -83,7 +83,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
         <div className="pt-2 flex items-center justify-center gap-3">
           <Link
             to="/login"
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-emerald-600 transition-colors shadow-xs"
+            className="inline-flex items-center gap-2 rounded-[var(--radius-button)] bg-[var(--color-bg-dark)] px-6 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[var(--color-primary)] transition-colors shadow-xs"
           >
             Sign In to Account
           </Link>
@@ -91,7 +91,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
             <button
               type="button"
               onClick={onCancel}
-              className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              className="rounded-[var(--radius-button)] border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-[var(--color-bg-secondary)]"
             >
               Cancel
             </button>
@@ -104,11 +104,11 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
   // 3. User logged in but not purchased (if strict)
   if (!canReview && !hasPurchased) {
     return (
-      <div className="rounded-3xl border border-amber-200 bg-amber-50/60 p-6 sm:p-8 text-center space-y-3">
+      <div className="rounded-[var(--radius-card)] border border-amber-200 bg-amber-50/60 p-6 sm:p-8 text-center space-y-3">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
           <AlertCircle className="h-6 w-6" />
         </div>
-        <h3 className="font-heading text-lg font-bold text-slate-900">
+        <h3 className="font-heading text-lg font-bold text-[var(--color-text-primary)]">
           Verified Purchase Required
         </h3>
         <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
@@ -119,7 +119,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="mt-2 rounded-xl bg-white border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            className="mt-2 rounded-[var(--radius-button)] bg-white border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-[var(--color-bg-secondary)]"
           >
             Close
           </button>
@@ -222,21 +222,21 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
   return (
     <form
       onSubmit={handleSubmit}
-      className={cn("rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 space-y-6 shadow-xs", className)}
+      className={cn("rounded-[var(--radius-card)] border border-slate-200/90 bg-white p-6 sm:p-8 space-y-6 shadow-xs", className)}
     >
       {/* Header with Verified Badge */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-heading text-lg sm:text-xl font-bold text-slate-900">
+            <h3 className="font-heading text-lg sm:text-xl font-bold text-[var(--color-text-primary)]">
               Write a Verified Customer Review
             </h3>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200/60">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+            <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] bg-[var(--color-primary)]/10 px-2 py-0.5 text-[11px] font-bold text-[var(--color-primary-dark)] border border-[var(--color-primary)]/20">
+              <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               <span>Verified Buyer</span>
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
             Share your authentic clinical or daily experience to help others find relief.
           </p>
         </div>
@@ -297,10 +297,10 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
           placeholder="e.g. Life-changing neck relief after just 3 days!"
           maxLength={100}
           className={cn(
-            "w-full rounded-xl border bg-white px-4 py-2.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-2 transition-all",
+            "w-full rounded-xl border bg-white px-4 py-2.5 text-xs sm:text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] shadow-2xs focus:outline-none focus:ring-2 transition-all",
             errors.title
               ? "border-rose-400 focus:ring-rose-400"
-              : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500"
+              : "border-slate-200 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)]"
           )}
         />
         {errors.title && <p className="text-xs font-bold text-rose-500">{errors.title}</p>}
@@ -312,7 +312,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
           <label htmlFor="review-body" className="block text-xs font-bold text-slate-700">
             Detailed Review <span className="text-rose-500">*</span>
           </label>
-          <span className="text-[11px] text-slate-400 font-mono">
+          <span className="text-[11px] text-[var(--color-text-muted)] font-mono">
             {body.length} / 1000 characters
           </span>
         </div>
@@ -327,10 +327,10 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
           placeholder="What made you try this device? How did it feel, how often do you use it, and what specific pain or posture improvement did you notice?"
           maxLength={1000}
           className={cn(
-            "w-full rounded-xl border bg-white p-4 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-2 transition-all resize-y",
+            "w-full rounded-xl border bg-white p-4 text-xs sm:text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] shadow-2xs focus:outline-none focus:ring-2 transition-all resize-y",
             errors.body
               ? "border-rose-400 focus:ring-rose-400"
-              : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500"
+              : "border-slate-200 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)]"
           )}
         />
         {errors.body && <p className="text-xs font-bold text-rose-500">{errors.body}</p>}
@@ -340,9 +340,9 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <label className="block text-xs font-bold text-slate-700">
-            Add Photos <span className="text-slate-400 font-normal">(Optional, max 3)</span>
+            Add Photos <span className="text-[var(--color-text-muted)] font-normal">(Optional, max 3)</span>
           </label>
-          <span className="text-[11px] text-slate-400">{images.length}/3 photos added</span>
+          <span className="text-[11px] text-[var(--color-text-muted)]">{images.length}/3 photos added</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -350,7 +350,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
           {images.map((imgUrl, idx) => (
             <div
               key={idx}
-              className="group relative h-20 w-20 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-2xs"
+              className="group relative h-20 w-20 overflow-hidden rounded-[var(--radius-button)] border border-slate-200 bg-[var(--color-bg-tertiary)] shadow-2xs"
             >
               <img
                 src={imgUrl}
@@ -370,8 +370,8 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
 
           {/* Upload Button */}
           {images.length < 3 && (
-            <label className="flex h-20 w-20 flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 hover:border-slate-400 text-slate-500 cursor-pointer transition-all">
-              <Upload className="h-5 w-5 mb-1 text-slate-400" />
+            <label className="flex h-20 w-20 flex-col items-center justify-center rounded-[var(--radius-button)] border-2 border-dashed border-slate-300 bg-[var(--color-bg-secondary)] hover:bg-[var(--color-bg-tertiary)] hover:border-slate-400 text-[var(--color-text-secondary)] cursor-pointer transition-all">
+              <Upload className="h-5 w-5 mb-1 text-[var(--color-text-muted)]" />
               <span className="text-[10px] font-bold">Upload</span>
               <input
                 type="file"
@@ -388,7 +388,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
             <button
               type="button"
               onClick={() => setShowUrlInput(true)}
-              className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 underline cursor-pointer"
+              className="text-xs font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] underline cursor-pointer"
             >
               + Add via Image URL
             </button>
@@ -403,19 +403,19 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
               value={customImageUrl}
               onChange={(e) => setCustomImageUrl(e.target.value)}
               placeholder="https://example.com/photo.jpg"
-              className="flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-900 shadow-2xs focus:border-emerald-500 focus:outline-none"
+              className="flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-[var(--color-text-primary)] shadow-2xs focus:border-[var(--color-primary)] focus:outline-none"
             />
             <button
               type="button"
               onClick={handleAddImageUrl}
-              className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-600 cursor-pointer"
+              className="rounded-[var(--radius-button)] bg-[var(--color-bg-dark)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--color-primary)] cursor-pointer"
             >
               Add
             </button>
             <button
               type="button"
               onClick={() => setShowUrlInput(false)}
-              className="text-xs text-slate-400 hover:text-slate-600 cursor-pointer"
+              className="text-xs text-[var(--color-text-muted)] hover:text-slate-600 cursor-pointer"
             >
               Cancel
             </button>
@@ -437,13 +437,13 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
             value={reviewerName}
             onChange={(e) => setReviewerName(e.target.value)}
             placeholder={profile?.full_name || "e.g. Dr. Rajesh Sharma"}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm text-slate-900 shadow-2xs focus:border-emerald-500 focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm text-[var(--color-text-primary)] shadow-2xs focus:border-[var(--color-primary)] focus:outline-none"
           />
         </div>
 
         <div className="space-y-1">
           <label htmlFor="reviewer-location" className="block text-xs font-bold text-slate-700">
-            Location <span className="text-slate-400 font-normal">(e.g. Mumbai, MH)</span>
+            Location <span className="text-[var(--color-text-muted)] font-normal">(e.g. Mumbai, MH)</span>
           </label>
           <input
             id="reviewer-location"
@@ -451,17 +451,17 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
             value={reviewerLocation}
             onChange={(e) => setReviewerLocation(e.target.value)}
             placeholder="e.g. Bengaluru, KA"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm text-slate-900 shadow-2xs focus:border-emerald-500 focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm text-[var(--color-text-primary)] shadow-2xs focus:border-[var(--color-primary)] focus:outline-none"
           />
         </div>
       </div>
 
       {/* 6. Moderation Policy Notice (Mandatory Per Spec) */}
-      <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 p-4 text-xs text-emerald-900 flex items-start gap-3">
-        <ShieldCheck className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
+      <div className="rounded-[var(--radius-card)] bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 p-4 text-xs text-[var(--color-primary-dark)] flex items-start gap-3">
+        <ShieldCheck className="h-5 w-5 text-[var(--color-primary)] shrink-0 mt-0.5" />
         <div className="space-y-0.5">
           <span className="font-bold">Moderation & Quality Assurance Policy</span>
-          <p className="text-emerald-800 leading-relaxed">
+          <p className="text-[var(--color-text-secondary)] leading-relaxed">
             Your review will appear publicly after admin moderation to protect our community against
             spam and assure authentic clinical results.
           </p>
@@ -475,7 +475,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
             type="button"
             onClick={onCancel}
             disabled={submitReview.isPending}
-            className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+            className="rounded-[var(--radius-button)] border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-[var(--color-bg-secondary)] transition-colors cursor-pointer"
           >
             Cancel
           </button>
@@ -484,7 +484,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
         <button
           type="submit"
           disabled={submitReview.isPending}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-7 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-[var(--radius-button)] bg-[var(--color-primary)] px-7 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[var(--color-primary-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] transition-all cursor-pointer disabled:opacity-50"
         >
           {submitReview.isPending ? (
             <>
@@ -493,7 +493,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
             </>
           ) : (
             <>
-              <Sparkles className="h-4 w-4 text-emerald-200" />
+              <Sparkles className="h-4 w-4 text-white/80" />
               <span>Submit Review</span>
             </>
           )}

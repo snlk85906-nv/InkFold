@@ -272,7 +272,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               setIsInputFocused(true);
             }}
             aria-label="Open search bar"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
           >
             <Search className="h-4 w-4" />
           </button>
@@ -281,7 +281,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             onSubmit={handleSearchSubmit}
             className="relative flex items-center w-72 lg:w-80 transition-all duration-300 ease-out"
           >
-            <Search className="absolute left-3 h-4 w-4 text-slate-400 pointer-events-none" />
+            <Search className="absolute left-3 h-4 w-4 text-[var(--color-text-muted)] pointer-events-none" />
             <input
               ref={inputRef}
               type="text"
@@ -290,7 +290,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               onFocus={() => setIsInputFocused(true)}
               placeholder={effectivePlaceholder}
               aria-label="Search store products"
-              className="w-full rounded-full border border-slate-300 bg-slate-50/90 py-1.5 pl-9 pr-16 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all shadow-xs"
+              className="w-full rounded-full border border-slate-300 bg-[var(--color-bg-secondary)]/90 py-1.5 pl-9 pr-16 text-xs font-medium text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 transition-all shadow-xs"
             />
             <div className="absolute right-2 flex items-center gap-1">
               {query && (
@@ -298,7 +298,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                   type="button"
                   onClick={handleClear}
                   aria-label="Clear search query"
-                  className="rounded-full p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition cursor-pointer"
+                  className="rounded-full p-1 text-[var(--color-text-muted)] hover:text-slate-600 hover:bg-slate-200/60 transition cursor-pointer"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -316,7 +316,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 className="rounded-full p-1 text-slate-500 hover:text-slate-800 transition cursor-pointer"
               >
                 {query ? (
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xs">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-xs">
                     <ArrowRight className="h-3 w-3" />
                   </span>
                 ) : (
@@ -333,7 +333,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         type="button"
         onClick={() => setIsMobileModalOpen(true)}
         aria-label="Open search dialog"
-        className="flex sm:hidden h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
+        className="flex sm:hidden h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full text-slate-600 hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] transition-colors"
       >
         <Search className="h-4 w-4" />
       </button>
@@ -347,15 +347,15 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             <div className="p-4 space-y-4 max-h-[420px] overflow-y-auto">
               {recentSearches.length > 0 && (
                 <div>
-                  <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-2">
                     <div className="flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5 text-slate-400" />
+                      <Clock className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
                       <span>Recent Searches</span>
                     </div>
                     <button
                       type="button"
                       onClick={clearRecentSearches}
-                      className="text-[10px] font-bold text-slate-400 hover:text-rose-600 transition"
+                      className="text-[10px] font-bold text-[var(--color-text-muted)] hover:text-[var(--color-danger)] transition"
                     >
                       Clear All
                     </button>
@@ -365,17 +365,17 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                       <div
                         key={item}
                         onClick={() => executeSearch(item)}
-                        className="flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-emerald-700 cursor-pointer group transition"
+                        className="flex items-center justify-between rounded-[var(--radius-card)] px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-primary-dark)] cursor-pointer group transition"
                       >
                         <div className="flex items-center gap-2 truncate">
-                          <Clock className="h-3 w-3 text-slate-400 shrink-0" />
+                          <Clock className="h-3 w-3 text-[var(--color-text-muted)] shrink-0" />
                           <span className="truncate">{item}</span>
                         </div>
                         <button
                           type="button"
                           onClick={(e) => removeRecentSearch(item, e)}
                           title="Remove from history"
-                          className="p-1 text-slate-400 hover:text-slate-700 opacity-0 group-hover:opacity-100 transition"
+                          className="p-1 text-[var(--color-text-muted)] hover:text-slate-700 opacity-0 group-hover:opacity-100 transition"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -386,8 +386,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               )}
 
               <div>
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-                  <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-2.5">
+                  <TrendingUp className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                   <span>Popular Searches</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -396,7 +396,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                       key={term}
                       type="button"
                       onClick={() => executeSearch(term)}
-                      className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700 transition cursor-pointer shadow-2xs"
+                      className="rounded-[var(--radius-badge)] border border-slate-200 bg-[var(--color-bg-secondary)] px-3 py-1 text-xs font-medium text-slate-700 hover:bg-[var(--color-primary)]/10 hover:border-[var(--color-primary)]/30 hover:text-[var(--color-primary-dark)] transition cursor-pointer shadow-2xs"
                     >
                       {term}
                     </button>
@@ -406,8 +406,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             </div>
           ) : isSearching ? (
             /* B. Searching Indicator */
-            <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-400">
-              <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+            <div className="flex items-center justify-center gap-2 py-8 text-xs text-[var(--color-text-muted)]">
+              <Loader2 className="h-4 w-4 animate-spin text-[var(--color-primary)]" />
               <span>Searching catalog...</span>
             </div>
           ) : (
@@ -415,8 +415,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             <div className="divide-y divide-slate-100 max-h-[460px] overflow-y-auto">
               {/* Category Suggestions */}
               {categorySuggestions.length > 0 && (
-                <div className="p-3 bg-slate-50/70">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 px-2">
+                <div className="p-3 bg-[var(--color-bg-secondary)]/70">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5 px-2">
                     Matching Categories
                   </div>
                   <div className="space-y-1">
@@ -425,13 +425,13 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                         key={cat.id}
                         to={`/category/${cat.slug}`}
                         onClick={handleResultClick}
-                        className="flex items-center justify-between rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-white hover:text-emerald-600 transition group shadow-2xs"
+                        className="flex items-center justify-between rounded-[var(--radius-button)] px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-white hover:text-[var(--color-primary)] transition group shadow-2xs"
                       >
                         <div className="flex items-center gap-1.5">
-                          <Tag className="h-3.5 w-3.5 text-emerald-600" />
+                          <Tag className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                           <span>In {cat.name}</span>
                         </div>
-                        <ArrowRight className="h-3 w-3 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                        <ArrowRight className="h-3 w-3 text-[var(--color-text-muted)] group-hover:translate-x-0.5 transition-transform" />
                       </Link>
                     ))}
                   </div>
@@ -440,11 +440,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
               {/* Product Results */}
               <div className="p-2">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 px-2 pt-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5 px-2 pt-1">
                   Product Suggestions {searchResults.length > 0 && `(${searchResults.length})`}
                 </div>
                 {searchResults.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-slate-500">
+                  <div className="py-6 text-center text-xs text-[var(--color-text-secondary)]">
                     {noResultsText}
                   </div>
                 ) : (
@@ -454,9 +454,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                         key={product.id}
                         to={`/products/${product.slug}`}
                         onClick={handleResultClick}
-                        className="flex items-center gap-3 rounded-xl p-2 hover:bg-slate-50 transition group"
+                        className="flex items-center gap-3 rounded-[var(--radius-card)] p-2 hover:bg-[var(--color-bg-secondary)] transition group"
                       >
-                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-slate-100 border border-slate-100">
+                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-[var(--radius-button)] bg-[var(--color-bg-secondary)] border border-slate-100">
                           <ImageWithFallback
                             src={product.primary_image}
                             alt={product.name}
@@ -465,11 +465,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                           />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h4 className="text-xs font-bold text-slate-900 group-hover:text-emerald-600 transition truncate">
+                          <h4 className="text-xs font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] transition truncate">
                             {product.name}
                           </h4>
                           {product.category_name && (
-                            <span className="text-[10px] text-slate-400">
+                            <span className="text-[10px] text-[var(--color-text-muted)]">
                               {product.category_name}
                             </span>
                           )}
@@ -481,7 +481,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                             />
                           </div>
                         </div>
-                        <ArrowRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-emerald-600 transition opacity-0 group-hover:opacity-100" />
+                        <ArrowRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-[var(--color-primary)] transition opacity-0 group-hover:opacity-100" />
                       </Link>
                     ))}
                   </div>
@@ -492,7 +492,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               <button
                 type="button"
                 onClick={() => handleSearchSubmit()}
-                className="w-full flex items-center justify-center gap-1.5 bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 py-2.5 px-4 text-xs font-bold text-slate-700 transition cursor-pointer"
+                className="w-full flex items-center justify-center gap-1.5 bg-[var(--color-bg-secondary)] hover:bg-[var(--color-primary)]/10 hover:text-[var(--color-primary-dark)] py-2.5 px-4 text-xs font-bold text-slate-700 transition cursor-pointer"
               >
                 <span>View all results for &ldquo;{debouncedQuery}&rdquo;</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -513,7 +513,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           {/* Top Bar with Input & Dismiss */}
           <div className="flex items-center gap-2 border-b border-slate-200 p-4 bg-white">
             <form onSubmit={handleSearchSubmit} className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--color-text-muted)]" />
               <input
                 ref={mobileInputRef}
                 type="text"
@@ -521,14 +521,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={effectivePlaceholder}
                 aria-label="Search input"
-                className="w-full rounded-full border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                className="w-full rounded-full border border-slate-200 bg-[var(--color-bg-secondary)] py-2.5 pl-10 pr-9 text-sm font-medium text-[var(--color-text-primary)] focus:border-[var(--color-primary)] focus:bg-white focus:outline-none"
               />
               {query && (
                 <button
                   type="button"
                   onClick={handleClear}
                   aria-label="Clear search input"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--color-text-muted)] hover:text-slate-600 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -538,7 +538,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               type="button"
               onClick={() => setIsMobileModalOpen(false)}
               aria-label="Close search overlay"
-              className="min-h-[44px] px-3 py-2 text-sm font-bold text-slate-600 hover:text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-xl"
+              className="min-h-[44px] px-3 py-2 text-sm font-bold text-slate-600 hover:text-[var(--color-text-primary)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] rounded-[var(--radius-button)]"
             >
               Cancel
             </button>
@@ -552,15 +552,15 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 {/* Recent Searches */}
                 {recentSearches.length > 0 && (
                   <div>
-                    <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+                    <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-3">
                       <div className="flex items-center gap-1.5">
-                        <Clock className="h-3.5 w-3.5 text-slate-400" />
+                        <Clock className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
                         <span>Recent Searches</span>
                       </div>
                       <button
                         type="button"
                         onClick={clearRecentSearches}
-                        className="text-xs font-bold text-slate-400 hover:text-rose-600"
+                        className="text-xs font-bold text-[var(--color-text-muted)] hover:text-[var(--color-danger)]"
                       >
                         Clear All
                       </button>
@@ -570,16 +570,16 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                         <div
                           key={item}
                           onClick={() => executeSearch(item)}
-                          className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm font-medium text-slate-800"
+                          className="flex items-center justify-between rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)] p-3 text-sm font-medium text-slate-800"
                         >
                           <div className="flex items-center gap-2 truncate">
-                            <Clock className="h-4 w-4 text-slate-400 shrink-0" />
+                            <Clock className="h-4 w-4 text-[var(--color-text-muted)] shrink-0" />
                             <span className="truncate">{item}</span>
                           </div>
                           <button
                             type="button"
                             onClick={(e) => removeRecentSearch(item, e)}
-                            className="p-1 text-slate-400 hover:text-slate-700"
+                            className="p-1 text-[var(--color-text-muted)] hover:text-slate-700"
                           >
                             <X className="h-4 w-4" />
                           </button>
@@ -591,8 +591,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
                 {/* Popular Searches */}
                 <div>
-                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-                    <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-3">
+                    <TrendingUp className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                     <span>Popular Searches</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -601,7 +601,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                         key={keyword}
                         type="button"
                         onClick={() => executeSearch(keyword)}
-                        className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 active:scale-95"
+                        className="rounded-[var(--radius-badge)] border border-slate-200 bg-[var(--color-bg-secondary)] px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-[var(--color-bg-tertiary)] active:scale-95"
                       >
                         {keyword}
                       </button>
@@ -610,8 +610,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 </div>
               </div>
             ) : isSearching ? (
-              <div className="flex flex-col items-center justify-center py-16 gap-3 text-slate-400">
-                <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
+              <div className="flex flex-col items-center justify-center py-16 gap-3 text-[var(--color-text-muted)]">
+                <Loader2 className="h-6 w-6 animate-spin text-[var(--color-primary)]" />
                 <span className="text-xs">Searching store...</span>
               </div>
             ) : isQueryValid ? (
@@ -619,7 +619,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 {/* Categories */}
                 {categorySuggestions.length > 0 && (
                   <div>
-                    <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+                    <div className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-2">
                       Matching Categories
                     </div>
                     <div className="space-y-2">
@@ -628,13 +628,13 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                           key={cat.id}
                           to={`/category/${cat.slug}`}
                           onClick={handleResultClick}
-                          className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm font-semibold text-slate-800"
+                          className="flex items-center justify-between rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)] p-3 text-sm font-semibold text-slate-800"
                         >
                           <div className="flex items-center gap-2">
-                            <Tag className="h-4 w-4 text-emerald-600" />
+                            <Tag className="h-4 w-4 text-[var(--color-primary)]" />
                             <span>{cat.name}</span>
                           </div>
-                          <ArrowRight className="h-4 w-4 text-slate-400" />
+                          <ArrowRight className="h-4 w-4 text-[var(--color-text-muted)]" />
                         </Link>
                       ))}
                     </div>
@@ -643,11 +643,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
                 {/* Products */}
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-2">
                     Product Matches ({searchResults.length})
                   </div>
                   {searchResults.length === 0 ? (
-                    <div className="rounded-xl bg-slate-50 py-12 text-center text-xs text-slate-500">
+                    <div className="rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)] py-12 text-center text-xs text-[var(--color-text-secondary)]">
                       {noResultsText}
                     </div>
                   ) : (
@@ -659,7 +659,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                           onClick={handleResultClick}
                           className="flex items-center gap-3 py-3"
                         >
-                          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+                          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-[var(--radius-button)] bg-[var(--color-bg-secondary)]">
                             <ImageWithFallback
                               src={product.primary_image}
                               alt={product.name}
@@ -668,7 +668,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                             />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <h4 className="text-xs font-bold text-slate-900 line-clamp-1">
+                            <h4 className="text-xs font-bold text-[var(--color-text-primary)] line-clamp-1">
                               {product.name}
                             </h4>
                             <div className="mt-1">
@@ -679,7 +679,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                               />
                             </div>
                           </div>
-                          <ArrowRight className="h-4 w-4 text-slate-400" />
+                          <ArrowRight className="h-4 w-4 text-[var(--color-text-muted)]" />
                         </Link>
                       ))}
                     </div>
@@ -690,7 +690,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSearchSubmit()}
-                  className="btn btn-primary w-full py-3 text-xs uppercase tracking-wider font-bold mt-4"
+                  className="btn btn-primary rounded-[var(--radius-button)] w-full py-3 text-xs uppercase tracking-wider font-bold mt-4"
                 >
                   <span>See all results for &ldquo;{debouncedQuery}&rdquo;</span>
                   <CornerDownLeft className="h-4 w-4" />

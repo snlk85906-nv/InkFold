@@ -127,7 +127,7 @@ export const CartPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6">
+    <div className="min-h-screen bg-[var(--color-bg-secondary)]/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
         title="Your Cart"
         description="Review items in your shopping cart, apply promo codes, and proceed to secure checkout for physician-approved orthopedic pain relief."
@@ -150,17 +150,17 @@ export const CartPage: React.FC = () => {
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-3 sm:gap-3.5">
-              <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs">
+              <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-primary)]/15 text-[var(--color-primary-dark)] shadow-2xs">
                 <ShoppingBag className="h-5 w-5" />
               </div>
-              <h1 className="font-heading text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl leading-tight">
+              <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[var(--color-text-primary)] sm:text-3xl leading-tight">
                 Shopping Cart
               </h1>
             </div>
-            <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+            <p className="mt-1 text-xs text-[var(--color-text-secondary)] sm:text-sm">
               {itemCount > 0 ? (
                 <>
-                  You have <span className="font-bold text-slate-800">{itemCount}</span> {itemCount === 1 ? "item" : "items"} in your cart.
+                  You have <span className="font-bold text-[var(--color-text-primary)]">{itemCount}</span> {itemCount === 1 ? "item" : "items"} in your cart.
                 </>
               ) : (
                 "Your cart is currently empty."
@@ -173,7 +173,7 @@ export const CartPage: React.FC = () => {
               <button
                 type="button"
                 onClick={clearCart}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-red-600 transition-colors py-1.5 px-3 rounded-lg hover:bg-red-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-danger)] transition-colors py-1.5 px-3 rounded-[var(--radius-button)] hover:bg-red-50 cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Clear Entire Cart
@@ -185,7 +185,7 @@ export const CartPage: React.FC = () => {
         {/* Empty State */}
         {items.length === 0 ? (
           <div className="space-y-12">
-            <div className="rounded-3xl border border-slate-200/80 bg-white p-8 sm:p-12 shadow-xs">
+            <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-8 sm:p-12 shadow-xs">
               <EmptyState
                 icon={ShoppingBag}
                 title="Your Cart is Empty"
@@ -205,16 +205,16 @@ export const CartPage: React.FC = () => {
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="font-heading text-lg font-bold text-slate-900 sm:text-xl">
+                    <h2 className="font-heading text-lg font-bold text-[var(--color-text-primary)] sm:text-xl">
                       Explore Best Selling Essentials
                     </h2>
-                    <p className="text-xs text-slate-500 sm:text-sm">
+                    <p className="text-xs text-[var(--color-text-secondary)] sm:text-sm">
                       Top clinically tested orthopedic devices chosen by our customers
                     </p>
                   </div>
                   <Link
                     to="/products"
-                    className="text-xs sm:text-sm font-bold text-emerald-600 hover:text-emerald-700 inline-flex items-center gap-1"
+                    className="text-xs sm:text-sm font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] inline-flex items-center gap-1"
                   >
                     View All <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
@@ -237,30 +237,30 @@ export const CartPage: React.FC = () => {
               {!isFreeShippingEligible ? (
                 <CartUpsell />
               ) : (
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 sm:p-5 shadow-2xs">
+                <div className="rounded-[var(--radius-card)] border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/10 p-4 sm:p-5 shadow-2xs">
                   <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800 mb-2">
                     <div className="flex items-center gap-2">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-primary)] text-white">
                         <Truck className="h-4 w-4" />
                       </div>
-                      <span className="text-emerald-900">
-                        🎉 Great news! You've unlocked <strong className="font-extrabold text-emerald-950">100% FREE Express Delivery</strong>!
+                      <span className="text-[var(--color-primary-dark)]">
+                        🎉 Great news! You've unlocked <strong className="font-extrabold text-[var(--color-primary-dark)]">100% FREE Express Delivery</strong>!
                       </span>
                     </div>
-                    <span className="rounded-md bg-emerald-200/80 px-2 py-0.5 text-xs font-black text-emerald-800">
+                    <span className="rounded-md bg-[var(--color-primary)]/20 px-2 py-0.5 text-xs font-black text-[var(--color-primary-dark)]">
                       100%
                     </span>
                   </div>
 
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-emerald-200/60">
-                    <div className="h-full rounded-full bg-emerald-600 w-full transition-all duration-500 ease-out" />
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--color-primary)]/20">
+                    <div className="h-full rounded-full bg-[var(--color-primary)] w-full transition-all duration-500 ease-out" />
                   </div>
                 </div>
               )}
 
               {/* Line Items Container */}
-              <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs">
-                <div className="border-b border-slate-100 bg-slate-50/50 px-6 py-4">
+              <div className="overflow-hidden rounded-[var(--radius-card)] border border-slate-200/80 bg-white shadow-xs">
+                <div className="border-b border-slate-100 bg-[var(--color-bg-secondary)]/50 px-6 py-4">
                   <h2 className="font-heading text-sm font-bold uppercase tracking-wider text-slate-600">
                     Cart Items ({itemCount})
                   </h2>
@@ -270,13 +270,13 @@ export const CartPage: React.FC = () => {
                   {items.map((item) => (
                     <div
                       key={item.id}
-                      className="flex flex-col gap-4 p-4 sm:p-6 sm:flex-row sm:items-center sm:justify-between transition-colors hover:bg-slate-50/40"
+                      className="flex flex-col gap-4 p-4 sm:p-6 sm:flex-row sm:items-center sm:justify-between transition-colors hover:bg-[var(--color-bg-secondary)]/40"
                     >
                       {/* Product Thumbnail & Main Details */}
                       <div className="flex items-start gap-4 min-w-0 flex-1">
                         <Link
                           to={`/products/${item.productSlug}`}
-                          className="relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-2xl bg-slate-100 border border-slate-200/80 group"
+                          className="relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)] border border-slate-200/80 group"
                         >
                           <ImageWithFallback
                             src={item.imageUrl}
@@ -289,7 +289,7 @@ export const CartPage: React.FC = () => {
                         <div className="flex-1 min-w-0 space-y-1">
                           <Link
                             to={`/products/${item.productSlug}`}
-                            className="font-heading text-sm sm:text-base font-bold text-slate-900 hover:text-emerald-600 transition line-clamp-2 leading-snug"
+                            className="font-heading text-sm sm:text-base font-bold text-[var(--color-text-primary)] hover:text-[var(--color-primary)] transition line-clamp-2 leading-snug"
                           >
                             {item.productName}
                           </Link>
@@ -297,28 +297,28 @@ export const CartPage: React.FC = () => {
                           {/* Variant & Bundle Badges */}
                           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                             {item.bundleName && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200/60">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-[var(--color-primary)]/10 px-2 py-0.5 text-[11px] font-bold text-[var(--color-primary-dark)] border border-[var(--color-primary)]/20">
                                 <Sparkles className="h-3 w-3" />
                                 {item.bundleName}
                               </span>
                             )}
                             {item.variantName && (
-                              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 border border-slate-200/60">
+                              <span className="rounded-md bg-[var(--color-bg-tertiary)] px-2 py-0.5 text-[11px] font-medium text-slate-600 border border-slate-200/60">
                                 {item.variantName}
                               </span>
                             )}
                             {item.sku && (
-                              <span className="text-[10px] text-slate-400 font-mono">
+                              <span className="text-[10px] text-[var(--color-text-muted)] font-mono">
                                 SKU: {item.sku}
                               </span>
                             )}
                           </div>
 
                           {/* Unit Price on Mobile / Subtitle */}
-                          <div className="text-xs text-slate-500 pt-0.5">
-                            Unit Price: <span className="font-semibold text-slate-800">{formatPrice(item.unitPrice)}</span>
+                          <div className="text-xs text-[var(--color-text-secondary)] pt-0.5">
+                            Unit Price: <span className="font-semibold text-[var(--color-text-primary)]">{formatPrice(item.unitPrice)}</span>
                             {item.originalPrice > item.unitPrice && (
-                              <span className="ml-1.5 text-slate-400 line-through">
+                              <span className="ml-1.5 text-[var(--color-text-muted)] line-through">
                                 {formatPrice(item.originalPrice)}
                               </span>
                             )}
@@ -329,23 +329,23 @@ export const CartPage: React.FC = () => {
                       {/* Controls & Price Block */}
                       <div className="flex items-center justify-between sm:justify-end sm:gap-6 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                         {/* Inline Quantity Stepper */}
-                        <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 shadow-2xs">
+                        <div className="flex items-center rounded-[var(--radius-button)] border border-slate-200 bg-[var(--color-bg-secondary)] p-0.5 shadow-2xs">
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.id, item.quantity - 1)}
                             aria-label="Decrease quantity"
-                            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 transition active:scale-90"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-[var(--color-text-primary)] transition active:scale-90"
                           >
                             <Minus className="h-3.5 w-3.5" />
                           </button>
-                          <span className="w-9 text-center text-xs sm:text-sm font-bold text-slate-900">
+                          <span className="w-9 text-center text-xs sm:text-sm font-bold text-[var(--color-text-primary)]">
                             {item.quantity}
                           </span>
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
                             aria-label="Increase quantity"
-                            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 transition active:scale-90"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-[var(--color-text-primary)] transition active:scale-90"
                           >
                             <Plus className="h-3.5 w-3.5" />
                           </button>
@@ -353,11 +353,11 @@ export const CartPage: React.FC = () => {
 
                         {/* Total Price for this Line Item */}
                         <div className="text-right sm:min-w-[100px]">
-                          <div className="font-heading text-sm sm:text-base font-extrabold text-slate-900">
+                          <div className="font-heading text-sm sm:text-base font-extrabold text-[var(--color-text-primary)]">
                             {formatPrice(item.unitPrice * item.quantity)}
                           </div>
                           {item.originalPrice > item.unitPrice && (
-                            <div className="text-[11px] text-slate-400 line-through">
+                            <div className="text-[11px] text-[var(--color-text-muted)] line-through">
                               {formatPrice(item.originalPrice * item.quantity)}
                             </div>
                           )}
@@ -368,7 +368,7 @@ export const CartPage: React.FC = () => {
                           type="button"
                           onClick={() => removeItem(item.id)}
                           aria-label={`Remove ${item.productName} from cart`}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 transition cursor-pointer"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-text-muted)] hover:bg-red-50 hover:text-[var(--color-danger)] transition cursor-pointer"
                           title="Remove item"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -379,17 +379,17 @@ export const CartPage: React.FC = () => {
                 </div>
 
                 {/* Bottom Card Footer Actions */}
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-slate-100 bg-slate-50/50 p-4 sm:px-6">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-slate-100 bg-[var(--color-bg-secondary)]/50 p-4 sm:px-6">
                   <Link
                     to="/products"
-                    className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-emerald-600 transition"
+                    className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-[var(--color-primary)] transition"
                   >
                     <ArrowLeft className="h-4 w-4" />
                     Continue Shopping
                   </Link>
 
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                  <div className="flex items-center gap-1.5 text-xs text-[var(--color-text-secondary)]">
+                    <CheckCircle2 className="h-4 w-4 text-[var(--color-primary)]" />
                     <span>Prices include all applicable GST & taxes</span>
                   </div>
                 </div>
@@ -397,14 +397,14 @@ export const CartPage: React.FC = () => {
 
               {/* Cart Upsell / Frequently Bought Together Section */}
               {upsellProducts.length > 0 && (
-                <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-4">
+                <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-6 shadow-xs space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="font-heading text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-                        <Sparkles className="h-4 w-4 text-amber-500" />
+                      <h3 className="font-heading text-base sm:text-lg font-bold text-[var(--color-text-primary)] flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-[var(--color-accent)]" />
                         Frequently Bought Together
                       </h3>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-[var(--color-text-secondary)]">
                         Customers who bought these items also added:
                       </p>
                     </div>
@@ -421,10 +421,10 @@ export const CartPage: React.FC = () => {
 
             {/* Right 35% Column: Sticky Order Summary Card */}
             <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24 space-y-4">
-              <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-6">
-                <h2 className="font-heading text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-4 flex items-center justify-between">
+              <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-6 shadow-[var(--shadow-card)] space-y-6">
+                <h2 className="font-heading text-lg font-extrabold text-[var(--color-text-primary)] border-b border-slate-100 pb-4 flex items-center justify-between">
                   <span>Order Summary</span>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                  <span className="rounded-[var(--radius-badge)] bg-[var(--color-primary)]/10 px-2.5 py-0.5 text-xs font-bold text-[var(--color-primary-dark)]">
                     {itemCount} {itemCount === 1 ? "Item" : "Items"}
                   </span>
                 </h2>
@@ -432,19 +432,19 @@ export const CartPage: React.FC = () => {
                 {/* Coupon Code Section */}
                 <div className="space-y-2">
                   <label htmlFor="coupon-input" className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                    <Tag className="h-3.5 w-3.5 text-emerald-600" />
+                    <Tag className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                     Have a promo coupon?
                   </label>
 
                   {appliedCoupon ? (
-                    <div className="flex items-center justify-between rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5">
+                    <div className="flex items-center justify-between rounded-[var(--radius-button)] bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 px-3.5 py-2.5">
                       <div className="flex items-center gap-2">
-                        <Percent className="h-4 w-4 text-emerald-600" />
+                        <Percent className="h-4 w-4 text-[var(--color-primary)]" />
                         <div>
-                          <div className="text-xs font-bold text-emerald-900 font-mono">
+                          <div className="text-xs font-bold text-[var(--color-primary-dark)] font-mono">
                             {appliedCoupon.code}
                           </div>
-                          <div className="text-[11px] text-emerald-700 font-medium">
+                          <div className="text-[11px] text-[var(--color-primary-dark)] font-medium">
                             Saved {formatPrice(appliedCoupon.discountAmount)}
                           </div>
                         </div>
@@ -452,7 +452,7 @@ export const CartPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={removeCoupon}
-                        className="text-xs text-red-600 hover:text-red-700 font-bold p-1 rounded-md hover:bg-red-50 cursor-pointer"
+                        className="text-xs text-[var(--color-danger)] hover:text-red-700 font-bold p-1 rounded-md hover:bg-red-50 cursor-pointer"
                         title="Remove coupon"
                       >
                         <X className="h-4 w-4" />
@@ -471,7 +471,7 @@ export const CartPage: React.FC = () => {
                           }}
                           placeholder="e.g. WELCOME10"
                           disabled={isApplyingCoupon || isCartLoading}
-                          className="flex-1 uppercase font-mono rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition"
+                          className="flex-1 uppercase font-mono rounded-[var(--radius-button)] border border-slate-200 bg-[var(--color-bg-secondary)]/50 px-3.5 py-2 text-xs sm:text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 transition"
                         />
                         <Button
                           type="submit"
@@ -486,11 +486,11 @@ export const CartPage: React.FC = () => {
                       </div>
 
                       {couponError && (
-                        <p className="text-xs font-medium text-red-600">{couponError}</p>
+                        <p className="text-xs font-medium text-[var(--color-danger)]">{couponError}</p>
                       )}
 
-                      <div className="flex items-center justify-between text-[11px] text-slate-400 pt-0.5">
-                        <span>Hint: Use code <strong className="text-emerald-600 font-mono">WELCOME10</strong> for 10% off</span>
+                      <div className="flex items-center justify-between text-[11px] text-[var(--color-text-muted)] pt-0.5">
+                        <span>Hint: Use code <strong className="text-[var(--color-primary)] font-mono">WELCOME10</strong> for 10% off</span>
                       </div>
                     </form>
                   )}
@@ -500,11 +500,11 @@ export const CartPage: React.FC = () => {
                 <div className="space-y-3 border-t border-slate-100 pt-4 text-sm text-slate-600">
                   <div className="flex justify-between">
                     <span>Subtotal</span>
-                    <span className="font-semibold text-slate-900">{formatPrice(subtotal)}</span>
+                    <span className="font-semibold text-[var(--color-text-primary)]">{formatPrice(subtotal)}</span>
                   </div>
 
                   {savings > 0 && (
-                    <div className="flex justify-between text-emerald-600 font-medium">
+                    <div className="flex justify-between text-[var(--color-primary)] font-medium">
                       <span className="flex items-center gap-1">
                         <Tag className="h-3.5 w-3.5" />
                         Discounts & Deals
@@ -515,21 +515,21 @@ export const CartPage: React.FC = () => {
 
                   <div className="flex justify-between">
                     <span className="flex items-center gap-1">
-                      <Truck className="h-3.5 w-3.5 text-slate-400" />
+                      <Truck className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
                       Estimated Shipping
                     </span>
                     <span>
                       {isFreeShippingEligible ? (
-                        <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-extrabold uppercase text-emerald-800">
+                        <span className="rounded-[var(--radius-badge)] bg-[var(--color-primary)]/15 px-2 py-0.5 text-xs font-extrabold uppercase text-[var(--color-primary-dark)]">
                           FREE
                         </span>
                       ) : (
-                        <span className="font-semibold text-slate-900">{formatPrice(summary.shipping)}</span>
+                        <span className="font-semibold text-[var(--color-text-primary)]">{formatPrice(summary.shipping)}</span>
                       )}
                     </span>
                   </div>
 
-                  <div className="flex justify-between text-xs text-slate-500">
+                  <div className="flex justify-between text-xs text-[var(--color-text-secondary)]">
                     <span>Estimated Tax (GST Included)</span>
                     <span className="font-medium text-slate-700">₹0</span>
                   </div>
@@ -538,10 +538,10 @@ export const CartPage: React.FC = () => {
                   <div className="border-t border-slate-200 pt-4">
                     <div className="flex items-baseline justify-between">
                       <div>
-                        <span className="font-heading text-base font-extrabold text-slate-900">Total Payable</span>
-                        <p className="text-[11px] text-slate-400">Includes all taxes</p>
+                        <span className="font-heading text-base font-extrabold text-[var(--color-text-primary)]">Total Payable</span>
+                        <p className="text-[11px] text-[var(--color-text-muted)]">Includes all taxes</p>
                       </div>
-                      <span className="font-heading text-2xl sm:text-3xl font-extrabold text-emerald-700">
+                      <span className="font-heading text-2xl sm:text-3xl font-extrabold text-[var(--color-primary-dark)]">
                         {formatPrice(total)}
                       </span>
                     </div>
@@ -557,13 +557,13 @@ export const CartPage: React.FC = () => {
                     fullWidth
                     onClick={handleProceedToCheckout}
                     rightIcon={<ArrowRight className="h-5 w-5" />}
-                    className="py-4 text-base font-bold shadow-lg shadow-emerald-600/20"
+                    className="py-4 text-base font-bold shadow-[var(--shadow-card)] rounded-[var(--radius-button)]"
                   >
                     Proceed to Checkout
                   </Button>
 
-                  <p className="text-center text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
-                    <Lock className="h-3 w-3 text-emerald-600" />
+                  <p className="text-center text-[11px] text-[var(--color-text-muted)] flex items-center justify-center gap-1.5">
+                    <Lock className="h-3 w-3 text-[var(--color-primary)]" />
                     Encrypted with 256-bit bank-grade SSL security
                   </p>
                 </div>
@@ -571,23 +571,23 @@ export const CartPage: React.FC = () => {
                 {/* Trust Badges List */}
                 <div className="border-t border-slate-100 pt-5 space-y-3">
                   <div className="grid grid-cols-2 gap-3 text-xs text-slate-600">
-                    <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-2.5 border border-slate-100">
-                      <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <div className="flex items-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)] p-2.5 border border-slate-100">
+                      <ShieldCheck className="h-4 w-4 text-[var(--color-primary)] shrink-0" />
                       <span className="font-medium text-[11px] leading-tight">100% Genuine Certified</span>
                     </div>
 
-                    <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-2.5 border border-slate-100">
-                      <RotateCcw className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <div className="flex items-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)] p-2.5 border border-slate-100">
+                      <RotateCcw className="h-4 w-4 text-[var(--color-primary)] shrink-0" />
                       <span className="font-medium text-[11px] leading-tight">30-Day Money Back</span>
                     </div>
 
-                    <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-2.5 border border-slate-100">
-                      <Truck className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <div className="flex items-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)] p-2.5 border border-slate-100">
+                      <Truck className="h-4 w-4 text-[var(--color-primary)] shrink-0" />
                       <span className="font-medium text-[11px] leading-tight">Fast All-India Dispatch</span>
                     </div>
 
-                    <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-2.5 border border-slate-100">
-                      <Headphones className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <div className="flex items-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)] p-2.5 border border-slate-100">
+                      <Headphones className="h-4 w-4 text-[var(--color-primary)] shrink-0" />
                       <span className="font-medium text-[11px] leading-tight">24/7 Expert Support</span>
                     </div>
                   </div>

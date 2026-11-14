@@ -49,21 +49,21 @@ export const Button = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, Bu
     } = props;
 
     const baseStyles =
-      'inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 cursor-pointer select-none active:scale-[0.98] disabled:active:scale-100';
+      'inline-flex items-center justify-center font-semibold rounded-[var(--radius-button)] transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 cursor-pointer select-none active:scale-[0.98] disabled:active:scale-100';
 
     const variantStyles: Record<string, string> = {
       primary:
-        'bg-gradient-to-r from-[var(--color-primary,#00b67a)] to-[var(--color-primary-dark,#008a5c)] text-white shadow-md shadow-emerald-500/25 hover:shadow-lg hover:shadow-emerald-500/35 hover:-translate-y-0.5 focus-visible:ring-emerald-500',
+        'bg-gradient-to-r from-[var(--color-primary,#00b67a)] to-[var(--color-primary-dark,#008a5c)] text-white shadow-md shadow-[var(--color-primary)]/25 hover:shadow-lg hover:shadow-[var(--color-primary)]/35 hover:-translate-y-0.5 focus-visible:ring-[var(--color-primary)]',
       secondary:
-        'border-2 border-slate-300 bg-white text-slate-700 hover:border-[var(--color-primary,#00b67a)] hover:text-[var(--color-primary,#00b67a)] hover:bg-emerald-50/50 shadow-sm focus-visible:ring-emerald-500',
+        'border-2 border-slate-300 bg-white text-slate-700 hover:border-[var(--color-primary,#00b67a)] hover:text-[var(--color-primary,#00b67a)] hover:bg-[var(--color-primary)]/10 shadow-sm focus-visible:ring-[var(--color-primary)]',
       outline:
-        'border-2 border-[var(--color-primary,#00b67a)] bg-transparent text-[var(--color-primary,#00b67a)] hover:bg-[var(--color-primary,#00b67a)] hover:text-white focus-visible:ring-emerald-500',
+        'border-2 border-[var(--color-primary,#00b67a)] bg-transparent text-[var(--color-primary,#00b67a)] hover:bg-[var(--color-primary,#00b67a)] hover:text-white focus-visible:ring-[var(--color-primary)]',
       destructive:
-        'bg-red-600 text-white shadow-md shadow-red-500/25 hover:bg-red-700 hover:shadow-lg hover:shadow-red-500/35 hover:-translate-y-0.5 focus-visible:ring-red-500',
+        'bg-[var(--color-danger,#ef4444)] text-white shadow-md shadow-red-500/25 hover:bg-red-700 hover:shadow-lg hover:shadow-red-500/35 hover:-translate-y-0.5 focus-visible:ring-red-500',
       ghost:
-        'bg-transparent text-slate-700 hover:text-[var(--color-primary,#00b67a)] hover:bg-emerald-50/60 focus-visible:ring-emerald-500',
+        'bg-transparent text-slate-700 hover:text-[var(--color-primary,#00b67a)] hover:bg-[var(--color-primary)]/10 focus-visible:ring-[var(--color-primary)]',
       success:
-        'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-md shadow-emerald-500/25 hover:shadow-lg hover:shadow-emerald-500/35 hover:-translate-y-0.5 focus-visible:ring-emerald-500',
+        'bg-gradient-to-r from-[var(--color-success,#22c55e)] to-[var(--color-primary,#00b67a)] text-white shadow-md shadow-[var(--color-primary)]/25 hover:shadow-lg hover:shadow-[var(--color-primary)]/35 hover:-translate-y-0.5 focus-visible:ring-[var(--color-primary)]',
     };
 
     const sizeStyles = {

@@ -329,7 +329,7 @@ export const AnnouncementBar: React.FC = () => {
         "relative z-40 shadow-xs select-none overflow-hidden transition-colors duration-300",
         !containerStyle.background &&
           !containerStyle.backgroundColor &&
-          "bg-gradient-to-r from-emerald-800 via-teal-700 to-emerald-900 text-white"
+          "bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-dark)] text-white"
       )}
     >
       <div

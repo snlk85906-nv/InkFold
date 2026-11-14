@@ -86,7 +86,7 @@ export const ReviewCardComponent: React.FC<ReviewCardProps> = ({
   return (
     <div
       className={cn(
-        "flex flex-col rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs hover:shadow-md transition-all duration-200",
+        "flex flex-col rounded-[var(--radius-card)] border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs hover:shadow-md transition-all duration-200",
         className
       )}
     >
@@ -106,19 +106,19 @@ export const ReviewCardComponent: React.FC<ReviewCardProps> = ({
 
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-heading font-bold text-slate-900 text-sm sm:text-base truncate">
+                <span className="font-heading font-bold text-[var(--color-text-primary)] text-sm sm:text-base truncate">
                   {review.reviewer_name}
                 </span>
 
                 {review.is_verified && (
-                  <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60 shrink-0">
-                    <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                  <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-[var(--color-primary-dark)] bg-[var(--color-primary)]/10 px-2 py-0.5 rounded-[var(--radius-badge)] border border-[var(--color-primary)]/20 shrink-0">
+                    <CheckCircle2 className="h-3 w-3 text-[var(--color-primary)]" />
                     <span>Verified Buyer</span>
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+              <div className="flex items-center gap-2 text-[11px] text-[var(--color-text-muted)] mt-0.5">
                 {review.reviewer_location && (
                   <span className="inline-flex items-center gap-0.5 truncate">
                     <MapPin className="h-3 w-3 shrink-0" />
@@ -142,7 +142,7 @@ export const ReviewCardComponent: React.FC<ReviewCardProps> = ({
 
         {/* Review Title */}
         {review.title && (
-          <h4 className="font-heading text-base font-bold text-slate-900 leading-snug">
+          <h4 className="font-heading text-base font-bold text-[var(--color-text-primary)] leading-snug">
             "{review.title}"
           </h4>
         )}
@@ -156,7 +156,7 @@ export const ReviewCardComponent: React.FC<ReviewCardProps> = ({
             <button
               type="button"
               onClick={() => setIsExpanded(!isExpanded)}
-              className="mt-1 text-xs font-bold text-emerald-700 hover:text-emerald-800 underline cursor-pointer"
+              className="mt-1 text-xs font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] underline cursor-pointer"
             >
               {isExpanded ? "Show Less" : "Read More"}
             </button>
@@ -166,14 +166,14 @@ export const ReviewCardComponent: React.FC<ReviewCardProps> = ({
         {/* Review Photos Thumbnail Grid */}
         {review.images && review.images.length > 0 && (
           <div className="pt-1">
-            <div className="text-[11px] font-semibold text-slate-400 mb-1.5">Customer Photos:</div>
+            <div className="text-[11px] font-semibold text-[var(--color-text-muted)] mb-1.5">Customer Photos:</div>
             <div className="flex flex-wrap gap-2">
               {review.images.map((imgUrl, imgIdx) => (
                 <button
                   key={imgIdx}
                   type="button"
                   onClick={() => onImageClick?.(imgUrl)}
-                  className="group relative h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-2xs hover:opacity-95 transition-opacity"
+                  className="group relative h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-[var(--radius-button)] border border-slate-200 bg-[var(--color-bg-tertiary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] cursor-pointer shadow-2xs hover:opacity-95 transition-opacity"
                   title="Click to view full photo"
                 >
                   <img
@@ -193,23 +193,23 @@ export const ReviewCardComponent: React.FC<ReviewCardProps> = ({
       </div>
 
       {/* Footer: Helpful Action */}
-      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-[var(--color-text-muted)]">
         <span className="text-[11px]">Was this review helpful?</span>
 
         <button
           type="button"
           onClick={handleHelpfulClick}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer",
+            "inline-flex items-center gap-1.5 rounded-[var(--radius-button)] px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer",
             localVoted
-              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-              : "text-slate-500 hover:text-slate-800 hover:bg-slate-100 border border-transparent"
+              ? "bg-[var(--color-primary)]/10 text-[var(--color-primary-dark)] border border-[var(--color-primary)]/20"
+              : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-slate-100 border border-transparent"
           )}
         >
           <ThumbsUp
             className={cn(
               "h-3.5 w-3.5 transition-transform",
-              localVoted ? "text-emerald-600 fill-emerald-600 scale-110" : "text-slate-400"
+              localVoted ? "text-[var(--color-primary)] fill-[var(--color-primary)] scale-110" : "text-[var(--color-text-muted)]"
             )}
           />
           <span>

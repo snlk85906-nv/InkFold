@@ -197,12 +197,12 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2">
             {product.category?.name && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 font-bold uppercase tracking-wider text-emerald-800 text-[11px]">
+              <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] bg-[var(--color-primary-light)] border border-[var(--color-primary)]/30 px-2.5 py-0.5 font-bold uppercase tracking-wider text-[var(--color-primary-dark)] text-[11px]">
                 {product.category.name}
               </span>
             )}
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-              <ShieldCheck className="h-3 w-3 text-emerald-600" />
+            <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] bg-[var(--color-bg-tertiary)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-text-primary)]">
+              <ShieldCheck className="h-3 w-3 text-[var(--color-primary)]" />
               <span>Doctor Approved</span>
             </span>
           </div>
@@ -211,39 +211,39 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
           <button
             type="button"
             onClick={handleScrollToReviews}
-            className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-emerald-600 transition-colors focus:outline-none cursor-pointer"
+            className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-[var(--color-primary)] transition-colors focus:outline-none cursor-pointer"
           >
             <StarRatingDisplay
               rating={product.avg_rating > 0 ? product.avg_rating : 4.9}
               reviewCount={product.review_count > 0 ? product.review_count : 148}
               size="sm"
             />
-            <ChevronRight className="h-3 w-3 text-slate-400" />
+            <ChevronRight className="h-3 w-3 text-[var(--color-text-muted)]" />
           </button>
         </div>
 
         {/* Product Title (h1) */}
-        <h1 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+        <h1 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-[var(--color-text-primary)] tracking-tight leading-tight">
           {product.name}
         </h1>
 
         {/* Short Description */}
         {product.short_description && (
-          <p className="text-sm sm:text-base text-slate-600 font-normal leading-relaxed">
+          <p className="text-sm sm:text-base text-[var(--color-text-secondary)] font-normal leading-relaxed">
             {product.short_description}
           </p>
         )}
       </div>
 
       {/* ─── PRICE DISPLAY SECTION ─────────────────────────────────── */}
-      <div className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 sm:p-5">
+      <div className="rounded-[var(--radius-card)] border border-slate-200/90 bg-[var(--color-bg-secondary)]/70 p-4 sm:p-5">
         <PriceDisplay
           price={effectivePrice}
           compareAtPrice={effectiveCompareAtPrice}
           size="lg"
           showDiscountBadge={true}
         />
-        <div className="mt-1 text-xs font-semibold text-emerald-700 flex items-center gap-1">
+        <div className="mt-1 text-xs font-semibold text-[var(--color-primary-dark)] flex items-center gap-1">
           <span>✓ Lowest price guarantee &bull; All taxes included</span>
         </div>
       </div>
@@ -281,7 +281,7 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
             )}
 
             <div className="space-y-2">
-              <label className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900">
+              <label className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--color-text-primary)]">
                 Quantity
               </label>
               <QuantitySelector
@@ -303,12 +303,12 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
           onClick={handleAddToCart}
           disabled={isOutOfStock || isAdding}
           className={cn(
-            "flex w-full items-center justify-center gap-2.5 rounded-2xl py-4 sm:py-4.5 text-sm sm:text-base font-extrabold text-white shadow-lg transition-all duration-200 active:scale-[0.98] cursor-pointer",
+            "flex w-full items-center justify-center gap-2.5 rounded-[var(--radius-button)] py-4 sm:py-4.5 text-sm sm:text-base font-extrabold text-white shadow-[var(--shadow-card)] transition-all duration-200 active:scale-[0.98] cursor-pointer",
             isOutOfStock
               ? "bg-slate-300 cursor-not-allowed shadow-none"
               : isAdded
-              ? "bg-emerald-700 shadow-emerald-900/20"
-              : "bg-slate-900 hover:bg-emerald-600 hover:shadow-emerald-600/30 hover:shadow-xl"
+              ? "bg-[var(--color-primary-dark)] shadow-[var(--color-primary-dark)]/20"
+              : "bg-[var(--color-bg-dark)] hover:bg-[var(--color-primary)] hover:shadow-[var(--color-primary)]/30 hover:shadow-xl"
           )}
         >
           {isOutOfStock ? (
@@ -332,7 +332,7 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
             type="button"
             onClick={handleBuyNow}
             disabled={isBuyingNow}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-emerald-600 bg-emerald-50/80 py-3.5 sm:py-4 text-sm sm:text-base font-extrabold text-emerald-900 shadow-xs transition-all duration-200 hover:bg-emerald-600 hover:text-white active:scale-[0.98] cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-[var(--radius-button)] border-2 border-[var(--color-primary)] bg-[var(--color-primary-light)]/80 py-3.5 sm:py-4 text-sm sm:text-base font-extrabold text-[var(--color-primary-dark)] shadow-xs transition-all duration-200 hover:bg-[var(--color-primary)] hover:text-white active:scale-[0.98] cursor-pointer"
           >
             <Zap className="h-4.5 w-4.5 fill-current" />
             <span>Buy Now — Instant Checkout</span>

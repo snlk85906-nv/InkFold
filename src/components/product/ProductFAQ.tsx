@@ -71,17 +71,17 @@ export const ProductFAQ: React.FC<ProductFAQProps> = ({
           className="mb-8"
         />
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-2 sm:p-6 shadow-xs">
+        <div className="rounded-[var(--radius-card)] border border-slate-200/90 bg-white p-2 sm:p-6 shadow-xs">
           <Accordion type="single" defaultValue="faq-0">
             {faqList.map((faq, index) => (
               <AccordionItem key={index} value={`faq-${index}`} className="border-slate-100">
-                <AccordionTrigger className="text-left font-heading text-sm sm:text-base font-bold text-slate-900 hover:text-emerald-600 transition-colors py-4">
+                <AccordionTrigger className="text-left font-heading text-sm sm:text-base font-bold text-[var(--color-text-primary)] hover:text-[var(--color-primary)] transition-colors py-4">
                   <div className="flex items-center gap-2.5 pr-4">
-                    <HelpCircle className="h-4 w-4 shrink-0 text-emerald-600" />
+                    <HelpCircle className="h-4 w-4 shrink-0 text-[var(--color-primary)]" />
                     <span>{faq.question}</span>
                   </div>
                 </AccordionTrigger>
-                <AccordionContent className="text-xs sm:text-sm text-slate-600 leading-relaxed pl-6.5 pr-2 pb-4">
+                <AccordionContent className="text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed pl-6.5 pr-2 pb-4">
                   {faq.answer}
                 </AccordionContent>
               </AccordionItem>

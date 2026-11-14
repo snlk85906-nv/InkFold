@@ -150,7 +150,7 @@ export const RecentlyViewed: React.FC<RecentlyViewedProps> = ({
             <button
               type="button"
               onClick={handleClearHistory}
-              className="text-xs font-semibold text-slate-400 hover:text-red-600 transition-colors flex items-center gap-1 cursor-pointer"
+              className="text-xs font-semibold text-[var(--color-text-muted)] hover:text-[var(--color-danger)] transition-colors flex items-center gap-1 cursor-pointer"
               title="Clear browsing history"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -162,7 +162,7 @@ export const RecentlyViewed: React.FC<RecentlyViewedProps> = ({
               <button
                 type="button"
                 onClick={() => handleScroll("left")}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-slate-50 hover:border-slate-300"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-[var(--color-bg-secondary)] hover:border-slate-300"
                 aria-label="Scroll recently viewed left"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -170,7 +170,7 @@ export const RecentlyViewed: React.FC<RecentlyViewedProps> = ({
               <button
                 type="button"
                 onClick={() => handleScroll("right")}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-slate-50 hover:border-slate-300"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-[var(--color-bg-secondary)] hover:border-slate-300"
                 aria-label="Scroll recently viewed right"
               >
                 <ChevronRight className="h-4 w-4" />

@@ -74,8 +74,8 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
   if (isLoading) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
-        <div className="h-9 w-9 animate-spin rounded-full border-4 border-emerald-500/20 border-t-emerald-600" />
-        <span className="text-xs font-semibold text-slate-500">Loading document...</span>
+        <div className="h-9 w-9 animate-spin rounded-full border-4 border-[var(--color-primary)]/20 border-t-[var(--color-primary)]" />
+        <span className="text-xs font-semibold text-[var(--color-text-secondary)]">Loading document...</span>
       </div>
     );
   }
@@ -87,16 +87,16 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
 
   if (shouldRender404) {
     return (
-      <div className="min-h-[65vh] bg-slate-50/60 py-20 flex items-center">
+      <div className="min-h-[65vh] bg-[var(--color-bg-secondary)]/60 py-20 flex items-center">
         <Container className="max-w-xl text-center space-y-6">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-[var(--color-text-muted)]">
             <FileText className="h-8 w-8" />
           </div>
           <div className="space-y-2">
-            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900">
+            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-[var(--color-text-primary)]">
               Page Not Found
             </h1>
-            <p className="text-sm text-slate-500 leading-relaxed">
+            <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
               The page you are looking for ({resolvedSlug ? `/${resolvedSlug}` : ""}) does not exist, has been moved, or is currently unpublished.
             </p>
           </div>
@@ -206,7 +206,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/60 pb-20 pt-4 sm:pt-6 font-sans">
+    <div className="min-h-screen bg-[var(--color-bg-secondary)]/60 pb-20 pt-4 sm:pt-6 font-sans">
       {/* ── SEO Head with Page-Level Overrides falling back to seo_defaults ── */}
       <SEOHead
         title={page.seo_title || page.meta_title || page.title}
@@ -240,7 +240,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
           {/* Policy Document Header */}
           <div className="mb-8 border-b border-slate-200/80 pb-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-50 border border-purple-200/80 px-3 py-1 text-xs font-bold uppercase tracking-wider text-purple-700">
+              <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] bg-purple-50 border border-purple-200/80 px-3 py-1 text-xs font-bold uppercase tracking-wider text-purple-700">
                 <ShieldCheck className="h-3.5 w-3.5 text-purple-600" />
                 Official Store Policy
               </span>
@@ -248,14 +248,14 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
               <button
                 type="button"
                 onClick={handleShare}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-[var(--radius-button)] border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-[var(--color-bg-secondary)] transition cursor-pointer"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 <span>Share</span>
               </button>
             </div>
 
-            <h1 className="font-heading text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+            <h1 className="font-heading text-2xl sm:text-4xl font-extrabold text-[var(--color-text-primary)] tracking-tight leading-tight">
               {page.title}
             </h1>
 
@@ -265,14 +265,14 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
               </p>
             )}
 
-            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 pt-1">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--color-text-muted)] pt-1">
               <span className="flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                <Calendar className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
                 <span>Published & Verified: {formattedDate}</span>
               </span>
               <span className="text-slate-300">•</span>
               <span className="flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-slate-400" />
+                <Clock className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
                 <span>{readTimeMin} min read (~{wordCount} words)</span>
               </span>
               <span className="text-slate-300">•</span>
@@ -284,7 +284,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
           </div>
 
           {/* Legal Rich HTML Body */}
-          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-12 shadow-xs mb-10">
+          <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-6 sm:p-12 shadow-[var(--shadow-card)] mb-10">
             <div
               className="prose-storefront max-w-none"
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(rawBody) }}
@@ -328,9 +328,9 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
           <Breadcrumb items={breadcrumbItems} className="mb-4 sm:mb-6" />
 
           {/* FAQ Header & Search Banner */}
-          <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white p-8 sm:p-12 mb-8 shadow-sm space-y-5">
+          <div className="overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-[var(--color-bg-dark)] via-[var(--color-bg-dark-secondary)] to-[var(--color-primary-dark)] text-white p-8 sm:p-12 mb-8 shadow-sm space-y-5">
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-300 border border-emerald-500/30">
+              <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] bg-[var(--color-primary)]/20 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-300 border border-[var(--color-primary)]/30">
                 <HelpCircle className="h-3.5 w-3.5" />
                 Help & Knowledge Base
               </span>
@@ -344,13 +344,13 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
 
             {/* Live Instant Search Bar */}
             <div className="relative max-w-xl">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--color-text-muted)]" />
               <input
                 type="text"
                 placeholder="Search questions (e.g. daily usage, returns, doctor recommended)..."
                 value={faqSearchQuery}
                 onChange={(e) => setFaqSearchQuery(e.target.value)}
-                className="w-full rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 py-3 pl-10 pr-4 text-xs sm:text-sm text-white placeholder-slate-400 focus:bg-white focus:text-slate-900 focus:outline-hidden transition"
+                className="w-full rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 py-3 pl-10 pr-4 text-xs sm:text-sm text-white placeholder-slate-400 focus:bg-white focus:text-[var(--color-text-primary)] focus:outline-hidden transition"
               />
             </div>
           </div>
@@ -358,14 +358,14 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
           {/* Interactive Accordion Controls */}
           {faqItems.length > 0 && (
             <div className="flex items-center justify-between mb-4 px-1">
-              <span className="text-xs font-bold text-slate-500">
+              <span className="text-xs font-bold text-[var(--color-text-secondary)]">
                 Showing {filteredFaqItems.length} of {faqItems.length} questions
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={expandAllFaqs}
-                  className="text-xs font-bold text-emerald-700 hover:text-emerald-800 cursor-pointer"
+                  className="text-xs font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] cursor-pointer"
                 >
                   Expand All
                 </button>
@@ -373,7 +373,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
                 <button
                   type="button"
                   onClick={collapseAllFaqs}
-                  className="text-xs font-bold text-slate-500 hover:text-slate-700 cursor-pointer"
+                  className="text-xs font-bold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
                 >
                   Collapse All
                 </button>
@@ -385,7 +385,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
           {faqItems.length > 0 ? (
             <div className="space-y-3 mb-10">
               {filteredFaqItems.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500 text-xs">
+                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-[var(--color-text-secondary)] text-xs">
                   No questions matched your search query "{faqSearchQuery}". Try another keyword or contact customer support below.
                 </div>
               ) : (
@@ -396,7 +396,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
                       key={index}
                       className={cn(
                         "rounded-2xl border transition-all overflow-hidden bg-white shadow-2xs",
-                        isOpen ? "border-emerald-500/40 ring-1 ring-emerald-500/20" : "border-slate-200/80 hover:border-slate-300"
+                        isOpen ? "border-[var(--color-primary)]/40 ring-1 ring-[var(--color-primary)]/20" : "border-slate-200/80 hover:border-slate-300"
                       )}
                     >
                       <button
@@ -404,13 +404,13 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
                         onClick={() => toggleFaq(index)}
                         className="w-full flex items-center justify-between gap-4 p-5 text-left cursor-pointer"
                       >
-                        <span className="font-heading text-sm sm:text-base font-bold text-slate-900">
+                        <span className="font-heading text-sm sm:text-base font-bold text-[var(--color-text-primary)]">
                           {item.question}
                         </span>
                         <div
                           className={cn(
                             "flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-transform",
-                            isOpen ? "bg-emerald-100 text-emerald-700 rotate-180" : "bg-slate-100 text-slate-500"
+                            isOpen ? "bg-[var(--color-primary)]/15 text-[var(--color-primary-dark)] rotate-180" : "bg-slate-100 text-[var(--color-text-secondary)]"
                           )}
                         >
                           <ChevronDown className="h-4 w-4" />
@@ -432,7 +432,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
             </div>
           ) : (
             /* Fallback to Rich Body if questions not parsed as accordion */
-            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-12 shadow-xs mb-10">
+            <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-6 sm:p-12 shadow-[var(--shadow-card)] mb-10">
               <div
                 className="prose-storefront max-w-none"
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(rawBody) }}
@@ -441,18 +441,18 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
           )}
 
           {/* Still Have Questions CTA */}
-          <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xs">
+          <div className="rounded-[var(--radius-card)] border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/10 p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xs">
             <div className="space-y-1 text-center sm:text-left">
-              <h3 className="font-heading text-base font-extrabold text-emerald-950">
+              <h3 className="font-heading text-base font-extrabold text-[var(--color-primary-dark)]">
                 Still have questions? We're here to help!
               </h3>
-              <p className="text-xs text-emerald-800 leading-relaxed">
+              <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
                 Our ergonomic orthopedic specialists are available on WhatsApp and email to answer any sizing, usage, or warranty question.
               </p>
             </div>
             <div className="flex items-center gap-2.5 shrink-0">
               <Link to="/contact">
-                <Button variant="outline" size="sm" className="font-bold text-xs bg-white">
+                <Button variant="outline" size="sm" className="font-bold text-xs bg-white rounded-[var(--radius-button)]">
                   Email Support
                 </Button>
               </Link>
@@ -461,7 +461,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <Button variant="primary" size="sm" className="bg-emerald-600 hover:bg-emerald-700 font-bold text-xs text-white">
+                <Button variant="primary" size="sm" className="bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] font-bold text-xs text-white rounded-[var(--radius-button)]">
                   Chat on WhatsApp
                 </Button>
               </a>
@@ -476,9 +476,9 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
       {currentTemplate === "landing" && (
         <div className="w-full space-y-10">
           {/* Landing Full-Width Hero */}
-          <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white py-16 sm:py-24 px-4 text-center">
+          <div className="relative overflow-hidden bg-gradient-to-br from-[var(--color-bg-dark)] via-[var(--color-primary-dark)] to-[var(--color-bg-dark)] text-white py-16 sm:py-24 px-4 text-center">
             <div className="max-w-3xl mx-auto space-y-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-300 border border-emerald-500/30">
+              <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] bg-[var(--color-primary)]/20 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-300 border border-[var(--color-primary)]/30">
                 <Sparkles className="h-3.5 w-3.5" />
                 Featured Experience
               </span>
@@ -495,7 +495,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
 
           <Container className="max-w-5xl">
             {/* Landing Body Content */}
-            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-14 shadow-xs">
+            <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-6 sm:p-14 shadow-xs">
               <div
                 className="prose-storefront max-w-none"
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(rawBody) }}
@@ -509,7 +509,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
                   variant="primary"
                   size="lg"
                   rightIcon={<ArrowRight className="h-4 w-4" />}
-                  className="bg-emerald-600 hover:bg-emerald-700 font-bold px-8 shadow-md"
+                  className="bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] font-bold px-8 shadow-md rounded-[var(--radius-button)]"
                 >
                   Explore All Orthopedic Products
                 </Button>
@@ -529,7 +529,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
           {/* Page Header Banner */}
           <div className="mb-8 border-b border-slate-200/80 pb-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700">
+              <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] bg-[var(--color-primary)]/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[var(--color-primary-dark)]">
                 <Sparkles className="h-3 w-3" />
                 {page.category ? page.category.toUpperCase() : "INFORMATION"}
               </span>
@@ -537,7 +537,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
               <button
                 type="button"
                 onClick={handleShare}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-[var(--radius-button)] border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-[var(--color-bg-secondary)] transition cursor-pointer"
               >
                 <Share2 className="h-3 w-3" />
                 <span>Share</span>
@@ -545,10 +545,10 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
             </div>
 
             <div className="flex items-center gap-3.5 sm:gap-4">
-              <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-2xs">
+              <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-primary)]/15 text-[var(--color-primary-dark)] shadow-2xs">
                 <FileText className="h-5 w-5 sm:h-6 sm:w-6" />
               </div>
-              <h1 className="font-heading text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              <h1 className="font-heading text-2xl sm:text-4xl font-extrabold text-[var(--color-text-primary)] tracking-tight leading-tight">
                 {page.title}
               </h1>
             </div>
@@ -559,26 +559,26 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
               </p>
             )}
 
-            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 pt-1">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--color-text-muted)] pt-1">
               <span className="flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                <Calendar className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
                 <span>Updated {formattedDate}</span>
               </span>
               <span className="text-slate-300">•</span>
               <span className="flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-slate-400" />
+                <Clock className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
                 <span>{readTimeMin} min read (~{wordCount} words)</span>
               </span>
               <span className="text-slate-300">•</span>
-              <span className="flex items-center gap-1.5 text-emerald-600 font-semibold">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span className="flex items-center gap-1.5 text-[var(--color-primary)] font-semibold">
+                <CheckCircle2 className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                 <span>Official Document</span>
               </span>
             </div>
           </div>
 
           {/* Dynamic Body Content Card */}
-          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-12 shadow-xs mb-10">
+          <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-6 sm:p-12 shadow-[var(--shadow-card)] mb-10">
             <div
               className="prose-storefront max-w-none"
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(rawBody) }}
@@ -586,13 +586,13 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
           </div>
 
           {/* Trust & Clinical Support Footer Bar */}
-          <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xs">
+          <div className="rounded-[var(--radius-card)] border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/10 p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xs">
             <div className="space-y-1 text-center sm:text-left">
-              <div className="flex items-center justify-center sm:justify-start gap-2 text-sm font-bold text-emerald-950 font-heading">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+              <div className="flex items-center justify-center sm:justify-start gap-2 text-sm font-bold text-[var(--color-primary-dark)] font-heading">
+                <ShieldCheck className="h-4 w-4 text-[var(--color-primary)]" />
                 <span>Have questions regarding our policies or products?</span>
               </div>
-              <p className="text-xs text-emerald-800 leading-relaxed">
+              <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
                 Our clinical care specialists are available 10 AM – 7 PM IST on WhatsApp and email:{" "}
                 <a href={`mailto:${SUPPORT_INFO.email}`} className="font-semibold underline">
                   {SUPPORT_INFO.email}
@@ -605,7 +605,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
                 variant="primary"
                 size="sm"
                 rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                className="bg-emerald-600 hover:bg-emerald-700 font-bold text-xs"
+                className="bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] font-bold text-xs rounded-[var(--radius-button)]"
               >
                 Explore Products
               </Button>

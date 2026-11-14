@@ -72,7 +72,7 @@ export const PriceDisplay: React.FC<PriceDisplayProps> = ({
       {/* Current / Sale Price */}
       <span
         className={cn(
-          'font-heading text-slate-900 leading-none tracking-tight',
+          'font-heading text-[var(--color-text-primary)] leading-none tracking-tight',
           selectedSize.price,
           priceClassName
         )}
@@ -84,7 +84,7 @@ export const PriceDisplay: React.FC<PriceDisplayProps> = ({
       {hasDiscount && (
         <span
           className={cn(
-            'line-through text-slate-400 font-normal leading-none select-none',
+            'line-through text-[var(--color-text-muted)] font-normal leading-none select-none',
             selectedSize.compare,
             comparePriceClassName
           )}
@@ -97,7 +97,7 @@ export const PriceDisplay: React.FC<PriceDisplayProps> = ({
       {hasDiscount && showDiscountBadge && discountPercent > 0 && (
         <span
           className={cn(
-            'inline-flex items-center font-bold text-red-700 bg-red-50 border border-red-200/80 rounded-md leading-none select-none uppercase tracking-wider',
+            'inline-flex items-center font-bold text-[var(--color-danger)] bg-red-50 border border-red-200/80 rounded-[var(--radius-badge)] leading-none select-none uppercase tracking-wider',
             selectedSize.badge,
             badgeClassName
           )}

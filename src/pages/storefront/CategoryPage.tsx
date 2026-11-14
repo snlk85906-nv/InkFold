@@ -355,7 +355,7 @@ export function CategoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 pb-16 sm:pb-24">
+    <div className="min-h-screen bg-[var(--color-bg-secondary)]/50 pb-16 sm:pb-24">
       {/* Dynamic SEO Head */}
       <SEOHead
         title={category.meta_title || category.name}
@@ -368,7 +368,7 @@ export function CategoryPage() {
       />
 
       {/* ─── CATEGORY HERO BANNER ───────────────────────────────────── */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-slate-950 via-slate-900 to-emerald-950 text-white py-10 sm:py-14 border-b border-emerald-900/30">
+      <div className="relative overflow-hidden bg-gradient-to-r from-[var(--color-bg-dark-secondary)] via-[var(--color-bg-dark)] to-emerald-950 text-white py-10 sm:py-14 border-b border-emerald-900/30">
         <div className="absolute inset-0 pointer-events-none opacity-10">
           <div
             className="absolute inset-0"
@@ -391,7 +391,7 @@ export function CategoryPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
             <div className="md:col-span-8 space-y-3">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 px-3 py-1 text-xs font-bold text-emerald-300">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary)]/20 border border-[var(--color-primary)]/30 px-3 py-1 text-xs font-bold text-[var(--color-primary)]">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 <span>Doctor-Curated Collection</span>
               </div>
@@ -409,7 +409,7 @@ export function CategoryPage() {
 
             <div className="md:col-span-4 flex md:justify-end">
               <div className="inline-flex items-center gap-3 rounded-2xl bg-white/10 p-3.5 border border-white/15 backdrop-blur-md">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 font-bold">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--color-primary)] text-[var(--color-bg-dark)] font-bold">
                   <Layers className="h-6 w-6" />
                 </div>
                 <div>
@@ -432,18 +432,18 @@ export function CategoryPage() {
             <button
               type="button"
               onClick={() => setMobileFiltersOpen(true)}
-              className="lg:hidden inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50 active:scale-98"
+              className="lg:hidden inline-flex items-center gap-2 rounded-[var(--radius-button)] border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition-colors hover:bg-[var(--color-bg-secondary)] active:scale-98"
             >
-              <SlidersHorizontal className="h-4 w-4 text-emerald-600" />
+              <SlidersHorizontal className="h-4 w-4 text-[var(--color-primary)]" />
               <span>Filters</span>
               {activeFiltersCount > 0 && (
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-extrabold text-white">
+                <span className="flex h-5 w-5 items-center justify-center rounded-[var(--radius-badge)] bg-[var(--color-primary)] text-[10px] font-extrabold text-white">
                   {activeFiltersCount}
                 </span>
               )}
             </button>
 
-            <span className="hidden sm:inline-block text-xs font-medium text-slate-500">
+            <span className="hidden sm:inline-block text-xs font-medium text-[var(--color-text-secondary)]">
               Showing <b>{products.length}</b> of <b>{totalCount}</b> {category.name} solutions
             </span>
           </div>
@@ -461,7 +461,7 @@ export function CategoryPage() {
                 id="category-sort"
                 value={sort}
                 onChange={(e) => handleSortChange(e.target.value as ProductSortOption)}
-                className="appearance-none rounded-xl border border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-bold text-slate-800 shadow-2xs outline-none transition-all hover:border-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer"
+                className="appearance-none rounded-[var(--radius-button)] border border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-bold text-slate-800 shadow-2xs outline-none transition-all hover:border-slate-400 focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/20 cursor-pointer"
               >
                 {SORT_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -469,7 +469,7 @@ export function CategoryPage() {
                   </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--color-text-muted)]" />
             </div>
           </div>
         </div>

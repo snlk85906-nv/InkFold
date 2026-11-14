@@ -63,7 +63,7 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({
   return (
     <section
       aria-label="Related Products"
-      className={cn("py-12 sm:py-16 border-t border-slate-200/80 bg-slate-50/40", className)}
+      className={cn("py-12 sm:py-16 border-t border-slate-200/80 bg-[var(--color-bg-secondary)]/40", className)}
     >
       <Container>
         <div className="flex items-center justify-between mb-6 sm:mb-8">
@@ -80,7 +80,7 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({
             <button
               type="button"
               onClick={() => handleScroll("left")}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-slate-50 hover:border-slate-300"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-[var(--color-bg-secondary)] hover:border-slate-300"
               aria-label="Scroll related products left"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -88,7 +88,7 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({
             <button
               type="button"
               onClick={() => handleScroll("right")}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-slate-50 hover:border-slate-300"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition-all hover:bg-[var(--color-bg-secondary)] hover:border-slate-300"
               aria-label="Scroll related products right"
             >
               <ChevronRight className="h-4 w-4" />

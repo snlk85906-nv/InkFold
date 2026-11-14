@@ -88,7 +88,7 @@ export const StarRatingDisplay: React.FC<StarRatingDisplayProps> = ({
       {...props}
     >
       {showRatingValue && (
-        <span className={cn('font-bold text-slate-900 leading-none', textSizes[size])}>
+        <span className={cn('font-bold text-[var(--color-text-primary)] leading-none', textSizes[size])}>
           {clampedRating.toFixed(1)}
         </span>
       )}
@@ -98,7 +98,7 @@ export const StarRatingDisplay: React.FC<StarRatingDisplayProps> = ({
       </div>
 
       {reviewCount !== undefined && (
-        <span className={cn('text-slate-500 font-medium leading-none', textSizes[size])}>
+        <span className={cn('text-[var(--color-text-secondary)] font-medium leading-none', textSizes[size])}>
           {reviewCountText || `(${reviewCount.toLocaleString('en-IN')})`}
         </span>
       )}

@@ -102,9 +102,9 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
         return (
           <div key={key} className="space-y-2">
             <div className="flex items-center justify-between text-xs sm:text-sm">
-              <span className="font-bold text-slate-900">
+              <span className="font-bold text-[var(--color-text-primary)]">
                 {key}:{" "}
-                <span className="font-normal text-slate-600">
+                <span className="font-normal text-[var(--color-text-secondary)]">
                   {selectedValue || "Select"}
                 </span>
               </span>
@@ -126,9 +126,9 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
                       onClick={() => handleOptionSelect(key, val)}
                       title={`${val}${!inStock ? " (Out of stock)" : ""}`}
                       className={cn(
-                        "relative flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                        "relative flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]",
                         isSelected
-                          ? "ring-2 ring-emerald-600 ring-offset-2 scale-110 border-transparent shadow-xs"
+                          ? "ring-2 ring-[var(--color-primary)] ring-offset-2 scale-110 border-transparent shadow-xs"
                           : "border-slate-300 hover:scale-105 hover:border-slate-400",
                         !inStock && "opacity-40 cursor-not-allowed"
                       )}
@@ -159,10 +159,10 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
                     onClick={() => handleOptionSelect(key, val)}
                     disabled={!inStock}
                     className={cn(
-                      "relative rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 select-none",
+                      "relative rounded-[var(--radius-button)] border px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 select-none",
                       isSelected
-                        ? "border-emerald-600 bg-emerald-50/80 text-emerald-950 font-bold shadow-2xs"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50",
+                        ? "border-[var(--color-primary)] bg-[var(--color-primary-light)]/80 text-[var(--color-primary-dark)] font-bold shadow-2xs"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-[var(--color-bg-secondary)]",
                       !inStock &&
                         "border-dashed border-slate-300 text-slate-400 line-through opacity-50 cursor-not-allowed bg-slate-50"
                     )}

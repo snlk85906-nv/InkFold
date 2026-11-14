@@ -189,7 +189,7 @@ export function CheckoutAuthGate({
               <button
                 type="submit"
                 disabled={!isPhoneValid || isSubmitting}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition-all hover:bg-emerald-700 hover:shadow-emerald-600/35 focus:outline-none active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none cursor-pointer"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-button)] bg-[var(--color-primary)] px-4 text-sm font-bold text-white shadow-[var(--shadow-card)] shadow-[var(--color-primary)]/25 transition-all hover:bg-[var(--color-primary-hover)] hover:shadow-[var(--shadow-card-hover)] focus:outline-none active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none cursor-pointer"
               >
                 {isSubmitting ? (
                   <Loader2 className="h-5 w-5 animate-spin text-white" />
@@ -207,7 +207,7 @@ export function CheckoutAuthGate({
                 <div className="w-full border-t border-slate-200" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-white px-3 font-medium text-slate-400">or</span>
+                <span className="bg-white px-3 font-medium text-[var(--color-text-muted)]">or</span>
               </div>
             </div>
 
@@ -222,7 +222,7 @@ export function CheckoutAuthGate({
                 <button
                   type="button"
                   onClick={handleGuestCheckout}
-                  className="text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors py-1 px-3 rounded-lg hover:bg-slate-50 cursor-pointer"
+                  className="text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors py-1 px-3 rounded-[var(--radius-button)] hover:bg-[var(--color-bg-secondary)] cursor-pointer"
                 >
                   Continue as Guest &rarr;
                 </button>
@@ -237,7 +237,7 @@ export function CheckoutAuthGate({
             <div className="text-center">
               <p className="text-xs text-slate-600">
                 Enter the 6-digit verification code sent to{" "}
-                <span className="font-bold text-slate-900">+91 {cleanDigits}</span>
+                <span className="font-bold text-[var(--color-text-primary)]">+91 {cleanDigits}</span>
               </p>
               <button
                 type="button"
@@ -245,7 +245,7 @@ export function CheckoutAuthGate({
                   setMode("phone_input");
                   clearError();
                 }}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 hover:underline mt-1.5 cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline mt-1.5 cursor-pointer"
               >
                 <ArrowLeft className="h-3 w-3" />
                 <span>Change mobile number</span>
@@ -271,7 +271,7 @@ export function CheckoutAuthGate({
               type="button"
               onClick={() => handleVerifyOtp()}
               disabled={otpCode.length !== 6 || isSubmitting || otpAttempts >= maxOtpAttempts}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition-all hover:bg-emerald-700 hover:shadow-emerald-600/35 focus:outline-none active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none cursor-pointer"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-button)] bg-[var(--color-primary)] px-4 text-sm font-bold text-white shadow-[var(--shadow-card)] shadow-[var(--color-primary)]/25 transition-all hover:bg-[var(--color-primary-hover)] hover:shadow-[var(--shadow-card-hover)] focus:outline-none active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none cursor-pointer"
             >
               {isSubmitting ? (
                 <Loader2 className="h-5 w-5 animate-spin text-white" />
@@ -294,7 +294,7 @@ export function CheckoutAuthGate({
                 <button
                   type="button"
                   onClick={handleGuestCheckout}
-                  className="text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors py-1 px-3 rounded-lg hover:bg-slate-50 cursor-pointer"
+                  className="text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors py-1 px-3 rounded-[var(--radius-button)] hover:bg-[var(--color-bg-secondary)] cursor-pointer"
                 >
                   Continue as Guest &rarr;
                 </button>
@@ -307,11 +307,11 @@ export function CheckoutAuthGate({
         {mode === "completing_profile" && (
           <form onSubmit={handleCompleteProfile} className="space-y-4">
             <div className="text-center">
-              <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
                 <UserCheck className="h-5 w-5" />
               </div>
-              <h4 className="text-sm font-bold text-slate-900">Welcome to Cervical Pro!</h4>
-              <p className="text-xs text-slate-500">Please provide your name for order dispatch</p>
+              <h4 className="text-sm font-bold text-[var(--color-text-primary)]">Welcome to Cervical Pro!</h4>
+              <p className="text-xs text-[var(--color-text-secondary)]">Please provide your name for order dispatch</p>
             </div>
 
             <div className="space-y-3">
@@ -326,20 +326,20 @@ export function CheckoutAuthGate({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g. Rahul Sharma"
-                  className="h-11 w-full rounded-xl border border-slate-200 px-3.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                  className="h-11 w-full rounded-xl border border-slate-200 px-3.5 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                  Email Address <span className="font-normal text-slate-400">(Optional)</span>
+                  Email Address <span className="font-normal text-[var(--color-text-muted)]">(Optional)</span>
                 </label>
                 <input
                   type="email"
                   value={userEmail}
                   onChange={(e) => setUserEmail(e.target.value)}
                   placeholder="e.g. rahul@example.com"
-                  className="h-11 w-full rounded-xl border border-slate-200 px-3.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                  className="h-11 w-full rounded-xl border border-slate-200 px-3.5 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
                 />
               </div>
             </div>
@@ -351,7 +351,7 @@ export function CheckoutAuthGate({
             <button
               type="submit"
               disabled={!fullName.trim() || isSubmitting}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition-all hover:bg-emerald-700 hover:shadow-emerald-600/35 focus:outline-none active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none cursor-pointer"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-button)] bg-[var(--color-primary)] px-4 text-sm font-bold text-white shadow-[var(--shadow-card)] shadow-[var(--color-primary)]/25 transition-all hover:bg-[var(--color-primary-hover)] hover:shadow-[var(--shadow-card-hover)] focus:outline-none active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none cursor-pointer"
             >
               {isSubmitting ? (
                 <Loader2 className="h-5 w-5 animate-spin text-white" />

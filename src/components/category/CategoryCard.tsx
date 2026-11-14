@@ -48,7 +48,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({
     <Link
       to={`/category/${category.slug}`}
       className={cn(
-        "group relative flex flex-col justify-end overflow-hidden rounded-xl sm:rounded-2xl bg-slate-900 shadow-sm transition-all duration-500 hover:-translate-y-1.5 hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+        "group relative flex flex-col justify-end overflow-hidden rounded-[var(--radius-card)] bg-slate-900 shadow-sm transition-all duration-500 hover:-translate-y-1.5 hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]",
         variant === "standard" && "aspect-[4/5] sm:aspect-[3/4] min-h-[165px] sm:min-h-[260px]",
         variant === "compact" && "aspect-square min-h-[140px] sm:min-h-[160px]",
         variant === "featured" && "aspect-[16/10] sm:aspect-[16/9] min-h-[200px] sm:min-h-[260px]",
@@ -71,8 +71,8 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({
 
       {/* Top Floating Badge (Product Count / Tag) */}
       <div className="absolute top-2 left-2 sm:top-4 sm:left-4 z-10">
-        <span className="inline-flex items-center gap-1 rounded-full bg-black/40 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-xs font-semibold text-white/90 backdrop-blur-md border border-white/10 shadow-xs transition-colors duration-300 group-hover:bg-emerald-600/90 group-hover:border-emerald-500/50">
-          <Layers className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-emerald-400 group-hover:text-white shrink-0" />
+        <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] bg-black/40 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-xs font-semibold text-white/90 backdrop-blur-md border border-white/10 shadow-xs transition-colors duration-300 group-hover:bg-[var(--color-primary)]/90 group-hover:border-[var(--color-primary)]/50">
+          <Layers className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-[var(--color-primary)] group-hover:text-white shrink-0" />
           <span className="truncate">{productCount} {productCount === 1 ? "Product" : "Products"}</span>
         </span>
       </div>
@@ -81,7 +81,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({
       <div className="relative z-10 p-2.5 sm:p-5 flex flex-col justify-end">
         <div className="flex items-end justify-between gap-1.5 sm:gap-2">
           <div className="min-w-0 flex-1">
-            <h3 className="font-heading text-xs xs:text-sm sm:text-xl md:text-2xl font-bold tracking-tight text-white transition-colors duration-300 group-hover:text-emerald-300 line-clamp-2 sm:line-clamp-1 leading-snug sm:leading-tight">
+            <h3 className="font-heading text-xs xs:text-sm sm:text-xl md:text-2xl font-bold tracking-tight text-white transition-colors duration-300 group-hover:text-[var(--color-primary-light)] line-clamp-2 sm:line-clamp-1 leading-snug sm:leading-tight">
               {category.name}
             </h3>
             {category.description && (
@@ -92,14 +92,14 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({
           </div>
 
           {/* Floating Action Arrow */}
-          <div className="flex h-6 w-6 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm border border-white/20 transition-all duration-300 group-hover:bg-emerald-500 group-hover:scale-110 group-hover:border-emerald-400 shadow-sm">
+          <div className="flex h-6 w-6 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm border border-white/20 transition-all duration-300 group-hover:bg-[var(--color-primary)] group-hover:scale-110 group-hover:border-[var(--color-primary)] shadow-sm">
             <ArrowRight className="h-3 w-3 sm:h-4 sm:w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
           </div>
         </div>
       </div>
 
       {/* Subtle Glowing Border on Hover */}
-      <div className="pointer-events-none absolute inset-0 rounded-xl sm:rounded-2xl border border-white/10 transition-colors duration-300 group-hover:border-emerald-400/50" />
+      <div className="pointer-events-none absolute inset-0 rounded-[var(--radius-card)] border border-white/10 transition-colors duration-300 group-hover:border-[var(--color-primary)]/50" />
     </Link>
   );
 };
@@ -110,7 +110,7 @@ export const CategoryCardSkeleton: React.FC<{ className?: string }> = ({
   return (
     <div
       className={cn(
-        "relative aspect-[4/5] sm:aspect-[3/4] min-h-[165px] sm:min-h-[260px] rounded-xl sm:rounded-2xl overflow-hidden bg-slate-200/80 animate-pulse p-2.5 sm:p-4 flex flex-col justify-between",
+        "relative aspect-[4/5] sm:aspect-[3/4] min-h-[165px] sm:min-h-[260px] rounded-[var(--radius-card)] overflow-hidden bg-slate-200/80 animate-pulse p-2.5 sm:p-4 flex flex-col justify-between",
         className
       )}
     >

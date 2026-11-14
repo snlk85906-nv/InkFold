@@ -121,7 +121,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
   return (
     <div className={cn("space-y-4 select-none", className)}>
       {/* ─── MAIN HERO IMAGE CONTAINER ─────────────────────────────── */}
-      <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-white border border-slate-200/80 shadow-xs group">
+      <div className="relative aspect-square w-full overflow-hidden rounded-[var(--radius-card)] bg-white border border-slate-200/80 shadow-xs group">
         {/* Layered images for smooth crossfade transition */}
         {imageList.map((img, idx) => (
           <div
@@ -154,12 +154,12 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
         {/* Overlay Badges (Top-Left) */}
         <div className="absolute top-3 left-3 z-20 flex flex-col gap-1.5 pointer-events-none">
           {isBestSeller && (
-            <span className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow-xs animate-fade-in">
+            <span className="rounded-[var(--radius-badge)] bg-[var(--color-primary)] px-3 py-1 text-xs font-bold text-white shadow-xs animate-fade-in">
               Flagship Solution
             </span>
           )}
           {discountPercentage > 0 && (
-            <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-xs animate-fade-in">
+            <span className="rounded-[var(--radius-badge)] bg-red-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-xs animate-fade-in">
               -{discountPercentage}% OFF TODAY
             </span>
           )}
@@ -208,7 +208,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
                 aria-label={`Go to slide ${i + 1}`}
                 className={cn(
                   "h-2 rounded-full transition-all duration-300 ease-out",
-                  activeIndex === i ? "w-6 bg-emerald-600" : "w-2 bg-white/80 backdrop-blur-xs"
+                  activeIndex === i ? "w-6 bg-[var(--color-primary)]" : "w-2 bg-white/80 backdrop-blur-xs"
                 )}
               />
             ))}
@@ -228,7 +228,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
             className={cn(
               "absolute -left-2 sm:-left-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-700 border border-slate-200/90 shadow-md backdrop-blur-xs transition-all duration-200 cursor-pointer",
               canScrollLeft
-                ? "opacity-100 hover:bg-slate-50 hover:scale-110 active:scale-95 text-slate-900"
+                ? "opacity-100 hover:bg-[var(--color-bg-secondary)] hover:scale-110 active:scale-95 text-slate-900"
                 : "opacity-0 pointer-events-none"
             )}
           >
@@ -252,9 +252,9 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
                   onClick={() => setActiveIndex(idx)}
                   aria-label={`View thumbnail ${idx + 1}`}
                   className={cn(
-                    "relative h-18 w-18 sm:h-20 sm:w-20 shrink-0 aspect-square overflow-hidden rounded-xl border-2 transition-all duration-200 ease-out cursor-pointer",
+                    "relative h-18 w-18 sm:h-20 sm:w-20 shrink-0 aspect-square overflow-hidden rounded-[var(--radius-button)] border-2 transition-all duration-200 ease-out cursor-pointer",
                     isSelected
-                      ? "border-emerald-500 shadow-xs ring-2 ring-emerald-500/25 scale-[1.02] opacity-100"
+                      ? "border-[var(--color-primary)] shadow-xs ring-2 ring-[var(--color-primary)]/25 scale-[1.02] opacity-100"
                       : "border-slate-200 opacity-65 hover:opacity-100 hover:border-slate-300 hover:scale-[1.01]"
                   )}
                 >
@@ -278,7 +278,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
             className={cn(
               "absolute -right-2 sm:-right-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-700 border border-slate-200/90 shadow-md backdrop-blur-xs transition-all duration-200 cursor-pointer",
               canScrollRight
-                ? "opacity-100 hover:bg-slate-50 hover:scale-110 active:scale-95 text-slate-900"
+                ? "opacity-100 hover:bg-[var(--color-bg-secondary)] hover:scale-110 active:scale-95 text-slate-900"
                 : "opacity-0 pointer-events-none"
             )}
           >

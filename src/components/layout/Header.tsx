@@ -147,7 +147,7 @@ export const Header: React.FC = () => {
         <LinkComponent
           key={item.id}
           {...(linkProps as any)}
-          className="inline-flex items-center justify-center rounded-xl px-3.5 py-1.5 text-xs sm:text-sm font-bold bg-[var(--color-primary,#00b67a)] text-white hover:bg-[var(--color-primary-hover,#009a67)] shadow-xs transition-all active:scale-95 whitespace-nowrap"
+          className="inline-flex items-center justify-center rounded-[var(--radius-button)] px-3.5 py-1.5 text-xs sm:text-sm font-bold bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)] shadow-xs transition-all active:scale-95 whitespace-nowrap"
         >
           {item.label}
         </LinkComponent>
@@ -176,15 +176,15 @@ export const Header: React.FC = () => {
                   ? "text-white font-bold bg-white/20"
                   : "text-white/90 hover:text-white hover:bg-white/10"
                 : isDropdownOpen || isCurrentRoute(item.link)
-                ? "text-[var(--color-primary,#00b67a)] font-bold bg-slate-50"
-                : "text-slate-700 hover:text-[var(--color-primary,#00b67a)] hover:bg-slate-50"
+                ? "text-[var(--color-primary)] font-bold bg-[var(--color-bg-secondary)]"
+                : "text-slate-700 hover:text-[var(--color-primary)] hover:bg-[var(--color-bg-secondary)]"
             )}
           >
             <span>{item.label}</span>
             <ChevronDown
               className={cn(
                 "h-3.5 w-3.5 transition-transform duration-200",
-                isDropdownOpen && "rotate-180 text-[var(--color-primary,#00b67a)]"
+                isDropdownOpen && "rotate-180 text-[var(--color-primary)]"
               )}
             />
           </button>
@@ -206,7 +206,7 @@ export const Header: React.FC = () => {
                     key={cIdx}
                     {...(childProps as any)}
                     onClick={() => setActiveMenuId(null)}
-                    className="group flex items-start gap-2.5 rounded-xl px-3 py-2 text-xs hover:bg-slate-50 transition-colors"
+                    className="group flex items-start gap-2.5 rounded-xl px-3 py-2 text-xs hover:bg-[var(--color-bg-secondary)] transition-colors"
                   >
                     {child.image_url ? (
                       <img
@@ -215,16 +215,16 @@ export const Header: React.FC = () => {
                         className="h-8 w-8 rounded-lg object-cover shrink-0"
                       />
                     ) : child.icon ? (
-                      <span className="shrink-0 text-slate-400 group-hover:text-[var(--color-primary,#00b67a)] mt-0.5">
+                      <span className="shrink-0 text-[var(--color-text-muted)] group-hover:text-[var(--color-primary)] mt-0.5">
                         {child.icon}
                       </span>
                     ) : null}
                     <div className="min-w-0 flex-1">
-                      <div className="font-semibold text-slate-800 group-hover:text-[var(--color-primary,#00b67a)] transition-colors">
+                      <div className="font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] transition-colors">
                         {child.label}
                       </div>
                       {child.description && (
-                        <div className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+                        <div className="text-[11px] text-[var(--color-text-secondary)] line-clamp-1 mt-0.5">
                           {child.description}
                         </div>
                       )}
@@ -262,15 +262,15 @@ export const Header: React.FC = () => {
                   ? "text-white font-bold bg-white/20"
                   : "text-white/90 hover:text-white hover:bg-white/10"
                 : isMegaOpen || isCurrentRoute(item.link)
-                ? "text-[var(--color-primary,#00b67a)] font-bold bg-slate-50"
-                : "text-slate-700 hover:text-[var(--color-primary,#00b67a)] hover:bg-slate-50"
+                ? "text-[var(--color-primary)] font-bold bg-[var(--color-bg-secondary)]"
+                : "text-slate-700 hover:text-[var(--color-primary)] hover:bg-[var(--color-bg-secondary)]"
             )}
           >
             <span>{item.label}</span>
             <ChevronDown
               className={cn(
                 "h-3.5 w-3.5 transition-transform duration-200",
-                isMegaOpen && "rotate-180 text-[var(--color-primary,#00b67a)]"
+                isMegaOpen && "rotate-180 text-[var(--color-primary)]"
               )}
             />
           </button>
@@ -283,16 +283,16 @@ export const Header: React.FC = () => {
                 aria-label={`${item.label} Mega Menu`}
                 className="absolute left-1/2 top-full -translate-x-1/2 mt-2 w-[780px] max-w-[95vw] rounded-2xl border border-slate-200/80 bg-white/98 backdrop-blur-xl shadow-2xl z-50 overflow-hidden animate-in fade-in-0 zoom-in-95 slide-in-from-top-3 duration-200 ease-out"
               >
-                <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-6 py-3">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
-                    <span className="h-2 w-2 rounded-full bg-[var(--color-primary,#00b67a)]" />
+                <div className="flex items-center justify-between border-b border-[var(--color-border-light)] bg-[var(--color-bg-secondary)]/70 px-6 py-3">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
+                    <span className="h-2 w-2 rounded-full bg-[var(--color-primary)]" />
                     <span>{item.label}</span>
                   </div>
                   {item.link && (
                     <Link
                       to={item.link}
                       onClick={() => setActiveMenuId(null)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-primary,#00b67a)] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline"
                     >
                       <span>View All</span>
                       <ChevronRight className="h-3.5 w-3.5" />
@@ -312,10 +312,10 @@ export const Header: React.FC = () => {
                           key={cIdx}
                           {...(childProps as any)}
                           onClick={() => setActiveMenuId(null)}
-                          className="group flex flex-col rounded-xl border border-slate-100 p-3 hover:border-slate-200 hover:bg-slate-50/80 hover:shadow-xs transition-all"
+                          className="group flex flex-col rounded-[var(--radius-card)] border border-[var(--color-border-light)] p-3 hover:border-slate-200 hover:bg-[var(--color-bg-secondary)]/80 hover:shadow-xs transition-all"
                         >
                           {child.image_url && (
-                            <div className="relative mb-2.5 h-24 w-full overflow-hidden rounded-lg bg-slate-100">
+                            <div className="relative mb-2.5 h-24 w-full overflow-hidden rounded-[var(--radius-button)] bg-[var(--color-bg-tertiary)]">
                               <img
                                 src={child.image_url}
                                 alt={child.label}
@@ -325,13 +325,13 @@ export const Header: React.FC = () => {
                             </div>
                           )}
                           <div className="flex items-center justify-between gap-1">
-                            <span className="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-[var(--color-primary,#00b67a)] transition-colors">
+                            <span className="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-[var(--color-primary)] transition-colors">
                               {child.label}
                             </span>
-                            <ChevronRight className="h-3 w-3 text-slate-400 group-hover:text-[var(--color-primary,#00b67a)] group-hover:translate-x-0.5 transition-all" />
+                            <ChevronRight className="h-3 w-3 text-[var(--color-text-muted)] group-hover:text-[var(--color-primary)] group-hover:translate-x-0.5 transition-all" />
                           </div>
                           {child.description && (
-                            <p className="mt-1 text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                            <p className="mt-1 text-[11px] text-[var(--color-text-secondary)] line-clamp-2 leading-relaxed">
                               {child.description}
                             </p>
                           )}
@@ -364,8 +364,8 @@ export const Header: React.FC = () => {
               ? "text-white font-bold bg-white/20"
               : "text-white/90 hover:text-white hover:bg-white/10"
             : isCurrentRoute(item.link)
-            ? "text-[var(--color-primary,#00b67a)] font-bold bg-slate-50"
-            : "text-slate-700 hover:text-[var(--color-primary,#00b67a)] hover:bg-slate-50"
+            ? "text-[var(--color-primary)] font-bold bg-[var(--color-bg-secondary)]"
+            : "text-slate-700 hover:text-[var(--color-primary)] hover:bg-[var(--color-bg-secondary)]"
         )}
       >
         {item.label}
@@ -391,7 +391,7 @@ export const Header: React.FC = () => {
             "flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full transition-colors",
             isTransparent
               ? "text-white/90 hover:bg-white/10 hover:text-white"
-              : "text-slate-700 hover:bg-slate-100 hover:text-[var(--color-primary,#00b67a)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary,#00b67a)]"
+              : "text-slate-700 hover:bg-[var(--color-bg-tertiary)] hover:text-[var(--color-primary)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
           )}
         >
           <Heart className="h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5" />
@@ -407,7 +407,7 @@ export const Header: React.FC = () => {
             "group relative flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full transition-colors",
             isTransparent
               ? "text-white/90 hover:bg-white/10 hover:text-white"
-              : "text-slate-700 hover:bg-slate-100 hover:text-[var(--color-primary,#00b67a)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary,#00b67a)]"
+              : "text-slate-700 hover:bg-[var(--color-bg-tertiary)] hover:text-[var(--color-primary)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
           )}
           aria-label="My Account"
         >
@@ -417,22 +417,22 @@ export const Header: React.FC = () => {
                 src={avatarUrl}
                 alt={displayName}
                 referrerPolicy="no-referrer"
-                className="h-full w-full rounded-full object-cover ring-2 ring-[var(--color-primary,#00b67a)]/30 group-hover:ring-[var(--color-primary,#00b67a)] transition-all shadow-2xs"
+                className="h-full w-full rounded-full object-cover ring-2 ring-[var(--color-primary)]/30 group-hover:ring-[var(--color-primary)] transition-all shadow-2xs"
                 onError={(e) => {
                   (e.currentTarget as HTMLElement).style.display = "none";
                   const fallback = e.currentTarget.parentElement?.querySelector(".header-avatar-fallback");
                   if (fallback) (fallback as HTMLElement).classList.remove("hidden");
                 }}
               />
-              <div className="header-avatar-fallback hidden absolute inset-0 flex items-center justify-center rounded-full bg-emerald-100 text-[var(--color-primary-900,#004d33)] font-bold text-[11px]">
+              <div className="header-avatar-fallback hidden absolute inset-0 flex items-center justify-center rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary-dark)] font-bold text-[11px]">
                 {getUserInitials(displayName)}
               </div>
-              <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-[var(--color-primary,#00b67a)] ring-2 ring-white" />
+              <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-[var(--color-primary)] ring-2 ring-white" />
             </div>
           ) : (
             <div className="relative">
-              <User className={cn("h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5", isTransparent ? "text-white" : "text-[var(--color-primary,#00b67a)]")} />
-              <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-[var(--color-primary,#00b67a)] ring-2 ring-white" />
+              <User className={cn("h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5", isTransparent ? "text-white" : "text-[var(--color-primary)]")} />
+              <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-[var(--color-primary)] ring-2 ring-white" />
             </div>
           )}
         </Link>
@@ -441,10 +441,10 @@ export const Header: React.FC = () => {
           <Link
             to="/login"
             className={cn(
-              "hidden sm:inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition whitespace-nowrap focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary,#00b67a)]",
+              "hidden sm:inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition whitespace-nowrap focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]",
               isTransparent
                 ? "text-white hover:bg-white/15"
-                : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                : "text-slate-700 hover:bg-[var(--color-bg-tertiary)] hover:text-slate-900"
             )}
           >
             <User className="h-3.5 w-3.5" />
@@ -454,10 +454,10 @@ export const Header: React.FC = () => {
             to="/login"
             aria-label="Sign In to your account"
             className={cn(
-              "sm:hidden flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary,#00b67a)]",
+              "sm:hidden flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]",
               isTransparent
                 ? "text-white hover:bg-white/10"
-                : "text-slate-600 hover:bg-slate-100"
+                : "text-slate-600 hover:bg-[var(--color-bg-tertiary)]"
             )}
           >
             <User className="h-4 w-4" />
@@ -474,12 +474,12 @@ export const Header: React.FC = () => {
           "relative flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full transition-colors cursor-pointer",
           isTransparent
             ? "text-white/90 hover:bg-white/10 hover:text-white"
-            : "text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary,#00b67a)]"
+            : "text-slate-700 hover:bg-[var(--color-bg-tertiary)] hover:text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
         )}
       >
         <ShoppingBag className="h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5" />
         {showCartCount && itemCount > 0 && (
-          <span className="absolute top-0.5 right-0.5 sm:top-0 sm:right-0 flex h-3.5 min-w-3.5 sm:h-4 sm:min-w-4 items-center justify-center rounded-full bg-[var(--color-primary,#00b67a)] px-0.5 sm:px-1 text-[8px] sm:text-[10px] font-black text-white shadow-xs animate-in zoom-in-50 duration-150">
+          <span className="absolute top-0.5 right-0.5 sm:top-0 sm:right-0 flex h-3.5 min-w-3.5 sm:h-4 sm:min-w-4 items-center justify-center rounded-[var(--radius-badge)] bg-[var(--color-primary)] px-0.5 sm:px-1 text-[8px] sm:text-[10px] font-black text-white shadow-xs animate-in zoom-in-50 duration-150">
             {itemCount > 99 ? "99+" : itemCount}
           </span>
         )}
@@ -491,7 +491,7 @@ export const Header: React.FC = () => {
     <>
       {/* ─── TOP BAR (OPTIONAL FROM CONFIG) ─── */}
       {showTopBar && (
-        <div className="w-full bg-slate-900 text-slate-300 text-xs py-1.5 px-4 border-b border-slate-800 transition-colors">
+        <div className="w-full bg-[var(--color-bg-dark)] text-slate-300 text-xs py-1.5 px-4 border-b border-slate-800 transition-colors">
           <div className="container-custom px-2 xs:px-3 sm:px-4 md:px-6 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 truncate text-slate-300 text-xs">
               {topBar?.left_text ? (
@@ -500,7 +500,7 @@ export const Header: React.FC = () => {
                 <div className="flex items-center gap-3">
                   <span>Call: {storeInfo.contact_phone}</span>
                   {storeInfo.business_hours && (
-                    <span className="hidden sm:inline text-slate-400">({storeInfo.business_hours})</span>
+                    <span className="hidden sm:inline text-[var(--color-text-muted)]">({storeInfo.business_hours})</span>
                   )}
                 </div>
               ) : null}
@@ -539,7 +539,7 @@ export const Header: React.FC = () => {
           isSticky ? "sticky top-0 z-50" : "relative z-40",
           isTransparent
             ? "bg-transparent border-b border-transparent text-white"
-            : "border-b border-slate-100/90 bg-white/95 backdrop-blur-md text-slate-800",
+            : "border-b border-[var(--color-border-light)]/90 bg-white/95 backdrop-blur-md text-[var(--color-text-primary)]",
           isScrolled
             ? "py-2 shadow-sm"
             : layout === "minimal"
@@ -560,7 +560,7 @@ export const Header: React.FC = () => {
                   "lg:hidden flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-lg xs:rounded-xl transition-colors",
                   isTransparent
                     ? "text-white hover:bg-white/10"
-                    : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                    : "text-slate-700 hover:bg-[var(--color-bg-tertiary)] hover:text-slate-900"
                 )}
               >
                 <Menu className="h-4 w-4 xs:h-5 xs:w-5" />
@@ -602,7 +602,7 @@ export const Header: React.FC = () => {
                   aria-label="Open mobile navigation menu"
                   className={cn(
                     "lg:hidden flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-lg transition-colors",
-                    isTransparent ? "text-white hover:bg-white/10" : "text-slate-700 hover:bg-slate-100"
+                    isTransparent ? "text-white hover:bg-white/10" : "text-slate-700 hover:bg-[var(--color-bg-tertiary)]"
                   )}
                 >
                   <Menu className="h-4 w-4 xs:h-5 xs:w-5" />
@@ -658,7 +658,7 @@ export const Header: React.FC = () => {
                 aria-label="Open mobile navigation menu"
                 className={cn(
                   "lg:hidden flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-lg transition-colors",
-                  isTransparent ? "text-white hover:bg-white/10" : "text-slate-700 hover:bg-slate-100"
+                  isTransparent ? "text-white hover:bg-white/10" : "text-slate-700 hover:bg-[var(--color-bg-tertiary)]"
                 )}
               >
                 <Menu className="h-4 w-4 xs:h-5 xs:w-5" />

@@ -188,14 +188,14 @@ export const ProductCardComponent: React.FC<ProductCardProps> = ({
   return (
     <div
       className={cn(
-        "group relative flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-2xs transition-all duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-xl focus-within:ring-2 focus-within:ring-emerald-500 h-full",
+        "group relative flex flex-col justify-between rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-3 sm:p-4 shadow-2xs transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-primary)] hover:shadow-xl focus-within:ring-2 focus-within:ring-[var(--color-primary)] h-full",
         className
       )}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       {/* ─── 1:1 IMAGE CONTAINER WITH HOVER CROSSFADE ──────────────── */}
-      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-slate-100/80 shrink-0">
+      <div className="relative aspect-square w-full overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-bg-tertiary)]/80 shrink-0">
         <Link
           to={`/products/${product.slug}`}
           className="relative block h-full w-full overflow-hidden"
@@ -249,7 +249,7 @@ export const ProductCardComponent: React.FC<ProductCardProps> = ({
 
           {/* Best Seller Badge */}
           {isBestSeller && !isOutOfStock && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs">
+            <span className="inline-flex items-center gap-1 rounded-md bg-[var(--color-primary)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs">
               <Flame className="h-3 w-3 fill-amber-300 text-amber-300" />
               <span>Best Seller</span>
             </span>
@@ -265,7 +265,7 @@ export const ProductCardComponent: React.FC<ProductCardProps> = ({
 
           {/* Low Stock Warning Badge */}
           {isLowStock && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-950 shadow-xs">
+            <span className="inline-flex items-center gap-1 rounded-md bg-[var(--color-accent)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-950 shadow-xs">
               <AlertTriangle className="h-3 w-3" />
               <span>Low Stock</span>
             </span>
@@ -277,7 +277,7 @@ export const ProductCardComponent: React.FC<ProductCardProps> = ({
           type="button"
           onClick={handleWishlistToggle}
           aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-          className="absolute top-2.5 right-2.5 z-10 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-white/90 text-slate-600 backdrop-blur-xs shadow-xs transition-all duration-200 hover:bg-white hover:text-red-500 hover:scale-110 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
+          className="absolute top-2.5 right-2.5 z-10 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-white/90 text-slate-600 backdrop-blur-xs shadow-xs transition-all duration-200 hover:bg-white hover:text-red-500 hover:scale-110 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
         >
           <Heart
             className={cn(
@@ -294,11 +294,11 @@ export const ProductCardComponent: React.FC<ProductCardProps> = ({
           {/* Category Tag & Rating Row */}
           <div className="flex items-center justify-between gap-2 text-xs min-h-[1.25rem]">
             {product.category_name ? (
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 truncate max-w-[130px]">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-primary)] truncate max-w-[130px]">
                 {product.category_name}
               </span>
             ) : (
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
                 Orthopedic
               </span>
             )}
@@ -312,7 +312,7 @@ export const ProductCardComponent: React.FC<ProductCardProps> = ({
 
           {/* 2-Line Clamped Title with fixed 2-line height for uniform card alignment */}
           <h3
-            className="font-heading text-sm sm:text-base font-bold text-slate-900 line-clamp-2 leading-snug tracking-tight transition-colors duration-200 group-hover:text-emerald-600 min-h-[2.6rem] sm:min-h-[2.85rem] flex items-start"
+            className="font-heading text-sm sm:text-base font-bold text-[var(--color-text-primary)] line-clamp-2 leading-snug tracking-tight transition-colors duration-200 group-hover:text-[var(--color-primary)] min-h-[2.6rem] sm:min-h-[2.85rem] flex items-start"
             style={{
               display: "-webkit-box",
               WebkitLineClamp: 2,
@@ -323,7 +323,7 @@ export const ProductCardComponent: React.FC<ProductCardProps> = ({
           >
             <Link
               to={`/products/${product.slug}`}
-              className="hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
+              className="hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] rounded"
               style={{
                 display: "-webkit-box",
                 WebkitLineClamp: 2,
@@ -357,14 +357,14 @@ export const ProductCardComponent: React.FC<ProductCardProps> = ({
             {isOutOfStock ? (
               <button
                 disabled
-                className="w-full min-h-[44px] rounded-xl bg-slate-100 py-2.5 text-xs font-semibold text-slate-400 cursor-not-allowed"
+                className="w-full min-h-[44px] rounded-[var(--radius-button)] bg-[var(--color-bg-tertiary)] py-2.5 text-xs font-semibold text-[var(--color-text-muted)] cursor-not-allowed"
               >
                 Sold Out
               </button>
             ) : product.has_variants ? (
               <Link
                 to={`/products/${product.slug}`}
-                className="flex w-full min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition-all duration-200 hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-700 active:scale-[0.98] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="flex w-full min-h-[44px] items-center justify-center gap-1.5 rounded-[var(--radius-button)] border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition-all duration-200 hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary-dark)] active:scale-[0.98] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               >
                 <Eye className="h-3.5 w-3.5" />
                 <span>Select Options</span>
@@ -376,10 +376,10 @@ export const ProductCardComponent: React.FC<ProductCardProps> = ({
                 disabled={isAdding}
                 aria-label={`Add ${product.name} to cart`}
                 className={cn(
-                  "flex w-full min-h-[44px] items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold text-white shadow-sm transition-all duration-200 active:scale-[0.98] cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500",
+                  "flex w-full min-h-[44px] items-center justify-center gap-1.5 rounded-[var(--radius-button)] py-2.5 text-xs font-bold text-white shadow-sm transition-all duration-200 active:scale-[0.98] cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]",
                   isAdded
-                    ? "bg-emerald-600"
-                    : "bg-slate-900 hover:bg-emerald-600 hover:shadow-emerald-600/20 hover:shadow-md"
+                    ? "bg-[var(--color-primary-hover)]"
+                    : "bg-[var(--color-bg-dark)] hover:bg-[var(--color-primary)] hover:shadow-[var(--color-primary)]/20 hover:shadow-md"
                 )}
               >
                 {isAdded ? (
@@ -411,11 +411,11 @@ export const ProductCardSkeleton: React.FC<{ className?: string }> = ({
   return (
     <div
       className={cn(
-        "flex flex-col rounded-xl border border-slate-200/70 bg-white p-3 sm:p-4 animate-pulse",
+        "flex flex-col rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-3 sm:p-4 animate-pulse",
         className
       )}
     >
-      <div className="aspect-square w-full rounded-xl bg-slate-200/80" />
+      <div className="aspect-square w-full rounded-[var(--radius-card)] bg-slate-200/80" />
       <div className="mt-3.5 space-y-2">
         <div className="flex justify-between">
           <div className="h-3 w-16 rounded bg-slate-200" />
@@ -424,7 +424,7 @@ export const ProductCardSkeleton: React.FC<{ className?: string }> = ({
         <div className="h-4 w-full rounded bg-slate-200" />
         <div className="h-4 w-3/4 rounded bg-slate-200" />
         <div className="h-5 w-24 rounded bg-slate-200 pt-1" />
-        <div className="h-9 w-full rounded-xl bg-slate-200 mt-2" />
+        <div className="h-9 w-full rounded-[var(--radius-button)] bg-slate-200 mt-2" />
       </div>
     </div>
   );

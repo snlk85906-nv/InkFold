@@ -33,16 +33,16 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
         dot: 'bg-slate-500',
       },
       primary: {
-        badge: 'bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/80',
-        dot: 'bg-emerald-500',
+        badge: 'bg-[var(--color-primary)]/10 text-[var(--color-primary-dark)] border-[var(--color-primary)]/20 hover:bg-[var(--color-primary)]/15',
+        dot: 'bg-[var(--color-primary)]',
       },
       secondary: {
         badge: 'bg-slate-800 text-slate-100 border-slate-700 hover:bg-slate-900',
         dot: 'bg-slate-400',
       },
       success: {
-        badge: 'bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/80',
-        dot: 'bg-emerald-500',
+        badge: 'bg-[var(--color-success)]/10 text-emerald-700 border-[var(--color-success)]/20 hover:bg-[var(--color-success)]/15',
+        dot: 'bg-[var(--color-success)]',
       },
       warning: {
         badge: 'bg-amber-50 text-amber-800 border-amber-200/80 hover:bg-amber-100/80',
@@ -73,7 +73,7 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
       <span
         ref={ref}
         className={cn(
-          'inline-flex items-center rounded-full border transition-colors select-none leading-none',
+          'inline-flex items-center rounded-[var(--radius-badge)] border transition-colors select-none leading-none',
           selectedVariant.badge,
           sizeStyles[size],
           className

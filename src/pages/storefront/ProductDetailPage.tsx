@@ -67,7 +67,7 @@ export default function ProductDetailPage() {
 
   if (isError) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center bg-slate-50/50 py-16">
+      <div className="min-h-[70vh] flex items-center justify-center bg-[var(--color-bg-secondary)]/50 py-16">
         <Container size="narrow">
           <ErrorState
             title="Failed to Load Product Details"
@@ -85,7 +85,7 @@ export default function ProductDetailPage() {
 
   if (!product) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center bg-slate-50/50 py-16">
+      <div className="min-h-[70vh] flex items-center justify-center bg-[var(--color-bg-secondary)]/50 py-16">
         <Container size="narrow">
           <EmptyState
             title="Product Not Found"
@@ -165,7 +165,7 @@ export default function ProductDetailPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 pb-20">
+    <div className="min-h-screen bg-[var(--color-bg-secondary)]/50 pb-20">
       {/* ─── DYNAMIC SEO HEAD WITH JSON-LD ─────────────────────────── */}
       <SEOHead
         title={pdpTitle}

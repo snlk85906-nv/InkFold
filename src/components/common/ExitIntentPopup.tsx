@@ -225,7 +225,7 @@ export const ExitIntentPopup: React.FC<ExitIntentPopupProps> = ({
           type="button"
           onClick={handleClose}
           aria-label="Close offer popup"
-          className="absolute right-4 top-4 rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer"
+          className="absolute right-4 top-4 rounded-full p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)] transition cursor-pointer"
         >
           <X className="h-5 w-5" />
         </button>
@@ -294,7 +294,7 @@ export const ExitIntentPopup: React.FC<ExitIntentPopupProps> = ({
                   }}
                   placeholder="Enter your email to unlock voucher..."
                   disabled={isSubmitting}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 transition"
+                  className="w-full rounded-[var(--radius-button)] border border-slate-200 bg-[var(--color-bg-secondary)]/60 px-4 py-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-[var(--color-primary)] transition"
                   autoFocus
                 />
                 {errorMessage && (
@@ -308,7 +308,7 @@ export const ExitIntentPopup: React.FC<ExitIntentPopupProps> = ({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 flex items-center justify-center gap-2 rounded-xl py-3.5 px-5 font-heading text-sm font-bold shadow-md transition-all active:scale-[0.98] cursor-pointer"
+                  className="flex-1 flex items-center justify-center gap-2 rounded-[var(--radius-button)] py-3.5 px-5 font-heading text-sm font-bold shadow-md transition-all active:scale-[0.98] cursor-pointer"
                   style={{
                     backgroundColor: "var(--color-primary, #00b67a)",
                     color: "var(--color-text-inverse, #ffffff)",
@@ -320,7 +320,7 @@ export const ExitIntentPopup: React.FC<ExitIntentPopupProps> = ({
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="rounded-xl px-4 py-3 text-xs font-semibold text-slate-500 hover:text-slate-800 transition"
+                  className="rounded-[var(--radius-button)] px-4 py-3 text-xs font-semibold text-slate-500 hover:text-slate-800 transition"
                 >
                   No thanks
                 </button>
@@ -351,7 +351,7 @@ export const ExitIntentPopup: React.FC<ExitIntentPopupProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyCode}
-                  className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-button)] px-3.5 py-2 text-xs font-bold transition shadow-xs cursor-pointer"
                   style={{
                     backgroundColor: isCopied
                       ? "var(--color-secondary, #22c55e)"
@@ -377,7 +377,7 @@ export const ExitIntentPopup: React.FC<ExitIntentPopupProps> = ({
                 <Link
                   to={ctaLink}
                   onClick={handleClose}
-                  className="flex-1 flex items-center justify-center gap-2 rounded-xl py-3.5 px-5 font-heading text-sm font-bold shadow-md transition-all active:scale-[0.98] text-center"
+                  className="flex-1 flex items-center justify-center gap-2 rounded-[var(--radius-button)] py-3.5 px-5 font-heading text-sm font-bold shadow-md transition-all active:scale-[0.98] text-center"
                   style={{
                     backgroundColor: "var(--color-primary, #00b67a)",
                     color: "#ffffff",
@@ -389,7 +389,7 @@ export const ExitIntentPopup: React.FC<ExitIntentPopupProps> = ({
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="rounded-xl px-4 py-3 text-xs font-semibold text-slate-500 hover:text-slate-800 transition"
+                  className="rounded-[var(--radius-button)] px-4 py-3 text-xs font-semibold text-slate-500 hover:text-slate-800 transition"
                 >
                   Continue Browsing
                 </button>

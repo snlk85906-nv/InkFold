@@ -62,8 +62,8 @@ export const QuantitySelector: React.FC<QuantitySelectorProps> = ({
   return (
     <div
       className={cn(
-        "inline-flex items-center rounded-xl border border-slate-200 bg-white p-1 shadow-2xs select-none",
-        disabled && "opacity-50 cursor-not-allowed bg-slate-50",
+        "inline-flex items-center rounded-[var(--radius-button)] border border-slate-200 bg-white p-1 shadow-2xs select-none",
+        disabled && "opacity-50 cursor-not-allowed bg-[var(--color-bg-secondary)]",
         sizeClasses[size],
         className
       )}
@@ -74,7 +74,7 @@ export const QuantitySelector: React.FC<QuantitySelectorProps> = ({
         disabled={disabled || isAtMin}
         aria-label="Decrease quantity"
         className={cn(
-          "flex items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100 active:scale-95 disabled:pointer-events-none disabled:opacity-40",
+          "flex items-center justify-center rounded-[var(--radius-button)] text-slate-700 transition-colors hover:bg-[var(--color-bg-tertiary)] active:scale-95 disabled:pointer-events-none disabled:opacity-40",
           buttonSizeClasses[size]
         )}
       >
@@ -89,7 +89,7 @@ export const QuantitySelector: React.FC<QuantitySelectorProps> = ({
         disabled={disabled}
         onChange={handleInputChange}
         aria-label="Product quantity"
-        className="w-10 flex-1 bg-transparent text-center font-heading font-bold text-slate-900 outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+        className="w-10 flex-1 bg-transparent text-center font-heading font-bold text-[var(--color-text-primary)] outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
       />
 
       <button
@@ -98,7 +98,7 @@ export const QuantitySelector: React.FC<QuantitySelectorProps> = ({
         disabled={disabled || isAtMax}
         aria-label="Increase quantity"
         className={cn(
-          "flex items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100 active:scale-95 disabled:pointer-events-none disabled:opacity-40",
+          "flex items-center justify-center rounded-[var(--radius-button)] text-slate-700 transition-colors hover:bg-[var(--color-bg-tertiary)] active:scale-95 disabled:pointer-events-none disabled:opacity-40",
           buttonSizeClasses[size]
         )}
       >

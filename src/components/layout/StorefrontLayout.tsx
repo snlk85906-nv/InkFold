@@ -66,11 +66,11 @@ export function StorefrontLayout({ children }: StorefrontLayoutProps = {}) {
     location.pathname.startsWith("/checkout/");
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-slate-900 selection:bg-emerald-500 selection:text-white">
+    <div className="flex min-h-screen flex-col bg-white text-[var(--color-text-primary)] selection:bg-[var(--color-primary)] selection:text-white">
       {/* Skip to Content Link (Accessibility WCAG 2.4.1) */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:rounded-xl focus:bg-slate-900 focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white focus:shadow-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:rounded-[var(--radius-card)] focus:bg-[var(--color-bg-dark)] focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white focus:shadow-xl focus:ring-2 focus:ring-[var(--color-primary)] focus:outline-hidden"
       >
         Skip to main content
       </a>
@@ -88,7 +88,7 @@ export function StorefrontLayout({ children }: StorefrontLayoutProps = {}) {
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-hidden">
         {/* Dynamic Free Shipping Bar on cart-related pages */}
         {isCartRelatedPage && (
-          <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 backdrop-blur-xs">
+          <div className="border-b border-[var(--color-bg-tertiary)] bg-[var(--color-bg-secondary)]/70 px-4 py-2.5 backdrop-blur-xs">
             <div className="mx-auto max-w-7xl">
               <FreeShippingBar cartTotal={total} />
             </div>

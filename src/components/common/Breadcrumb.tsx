@@ -25,7 +25,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
   if (!items || items.length === 0) return null;
 
   const defaultSeparator = (
-    <span className="text-slate-400 select-none mx-1 text-xs" aria-hidden="true">
+    <span className="text-[var(--color-text-muted)] select-none mx-1 text-xs" aria-hidden="true">
       /
     </span>
   );
@@ -33,7 +33,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
   return (
     <nav
       aria-label="Breadcrumb"
-      className={cn('flex items-center text-xs sm:text-sm text-slate-500 py-2.5 overflow-x-auto scrollbar-hide', className)}
+      className={cn('flex items-center text-xs sm:text-sm text-[var(--color-text-secondary)] py-2.5 overflow-x-auto scrollbar-hide', className)}
       {...props}
     >
       <ol className="flex items-center space-x-1 sm:space-x-1.5 whitespace-nowrap">
@@ -46,7 +46,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
 
               {isLast || !item.href ? (
                 <span
-                  className="font-semibold text-slate-900 truncate max-w-[200px] sm:max-w-xs"
+                  className="font-semibold text-[var(--color-text-primary)] truncate max-w-[200px] sm:max-w-xs"
                   aria-current={isLast ? 'page' : undefined}
                 >
                   {item.label}
@@ -54,7 +54,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
               ) : (
                 <Link
                   to={item.href}
-                  className="text-slate-500 hover:text-[var(--color-primary,#00b67a)] transition-colors duration-150 truncate max-w-[150px] sm:max-w-[200px]"
+                  className="text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] transition-colors duration-150 truncate max-w-[150px] sm:max-w-[200px]"
                 >
                   {item.label}
                 </Link>

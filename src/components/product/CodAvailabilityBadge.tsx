@@ -135,15 +135,15 @@ export const CodAvailabilityBadge: React.FC<CodAvailabilityBadgeProps> = ({
       className={cn(
         "inline-flex items-center font-bold tracking-tight rounded-md transition-colors",
         variant === "card-overlay"
-          ? "bg-emerald-600 text-white shadow-xs"
+          ? "bg-[var(--color-primary)] text-white shadow-xs"
           : variant === "pill"
-          ? "rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80"
-          : "bg-emerald-100/80 text-emerald-900 border border-emerald-200",
+          ? "rounded-[var(--radius-badge)] bg-[var(--color-primary-light)] text-[var(--color-primary-dark)] border border-[var(--color-primary)]/30"
+          : "bg-[var(--color-primary-light)] text-[var(--color-primary-dark)] border border-[var(--color-primary)]/30",
         sizeClasses,
         className
       )}
     >
-      <Banknote className={size === "xs" ? "h-3 w-3" : "h-3.5 w-3.5 text-emerald-600"} />
+      <Banknote className={size === "xs" ? "h-3 w-3" : "h-3.5 w-3.5 text-[var(--color-primary)]"} />
       <span>COD Available ✅</span>
     </span>
   );

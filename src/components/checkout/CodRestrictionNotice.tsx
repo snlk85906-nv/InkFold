@@ -55,12 +55,12 @@ export const CodRestrictionNotice: React.FC<CodRestrictionNoticeProps> = ({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-rose-200/80 bg-rose-50/70 p-4 sm:p-5 text-rose-900 shadow-2xs space-y-3.5 animate-fade-in",
+        "rounded-[var(--radius-card)] border border-rose-200/80 bg-rose-50/70 p-4 sm:p-5 text-rose-900 shadow-2xs space-y-3.5 animate-fade-in",
         className
       )}
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 ring-1 ring-rose-200">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] bg-rose-100 text-rose-600 ring-1 ring-rose-200">
           <IconComponent className="h-5 w-5" />
         </div>
 

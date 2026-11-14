@@ -131,8 +131,8 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
 
         {/* Live Online Badge */}
         <span className="absolute top-0 right-0 flex h-3.5 w-3.5">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75" />
-          <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-400 border-2 border-white" />
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--color-primary)] opacity-75" />
+          <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-[var(--color-primary)] border-2 border-white" />
         </span>
       </a>
 
@@ -149,11 +149,11 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
         )}
       >
         <div className="flex-1">
-          <div className="flex items-center gap-1.5 font-heading text-xs font-bold text-slate-900">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          <div className="flex items-center gap-1.5 font-heading text-xs font-bold text-[var(--color-text-primary)]">
+            <span className="h-2 w-2 rounded-full bg-[var(--color-primary)]" />
             <span>Orthopedic Support</span>
           </div>
-          <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
+          <p className="text-[11px] text-[var(--color-text-secondary)] leading-tight mt-0.5">
             {tooltipText}
           </p>
         </div>
@@ -162,7 +162,7 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
           type="button"
           onClick={() => setIsDismissed(true)}
           aria-label="Dismiss WhatsApp Tooltip"
-          className="text-slate-400 hover:text-slate-600 p-1 -mr-1 -mt-1 rounded-lg cursor-pointer"
+          className="text-[var(--color-text-muted)] hover:text-slate-600 p-1 -mr-1 -mt-1 rounded-lg cursor-pointer"
         >
           <X className="h-3.5 w-3.5" />
         </button>

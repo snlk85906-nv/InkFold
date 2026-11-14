@@ -131,7 +131,7 @@ export const OrderConfirmationPage: React.FC = () => {
   }, [orderNumber, total, subtotal, discount, shipping, paymentMethod, items, order?.id]);
 
   return (
-    <div className="min-h-screen bg-slate-50/60 pb-20 pt-6 sm:pt-10">
+    <div className="min-h-screen bg-[var(--color-bg-secondary)]/60 pb-20 pt-6 sm:pt-10">
       <SEOHead
         title={`Order Confirmed #${orderNumber}`}
         description="Your Cervical Pro order has been successfully placed. View tracking updates, order summary, and estimated delivery timeline."
@@ -141,17 +141,17 @@ export const OrderConfirmationPage: React.FC = () => {
 
       <Container className="max-w-4xl">
         {/* Top Success Card */}
-        <div className="overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-sm mb-8">
-          <div className="bg-gradient-to-r from-emerald-600 via-emerald-700 to-teal-700 px-6 py-10 text-center text-white sm:px-12 sm:py-14 relative overflow-hidden">
+        <div className="overflow-hidden rounded-[var(--radius-card)] border border-emerald-200 bg-white shadow-sm mb-8">
+          <div className="bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-dark)] px-6 py-10 text-center text-white sm:px-12 sm:py-14 relative overflow-hidden">
             {/* Background Glow */}
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-white/20 via-transparent to-transparent pointer-events-none" />
 
             <div className="relative z-10 mx-auto flex max-w-lg flex-col items-center">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white text-emerald-600 shadow-xl ring-8 ring-white/20 animate-in zoom-in-50 duration-300">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white text-[var(--color-primary)] shadow-xl ring-8 ring-white/20 animate-in zoom-in-50 duration-300">
                 <CheckCircle2 className="h-10 w-10 stroke-[2.5]" />
               </div>
 
-              <span className="rounded-full bg-emerald-500/40 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-100 backdrop-blur-xs mb-2">
+              <span className="rounded-[var(--radius-badge)] bg-[var(--color-primary)]/40 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white backdrop-blur-xs mb-2">
                 Order Confirmed
               </span>
 
@@ -176,26 +176,26 @@ export const OrderConfirmationPage: React.FC = () => {
           </div>
 
           {/* Delivery Timeline Strip */}
-          <div className="grid grid-cols-1 divide-y divide-slate-100 border-t border-slate-100 bg-emerald-50/40 sm:grid-cols-3 sm:divide-y-0 sm:divide-x sm:divide-slate-200/80 p-4 sm:p-6 text-center">
+          <div className="grid grid-cols-1 divide-y divide-slate-100 border-t border-slate-100 bg-[var(--color-primary)]/5 sm:grid-cols-3 sm:divide-y-0 sm:divide-x sm:divide-slate-200/80 p-4 sm:p-6 text-center">
             <div className="p-2 space-y-1">
-              <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-800">
-                <Clock className="h-4 w-4 text-emerald-600" />
+              <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--color-primary-dark)]">
+                <Clock className="h-4 w-4 text-[var(--color-primary)]" />
                 Dispatch Time
               </div>
               <p className="text-xs text-slate-600">Within 24 Hours</p>
             </div>
 
             <div className="p-2 space-y-1">
-              <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-800">
-                <Truck className="h-4 w-4 text-emerald-600" />
+              <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--color-primary-dark)]">
+                <Truck className="h-4 w-4 text-[var(--color-primary)]" />
                 Estimated Delivery
               </div>
-              <p className="text-xs font-bold text-slate-900">{formattedDeliveryWindow}</p>
+              <p className="text-xs font-bold text-[var(--color-text-primary)]">{formattedDeliveryWindow}</p>
             </div>
 
             <div className="p-2 space-y-1">
-              <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-800">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+              <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--color-primary-dark)]">
+                <ShieldCheck className="h-4 w-4 text-[var(--color-primary)]" />
                 Guarantee
               </div>
               <p className="text-xs text-slate-600">30-Day Risk-Free Trial</p>
@@ -207,10 +207,10 @@ export const OrderConfirmationPage: React.FC = () => {
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
           {/* Left Column: Ordered Items List */}
           <div className="space-y-6 md:col-span-7">
-            <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-4">
+            <div className="overflow-hidden rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="font-heading text-base font-bold text-slate-900 flex items-center gap-2">
-                  <Package className="h-4 w-4 text-emerald-600" />
+                <h2 className="font-heading text-base font-bold text-[var(--color-text-primary)] flex items-center gap-2">
+                  <Package className="h-4 w-4 text-[var(--color-primary)]" />
                   Ordered Items ({items.reduce((acc, i) => acc + i.quantity, 0)})
                 </h2>
               </div>
@@ -218,7 +218,7 @@ export const OrderConfirmationPage: React.FC = () => {
               <div className="divide-y divide-slate-100">
                 {items.map((item) => (
                   <div key={item.id} className="flex gap-4 py-3 first:pt-0 last:pb-0 items-center">
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-slate-100 border border-slate-200/80">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)] border border-slate-200/80">
                       <ImageWithFallback
                         src={item.imageUrl}
                         alt={item.productName}
@@ -228,13 +228,13 @@ export const OrderConfirmationPage: React.FC = () => {
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <h4 className="font-heading text-xs sm:text-sm font-bold text-slate-900 leading-snug line-clamp-1">
+                      <h4 className="font-heading text-xs sm:text-sm font-bold text-[var(--color-text-primary)] leading-snug line-clamp-1">
                         {item.productName}
                       </h4>
                       <div className="text-[11px] text-slate-500 mt-0.5">
-                        Qty: <strong className="text-slate-800 font-semibold">{item.quantity}</strong>
+                        Qty: <strong className="text-[var(--color-text-primary)] font-semibold">{item.quantity}</strong>
                         {item.bundleName && (
-                          <span className="ml-2 inline-flex items-center gap-0.5 text-emerald-700 font-medium">
+                          <span className="ml-2 inline-flex items-center gap-0.5 text-[var(--color-primary-dark)] font-medium">
                             <Sparkles className="h-2.5 w-2.5" />
                             {item.bundleName}
                           </span>
@@ -244,7 +244,7 @@ export const OrderConfirmationPage: React.FC = () => {
                     </div>
 
                     <div className="text-right">
-                      <span className="font-heading text-xs sm:text-sm font-bold text-slate-900">
+                      <span className="font-heading text-xs sm:text-sm font-bold text-[var(--color-text-primary)]">
                         {formatPrice(item.unitPrice * item.quantity)}
                       </span>
                     </div>
@@ -256,11 +256,11 @@ export const OrderConfirmationPage: React.FC = () => {
               <div className="space-y-2 border-t border-slate-100 pt-4 text-xs sm:text-sm text-slate-600">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span className="font-semibold text-slate-900">{formatPrice(subtotal)}</span>
+                  <span className="font-semibold text-[var(--color-text-primary)]">{formatPrice(subtotal)}</span>
                 </div>
 
                 {discount > 0 && (
-                  <div className="flex justify-between text-emerald-600 font-medium">
+                  <div className="flex justify-between text-[var(--color-primary)] font-medium">
                     <span>Discount Savings</span>
                     <span>-{formatPrice(discount)}</span>
                   </div>
@@ -268,7 +268,7 @@ export const OrderConfirmationPage: React.FC = () => {
 
                 <div className="flex justify-between">
                   <span>Shipping</span>
-                  <span className="font-semibold text-emerald-700">
+                  <span className="font-semibold text-[var(--color-primary-dark)]">
                     {shipping === 0 ? "FREE" : formatPrice(shipping)}
                   </span>
                 </div>
@@ -278,9 +278,9 @@ export const OrderConfirmationPage: React.FC = () => {
                   <span>₹0</span>
                 </div>
 
-                <div className="flex justify-between border-t border-slate-200 pt-3 text-sm font-extrabold text-slate-900">
+                <div className="flex justify-between border-t border-slate-200 pt-3 text-sm font-extrabold text-[var(--color-text-primary)]">
                   <span>Total Amount</span>
-                  <span className="font-heading text-base sm:text-lg text-emerald-700">
+                  <span className="font-heading text-base sm:text-lg text-[var(--color-primary-dark)]">
                     {formatPrice(total)}
                   </span>
                 </div>
@@ -291,14 +291,14 @@ export const OrderConfirmationPage: React.FC = () => {
           {/* Right Column: Customer Details & Payment Info */}
           <div className="space-y-6 md:col-span-5">
             {/* Delivery Address Card */}
-            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-3">
+            <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-6 shadow-xs space-y-3">
               <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-emerald-600" />
+                <MapPin className="h-4 w-4 text-[var(--color-primary)]" />
                 Shipping Destination
               </h3>
 
               <div className="text-xs sm:text-sm text-slate-800 space-y-1">
-                <p className="font-bold text-slate-900">{shippingAddress.full_name}</p>
+                <p className="font-bold text-[var(--color-text-primary)]">{shippingAddress.full_name}</p>
                 <p className="text-slate-600">{shippingAddress.address_line_1}</p>
                 {shippingAddress.address_line_2 && (
                   <p className="text-slate-600">{shippingAddress.address_line_2}</p>
@@ -312,19 +312,19 @@ export const OrderConfirmationPage: React.FC = () => {
             </div>
 
             {/* Payment Method Card */}
-            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-3">
+            <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-6 shadow-xs space-y-3">
               <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                 {isCod ? (
-                  <Banknote className="h-4 w-4 text-emerald-600" />
+                  <Banknote className="h-4 w-4 text-[var(--color-primary)]" />
                 ) : (
-                  <CreditCard className="h-4 w-4 text-emerald-600" />
+                  <CreditCard className="h-4 w-4 text-[var(--color-primary)]" />
                 )}
                 Payment Status
               </h3>
 
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-bold text-slate-900 text-xs sm:text-sm">
+                  <p className="font-bold text-[var(--color-text-primary)] text-xs sm:text-sm">
                     {isCod ? "Cash on Delivery (COD)" : "Online Payment (Razorpay)"}
                   </p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
@@ -336,7 +336,7 @@ export const OrderConfirmationPage: React.FC = () => {
                   className={`rounded-md px-2 py-0.5 text-xs font-extrabold uppercase ${
                     isCod
                       ? "bg-amber-100 text-amber-800"
-                      : "bg-emerald-100 text-emerald-800"
+                      : "bg-[var(--color-primary)]/15 text-[var(--color-primary-dark)]"
                   }`}
                 >
                   {isCod ? "Pending" : "Paid"}
@@ -345,8 +345,8 @@ export const OrderConfirmationPage: React.FC = () => {
             </div>
 
             {/* Help & WhatsApp Card */}
-            <div className="rounded-3xl border border-emerald-100 bg-emerald-50/60 p-5 space-y-3 text-xs text-slate-700">
-              <div className="flex items-center gap-2 font-bold text-emerald-900">
+            <div className="rounded-[var(--radius-card)] border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/5 p-5 space-y-3 text-xs text-slate-700">
+              <div className="flex items-center gap-2 font-bold text-[var(--color-primary-dark)]">
                 <WhatsAppBrandIcon size={18} className="fill-[#25D366]" />
                 <span>Need assistance with your order?</span>
               </div>
@@ -358,7 +358,7 @@ export const OrderConfirmationPage: React.FC = () => {
                   href={SUPPORT_INFO.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-bold text-emerald-700 hover:text-emerald-800"
+                  className="inline-flex items-center gap-1.5 font-bold text-[var(--color-primary-dark)] hover:text-[var(--color-primary)]"
                 >
                   Chat on WhatsApp <ExternalLink className="h-3 w-3" />
                 </a>
@@ -370,7 +370,7 @@ export const OrderConfirmationPage: React.FC = () => {
         {/* Bottom Actions Bar */}
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-slate-200 pt-6">
           <Link to="/products">
-            <Button variant="outline" size="md" leftIcon={<ShoppingBag className="h-4 w-4" />}>
+            <Button variant="outline" size="md" leftIcon={<ShoppingBag className="h-4 w-4" />} className="rounded-[var(--radius-button)]">
               Continue Shopping
             </Button>
           </Link>
@@ -380,7 +380,7 @@ export const OrderConfirmationPage: React.FC = () => {
               variant="primary"
               size="md"
               rightIcon={<ArrowRight className="h-4 w-4" />}
-              className="shadow-md shadow-emerald-600/20"
+              className="shadow-[var(--shadow-card)] rounded-[var(--radius-button)]"
             >
               Track Your Order Delivery
             </Button>

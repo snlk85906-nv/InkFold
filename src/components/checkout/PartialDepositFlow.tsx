@@ -107,9 +107,9 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="deposit-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-bg-dark-secondary)]/60 p-4 backdrop-blur-xs animate-fade-in"
     >
-      <div className="relative w-full max-w-md rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
+      <div className="relative w-full max-w-md rounded-[var(--radius-card)] bg-white p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <div className="flex items-center gap-3">
@@ -117,10 +117,10 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
-              <h3 id="deposit-modal-title" className="font-heading text-lg font-bold text-slate-900">
+              <h3 id="deposit-modal-title" className="font-heading text-lg font-bold text-[var(--color-text-primary)]">
                 Confirm COD Delivery
               </h3>
-              <p className="text-xs text-slate-500">Shipping advance deposit required</p>
+              <p className="text-xs text-[var(--color-text-secondary)]">Shipping advance deposit required</p>
             </div>
           </div>
 
@@ -128,7 +128,7 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition"
+            className="rounded-full p-2 text-[var(--color-text-muted)] hover:bg-slate-100 hover:text-slate-600 transition"
           >
             <X className="h-5 w-5" />
           </button>
@@ -141,10 +141,10 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
               <CheckCircle2 className="h-10 w-10 animate-bounce" />
             </div>
             <div className="space-y-1">
-              <h4 className="font-heading text-lg font-bold text-slate-900">
+              <h4 className="font-heading text-lg font-bold text-[var(--color-text-primary)]">
                 Deposit Received (₹{depositAmount})!
               </h4>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[var(--color-text-secondary)]">
                 Creating your confirmed order. Balance of {formatPrice(remainingBalance)} due on delivery.
               </p>
             </div>
@@ -153,7 +153,7 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
           <div className="space-y-5">
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               To prioritize courier dispatch and ensure parcel delivery, a nominal{" "}
-              <strong className="text-slate-900 font-bold">
+              <strong className="text-[var(--color-text-primary)] font-bold">
                 advance shipping deposit of ₹{depositAmount}
               </strong>{" "}
               is required for Cash on Delivery.
@@ -174,10 +174,10 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
                   <Banknote className="h-3.5 w-3.5 text-slate-500" />
                   <span>Pay Later on Delivery (COD Balance):</span>
                 </span>
-                <span className="font-bold text-slate-900 text-sm">{formatPrice(remainingBalance)}</span>
+                <span className="font-bold text-[var(--color-text-primary)] text-sm">{formatPrice(remainingBalance)}</span>
               </div>
 
-              <div className="border-t border-blue-200/70 pt-2 flex items-center justify-between font-extrabold text-sm text-slate-900">
+              <div className="border-t border-blue-200/70 pt-2 flex items-center justify-between font-extrabold text-sm text-[var(--color-text-primary)]">
                 <span>Total Order Value:</span>
                 <span>{formatPrice(totalPayable)}</span>
               </div>
@@ -200,7 +200,7 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
                 size="lg"
                 loading={isProcessing}
                 onClick={handlePayDeposit}
-                className="py-3.5 font-bold shadow-md shadow-blue-600/20 bg-blue-600 hover:bg-blue-700 text-white"
+                className="py-3.5 font-bold shadow-md shadow-blue-600/20 bg-blue-600 hover:bg-blue-700 text-white rounded-[var(--radius-button)]"
               >
                 <span>Pay ₹{depositAmount} Advance via UPI / Card</span>
                 <ArrowRight className="ml-2 h-4 w-4" />
@@ -213,9 +213,9 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
                     onClose();
                     onSwitchToFullPrepaid();
                   }}
-                  className="w-full text-center text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline py-1.5 flex items-center justify-center gap-1.5"
+                  className="w-full text-center text-xs font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] hover:underline py-1.5 flex items-center justify-center gap-1.5"
                 >
-                  <Zap className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
+                  <Zap className="h-3.5 w-3.5 text-[var(--color-accent)] fill-[var(--color-accent)]" />
                   <span>Or pay full amount online now & save ₹{prepaidDiscount} →</span>
                 </button>
               )}

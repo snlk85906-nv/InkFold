@@ -68,7 +68,7 @@ export const RtoValidationStep: React.FC<RtoValidationStepProps> = ({
           className
         )}
       >
-        <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
+        <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)]" />
         <span className="text-xs sm:text-sm font-semibold text-slate-700">
           Checking Cash on Delivery availability for your delivery address...
         </span>
@@ -185,16 +185,16 @@ export const RtoValidationStep: React.FC<RtoValidationStepProps> = ({
   // 4. GREEN CHECKMARK: COD Available (Score 0-30 Auto Approve)
   return (
     <div className={cn("space-y-3 animate-fade-in", className)}>
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 text-emerald-950 space-y-1.5">
+      <div className="rounded-[var(--radius-card)] border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/5 p-4 text-[var(--color-text-primary)] space-y-1.5">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-primary)]/15 text-[var(--color-primary-dark)]">
             <CheckCircle2 className="h-5 w-5" />
           </div>
           <div>
-            <h4 className="font-heading text-sm font-bold text-emerald-950">
+            <h4 className="font-heading text-sm font-bold text-[var(--color-text-primary)]">
               COD Available ✅
             </h4>
-            <p className="text-xs text-emerald-800/90">
+            <p className="text-xs text-[var(--color-text-secondary)]">
               Cash on Delivery is available for your address. Pay cash or UPI to the courier on delivery.
             </p>
           </div>

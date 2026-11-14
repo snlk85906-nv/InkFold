@@ -251,7 +251,7 @@ export const Footer: React.FC = () => {
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="hover:text-[var(--color-primary,#00b67a)] transition-colors"
+          className="hover:text-[var(--color-primary)] transition-colors"
         >
           {link.label}
         </a>
@@ -261,7 +261,7 @@ export const Footer: React.FC = () => {
     return (
       <Link
         to={link.url}
-        className="hover:text-[var(--color-primary,#00b67a)] transition-colors"
+        className="hover:text-[var(--color-primary)] transition-colors"
       >
         {link.label}
       </Link>
@@ -271,7 +271,7 @@ export const Footer: React.FC = () => {
   // Helper to render official social media icons
   const renderSocialChannels = () => (
     <div className="pt-2">
-      <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted,#94a3b8)] mb-3">
+      <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-3">
         Follow Our Clinical Channel
       </div>
       <div className="flex items-center gap-2.5">
@@ -281,7 +281,7 @@ export const Footer: React.FC = () => {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Follow CervicalPro on Instagram"
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary,#0f172a)]/80 text-[var(--color-text-muted,#94a3b8)] hover:bg-[#E4405F] hover:text-white transition-all shadow-xs"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary)]/80 text-[var(--color-text-muted)] hover:bg-[#E4405F] hover:text-white transition-all shadow-xs"
           >
             <InstagramBrandIcon size={18} />
           </a>
@@ -292,7 +292,7 @@ export const Footer: React.FC = () => {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Follow CervicalPro on Facebook"
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary,#0f172a)]/80 text-[var(--color-text-muted,#94a3b8)] hover:bg-[#1877F2] hover:text-white transition-all shadow-xs"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary)]/80 text-[var(--color-text-muted)] hover:bg-[#1877F2] hover:text-white transition-all shadow-xs"
           >
             <FacebookBrandIcon size={18} />
           </a>
@@ -303,7 +303,7 @@ export const Footer: React.FC = () => {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Subscribe to CervicalPro on YouTube"
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary,#0f172a)]/80 text-[var(--color-text-muted,#94a3b8)] hover:bg-[#FF0000] hover:text-white transition-all shadow-xs"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary)]/80 text-[var(--color-text-muted)] hover:bg-[#FF0000] hover:text-white transition-all shadow-xs"
           >
             <YoutubeBrandIcon size={18} />
           </a>
@@ -314,7 +314,7 @@ export const Footer: React.FC = () => {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Follow CervicalPro on X (Twitter)"
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary,#0f172a)]/80 text-[var(--color-text-muted,#94a3b8)] hover:bg-black hover:text-white transition-all shadow-xs"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary)]/80 text-[var(--color-text-muted)] hover:bg-black hover:text-white transition-all shadow-xs"
           >
             <XBrandIcon size={16} />
           </a>
@@ -331,7 +331,7 @@ export const Footer: React.FC = () => {
         return (
           <span
             key={method}
-            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark,#020617)]/90 px-2 border border-[var(--color-border-dark,#1e293b)] text-slate-300"
+            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark)]/90 px-2 border border-[var(--color-border-dark)] text-slate-300"
             title="Visa"
           >
             <VisaIcon size={14} />
@@ -341,7 +341,7 @@ export const Footer: React.FC = () => {
         return (
           <span
             key={method}
-            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark,#020617)]/90 px-2 border border-[var(--color-border-dark,#1e293b)] text-slate-300"
+            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark)]/90 px-2 border border-[var(--color-border-dark)] text-slate-300"
             title="Mastercard"
           >
             <MastercardIcon size={16} />
@@ -351,7 +351,7 @@ export const Footer: React.FC = () => {
         return (
           <span
             key={method}
-            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark,#020617)]/90 px-2 border border-[var(--color-border-dark,#1e293b)] text-slate-300"
+            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark)]/90 px-2 border border-[var(--color-border-dark)] text-slate-300"
             title="UPI"
           >
             <UpiIcon size={14} />
@@ -361,7 +361,7 @@ export const Footer: React.FC = () => {
         return (
           <span
             key={method}
-            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark,#020617)]/90 px-2 border border-[var(--color-border-dark,#1e293b)] text-slate-300"
+            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark)]/90 px-2 border border-[var(--color-border-dark)] text-slate-300"
             title="RuPay"
           >
             <RuPayIcon size={14} />
@@ -371,7 +371,7 @@ export const Footer: React.FC = () => {
         return (
           <span
             key={method}
-            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark,#020617)]/90 px-2 border border-[var(--color-border-dark,#1e293b)] text-slate-300"
+            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark)]/90 px-2 border border-[var(--color-border-dark)] text-slate-300"
             title="Razorpay"
           >
             <RazorpayIcon size={16} />
@@ -381,7 +381,7 @@ export const Footer: React.FC = () => {
         return (
           <span
             key={method}
-            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark,#020617)]/90 px-2.5 border border-[var(--color-border-dark,#1e293b)] text-[10px] font-bold uppercase tracking-wider text-slate-300"
+            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark)]/90 px-2.5 border border-[var(--color-border-dark)] text-[10px] font-bold uppercase tracking-wider text-slate-300"
             title="Cash on Delivery"
           >
             COD
@@ -391,7 +391,7 @@ export const Footer: React.FC = () => {
         return (
           <span
             key={method}
-            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark,#020617)]/90 px-2 border border-[var(--color-border-dark,#1e293b)] text-[10px] font-bold text-slate-300"
+            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark)]/90 px-2 border border-[var(--color-border-dark)] text-[10px] font-bold text-slate-300"
             title="Net Banking"
           >
             NetBanking
@@ -401,7 +401,7 @@ export const Footer: React.FC = () => {
         return (
           <span
             key={method}
-            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark,#020617)]/90 px-2 border border-[var(--color-border-dark,#1e293b)] text-[10px] font-medium text-slate-300 capitalize"
+            className="flex h-7 items-center justify-center rounded-md bg-[var(--color-bg-dark)]/90 px-2 border border-[var(--color-border-dark)] text-[10px] font-medium text-slate-300 capitalize"
           >
             {method}
           </span>
@@ -410,10 +410,10 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="border-t border-[var(--color-border-dark,#1e293b)] bg-[var(--color-bg-dark,#020617)] text-[var(--color-text-muted,#94a3b8)] font-sans">
+    <footer className="border-t border-[var(--color-border-dark)] bg-[var(--color-bg-dark)] text-[var(--color-text-muted)] font-sans">
       {/* ─── TRUST HIGHLIGHTS BAR ─── */}
       {showTrustBadges && trustBadgeItems.length > 0 && (
-        <div className="border-b border-[var(--color-border-dark,#1e293b)]/80 bg-[var(--color-bg-dark-secondary,#0f172a)]/60 py-6">
+        <div className="border-b border-[var(--color-border-dark)]/80 bg-[var(--color-bg-dark-secondary)]/60 py-6">
           <div className="container-custom">
             <div
               className={cn(
@@ -427,15 +427,15 @@ export const Footer: React.FC = () => {
 
                 return (
                   <div key={idx} className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary,#00b67a)]/10 text-[var(--color-primary,#00b67a)]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
                       {getTrustIcon(badge.icon)}
                     </div>
                     <div>
-                      <h4 className="text-xs sm:text-sm font-bold text-[var(--color-text-inverse,#ffffff)]">
+                      <h4 className="text-xs sm:text-sm font-bold text-[var(--color-text-inverse)]">
                         {title}
                       </h4>
                       {subtitle ? (
-                        <p className="text-[11px] text-[var(--color-text-muted,#94a3b8)]">
+                        <p className="text-[11px] text-[var(--color-text-muted)]">
                           {subtitle}
                         </p>
                       ) : null}
@@ -458,7 +458,7 @@ export const Footer: React.FC = () => {
               <Link to="/" className="group inline-flex items-center gap-2 font-heading tracking-tight" aria-label="Home">
                 <BrandLogo variant="white" />
               </Link>
-              <p className="text-xs sm:text-sm text-[var(--color-text-muted,#94a3b8)] leading-relaxed">
+              <p className="text-xs sm:text-sm text-[var(--color-text-muted)] leading-relaxed">
                 India's premier orthopedic wellness brand engineering clinical-grade cervical traction collars, posture trainers, and spinal decompression equipment.
               </p>
               {renderSocialChannels()}
@@ -468,7 +468,7 @@ export const Footer: React.FC = () => {
             <div className="flex flex-wrap items-start justify-center md:justify-end gap-8 sm:gap-12">
               {columnsToRender.map((col, idx) => (
                 <div key={idx} className="min-w-[130px]">
-                  <h4 className="font-heading text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--color-text-inverse,#ffffff)] mb-3">
+                  <h4 className="font-heading text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--color-text-inverse)] mb-3">
                     {col.title}
                   </h4>
                   <ul className="space-y-2 text-xs sm:text-sm">
@@ -496,7 +496,7 @@ export const Footer: React.FC = () => {
                 <BrandLogo variant="white" />
               </Link>
 
-              <p className="text-xs sm:text-sm text-[var(--color-text-muted,#94a3b8)] leading-relaxed">
+              <p className="text-xs sm:text-sm text-[var(--color-text-muted)] leading-relaxed">
                 India's premier orthopedic wellness brand engineering clinical-grade cervical traction collars, posture trainers, and spinal decompression equipment.
               </p>
 
@@ -506,7 +506,7 @@ export const Footer: React.FC = () => {
             {/* DYNAMIC COLUMNS (Columns 2, 3, 4...) */}
             {columnsToRender.map((col, idx) => (
               <div key={idx}>
-                <h4 className="font-heading text-sm font-bold uppercase tracking-wider text-[var(--color-text-inverse,#ffffff)] mb-4">
+                <h4 className="font-heading text-sm font-bold uppercase tracking-wider text-[var(--color-text-inverse)] mb-4">
                   {col.title}
                 </h4>
                 <ul className="space-y-2.5 text-xs sm:text-sm">
@@ -523,13 +523,13 @@ export const Footer: React.FC = () => {
 
         {/* ─── NEWSLETTER SUBSCRIPTION SECTION ─── */}
         {showNewsletter && (
-          <div className="mt-12 rounded-2xl border border-[var(--color-border-dark,#1e293b)] bg-[var(--color-bg-dark-secondary,#0f172a)]/60 p-6 sm:p-8">
+          <div className="mt-12 rounded-[var(--radius-card)] border border-[var(--color-border-dark)] bg-[var(--color-bg-dark-secondary)]/60 p-6 sm:p-8">
             <div className="flex flex-col md:flex-row items-center justify-between gap-6">
               <div className="text-center md:text-left">
-                <h4 className="font-heading text-base sm:text-lg font-bold text-[var(--color-text-inverse,#ffffff)]">
+                <h4 className="font-heading text-base sm:text-lg font-bold text-[var(--color-text-inverse)]">
                   {newsletterTitle}
                 </h4>
-                <p className="mt-1 text-xs sm:text-sm text-[var(--color-text-muted,#94a3b8)]">
+                <p className="mt-1 text-xs sm:text-sm text-[var(--color-text-muted)]">
                   {newsletterSubtitle}
                 </p>
               </div>
@@ -543,11 +543,11 @@ export const Footer: React.FC = () => {
                   onChange={(e) => setNewsletterEmail(e.target.value)}
                   placeholder={newsletterPlaceholder}
                   required
-                  className="w-full rounded-xl border border-[var(--color-border-dark,#334155)] bg-[var(--color-bg-dark,#020617)]/80 px-4 py-2.5 text-xs sm:text-sm text-[var(--color-text-inverse,#ffffff)] placeholder:text-[var(--color-text-muted,#64748b)] focus:border-[var(--color-primary,#00b67a)] focus:outline-none"
+                  className="w-full rounded-[var(--radius-button)] border border-[var(--color-border-dark)] bg-[var(--color-bg-dark)]/80 px-4 py-2.5 text-xs sm:text-sm text-[var(--color-text-inverse)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="rounded-xl bg-[var(--color-primary,#00b67a)] px-5 py-2.5 text-xs sm:text-sm font-bold text-[var(--color-text-inverse,#ffffff)] hover:bg-[var(--color-primary-hover,#009a67)] transition-colors shrink-0 cursor-pointer shadow-xs"
+                  className="rounded-[var(--radius-button)] bg-[var(--color-primary)] px-5 py-2.5 text-xs sm:text-sm font-bold text-[var(--color-text-inverse)] hover:bg-[var(--color-primary-hover)] transition-colors shrink-0 cursor-pointer shadow-xs"
                 >
                   {newsletterButtonText}
                 </button>
@@ -557,8 +557,8 @@ export const Footer: React.FC = () => {
         )}
 
         {/* ─── BOTTOM BAR: COPYRIGHT, ADDITIONAL LINKS & PAYMENT ICONS ─── */}
-        <div className="mt-12 sm:mt-16 border-t border-[var(--color-border-dark,#1e293b)]/90 pt-8 pb-4">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[var(--color-text-muted,#94a3b8)]">
+        <div className="mt-12 sm:mt-16 border-t border-[var(--color-border-dark)]/90 pt-8 pb-4">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[var(--color-text-muted)]">
             {/* Copyright */}
             <p className="text-center md:text-left">
               {formattedCopyright}
@@ -575,14 +575,14 @@ export const Footer: React.FC = () => {
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="hover:text-[var(--color-primary,#00b67a)] transition-colors"
+                        className="hover:text-[var(--color-primary)] transition-colors"
                       >
                         {link.label}
                       </a>
                     ) : (
                       <Link
                         to={link.url}
-                        className="hover:text-[var(--color-primary,#00b67a)] transition-colors"
+                        className="hover:text-[var(--color-primary)] transition-colors"
                       >
                         {link.label}
                       </Link>
