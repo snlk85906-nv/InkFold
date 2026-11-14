@@ -24,6 +24,9 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRtoDashboard } from "@/hooks/useAdminRto";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
+import type { BrandAssets, StoreInfo } from "@/types/storeSettings";
+import { BrandLogo } from "@/components/common/BrandLogo";
 
 export interface NavItem {
   label: string;
@@ -70,7 +73,21 @@ export function AdminSidebar({
 }: AdminSidebarProps) {
   const location = useLocation();
   const { data: rtoData } = useRtoDashboard();
+  const { data: brandAssets } = useStoreSettings<BrandAssets>("brand_assets");
+  const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
   const pendingQueueCount = rtoData?.stats?.pendingVerificationsCount ?? 7;
+
+  const storeName = storeInfo?.store_name || "CervicalPro";
+  const initials =
+    storeName
+      .split(/\s+/)
+      .map((w) => w[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "CP";
+  const hasCustomLogo = Boolean(
+    brandAssets?.logo?.primary_url || brandAssets?.logo?.white_url || brandAssets?.logo?.icon_only_url
+  );
 
   const isNavActive = (item: NavItem) => {
     if (item.exact) {
@@ -110,23 +127,31 @@ export function AdminSidebar({
           <Link
             to="/admin"
             className={cn(
-              "flex items-center gap-3 font-heading font-bold text-white transition-all group",
+              "flex items-center gap-2.5 font-heading font-bold text-white transition-all group overflow-hidden",
               collapsed && "justify-center"
             )}
-            title="CervicalPro Admin"
+            title={`${storeName} Admin`}
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-white font-black text-sm shadow-md shadow-emerald-900/30 group-hover:scale-105 transition-transform">
-              CP
-            </div>
-            {!collapsed && (
-              <div className="flex flex-col overflow-hidden">
-                <span className="truncate text-base font-bold tracking-tight text-white flex items-center gap-1.5">
-                  CervicalPro
-                  <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-400 uppercase tracking-wide">
-                    Admin
+            {collapsed ? (
+              <BrandLogo variant="icon" className="h-9 w-9 shrink-0" />
+            ) : (
+              <div className="flex items-center gap-2.5 min-w-0">
+                {hasCustomLogo ? (
+                  <BrandLogo variant="white" className="max-h-8 max-w-[130px] shrink-0" />
+                ) : (
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-white font-black text-sm shadow-md shadow-emerald-900/30 group-hover:scale-105 transition-transform">
+                    {initials}
+                  </div>
+                )}
+                <div className="flex flex-col overflow-hidden min-w-0">
+                  <span className="truncate text-sm font-bold tracking-tight text-white flex items-center gap-1.5">
+                    {!hasCustomLogo && <span className="truncate">{storeName}</span>}
+                    <span className="shrink-0 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-400 uppercase tracking-wide">
+                      Admin
+                    </span>
                   </span>
-                </span>
-                <span className="text-[11px] font-normal text-slate-400">Store Management</span>
+                  <span className="text-[10px] font-normal text-slate-400 truncate">Store Management</span>
+                </div>
               </div>
             )}
           </Link>

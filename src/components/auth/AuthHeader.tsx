@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Shield } from "lucide-react";
+import { BrandLogo } from "@/components/common/BrandLogo";
 import type { AuthStep } from "@/types/user";
 
 export interface AuthHeaderProps {
@@ -49,13 +49,8 @@ export function AuthHeader({
   return (
     <div className="flex flex-col items-center text-center">
       {/* Brand Logo */}
-      <Link to="/" className="group mb-4 inline-flex items-center gap-2">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-600/20 transition-transform group-hover:scale-105">
-          <Shield className="h-6 w-6 fill-white/20" />
-        </div>
-        <span className="text-2xl font-black tracking-tight text-slate-900">
-          Cervical<span className="text-emerald-600">Pro</span>
-        </span>
+      <Link to="/" className="group mb-4 inline-flex items-center gap-2 hover:opacity-95 transition-opacity" aria-label="Home">
+        <BrandLogo variant="full" />
       </Link>
 
       {/* Step Indicator Dots */}

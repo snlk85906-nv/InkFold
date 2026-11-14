@@ -143,6 +143,19 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
       {/* Canonical Link */}
       <link rel="canonical" href={canonicalUrl} />
 
+      {/* Dynamic Favicons from Admin Brand Assets */}
+      {brandAssets?.favicon?.svg_url ? (
+        <link rel="icon" type="image/svg+xml" href={brandAssets.favicon.svg_url} />
+      ) : brandAssets?.logo?.icon_only_url ? (
+        <link rel="icon" href={brandAssets.logo.icon_only_url} />
+      ) : null}
+      {brandAssets?.favicon?.ico_url && (
+        <link rel="alternate icon" href={brandAssets.favicon.ico_url} />
+      )}
+      {brandAssets?.favicon?.apple_touch_url && (
+        <link rel="apple-touch-icon" href={brandAssets.favicon.apple_touch_url} />
+      )}
+
       {/* Open Graph / Facebook */}
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={finalDescription} />

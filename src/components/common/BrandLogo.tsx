@@ -1,11 +1,11 @@
-
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useStoreSettings } from '@/hooks/useStoreSettings';
 import type { BrandAssets, StoreInfo } from '@/types/storeSettings';
 import { Plus } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export interface BrandLogoProps {
-  variant?: 'full' | 'icon' | 'white';
+  variant?: 'full' | 'icon' | 'white' | 'dark';
   className?: string;
 }
 
@@ -18,23 +18,60 @@ export interface BrandLogoProps {
 export function BrandLogo({ variant = 'full', className = '' }: BrandLogoProps) {
   const { data: brandAssets } = useStoreSettings<BrandAssets>('brand_assets');
   const { data: storeInfo } = useStoreSettings<StoreInfo>('store_info');
+  const [imgError, setImgError] = useState(false);
 
-  const logoUrl =
-    variant === 'white'
-      ? brandAssets?.logo?.white_url
-      : variant === 'icon'
-        ? brandAssets?.logo?.icon_only_url
-        : brandAssets?.logo?.primary_url;
+  const primaryUrl = brandAssets?.logo?.primary_url;
+  const whiteUrl = brandAssets?.logo?.white_url;
+  const darkUrl = brandAssets?.logo?.dark_url;
+  const iconOnlyUrl = brandAssets?.logo?.icon_only_url;
+
+  // Resolve best logo URL depending on variant with robust fallbacks
+  let resolvedUrl: string | undefined;
+
+  if (variant === 'white') {
+    resolvedUrl = whiteUrl || primaryUrl;
+  } else if (variant === 'dark') {
+    resolvedUrl = darkUrl || primaryUrl || whiteUrl;
+  } else if (variant === 'icon') {
+    resolvedUrl = iconOnlyUrl || primaryUrl || whiteUrl;
+  } else {
+    // 'full'
+    resolvedUrl = primaryUrl || whiteUrl || darkUrl;
+  }
+
+  // Reset image error if URL changes
+  useEffect(() => {
+    setImgError(false);
+  }, [resolvedUrl]);
 
   // 1. Custom Admin Logo Uploaded (Hot-swappable via Supabase Storage)
-  if (logoUrl) {
+  if (resolvedUrl && !imgError) {
+    if (variant === 'icon') {
+      return (
+        <div className={cn("relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl", className)}>
+          <img
+            src={resolvedUrl}
+            alt={brandAssets?.logo?.alt_text || storeInfo?.store_name || 'Store Icon'}
+            className="h-full w-full object-contain"
+            onError={() => setImgError(true)}
+          />
+        </div>
+      );
+    }
+
     return (
       <img
-        src={logoUrl}
+        src={resolvedUrl}
         alt={brandAssets?.logo?.alt_text || storeInfo?.store_name || 'Store Logo'}
-        width={brandAssets?.logo?.width || 160}
-        height={brandAssets?.logo?.height || 40}
-        className={className}
+        style={{
+          maxHeight: brandAssets?.logo?.height ? `${brandAssets.logo.height}px` : '42px',
+          maxWidth: brandAssets?.logo?.width ? `${brandAssets.logo.width}px` : '220px',
+        }}
+        className={cn(
+          "h-auto w-auto max-h-10 object-contain transition-all duration-200",
+          className
+        )}
+        onError={() => setImgError(true)}
       />
     );
   }
@@ -43,7 +80,10 @@ export function BrandLogo({ variant = 'full', className = '' }: BrandLogoProps) 
   if (variant === 'icon') {
     return (
       <div
-        className={`relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--color-primary)] to-teal-700 shadow-lg shrink-0 ${className}`}
+        className={cn(
+          "relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--color-primary)] to-teal-700 shadow-lg shrink-0",
+          className
+        )}
       >
         <Plus className="h-5 w-5 text-white" strokeWidth={3} />
         <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[var(--color-accent)]">
@@ -79,7 +119,7 @@ export function BrandLogo({ variant = 'full', className = '' }: BrandLogoProps) 
 
   // 3. Fallback Coded Logo (Replicating Header SVG/JSX with CSS Variables)
   return (
-    <div className={`flex items-center gap-2 ${className}`}>
+    <div className={cn("flex items-center gap-2", className)}>
       {/* Lucide Plus icon in gradient squircle with ping animation */}
       <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--color-primary)] to-teal-700 shadow-lg shrink-0">
         <Plus className="h-5 w-5 text-white" strokeWidth={3} />
@@ -112,4 +152,3 @@ export function BrandLogo({ variant = 'full', className = '' }: BrandLogoProps) 
 }
 
 export default BrandLogo;
-

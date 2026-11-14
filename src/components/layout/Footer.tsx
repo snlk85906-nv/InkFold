@@ -40,8 +40,15 @@ const FALLBACK_FOOTER_CATEGORIES = [
   { id: "lumbar", name: "Lumbar Supports", slug: "lumbar-supports" },
 ];
 
+interface TrustBadgeItem {
+  icon: string;
+  title?: string;
+  subtitle?: string;
+  text?: string;
+}
+
 // Fallback trust highlights
-const FALLBACK_TRUST_ITEMS = [
+const FALLBACK_TRUST_ITEMS: TrustBadgeItem[] = [
   {
     icon: "truck",
     title: "Free Express Shipping",
@@ -142,7 +149,7 @@ export const Footer: React.FC = () => {
   // ─── 1. TRUST HIGHLIGHTS BAR RESOLUTION ──────────────────────────────────────
   const trustBadgesConfig = navConfig?.footer?.trust_badges;
   const showTrustBadges = trustBadgesConfig ? trustBadgesConfig.enabled !== false : true;
-  const trustBadgeItems =
+  const trustBadgeItems: TrustBadgeItem[] =
     trustBadgesConfig?.items && trustBadgesConfig.items.length > 0
       ? trustBadgesConfig.items
       : FALLBACK_TRUST_ITEMS;
@@ -422,8 +429,8 @@ export const Footer: React.FC = () => {
               )}
             >
               {trustBadgeItems.map((badge, idx) => {
-                const title = (badge as any).title || badge.text;
-                const subtitle = (badge as any).subtitle;
+                const title = badge.title || badge.text || "";
+                const subtitle = badge.subtitle;
 
                 return (
                   <div key={idx} className="flex items-center gap-3">
@@ -449,7 +456,7 @@ export const Footer: React.FC = () => {
       )}
 
       {/* ─── MAIN FOOTER CONTENT ─── */}
-      <div className="container-custom sm:py-16" style={{ padding: "14px 0" }}>
+      <div className="container-custom sm:py-16" style={{ padding: "14px" }}>
         {layout === "simple" ? (
           /* Simple Minimal Layout */
           <div className="flex flex-col md:flex-row items-center md:items-start justify-between gap-8 py-4">

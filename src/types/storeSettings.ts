@@ -444,7 +444,9 @@ export interface NavigationConfig {
       enabled: boolean;
       items: Array<{
         icon: string;
-        text: string;
+        text?: string;
+        title?: string;
+        subtitle?: string;
       }>;
     };
   };
@@ -624,6 +626,8 @@ export interface CROConfig {
       text: string;                // "Rahul from Mumbai just bought..."
       product_name: string;
       time_ago: string;
+      image_url?: string;
+      product_link?: string;
     }>;
     randomize: boolean;
   };
