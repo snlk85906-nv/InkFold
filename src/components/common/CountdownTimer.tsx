@@ -138,13 +138,13 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
     return (
       <div
         className={cn(
-          "inline-flex items-center gap-2 rounded-full border border-amber-200/80 bg-amber-50/70 px-3.5 py-1.5 text-xs text-amber-950 font-medium shadow-2xs",
+          "w-fit max-w-full inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-amber-200/90 bg-amber-50/90 px-3 py-1 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-xs text-amber-950 font-medium shadow-2xs",
           className
         )}
       >
-        <Flame className="h-3.5 w-3.5 text-amber-600 fill-amber-500 animate-pulse" />
-        <span className="font-semibold text-amber-900">{title}</span>
-        <span className="font-mono font-extrabold tracking-wider text-amber-950">
+        <Flame className="h-3.5 w-3.5 text-amber-600 fill-amber-500 animate-pulse shrink-0" />
+        <span className="font-semibold text-amber-900 whitespace-nowrap">{title}</span>
+        <span className="font-mono font-extrabold tracking-wide text-amber-950 whitespace-nowrap">
           {timeLeft.days > 0 && `${timeLeft.days}d `}
           {pad(timeLeft.hours)}h : {pad(timeLeft.minutes)}m : {pad(timeLeft.seconds)}s
         </span>

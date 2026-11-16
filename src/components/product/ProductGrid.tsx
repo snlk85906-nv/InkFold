@@ -36,8 +36,8 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
 
 
   const gapClasses = {
-    default: "gap-4 md:gap-6",
-    compact: "gap-3 sm:gap-4",
+    default: "gap-2.5 sm:gap-4 md:gap-6",
+    compact: "gap-2 sm:gap-3 md:gap-4",
   };
 
   if (isLoading) {

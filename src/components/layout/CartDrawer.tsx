@@ -90,7 +90,8 @@ export const CartDrawer: React.FC = () => {
       onClose={closeCart}
       side="right"
       size="md"
-      className="p-0 flex flex-col bg-white"
+      className="bg-white flex flex-col"
+      bodyClassName="p-0 flex-1 overflow-hidden flex flex-col"
       showCloseButton={true}
       title={
         <div className="flex items-center gap-2">

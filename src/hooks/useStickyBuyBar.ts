@@ -8,10 +8,16 @@ export interface StickyBarState {
 
 const STICKY_BAR_EVENT = "cervicalpro:sticky-buy-bar-change";
 
+let currentStickyBarState: StickyBarState = {
+  visible: false,
+  height: 0,
+};
+
 /**
  * Broadcasts sticky buy bar visibility and height to floating UI components (e.g. WhatsAppFloat).
  */
 export function notifyStickyBuyBar(detail: StickyBarState) {
+  currentStickyBarState = detail;
   if (typeof window !== "undefined") {
     window.dispatchEvent(
       new CustomEvent<StickyBarState>(STICKY_BAR_EVENT, { detail })
@@ -24,10 +30,7 @@ export function notifyStickyBuyBar(detail: StickyBarState) {
  * Automatically clears state on route navigation to prevent stale offsets.
  */
 export function useStickyBuyBar(): StickyBarState {
-  const [stickyState, setStickyState] = useState<StickyBarState>({
-    visible: false,
-    height: 0,
-  });
+  const [stickyState, setStickyState] = useState<StickyBarState>(() => currentStickyBarState);
   const location = useLocation();
 
   useEffect(() => {
@@ -47,6 +50,7 @@ export function useStickyBuyBar(): StickyBarState {
 
   // Reset state when navigating to another page
   useEffect(() => {
+    currentStickyBarState = { visible: false, height: 0 };
     setStickyState({ visible: false, height: 0 });
   }, [location.pathname]);
 

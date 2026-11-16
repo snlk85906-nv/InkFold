@@ -17,6 +17,8 @@ export interface SheetProps {
   showCloseButton?: boolean;
   className?: string;
   overlayClassName?: string;
+  headerClassName?: string;
+  bodyClassName?: string;
 }
 
 export const Sheet: React.FC<SheetProps> = ({
@@ -33,6 +35,8 @@ export const Sheet: React.FC<SheetProps> = ({
   showCloseButton = true,
   className,
   overlayClassName,
+  headerClassName,
+  bodyClassName,
 }) => {
   const [mounted, setMounted] = React.useState(false);
 
@@ -120,12 +124,12 @@ export const Sheet: React.FC<SheetProps> = ({
       >
         {/* Header */}
         {(title || showCloseButton) && (
-          <div className="flex items-start justify-between p-5 border-b border-slate-100 shrink-0">
-            <div className="space-y-1 pr-6">
+          <div className={cn("flex items-center justify-between px-5 py-3.5 border-b border-slate-100 shrink-0", headerClassName)}>
+            <div className="space-y-0.5 pr-4 flex-1 min-w-0">
               {title && (
-                <h3 id="sheet-title" className="font-heading text-lg font-bold text-slate-900 leading-snug">
+                <div id="sheet-title" className="font-heading text-lg font-bold text-slate-900 leading-snug">
                   {title}
-                </h3>
+                </div>
               )}
               {description && (
                 <p id="sheet-description" className="text-xs text-slate-500">
@@ -139,7 +143,7 @@ export const Sheet: React.FC<SheetProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close drawer"
-                className="rounded-xl min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer -mr-2 -mt-2 shrink-0"
+                className="rounded-xl min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer -mr-2 shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -149,7 +153,7 @@ export const Sheet: React.FC<SheetProps> = ({
         )}
 
         {/* Body */}
-        <div className="p-5 overflow-y-auto flex-1 text-slate-700 text-sm leading-relaxed">
+        <div className={cn("p-5 overflow-y-auto flex-1 text-slate-700 text-sm leading-relaxed", bodyClassName)}>
           {children}
         </div>
 

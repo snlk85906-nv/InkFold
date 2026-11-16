@@ -4,6 +4,7 @@ import { CheckCircle2, ShoppingBag, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useProducts } from "@/hooks/useProducts";
+import { useStickyBuyBar } from "@/hooks/useStickyBuyBar";
 import type { CROConfig } from "@/types/storeSettings";
 import type { ProductListItem } from "@/types/product";
 
@@ -141,7 +142,45 @@ export const SocialProofToast: React.FC<SocialProofToastProps> = ({
 }) => {
   const { data: croConfig, isLoading } = useStoreSettings<CROConfig>("cro_config");
   const { data: productsData } = useProducts();
+  const { visible: isStickyBarVisible, height: stickyBarHeight } = useStickyBuyBar();
   const config = croConfig?.social_proof_toast;
+
+  // Responsive mobile viewport tracking (< 768px matches tablet/mobile breakpoint)
+  const [isMobile, setIsMobile] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.innerWidth < 768;
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const mql = window.matchMedia("(max-width: 767px)");
+    const handleMediaChange = (e: MediaQueryListEvent) => {
+      setIsMobile(e.matches);
+    };
+
+    if (mql.addEventListener) {
+      mql.addEventListener("change", handleMediaChange);
+    } else {
+      (mql as any).addListener(handleMediaChange);
+    }
+
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("orientationchange", handleResize);
+
+    return () => {
+      if (mql.removeEventListener) {
+        mql.removeEventListener("change", handleMediaChange);
+      } else {
+        (mql as any).removeListener(handleMediaChange);
+      }
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("orientationchange", handleResize);
+    };
+  }, []);
 
   const isEnabled = config?.enabled !== false;
   const intervalMs = config?.interval_ms ?? 8000;
@@ -226,13 +265,26 @@ export const SocialProofToast: React.FC<SocialProofToastProps> = ({
   if (!isEnabled && !isLoading) return null;
   if (isDismissed || messages.length === 0 || !current) return null;
 
+  // Whenever the StickyBuyBar appears on mobile devices, hide the social proof card
+  const isHiddenOnMobileByStickyBar = isStickyBarVisible && isMobile;
+  const isEffectiveVisible = isVisible && !isHiddenOnMobileByStickyBar;
+
+  // On desktop, keep responsive and elevate above StickyBuyBar when it is visible
+  const effectiveStickyHeight = stickyBarHeight > 0 ? stickyBarHeight : 76;
+  const desktopBottomStyle =
+    !isMobile && isStickyBarVisible
+      ? { bottom: `${effectiveStickyHeight + 24}px` }
+      : undefined;
+
   return (
     <div
+      style={desktopBottomStyle}
       className={cn(
-        "fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-40 max-w-[340px] sm:max-w-sm rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-3 shadow-2xl transition-all duration-500 ease-out",
-        isVisible
+        "fixed bottom-4 left-4 z-40 w-[calc(100vw-2rem)] max-w-[340px] sm:w-auto sm:max-w-sm sm:bottom-6 sm:left-6 rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-3 shadow-2xl transition-all duration-300 ease-out",
+        isEffectiveVisible
           ? "opacity-100 translate-y-0 pointer-events-auto"
           : "opacity-0 translate-y-4 pointer-events-none",
+        isStickyBarVisible && "max-md:opacity-0 max-md:pointer-events-none max-md:invisible max-md:translate-y-4 max-md:hidden",
         className
       )}
       role="status"

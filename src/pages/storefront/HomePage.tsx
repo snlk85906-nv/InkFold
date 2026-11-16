@@ -1391,10 +1391,13 @@ export function HomePage() {
 
                 {/* Countdown Urgency Timer (if configured) */}
                 {showCountdown && (
-                  <CountdownTimer
-                    targetDate={spotlightConfig?.countdown_end_date}
-                    position="product"
-                  />
+                  <div className="flex items-center justify-start">
+                    <CountdownTimer
+                      targetDate={spotlightConfig?.countdown_end_date}
+                      position="product"
+                      className="w-fit"
+                    />
+                  </div>
                 )}
 
                 {/* Pricing Display */}

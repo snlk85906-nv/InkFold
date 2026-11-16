@@ -202,33 +202,35 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
       onClose={onClose}
       side="left"
       size="md"
-      className="p-0 flex flex-col bg-white"
+      className="bg-white flex flex-col"
+      headerClassName="px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-100"
+      bodyClassName="p-0 flex-1 overflow-y-auto no-scrollbar flex flex-col"
       showCloseButton={true}
       title={<BrandLogo variant="full" />}
       aria-label={menuTitle}
     >
-      <div className="flex flex-col h-full justify-between overflow-hidden">
+      <div className="flex flex-col min-h-full justify-between">
         {/* Top Search & Nav Section */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1">
           {/* Dynamic Search Toggle */}
           {showSearch && (
-            <div className="px-5 pt-3 pb-2 border-b border-[var(--color-border-default,#e2e8f0)]">
+            <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/60">
               <form onSubmit={handleSearchSubmit} className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--color-text-muted,#94a3b8)]" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={searchPlaceholder}
                   aria-label={searchPlaceholder}
-                  className="w-full rounded-xl border border-[var(--color-border-default,#e2e8f0)] bg-[var(--color-bg-secondary,#f8fafc)] py-2 pl-9 pr-8 text-xs font-medium text-[var(--color-text-primary,#0f172a)] placeholder:text-[var(--color-text-muted,#94a3b8)] focus:border-[var(--color-primary,#00b67a)] focus:bg-white focus:outline-none transition shadow-2xs"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-8.5 pr-8 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-[var(--color-primary)] focus:bg-white focus:outline-hidden transition shadow-2xs"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
                     aria-label="Clear search query"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[var(--color-text-muted,#94a3b8)] hover:text-[var(--color-text-primary,#0f172a)] transition cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 transition cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -238,8 +240,8 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
           )}
 
           {/* Main Navigation Links */}
-          <div className="px-5 py-4 divide-y divide-[var(--color-border-default,#e2e8f0)]">
-            <nav className="py-2 space-y-1">
+          <div className="px-3 py-2">
+            <nav className="space-y-0.5">
               {mainNavItems.map((item) => {
                 const isCategoriesItem = item.id === "categories" || item.type === "megamenu";
 
@@ -255,28 +257,27 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                         className="border-none divide-none"
                       >
                         <AccordionItem value="categories-accordion" className="border-none py-0">
-                          <AccordionTrigger className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-[var(--color-text-primary,#0f172a)] hover:bg-[var(--color-primary-light,#e6f7f0)] hover:text-[var(--color-primary,#00b67a)] transition cursor-pointer">
-                            <div className="flex items-center gap-3">
-                              {renderNavIcon(
-                                item.id,
-                                "h-4 w-4 text-[var(--color-primary,#00b67a)]"
-                              )}
+                          <AccordionTrigger className="flex items-center justify-between rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary)] transition-colors cursor-pointer group">
+                            <div className="flex items-center gap-2.5">
+                              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--color-primary-light)] text-[var(--color-primary)] transition-transform duration-200 group-hover:scale-105">
+                                {renderNavIcon(item.id, "h-3.5 w-3.5")}
+                              </div>
                               <span>{item.label}</span>
                             </div>
                           </AccordionTrigger>
-                          <AccordionContent className="pt-1 pb-2 pl-4">
-                            <div className="space-y-1 border-l-2 border-[var(--color-primary-100,#ccefe1)] pl-3">
+                          <AccordionContent className="pt-1 pb-1.5 pl-6 pr-2">
+                            <div className="space-y-0.5 border-l-2 border-[var(--color-primary-100,#ccefe1)] pl-3">
                               {categoriesTree.length > 0 ? (
                                 categoriesTree.map((cat) => (
-                                  <div key={cat.id} className="space-y-1 py-1">
+                                  <div key={cat.id} className="space-y-0.5 py-0.5">
                                     <Link
                                       to={`/category/${cat.slug}`}
                                       onClick={onClose}
-                                      className="flex items-center justify-between text-xs font-bold text-[var(--color-text-primary,#0f172a)] hover:text-[var(--color-primary,#00b67a)] py-1 transition"
+                                      className="flex items-center justify-between rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/50 transition-colors"
                                     >
-                                      <span>{cat.name}</span>
+                                      <span className="truncate">{cat.name}</span>
                                       {cat.product_count !== undefined && cat.product_count > 0 && (
-                                        <span className="rounded-full bg-[var(--color-bg-tertiary,#f1f5f9)] px-1.5 py-0.5 text-[10px] text-[var(--color-text-secondary,#64748b)] font-semibold">
+                                        <span className="rounded-full bg-[var(--color-bg-tertiary)] px-1.5 py-0.5 text-[10px] text-slate-500 font-bold shrink-0 ml-2">
                                           {cat.product_count}
                                         </span>
                                       )}
@@ -290,10 +291,10 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                                             key={child.id}
                                             to={`/category/${child.slug}`}
                                             onClick={onClose}
-                                            className="flex items-center gap-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-secondary,#64748b)] hover:text-[var(--color-primary,#00b67a)] transition"
+                                            className="flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-medium text-slate-500 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/40 transition-colors"
                                           >
-                                            <ChevronRight className="h-2.5 w-2.5 text-[var(--color-text-muted,#94a3b8)]" />
-                                            <span>{child.name}</span>
+                                            <ChevronRight className="h-2.5 w-2.5 text-slate-400 shrink-0" />
+                                            <span className="truncate">{child.name}</span>
                                           </Link>
                                         ))}
                                       </div>
@@ -301,25 +302,25 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                                   </div>
                                 ))
                               ) : (
-                                <div className="space-y-2 py-1">
+                                <div className="space-y-1 py-0.5">
                                   <Link
                                     to="/category/cervical-devices"
                                     onClick={onClose}
-                                    className="block text-xs font-semibold text-[var(--color-text-primary,#0f172a)] hover:text-[var(--color-primary,#00b67a)]"
+                                    className="block rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/50 transition-colors"
                                   >
                                     Cervical Devices
                                   </Link>
                                   <Link
                                     to="/category/posture-correctors"
                                     onClick={onClose}
-                                    className="block text-xs font-semibold text-[var(--color-text-primary,#0f172a)] hover:text-[var(--color-primary,#00b67a)]"
+                                    className="block rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/50 transition-colors"
                                   >
                                     Posture Correctors
                                   </Link>
                                   <Link
                                     to="/category/massage-tools"
                                     onClick={onClose}
-                                    className="block text-xs font-semibold text-[var(--color-text-primary,#0f172a)] hover:text-[var(--color-primary,#00b67a)]"
+                                    className="block rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/50 transition-colors"
                                   >
                                     Massage & Recovery
                                   </Link>
@@ -339,17 +340,16 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                     <div key={item.id} className="pt-0.5 pb-0.5">
                       <Accordion type="single" className="border-none divide-none">
                         <AccordionItem value={`nav-${item.id}`} className="border-none py-0">
-                          <AccordionTrigger className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-[var(--color-text-primary,#0f172a)] hover:bg-[var(--color-primary-light,#e6f7f0)] hover:text-[var(--color-primary,#00b67a)] transition cursor-pointer">
-                            <div className="flex items-center gap-3">
-                              {renderNavIcon(
-                                item.id,
-                                "h-4 w-4 text-[var(--color-primary,#00b67a)]"
-                              )}
+                          <AccordionTrigger className="flex items-center justify-between rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary)] transition-colors cursor-pointer group">
+                            <div className="flex items-center gap-2.5">
+                              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--color-primary-light)] text-[var(--color-primary)] transition-transform duration-200 group-hover:scale-105">
+                                {renderNavIcon(item.id, "h-3.5 w-3.5")}
+                              </div>
                               <span>{item.label}</span>
                             </div>
                           </AccordionTrigger>
-                          <AccordionContent className="pt-1 pb-2 pl-4">
-                            <div className="space-y-1 border-l-2 border-[var(--color-primary-100,#ccefe1)] pl-3">
+                          <AccordionContent className="pt-1 pb-1.5 pl-6 pr-2">
+                            <div className="space-y-0.5 border-l-2 border-[var(--color-primary-100,#ccefe1)] pl-3">
                               {item.children.map((subItem, sIdx) => {
                                 const isSubExt = subItem.link?.startsWith("http");
                                 const SubComp = isSubExt ? "a" : Link;
@@ -362,9 +362,9 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                                     key={sIdx}
                                     {...(subProps as any)}
                                     onClick={onClose}
-                                    className="flex items-center gap-2 py-1 text-xs font-semibold text-[var(--color-text-primary,#0f172a)] hover:text-[var(--color-primary,#00b67a)] transition"
+                                    className="flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/50 transition-colors"
                                   >
-                                    {subItem.icon && renderNavIcon(subItem.icon, "h-3 w-3 text-[var(--color-text-muted,#94a3b8)]")}
+                                    {subItem.icon && renderNavIcon(subItem.icon, "h-3 w-3 text-slate-400")}
                                     <span>{subItem.label}</span>
                                   </SubComp>
                                 );
@@ -387,11 +387,11 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                 // Highlighted CTA Button style
                 if (item.highlight) {
                   return (
-                    <div key={item.id} className="pt-1 pb-1">
+                    <div key={item.id} className="pt-0.5 pb-0.5">
                       <LinkComp
                         {...(linkProps as any)}
                         onClick={onClose}
-                        className="flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-bold bg-[var(--color-primary,#00b67a)] text-white hover:bg-[var(--color-primary-hover,#009a67)] shadow-xs transition"
+                        className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold bg-[var(--color-primary,#00b67a)] text-white hover:bg-[var(--color-primary-hover,#009a67)] shadow-xs transition"
                       >
                         <div className="flex items-center gap-2.5">
                           {renderNavIcon(item.id, "h-4 w-4 text-white")}
@@ -408,10 +408,15 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                     key={item.id}
                     {...(linkProps as any)}
                     onClick={onClose}
-                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-[var(--color-text-primary,#0f172a)] hover:bg-[var(--color-primary-light,#e6f7f0)] hover:text-[var(--color-primary,#00b67a)] transition"
+                    className="flex items-center justify-between rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary)] transition-colors group"
                   >
-                    {renderNavIcon(item.id, "h-4 w-4 text-[var(--color-primary,#00b67a)]")}
-                    <span>{item.label}</span>
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--color-primary-light)] text-[var(--color-primary)] transition-transform duration-200 group-hover:scale-105">
+                        {renderNavIcon(item.id, "h-3.5 w-3.5")}
+                      </div>
+                      <span>{item.label}</span>
+                    </div>
+                    <ChevronRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-[var(--color-primary)] group-hover:translate-x-0.5 transition-all" />
                   </LinkComp>
                 );
               })}
@@ -419,7 +424,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
 
             {/* Custom Links from mobile_drawer.custom_links */}
             {customLinks && customLinks.length > 0 && (
-              <div className="py-2.5 space-y-1">
+              <div className="pt-2 border-t border-slate-100 mt-2 space-y-0.5">
                 {customLinks.map((custom, idx) => {
                   const isExternal = custom.link?.startsWith("http");
                   const Comp = isExternal ? "a" : Link;
@@ -432,13 +437,13 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                       key={`custom-${idx}`}
                       {...(props as any)}
                       onClick={onClose}
-                      className="flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold text-[var(--color-text-secondary,#64748b)] hover:bg-[var(--color-primary-light,#e6f7f0)] hover:text-[var(--color-primary,#00b67a)] transition"
+                      className="flex items-center justify-between rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary)] transition-colors group"
                     >
-                      {renderNavIcon(
-                        custom.icon,
-                        "h-4 w-4 text-[var(--color-primary,#00b67a)]"
-                      )}
-                      <span>{custom.label}</span>
+                      <div className="flex items-center gap-2">
+                        {renderNavIcon(custom.icon, "h-3.5 w-3.5 text-[var(--color-primary)]")}
+                        <span>{custom.label}</span>
+                      </div>
+                      <ChevronRight className="h-3 w-3 text-slate-300 group-hover:text-[var(--color-primary)] transition-colors" />
                     </Comp>
                   );
                 })}
@@ -448,23 +453,23 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
         </div>
 
         {/* Bottom User & Social Section */}
-        <div className="border-t border-[var(--color-border-default,#e2e8f0)] bg-[var(--color-bg-secondary,#f8fafc)] p-5 space-y-4">
+        <div className="border-t border-slate-100 bg-slate-50/70 p-3.5 sm:p-4 space-y-3 shrink-0">
           {/* User Account State (toggled via mobile_drawer.show_account) */}
           {showAccount && (
             <div>
               {isAuthenticated ? (
-                <div className="flex items-center justify-between rounded-xl border border-[var(--color-border-default,#e2e8f0)] bg-white p-3 shadow-xs">
+                <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white p-2.5 shadow-2xs">
                   <Link
                     to="/account"
                     onClick={onClose}
-                    className="flex items-center gap-2.5 min-w-0"
+                    className="flex items-center gap-2.5 min-w-0 flex-1"
                   >
                     {avatarUrl ? (
                       <img
                         src={avatarUrl}
                         alt={displayName}
                         referrerPolicy="no-referrer"
-                        className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-[var(--color-primary,#00b67a)]/20"
+                        className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-[var(--color-primary)]/20"
                         onError={(e) => {
                           (e.currentTarget as HTMLElement).style.display = "none";
                           const fallback = e.currentTarget.parentElement?.querySelector(
@@ -474,18 +479,18 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                         }}
                       />
                     ) : (
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-100,#ccefe1)] text-[var(--color-primary-dark,#008a5c)]">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary-dark)]">
                         <User className="h-4 w-4" />
                       </div>
                     )}
-                    <div className="drawer-avatar-fallback hidden flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-100,#ccefe1)] text-[var(--color-primary-dark,#008a5c)] font-bold text-xs">
+                    <div className="drawer-avatar-fallback hidden flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary-dark)] font-bold text-xs">
                       {getUserInitials(displayName)}
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-[var(--color-text-primary,#0f172a)] truncate">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-slate-900 truncate">
                         {displayName}
                       </p>
-                      <p className="text-[10px] text-[var(--color-text-muted,#94a3b8)] truncate">
+                      <p className="text-[10px] text-slate-500 truncate">
                         {user?.email}
                       </p>
                     </div>
@@ -494,7 +499,8 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                     type="button"
                     onClick={handleSignOut}
                     title={signOutLabel}
-                    className="p-1.5 text-[var(--color-text-muted,#94a3b8)] hover:text-[var(--color-danger)] rounded-[var(--radius-button)] hover:bg-[var(--color-bg-secondary)] transition cursor-pointer"
+                    aria-label={signOutLabel}
+                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 transition cursor-pointer shrink-0"
                   >
                     <LogOut className="h-4 w-4" />
                   </button>
@@ -504,14 +510,14 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                   <Link
                     to="/login"
                     onClick={onClose}
-                    className="btn btn-primary rounded-[var(--radius-button)] w-full py-2.5 text-xs font-bold text-center"
+                    className="flex items-center justify-center rounded-xl bg-[var(--color-primary)] px-3 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[var(--color-primary-hover)] transition text-center"
                   >
                     {signInLabel}
                   </Link>
                   <Link
                     to="/register"
                     onClick={onClose}
-                    className="btn btn-outline rounded-[var(--radius-button)] w-full py-2.5 text-xs font-bold text-center"
+                    className="flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition text-center"
                   >
                     {registerLabel}
                   </Link>
@@ -521,57 +527,57 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
           )}
 
           {/* Social Links & Support */}
-          <div className="space-y-3 pt-1">
+          <div className="space-y-2.5 pt-0.5">
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-[var(--radius-card)] bg-[#25D366] py-2.5 px-4 text-xs font-bold text-white shadow-sm hover:opacity-95 transition"
+              className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] hover:bg-[#20ba59] py-2 px-3 text-xs font-bold text-white shadow-xs transition active:scale-98"
             >
-              <WhatsAppBrandIcon size={18} className="fill-white" />
+              <WhatsAppBrandIcon size={16} className="fill-white" />
               <span>{whatsappSupportText}</span>
             </a>
 
-            <div className="flex items-center justify-between pt-1 text-xs text-[var(--color-text-secondary,#64748b)]">
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between pt-0.5 text-xs text-slate-500">
+              <div className="flex items-center gap-1.5">
                 <a
                   href={storeInfo?.social_links?.instagram ?? DEFAULT_SOCIAL_LINKS.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Instagram"
-                  className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)] hover:bg-[#E4405F] hover:text-white transition"
+                  className="flex h-6.5 w-6.5 items-center justify-center rounded-lg bg-white border border-slate-200/80 text-slate-600 hover:bg-[#E4405F] hover:text-white hover:border-[#E4405F] transition"
                 >
-                  <InstagramBrandIcon size={14} />
+                  <InstagramBrandIcon size={12} />
                 </a>
                 <a
                   href={storeInfo?.social_links?.facebook ?? DEFAULT_SOCIAL_LINKS.facebook}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Facebook"
-                  className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)] hover:bg-[#1877F2] hover:text-white transition"
+                  className="flex h-6.5 w-6.5 items-center justify-center rounded-lg bg-white border border-slate-200/80 text-slate-600 hover:bg-[#1877F2] hover:text-white hover:border-[#1877F2] transition"
                 >
-                  <FacebookBrandIcon size={14} />
+                  <FacebookBrandIcon size={12} />
                 </a>
                 <a
                   href={storeInfo?.social_links?.youtube ?? DEFAULT_SOCIAL_LINKS.youtube}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="YouTube"
-                  className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)] hover:bg-[#FF0000] hover:text-white transition"
+                  className="flex h-6.5 w-6.5 items-center justify-center rounded-lg bg-white border border-slate-200/80 text-slate-600 hover:bg-[#FF0000] hover:text-white hover:border-[#FF0000] transition"
                 >
-                  <YoutubeBrandIcon size={14} />
+                  <YoutubeBrandIcon size={12} />
                 </a>
                 <a
                   href={storeInfo?.social_links?.twitter ?? DEFAULT_SOCIAL_LINKS.twitter}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="X"
-                  className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)] hover:bg-black hover:text-white transition"
+                  className="flex h-6.5 w-6.5 items-center justify-center rounded-lg bg-white border border-slate-200/80 text-slate-600 hover:bg-black hover:text-white hover:border-black transition"
                 >
-                  <XBrandIcon size={12} />
+                  <XBrandIcon size={11} />
                 </a>
               </div>
-              <span className="text-[11px] text-[var(--color-text-muted,#94a3b8)] font-semibold">
+              <span className="text-[10px] text-slate-400 font-semibold">
                 {storeInfo?.store_name || "CervicalPro"} v2.0
               </span>
             </div>
