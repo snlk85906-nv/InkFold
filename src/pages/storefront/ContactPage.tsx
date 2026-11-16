@@ -28,9 +28,11 @@ import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/
 import { SEOHead } from "@/components/common/SEOHead";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { WhatsAppBrandIcon } from "@/components/icons";
-import { SUPPORT_INFO } from "@/config/constants";
+import { DEFAULT_SUPPORT_INFO } from "@/config/constants";
 import { useAuth } from "@/hooks/useAuth";
 import { usePageContent } from "@/hooks/usePageContent";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
+import type { StoreInfo } from "@/types/storeSettings";
 
 const contactSchema = z.object({
   fullName: z.string().min(2, "Full name must be at least 2 characters"),
@@ -49,8 +51,22 @@ export type ContactFormData = z.infer<typeof contactSchema>;
 export const ContactPage: React.FC = () => {
   const { user, profile } = useAuth();
   const { data: pageData } = usePageContent("contact");
+  const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+
+  // Dynamic store info with Tier 2 constants fallback
+  const supportEmail = storeInfo?.contact_email || storeInfo?.support_email || DEFAULT_SUPPORT_INFO.email;
+  const supportPhone = storeInfo?.contact_phone || DEFAULT_SUPPORT_INFO.phone;
+  const whatsappUrl = storeInfo?.whatsapp_number
+    ? `https://wa.me/${storeInfo.whatsapp_number.replace(/\D/g, "")}?text=${encodeURIComponent(
+        storeInfo.whatsapp_prefilled_message || "Hi! I need help with my order"
+      )}`
+    : DEFAULT_SUPPORT_INFO.whatsappUrl;
+  const businessHours = storeInfo?.business_hours || DEFAULT_SUPPORT_INFO.hours;
+  const addressString = storeInfo?.address
+    ? `${storeInfo.address.line1}${storeInfo.address.line2 ? `, ${storeInfo.address.line2}` : ""}, ${storeInfo.address.city}, ${storeInfo.address.state} ${storeInfo.address.pincode}, ${storeInfo.address.country}`
+    : DEFAULT_SUPPORT_INFO.address;
 
   const {
     register,
@@ -254,7 +270,7 @@ export const ContactPage: React.FC = () => {
               </div>
 
               <a
-                href={SUPPORT_INFO.whatsappUrl}
+                href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block"
@@ -287,10 +303,10 @@ export const ContactPage: React.FC = () => {
                   <div>
                     <span className="font-bold text-[var(--color-text-primary)] block text-xs">Email Support</span>
                     <a
-                      href={`mailto:${SUPPORT_INFO.email}`}
+                      href={`mailto:${supportEmail}`}
                       className="text-[var(--color-primary)] font-semibold hover:underline"
                     >
-                      {SUPPORT_INFO.email}
+                      {supportEmail}
                     </a>
                   </div>
                 </div>
@@ -302,10 +318,10 @@ export const ContactPage: React.FC = () => {
                   <div>
                     <span className="font-bold text-[var(--color-text-primary)] block text-xs">Support Helpline</span>
                     <a
-                      href={`tel:${SUPPORT_INFO.phone}`}
+                      href={`tel:${supportPhone}`}
                       className="text-slate-800 font-semibold hover:underline"
                     >
-                      {SUPPORT_INFO.phone}
+                      {supportPhone}
                     </a>
                   </div>
                 </div>
@@ -316,7 +332,7 @@ export const ContactPage: React.FC = () => {
                   </div>
                   <div>
                     <span className="font-bold text-[var(--color-text-primary)] block text-xs">Operating Hours</span>
-                    <span className="text-slate-700">{SUPPORT_INFO.hours}</span>
+                    <span className="text-slate-700">{businessHours}</span>
                   </div>
                 </div>
 
@@ -327,7 +343,7 @@ export const ContactPage: React.FC = () => {
                   <div>
                     <span className="font-bold text-[var(--color-text-primary)] block text-xs">Registered Address</span>
                     <span className="text-slate-700 leading-relaxed block text-xs">
-                      {SUPPORT_INFO.address}
+                      {addressString}
                     </span>
                   </div>
                 </div>

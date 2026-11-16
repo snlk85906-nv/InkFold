@@ -24,7 +24,7 @@ import { RecentlyViewed } from "@/components/product/RecentlyViewed";
 import { FilterSidebar, FilterChips } from "@/components/category/FilterSidebar";
 import { useCategory } from "@/hooks/useCategories";
 import { useProducts } from "@/hooks/useProducts";
-import { SORT_OPTIONS, ITEMS_PER_PAGE } from "@/config/constants";
+import { DEFAULT_SORT_OPTIONS, DEFAULT_ITEMS_PER_PAGE } from "@/config/constants";
 import { cn } from "@/lib/utils";
 
 import type { ProductFilterState, ProductSortOption, ProductListItem } from "@/types/product";
@@ -297,7 +297,7 @@ export function CategoryPage() {
     activeFiltersWithCategory,
     page,
     sort,
-    ITEMS_PER_PAGE
+    DEFAULT_ITEMS_PER_PAGE
   );
 
   useEffect(() => {
@@ -318,7 +318,7 @@ export function CategoryPage() {
     : fallbackList;
 
   const totalCount = data?.totalCount ?? (products.length > 0 ? products.length : category.product_count ?? 0);
-  const totalPages = data?.totalPages ?? Math.max(1, Math.ceil(totalCount / ITEMS_PER_PAGE));
+  const totalPages = data?.totalPages ?? Math.max(1, Math.ceil(totalCount / DEFAULT_ITEMS_PER_PAGE));
 
   // Count active filters for mobile badge
   const activeFiltersCount = useMemo(() => {
@@ -463,7 +463,7 @@ export function CategoryPage() {
                 onChange={(e) => handleSortChange(e.target.value as ProductSortOption)}
                 className="appearance-none rounded-[var(--radius-button)] border border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-bold text-slate-800 shadow-2xs outline-none transition-all hover:border-slate-400 focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/20 cursor-pointer"
               >
-                {SORT_OPTIONS.map((opt) => (
+                {DEFAULT_SORT_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>

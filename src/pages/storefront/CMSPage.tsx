@@ -29,7 +29,9 @@ import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { usePageContent } from "@/hooks/usePageContent";
 import { CORE_POLICY_SLUGS } from "@/hooks/useAdminPages";
 import { sanitizeHtml } from "@/utils/sanitize";
-import { SUPPORT_INFO } from "@/config/constants";
+import { DEFAULT_SUPPORT_INFO } from "@/config/constants";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
+import type { StoreInfo } from "@/types/storeSettings";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +52,11 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
   }, [propSlug, paramSlug, location.pathname]);
 
   const { data: page, isLoading, isError } = usePageContent(resolvedSlug);
+  const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
+
+  // Tier 1 Supabase config -> Tier 2 Constants fallback
+  const supportEmail = storeInfo?.contact_email || storeInfo?.support_email || DEFAULT_SUPPORT_INFO.email;
+  const supportPhone = storeInfo?.whatsapp_number || storeInfo?.contact_phone || DEFAULT_SUPPORT_INFO.phone;
 
   // Check if preview mode is requested via URL query (?preview=true)
   const isPreviewMode = new URLSearchParams(location.search).get("preview") === "true";
@@ -300,10 +307,10 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
               </div>
               <p className="text-xs text-purple-800 leading-relaxed">
                 Reach our dedicated customer grievance and compliance team at{" "}
-                <a href={`mailto:${SUPPORT_INFO.email}`} className="font-semibold underline">
-                  {SUPPORT_INFO.email}
+                <a href={`mailto:${supportEmail}`} className="font-semibold underline">
+                  {supportEmail}
                 </a>{" "}
-                or WhatsApp us at +91 98765 43210.
+                or WhatsApp us at {supportPhone}.
               </p>
             </div>
 
@@ -594,8 +601,8 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
               </div>
               <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
                 Our clinical care specialists are available 10 AM – 7 PM IST on WhatsApp and email:{" "}
-                <a href={`mailto:${SUPPORT_INFO.email}`} className="font-semibold underline">
-                  {SUPPORT_INFO.email}
+                <a href={`mailto:${supportEmail}`} className="font-semibold underline">
+                  {supportEmail}
                 </a>
               </p>
             </div>

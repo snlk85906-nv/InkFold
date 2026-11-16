@@ -460,8 +460,8 @@ export function useCreatePage() {
 
       // 1. Try insert into `pages` table
       try {
-        const { data, error } = await supabase
-          .from("pages" as any)
+        const { data, error } = await (supabase
+          .from("pages" as any) as any)
           .insert(pageRecord)
           .select("*")
           .single();
@@ -560,8 +560,8 @@ export function useUpsertPageContent() {
 
       // 1. Try upserting to `pages` table
       try {
-        const { data, error } = await supabase
-          .from("pages" as any)
+        const { data, error } = await (supabase
+          .from("pages" as any) as any)
           .upsert(pageRecord, { onConflict: "slug" })
           .select("*")
           .single();
@@ -705,8 +705,8 @@ export function useDuplicatePage() {
 
       // Try insert into pages
       try {
-        const { data, error } = await supabase
-          .from("pages" as any)
+        const { data, error } = await (supabase
+          .from("pages" as any) as any)
           .insert({
             ...newPageData,
             updated_at: new Date().toISOString(),
@@ -769,8 +769,8 @@ export function useTogglePagePublish() {
       const now = new Date().toISOString();
 
       try {
-        const { data, error } = await supabase
-          .from("pages" as any)
+        const { data, error } = await (supabase
+          .from("pages" as any) as any)
           .update({
             status: finalStatus,
             published_at: isLive ? now : null,

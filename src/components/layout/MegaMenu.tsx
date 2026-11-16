@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronRight, Sparkles, Layers, ArrowRight, Loader2 } from "lucide-react";
 import { useCategoryTree } from "@/hooks/useCategories";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
+import { DEFAULT_CATEGORIES } from "@/config/constants";
 import { cn } from "@/lib/utils";
 
 interface MegaMenuProps {
@@ -10,62 +11,6 @@ interface MegaMenuProps {
   onClose: () => void;
   className?: string;
 }
-
-// Fallback categories for preview/development if database has not yet been seeded
-const FALLBACK_CATEGORIES = [
-  {
-    id: "cervical-devices",
-    name: "Cervical Devices",
-    slug: "cervical-devices",
-    description: "Traction collars, inflatable stretchers & neck decompression",
-    image_url: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=400&q=80",
-    product_count: 8,
-    children: [
-      { id: "c1", name: "Inflatable Traction", slug: "cervical-devices?type=inflatable" },
-      { id: "c2", name: "Orthopedic Neck Pillows", slug: "cervical-devices?type=pillows" },
-      { id: "c3", name: "Spine Alignment Supports", slug: "cervical-devices?type=supports" },
-    ],
-  },
-  {
-    id: "posture-correctors",
-    name: "Posture Correctors",
-    slug: "posture-correctors",
-    description: "Upper back braces, clavicle supports & ergonomic trainers",
-    image_url: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=400&q=80",
-    product_count: 6,
-    children: [
-      { id: "p1", name: "Upper Back Braces", slug: "posture-correctors?type=braces" },
-      { id: "p2", name: "Thoracic Aligners", slug: "posture-correctors?type=aligners" },
-      { id: "p3", name: "Magnetic Correctors", slug: "posture-correctors?type=magnetic" },
-    ],
-  },
-  {
-    id: "massage-tools",
-    name: "Massage & Recovery",
-    slug: "massage-tools",
-    description: "Deep tissue percussion guns, heated rollers & trigger point nodes",
-    image_url: "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?w=400&q=80",
-    product_count: 5,
-    children: [
-      { id: "m1", name: "Percussion Massage Guns", slug: "massage-tools?type=guns" },
-      { id: "m2", name: "Vibrating Neck Rollers", slug: "massage-tools?type=rollers" },
-      { id: "m3", name: "Trigger Point Balls", slug: "massage-tools?type=balls" },
-    ],
-  },
-  {
-    id: "ergonomic-accessories",
-    name: "Ergonomic Accessories",
-    slug: "ergonomic-accessories",
-    description: "Lumbar memory foam cushions, seat wedges & workstation gear",
-    image_url: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&q=80",
-    product_count: 7,
-    children: [
-      { id: "e1", name: "Memory Foam Lumbar Pads", slug: "ergonomic-accessories?type=lumbar" },
-      { id: "e2", name: "Coccyx Seat Cushions", slug: "ergonomic-accessories?type=seat" },
-      { id: "e3", name: "Adjustable Footrests", slug: "ergonomic-accessories?type=footrests" },
-    ],
-  },
-];
 
 export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, className }) => {
   const menuRef = useRef<HTMLDivElement>(null);
@@ -98,8 +43,8 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, className }
 
   if (!isOpen) return null;
 
-  // Use live categories if available; fallback to preview categories if empty
-  const displayCategories = categoriesTree.length > 0 ? categoriesTree : FALLBACK_CATEGORIES;
+  // Use live categories if available; fallback to preview categories if empty (Tier 2 fallback)
+  const displayCategories = categoriesTree.length > 0 ? categoriesTree : (DEFAULT_CATEGORIES as any);
 
   return (
     <div
@@ -137,7 +82,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, className }
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-4">
-            {displayCategories.map((category) => (
+            {displayCategories.map((category: any) => (
               <div
                 key={category.id}
                 className="group relative flex gap-4 rounded-[var(--radius-card)] border border-transparent p-3 transition-all duration-200 hover:border-slate-200/70 hover:bg-[var(--color-bg-secondary)]/90 hover:shadow-xs"
@@ -185,7 +130,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, className }
                   {/* Sub-Category Links */}
                   {category.children && category.children.length > 0 ? (
                     <div className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1 text-xs text-slate-600">
-                      {category.children.slice(0, 3).map((child) => (
+                      {category.children.slice(0, 3).map((child: any) => (
                         <Link
                           key={child.id}
                           to={`/category/${child.slug}`}

@@ -23,6 +23,7 @@ import {
   X,
   Navigation,
   Calendar,
+  Clock,
   ShieldCheck,
   HelpCircle,
   Archive,

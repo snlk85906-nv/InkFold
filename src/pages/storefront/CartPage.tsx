@@ -35,7 +35,6 @@ import { useIntegrationsSettings } from "@/hooks/useStoreSettings";
 import { useFeaturedProducts } from "@/hooks/useProducts";
 import { shopifyCheckout } from "@/integrations";
 import { formatPrice, cn } from "@/lib/utils";
-import { CRO_CONFIG } from "@/config/constants";
 
 export const CartPage: React.FC = () => {
   const navigate = useNavigate();

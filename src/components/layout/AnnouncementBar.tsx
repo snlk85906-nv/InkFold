@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import type { HomepageConfig } from "@/types/storeSettings";
-import { STORAGE_KEYS } from "@/config/constants";
+import { DEFAULT_STORAGE_KEYS } from "@/config/constants";
 import { cn } from "@/lib/utils";
 
 interface NormalizedAnnouncementItem {
@@ -151,7 +151,7 @@ export const AnnouncementBar: React.FC = () => {
 
     try {
       // 1. Check timestamp-based localStorage dismissal duration
-      const dismissedAtStr = localStorage.getItem(STORAGE_KEYS.ANNOUNCEMENT_DISMISSED);
+      const dismissedAtStr = localStorage.getItem(DEFAULT_STORAGE_KEYS.ANNOUNCEMENT_DISMISSED);
       if (dismissedAtStr) {
         const dismissedAt = parseInt(dismissedAtStr, 10);
         if (!isNaN(dismissedAt)) {
@@ -160,13 +160,13 @@ export const AnnouncementBar: React.FC = () => {
             setIsVisible(false);
             return;
           } else {
-            localStorage.removeItem(STORAGE_KEYS.ANNOUNCEMENT_DISMISSED);
+            localStorage.removeItem(DEFAULT_STORAGE_KEYS.ANNOUNCEMENT_DISMISSED);
           }
         }
       }
 
       // 2. Check fallback sessionStorage dismissal
-      const isSessionDismissed = sessionStorage.getItem(STORAGE_KEYS.ANNOUNCEMENT_DISMISSED);
+      const isSessionDismissed = sessionStorage.getItem(DEFAULT_STORAGE_KEYS.ANNOUNCEMENT_DISMISSED);
       if (isSessionDismissed === "true") {
         setIsVisible(false);
       }
@@ -279,8 +279,8 @@ export const AnnouncementBar: React.FC = () => {
   const handleDismiss = () => {
     setIsVisible(false);
     try {
-      localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENT_DISMISSED, Date.now().toString());
-      sessionStorage.setItem(STORAGE_KEYS.ANNOUNCEMENT_DISMISSED, "true");
+      localStorage.setItem(DEFAULT_STORAGE_KEYS.ANNOUNCEMENT_DISMISSED, Date.now().toString());
+      sessionStorage.setItem(DEFAULT_STORAGE_KEYS.ANNOUNCEMENT_DISMISSED, "true");
     } catch {
       // Ignore storage access errors
     }

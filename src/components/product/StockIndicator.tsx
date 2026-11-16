@@ -1,7 +1,8 @@
 import React from "react";
 import { CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CRO_CONFIG } from "@/config/constants";
+import { useCROSettings } from "@/hooks/useCROSettings";
+import { DEFAULT_CRO_CONFIG } from "@/config/constants";
 
 export interface StockIndicatorProps {
   stockQuantity: number;
@@ -12,10 +13,12 @@ export interface StockIndicatorProps {
 
 export const StockIndicator: React.FC<StockIndicatorProps> = ({
   stockQuantity,
-  threshold = CRO_CONFIG.LOW_STOCK_THRESHOLD || 8,
+  threshold: propThreshold,
   showProgressBar = true,
   className,
 }) => {
+  const { cro } = useCROSettings();
+  const threshold = propThreshold ?? cro?.stockUrgencyThreshold ?? DEFAULT_CRO_CONFIG.LOW_STOCK_THRESHOLD;
   const isOutOfStock = stockQuantity <= 0;
   const isLowStock = !isOutOfStock && stockQuantity <= threshold;
 

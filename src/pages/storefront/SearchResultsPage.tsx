@@ -27,7 +27,7 @@ import { FilterSidebar, FilterChips } from "@/components/category/FilterSidebar"
 import { useSearchProducts } from "@/hooks/useProducts";
 import { useCategories } from "@/hooks/useCategories";
 import { trackSearch } from "@/utils/analytics";
-import { SORT_OPTIONS, ITEMS_PER_PAGE } from "@/config/constants";
+import { DEFAULT_SORT_OPTIONS, DEFAULT_ITEMS_PER_PAGE } from "@/config/constants";
 import { cn } from "@/lib/utils";
 
 import type { ProductFilterState, ProductSortOption } from "@/types/product";
@@ -159,7 +159,7 @@ export function SearchResultsPage() {
     filters,
     page,
     sort,
-    ITEMS_PER_PAGE
+    DEFAULT_ITEMS_PER_PAGE
   );
 
   useEffect(() => {
@@ -340,7 +340,7 @@ export function SearchResultsPage() {
                 "Loading results..."
               ) : totalCount > 0 ? (
                 <>
-                  Showing <b>1 - {Math.min(products.length, ITEMS_PER_PAGE)}</b> of{" "}
+                  Showing <b>1 - {Math.min(products.length, DEFAULT_ITEMS_PER_PAGE)}</b> of{" "}
                   <b>{totalCount}</b> results
                 </>
               ) : (
@@ -365,7 +365,7 @@ export function SearchResultsPage() {
                   onChange={(e) => handleSortChange(e.target.value as ProductSortOption)}
                   className="appearance-none rounded-[var(--radius-button)] border border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-bold text-slate-800 shadow-2xs outline-none transition-all hover:border-slate-400 focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/20 cursor-pointer"
                 >
-                  {SORT_OPTIONS.map((opt) => (
+                  {DEFAULT_SORT_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>

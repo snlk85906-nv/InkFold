@@ -21,7 +21,9 @@ import { SEOHead } from "@/components/common/SEOHead";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { formatPrice, formatDate } from "@/lib/utils";
 import { WhatsAppBrandIcon } from "@/components/icons";
-import { SUPPORT_INFO } from "@/config/constants";
+import { DEFAULT_SUPPORT_INFO } from "@/config/constants";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
+import type { StoreInfo } from "@/types/storeSettings";
 import { integrationManager } from "@/integrations";
 import type { CartItem } from "@/types/cart";
 
@@ -54,6 +56,11 @@ interface LocationStateOrder {
 export const OrderConfirmationPage: React.FC = () => {
   const location = useLocation();
   const order: LocationStateOrder | undefined = location.state?.order;
+  const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
+
+  const whatsappUrl = storeInfo?.whatsapp_number
+    ? `https://wa.me/${storeInfo.whatsapp_number.replace(/\D/g, "")}`
+    : DEFAULT_SUPPORT_INFO.whatsappUrl;
 
   // Fallback defaults if accessed directly or on page refresh
   const orderNumber = order?.order_number || "ORD-729415";
@@ -355,7 +362,7 @@ export const OrderConfirmationPage: React.FC = () => {
               </p>
               <div className="flex items-center gap-3 pt-1">
                 <a
-                  href={SUPPORT_INFO.whatsappUrl}
+                  href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 font-bold text-[var(--color-primary-dark)] hover:text-[var(--color-primary)]"

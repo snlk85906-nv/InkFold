@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, History, Trash2 } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { ProductCard } from "./ProductCard";
-import { STORAGE_KEYS } from "@/config/constants";
+import { DEFAULT_STORAGE_KEYS } from "@/config/constants";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import type { ProductListItem } from "@/types/product";
@@ -40,7 +40,7 @@ export function recordRecentlyViewed(product: {
   created_at?: string;
 }) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.RECENTLY_VIEWED);
+    const raw = localStorage.getItem(DEFAULT_STORAGE_KEYS.RECENTLY_VIEWED);
     const existing: ProductListItem[] = raw ? JSON.parse(raw) : [];
 
     // Filter out current product to move it to the front
@@ -75,7 +75,7 @@ export function recordRecentlyViewed(product: {
     };
 
     const updated = [formattedItem, ...filtered].slice(0, 10);
-    localStorage.setItem(STORAGE_KEYS.RECENTLY_VIEWED, JSON.stringify(updated));
+    localStorage.setItem(DEFAULT_STORAGE_KEYS.RECENTLY_VIEWED, JSON.stringify(updated));
   } catch (err) {
     console.error("[RecentlyViewed] Failed to save to localStorage:", err);
   }
@@ -91,7 +91,7 @@ export const RecentlyViewed: React.FC<RecentlyViewedProps> = ({
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEYS.RECENTLY_VIEWED);
+      const raw = localStorage.getItem(DEFAULT_STORAGE_KEYS.RECENTLY_VIEWED);
       if (!raw) return;
 
       const items: ProductListItem[] = JSON.parse(raw);
@@ -108,7 +108,7 @@ export const RecentlyViewed: React.FC<RecentlyViewedProps> = ({
 
   const handleClearHistory = () => {
     try {
-      localStorage.removeItem(STORAGE_KEYS.RECENTLY_VIEWED);
+      localStorage.removeItem(DEFAULT_STORAGE_KEYS.RECENTLY_VIEWED);
       setViewedProducts([]);
     } catch (err) {
       console.error("[RecentlyViewed] Failed to clear localStorage:", err);

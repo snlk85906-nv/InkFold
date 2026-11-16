@@ -23,7 +23,7 @@ import { ProductGrid } from "@/components/product/ProductGrid";
 import { RecentlyViewed } from "@/components/product/RecentlyViewed";
 import { FilterSidebar, FilterChips } from "@/components/category/FilterSidebar";
 import { useProducts } from "@/hooks/useProducts";
-import { SORT_OPTIONS, ITEMS_PER_PAGE } from "@/config/constants";
+import { DEFAULT_SORT_OPTIONS, DEFAULT_ITEMS_PER_PAGE } from "@/config/constants";
 import { cn } from "@/lib/utils";
 import type { ProductFilterState, ProductSortOption, ProductListItem } from "@/types/product";
 
@@ -321,7 +321,7 @@ export function AllProductsPage() {
     filters,
     page,
     sort,
-    ITEMS_PER_PAGE
+    DEFAULT_ITEMS_PER_PAGE
   );
 
   useEffect(() => {
@@ -338,7 +338,7 @@ export function AllProductsPage() {
 
 
   const totalCount = data?.totalCount ?? (products.length > 0 ? products.length : 0);
-  const totalPages = data?.totalPages ?? Math.ceil(totalCount / ITEMS_PER_PAGE);
+  const totalPages = data?.totalPages ?? Math.ceil(totalCount / DEFAULT_ITEMS_PER_PAGE);
 
   // Count active filters for mobile badge
   const activeFiltersCount = useMemo(() => {
@@ -438,7 +438,7 @@ export function AllProductsPage() {
             <span className="hidden sm:inline-block text-xs font-medium text-[var(--color-text-secondary)]">
               {totalCount > 0 ? (
                 <>
-                  Showing <b>1 - {Math.min(products.length, ITEMS_PER_PAGE)}</b> of{" "}
+                  Showing <b>1 - {Math.min(products.length, DEFAULT_ITEMS_PER_PAGE)}</b> of{" "}
                   <b>{totalCount}</b> results
                 </>
               ) : (
@@ -462,7 +462,7 @@ export function AllProductsPage() {
                 onChange={(e) => handleSortChange(e.target.value as ProductSortOption)}
                 className="appearance-none rounded-[var(--radius-button)] border border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-bold text-slate-800 shadow-2xs outline-none transition-all hover:border-slate-400 focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/20 cursor-pointer"
               >
-                {SORT_OPTIONS.map((opt) => (
+                {DEFAULT_SORT_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>

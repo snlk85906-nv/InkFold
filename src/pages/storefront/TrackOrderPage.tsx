@@ -28,7 +28,9 @@ import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { supabase } from "@/lib/supabase";
 import { formatPrice, formatDate, cn } from "@/lib/utils";
 import { WhatsAppBrandIcon } from "@/components/icons";
-import { SUPPORT_INFO } from "@/config/constants";
+import { DEFAULT_SUPPORT_INFO } from "@/config/constants";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
+import type { StoreInfo } from "@/types/storeSettings";
 import type { Order, OrderItem } from "@/types/database";
 
 interface TrackedOrderData extends Partial<Order> {
@@ -46,6 +48,11 @@ const TIMELINE_STAGES = [
 export const TrackOrderPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialOrderId = searchParams.get("orderId") || "";
+  const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
+
+  const whatsappUrl = storeInfo?.whatsapp_number
+    ? `https://wa.me/${storeInfo.whatsapp_number.replace(/\D/g, "")}`
+    : DEFAULT_SUPPORT_INFO.whatsappUrl;
 
   const [orderNumberInput, setOrderNumberInput] = useState(initialOrderId);
   const [contactInput, setContactInput] = useState("");
@@ -516,7 +523,7 @@ export const TrackOrderPage: React.FC = () => {
                     Contact WhatsApp support with your Order ID before fulfillment dispatch.
                   </p>
                   <a
-                    href={SUPPORT_INFO.whatsappUrl}
+                    href={whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--color-primary-dark)] hover:underline pt-1"

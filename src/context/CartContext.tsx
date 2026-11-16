@@ -7,7 +7,8 @@ import React, {
   useMemo,
 } from "react";
 import { toast } from "sonner";
-import { STORAGE_KEYS, CRO_CONFIG } from "@/config/constants";
+import { DEFAULT_STORAGE_KEYS, DEFAULT_CRO_CONFIG } from "@/config/constants";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { integrationManager } from "@/integrations";
 import type { CartItem, CartSummary, AppliedCoupon } from "@/types/cart";
 import type { Product, ProductVariant, BundleConfig } from "@/types/database";
@@ -68,9 +69,12 @@ export const useCart = (): CartContextType => {
 };
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { data: shippingConfig } = useStoreSettings<any>("shipping_config");
+  const { data: croConfig } = useStoreSettings<any>("cro_config");
+
   const [items, setItems] = useState<CartItem[]>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.CART);
+      const saved = localStorage.getItem(DEFAULT_STORAGE_KEYS.CART);
       return saved ? JSON.parse(saved) : [];
     } catch (e) {
       console.error("Failed to parse cart from localStorage", e);
@@ -85,7 +89,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Sync with localStorage
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(items));
+      localStorage.setItem(DEFAULT_STORAGE_KEYS.CART, JSON.stringify(items));
     } catch (e) {
       console.error("Failed to save cart to localStorage", e);
     }
@@ -114,7 +118,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const bundleAndSaleSavings = Math.max(0, originalTotal - subtotal);
   const totalDiscount = bundleAndSaleSavings + couponDiscount;
 
-  const freeShippingThreshold = CRO_CONFIG.FREE_SHIPPING_THRESHOLD; // ₹999
+  // Tier 1 Supabase config -> Tier 2 Constants fallback
+  const freeShippingThreshold = Number(
+    shippingConfig?.free_shipping_threshold ??
+    croConfig?.free_shipping_threshold ??
+    DEFAULT_CRO_CONFIG.FREE_SHIPPING_THRESHOLD
+  );
   const isFreeShippingEligible = subtotal >= freeShippingThreshold || subtotal === 0;
   const freeShippingRemaining = Math.max(0, freeShippingThreshold - subtotal);
   const estimatedShipping = isFreeShippingEligible ? 0 : 99; // Standard ₹99 under threshold
@@ -339,7 +348,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setItems([]);
     setAppliedCoupon(null);
     try {
-      localStorage.removeItem(STORAGE_KEYS.CART);
+      localStorage.removeItem(DEFAULT_STORAGE_KEYS.CART);
     } catch {
       // Ignore
     }

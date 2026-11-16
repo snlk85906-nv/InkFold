@@ -70,7 +70,7 @@ export function useStoreSettings<K extends StoreSettingsKey, T = StoreSettingsMa
         throw error;
       }
 
-      let rawValue = data?.value;
+      let rawValue = (data as any)?.value;
       if (typeof rawValue === "string") {
         try {
           rawValue = JSON.parse(rawValue);

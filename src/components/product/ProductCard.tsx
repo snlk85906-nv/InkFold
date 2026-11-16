@@ -7,9 +7,10 @@ import { StarRatingDisplay } from "@/components/common/StarRatingDisplay";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/hooks/useAuth";
+import { useCROSettings } from "@/hooks/useCROSettings";
 import { supabase } from "@/lib/supabase";
 import { cn, isUUID } from "@/lib/utils";
-import { CRO_CONFIG } from "@/config/constants";
+import { DEFAULT_CRO_CONFIG } from "@/config/constants";
 import { CodAvailabilityBadge } from "./CodAvailabilityBadge";
 import type { ProductListItem } from "@/types/product";
 
@@ -35,9 +36,12 @@ export const ProductCardComponent: React.FC<ProductCardProps> = ({
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 
+  const { cro } = useCROSettings();
+  const lowStockThreshold = cro?.stockUrgencyThreshold ?? DEFAULT_CRO_CONFIG.LOW_STOCK_THRESHOLD;
+
   const discountPercentage = product.discount_percentage || 0;
   const isOutOfStock = !product.is_in_stock || product.stock_quantity <= 0;
-  const isLowStock = !isOutOfStock && product.stock_quantity <= CRO_CONFIG.LOW_STOCK_THRESHOLD;
+  const isLowStock = !isOutOfStock && product.stock_quantity <= lowStockThreshold;
 
   // Check if product was created in the last 30 days
   const isNew = useMemo(() => {

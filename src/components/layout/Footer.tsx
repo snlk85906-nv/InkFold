@@ -16,7 +16,12 @@ import { useCategories } from "@/hooks/useCategories";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useLabel } from "@/hooks/useLabel";
 import type { NavigationConfig, StoreInfo } from "@/types/storeSettings";
-import { SOCIAL_LINKS } from "@/config/constants";
+import {
+  DEFAULT_SOCIAL_LINKS,
+  DEFAULT_CATEGORIES,
+  DEFAULT_TRUST_ITEMS,
+  DEFAULT_PAYMENT_METHODS,
+} from "@/config/constants";
 import {
   InstagramBrandIcon,
   FacebookBrandIcon,
@@ -31,47 +36,12 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
-// Fallback categories if database is loading/empty
-const FALLBACK_FOOTER_CATEGORIES = [
-  { id: "cervical", name: "Cervical Devices", slug: "cervical-devices" },
-  { id: "posture", name: "Posture Correctors", slug: "posture-correctors" },
-  { id: "massage", name: "Massage & Recovery", slug: "massage-tools" },
-  { id: "ergonomic", name: "Ergonomic Accessories", slug: "ergonomic-accessories" },
-  { id: "lumbar", name: "Lumbar Supports", slug: "lumbar-supports" },
-];
-
 interface TrustBadgeItem {
   icon: string;
   title?: string;
   subtitle?: string;
   text?: string;
 }
-
-// Fallback trust highlights
-const FALLBACK_TRUST_ITEMS: TrustBadgeItem[] = [
-  {
-    icon: "truck",
-    title: "Free Express Shipping",
-    subtitle: "On all orders over ₹999",
-  },
-  {
-    icon: "shield-check",
-    title: "Clinical Guarantee",
-    subtitle: "Doctor tested & certified",
-  },
-  {
-    icon: "rotate-ccw",
-    title: "30-Day Easy Returns",
-    subtitle: "100% money-back policy",
-  },
-  {
-    icon: "check-circle-2",
-    title: "Secure Payments",
-    subtitle: "UPI, Cards, NetBanking, COD",
-  },
-];
-
-const DEFAULT_PAYMENT_METHODS = ["visa", "mastercard", "upi", "cod", "rupay"];
 
 /**
  * Resolves trust highlight icon based on icon name
@@ -152,7 +122,7 @@ export const Footer: React.FC = () => {
   const trustBadgeItems: TrustBadgeItem[] =
     trustBadgesConfig?.items && trustBadgesConfig.items.length > 0
       ? trustBadgesConfig.items
-      : FALLBACK_TRUST_ITEMS;
+      : DEFAULT_TRUST_ITEMS;
 
   // ─── 2. FOOTER LAYOUT & COLUMNS RESOLUTION ──────────────────────────────────
   const layout = navConfig?.footer?.layout || "4-column";
@@ -160,7 +130,7 @@ export const Footer: React.FC = () => {
   const topCategories =
     categories.length > 0
       ? categories.slice(0, 5)
-      : FALLBACK_FOOTER_CATEGORIES;
+      : DEFAULT_CATEGORIES;
 
   // Hardcoded fallback columns if database configuration is null or empty
   const fallbackColumns = [
@@ -240,10 +210,10 @@ export const Footer: React.FC = () => {
   const additionalLinks = navConfig?.footer?.bottom_bar?.additional_links || [];
 
   // Social URLs (prioritize store_info with constants fallback)
-  const instagramUrl = storeInfo?.social_links?.instagram || SOCIAL_LINKS.instagram;
-  const facebookUrl = storeInfo?.social_links?.facebook || SOCIAL_LINKS.facebook;
-  const youtubeUrl = storeInfo?.social_links?.youtube || SOCIAL_LINKS.youtube;
-  const twitterUrl = storeInfo?.social_links?.twitter || SOCIAL_LINKS.twitter;
+  const instagramUrl = storeInfo?.social_links?.instagram ?? DEFAULT_SOCIAL_LINKS.instagram;
+  const facebookUrl = storeInfo?.social_links?.facebook ?? DEFAULT_SOCIAL_LINKS.facebook;
+  const youtubeUrl = storeInfo?.social_links?.youtube ?? DEFAULT_SOCIAL_LINKS.youtube;
+  const twitterUrl = storeInfo?.social_links?.twitter ?? DEFAULT_SOCIAL_LINKS.twitter;
 
   // Helper to render individual footer link (internal vs external)
   const renderFooterLink = (link: { label: string; url: string; is_external?: boolean }) => {

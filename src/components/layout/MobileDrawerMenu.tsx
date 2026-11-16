@@ -24,7 +24,11 @@ import { useCategoryTree } from "@/hooks/useCategories";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useLabel } from "@/hooks/useLabel";
 import type { NavigationConfig, StoreInfo } from "@/types/storeSettings";
-import { SUPPORT_INFO, SOCIAL_LINKS } from "@/config/constants";
+import {
+  DEFAULT_SUPPORT_INFO,
+  DEFAULT_SOCIAL_LINKS,
+  DEFAULT_NAV_LINKS,
+} from "@/config/constants";
 import {
   WhatsAppBrandIcon,
   InstagramBrandIcon,
@@ -141,42 +145,34 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
   const showCategoriesExpanded = Boolean(drawerConfig?.show_categories_expanded);
   const customLinks = drawerConfig?.custom_links || [];
 
-  // Compile main nav items matching Header.tsx hierarchy and labels
+  // Compile main nav items matching Header.tsx hierarchy and labels (Tier 2 fallback)
   const mainNavItems = useMemo<MainNavItem[]>(() => {
-    const rawItems = navConfig?.header?.main_nav;
-    if (!isNavLoading && Array.isArray(rawItems) && rawItems.length > 0) {
-      return [...rawItems]
-        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-        .map((item) => {
-          let label = item.label;
-          if (item.id === "home" && (!label || label === "Home")) label = navHome || "Home";
-          else if (item.id === "shop" && (!label || label === "Shop" || label === "Shop All"))
-            label = navShop || "Shop All";
-          else if (item.id === "categories" && (!label || label === "Categories"))
-            label = navCategories || "Categories";
-          else if (item.id === "about" && (!label || label === "About" || label === "About Us"))
-            label = navAbout || "About Us";
-          else if (item.id === "contact" && (!label || label === "Contact" || label === "Contact Us"))
-            label = navContact || "Contact";
-          else if (item.id === "track" && (!label || label === "Track Order" || label === "Track"))
-            label = navTrackOrder || "Track Order";
-          return {
-            ...item,
-            label: label || item.id,
-            type: item.type || (item.children && item.children.length > 0 ? "dropdown" : "link"),
-          };
-        });
-    }
+    const rawItems = navConfig?.header?.main_nav ?? DEFAULT_NAV_LINKS;
+    const items = (!isNavLoading && Array.isArray(rawItems) && rawItems.length > 0)
+      ? rawItems
+      : DEFAULT_NAV_LINKS;
 
-    // Hardcoded fallback matching Header.tsx
-    return [
-      { id: "home", label: navHome || "Home", link: "/", type: "link", highlight: false, order: 1 },
-      { id: "shop", label: navShop || "Shop All", link: "/products", type: "link", highlight: false, order: 2 },
-      { id: "categories", label: navCategories || "Categories", link: "/products", type: "megamenu", highlight: false, order: 3 },
-      { id: "about", label: navAbout || "About Us", link: "/about", type: "link", highlight: false, order: 4 },
-      { id: "contact", label: navContact || "Contact", link: "/contact", type: "link", highlight: false, order: 5 },
-      { id: "track", label: navTrackOrder || "Track Order", link: "/track", type: "link", highlight: true, order: 6 },
-    ];
+    return [...items]
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      .map((item) => {
+        let label = item.label;
+        if (item.id === "home" && (!label || label === "Home")) label = navHome || "Home";
+        else if (item.id === "shop" && (!label || label === "Shop" || label === "Shop All"))
+          label = navShop || "Shop All";
+        else if (item.id === "categories" && (!label || label === "Categories"))
+          label = navCategories || "Categories";
+        else if (item.id === "about" && (!label || label === "About" || label === "About Us"))
+          label = navAbout || "About Us";
+        else if (item.id === "contact" && (!label || label === "Contact" || label === "Contact Us"))
+          label = navContact || "Contact";
+        else if (item.id === "track" && (!label || label === "Track Order" || label === "Track"))
+          label = navTrackOrder || "Track Order";
+        return {
+          ...item,
+          label: label || item.id,
+          type: item.type || (item.children && item.children.length > 0 ? "dropdown" : "link"),
+        };
+      });
   }, [navConfig?.header?.main_nav, isNavLoading, navHome, navShop, navCategories, navAbout, navContact, navTrackOrder]);
 
   const handleSignOut = async () => {
@@ -193,12 +189,12 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
     }
   };
 
-  // WhatsApp click destination
+  // WhatsApp click destination (store_info -> DEFAULT_SUPPORT_INFO fallback)
   const whatsappUrl = storeInfo?.whatsapp_number
     ? `https://wa.me/${storeInfo.whatsapp_number.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
         storeInfo.whatsapp_prefilled_message || "Hi! I need help with my order"
       )}`
-    : SUPPORT_INFO.whatsappUrl;
+    : DEFAULT_SUPPORT_INFO.whatsappUrl;
 
   return (
     <Sheet
@@ -539,7 +535,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
             <div className="flex items-center justify-between pt-1 text-xs text-[var(--color-text-secondary,#64748b)]">
               <div className="flex items-center gap-2">
                 <a
-                  href={storeInfo?.social_links?.instagram || SOCIAL_LINKS.instagram}
+                  href={storeInfo?.social_links?.instagram ?? DEFAULT_SOCIAL_LINKS.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Instagram"
@@ -548,7 +544,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                   <InstagramBrandIcon size={14} />
                 </a>
                 <a
-                  href={storeInfo?.social_links?.facebook || SOCIAL_LINKS.facebook}
+                  href={storeInfo?.social_links?.facebook ?? DEFAULT_SOCIAL_LINKS.facebook}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Facebook"
@@ -557,7 +553,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                   <FacebookBrandIcon size={14} />
                 </a>
                 <a
-                  href={storeInfo?.social_links?.youtube || SOCIAL_LINKS.youtube}
+                  href={storeInfo?.social_links?.youtube ?? DEFAULT_SOCIAL_LINKS.youtube}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="YouTube"
@@ -566,7 +562,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                   <YoutubeBrandIcon size={14} />
                 </a>
                 <a
-                  href={storeInfo?.social_links?.twitter || SOCIAL_LINKS.twitter}
+                  href={storeInfo?.social_links?.twitter ?? DEFAULT_SOCIAL_LINKS.twitter}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="X"

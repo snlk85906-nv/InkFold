@@ -15,6 +15,7 @@ import {
   Image as ImageIcon,
   Sparkles,
   HelpCircle,
+  FileText,
   ShieldCheck,
   Truck,
   RotateCcw,

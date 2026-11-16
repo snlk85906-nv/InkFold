@@ -17,6 +17,7 @@ import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useLabel } from "@/hooks/useLabel";
 import type { NavigationConfig, StoreInfo } from "@/types/storeSettings";
 import { BrandLogo } from "@/components/common/BrandLogo";
+import { DEFAULT_NAV_LINKS } from "@/config/constants";
 import { cn } from "@/lib/utils";
 import { getUserInitials } from "@/lib/avatar";
 
@@ -100,37 +101,29 @@ export const Header: React.FC = () => {
     return false;
   };
 
-  // Compile dynamic navigation links with fallback to hardcoded defaults
+  // Compile dynamic navigation links with fallback to hardcoded defaults (Tier 2)
   const mainNavItems = useMemo<MainNavItem[]>(() => {
-    const rawItems = navConfig?.header?.main_nav;
-    if (!isNavLoading && Array.isArray(rawItems) && rawItems.length > 0) {
-      return [...rawItems]
-        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-        .map((item) => {
-          let label = item.label;
-          if (item.id === "home" && (!label || label === "Home")) label = navHome || "Home";
-          else if (item.id === "shop" && (!label || label === "Shop" || label === "Shop All")) label = navShop || "Shop All";
-          else if (item.id === "categories" && (!label || label === "Categories")) label = navCategories || "Categories";
-          else if (item.id === "about" && (!label || label === "About" || label === "About Us")) label = navAbout || "About Us";
-          else if (item.id === "contact" && (!label || label === "Contact" || label === "Contact Us")) label = navContact || "Contact";
-          else if (item.id === "track" && (!label || label === "Track Order" || label === "Track")) label = navTrackOrder || "Track Order";
-          return {
-            ...item,
-            label: label || item.id,
-            type: item.type || (item.children && item.children.length > 0 ? "dropdown" : "link"),
-          };
-        });
-    }
+    const rawItems = navConfig?.header?.main_nav ?? DEFAULT_NAV_LINKS;
+    const items = (!isNavLoading && Array.isArray(rawItems) && rawItems.length > 0)
+      ? rawItems
+      : DEFAULT_NAV_LINKS;
 
-    // Default hardcoded fallback
-    return [
-      { id: "home", label: navHome || "Home", link: "/", type: "link", highlight: false, order: 1 },
-      { id: "shop", label: navShop || "Shop All", link: "/products", type: "link", highlight: false, order: 2 },
-      { id: "categories", label: navCategories || "Categories", link: "/products", type: "megamenu", highlight: false, order: 3 },
-      { id: "about", label: navAbout || "About Us", link: "/about", type: "link", highlight: false, order: 4 },
-      { id: "contact", label: navContact || "Contact", link: "/contact", type: "link", highlight: false, order: 5 },
-      { id: "track", label: navTrackOrder || "Track Order", link: "/track", type: "link", highlight: true, order: 6 },
-    ];
+    return [...items]
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      .map((item) => {
+        let label = item.label;
+        if (item.id === "home" && (!label || label === "Home")) label = navHome || "Home";
+        else if (item.id === "shop" && (!label || label === "Shop" || label === "Shop All")) label = navShop || "Shop All";
+        else if (item.id === "categories" && (!label || label === "Categories")) label = navCategories || "Categories";
+        else if (item.id === "about" && (!label || label === "About" || label === "About Us")) label = navAbout || "About Us";
+        else if (item.id === "contact" && (!label || label === "Contact" || label === "Contact Us")) label = navContact || "Contact";
+        else if (item.id === "track" && (!label || label === "Track Order" || label === "Track")) label = navTrackOrder || "Track Order";
+        return {
+          ...item,
+          label: label || item.id,
+          type: item.type || (item.children && item.children.length > 0 ? "dropdown" : "link"),
+        };
+      });
   }, [navConfig?.header?.main_nav, isNavLoading, navHome, navShop, navCategories, navAbout, navContact, navTrackOrder]);
 
   // ─── RENDER NAV ITEM (LINK / DROPDOWN / MEGAMENU) ───────────────

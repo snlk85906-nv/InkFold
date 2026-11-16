@@ -1,5 +1,5 @@
 import { useStoreSettings } from "./useStoreSettings";
-import { CRO_CONFIG } from "@/config/constants";
+import { DEFAULT_CRO_CONFIG as FALLBACK_CRO_CONFIG } from "@/config/constants";
 import type { CROSettings } from "./useAdminSettings";
 
 export interface CROConfig {
@@ -23,12 +23,12 @@ export interface CROConfig {
 
 export const DEFAULT_CRO_CONFIG: CROConfig = {
   countdownEndTime: undefined,
-  countdownTimerMinutes: CRO_CONFIG.COUNTDOWN_TIMER_MINUTES || 15,
+  countdownTimerMinutes: FALLBACK_CRO_CONFIG.COUNTDOWN_TIMER_MINUTES || 15,
   countdownEnabled: true,
-  liveViewersMin: CRO_CONFIG.LIVE_VIEWER_MIN || 14,
-  liveViewersMax: CRO_CONFIG.LIVE_VIEWER_MAX || 38,
+  liveViewersMin: FALLBACK_CRO_CONFIG.LIVE_VIEWER_MIN || 14,
+  liveViewersMax: FALLBACK_CRO_CONFIG.LIVE_VIEWER_MAX || 38,
   liveViewersEnabled: true,
-  stockUrgencyThreshold: CRO_CONFIG.LOW_STOCK_THRESHOLD || 5,
+  stockUrgencyThreshold: FALLBACK_CRO_CONFIG.LOW_STOCK_THRESHOLD || 5,
   stickyBarEnabled: true,
   cartUpsellEnabled: true,
   exitIntent: {
@@ -37,7 +37,7 @@ export const DEFAULT_CRO_CONFIG: CROConfig = {
     discountText: "Wait! Get 10% Off Your First Order",
     couponCode: "WELCOME10",
   },
-  freeShippingThreshold: CRO_CONFIG.FREE_SHIPPING_THRESHOLD || 999,
+  freeShippingThreshold: FALLBACK_CRO_CONFIG.FREE_SHIPPING_THRESHOLD || 999,
 };
 
 /**

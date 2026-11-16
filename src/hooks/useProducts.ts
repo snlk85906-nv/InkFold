@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { queryKeys } from "@/config/queryKeys";
-import { ITEMS_PER_PAGE } from "@/config/constants";
+import { DEFAULT_ITEMS_PER_PAGE } from "@/config/constants";
 import { calculateDiscount, isUUID } from "@/lib/utils";
 import {
   type ProductListItem,
@@ -100,7 +100,7 @@ export function useProducts(
   filters?: ProductFilterState,
   page = 1,
   sort: ProductSortOption = "featured",
-  limit = ITEMS_PER_PAGE
+  limit = DEFAULT_ITEMS_PER_PAGE
 ) {
   return useQuery({
     queryKey: queryKeys.products.list(filters, page, sort),
@@ -849,7 +849,7 @@ function searchFallbackCatalog(
   filters?: ProductFilterState,
   page = 1,
   sort: ProductSortOption = "featured",
-  limit = ITEMS_PER_PAGE
+  limit = DEFAULT_ITEMS_PER_PAGE
 ): PaginatedProductsResult {
   const queryLower = queryText.trim().toLowerCase();
   const queryTokens = queryLower.split(/\s+/).filter(Boolean);
@@ -959,7 +959,7 @@ export function useSearchProducts(
   filters?: ProductFilterState,
   page = 1,
   sort: ProductSortOption = "featured",
-  limit = ITEMS_PER_PAGE
+  limit = DEFAULT_ITEMS_PER_PAGE
 ) {
   return useQuery({
     queryKey: queryKeys.products.search(queryText, filters, page, sort, limit),

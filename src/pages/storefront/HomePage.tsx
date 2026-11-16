@@ -49,7 +49,7 @@ import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { CountdownTimer } from "@/components/common/CountdownTimer";
 import { LiveViewers } from "@/components/common/LiveViewers";
 import { WhatsAppBrandIcon } from "@/components/icons";
-import { SUPPORT_INFO } from "@/config/constants";
+import { DEFAULT_CATEGORIES, DEFAULT_FEATURES } from "@/config/constants";
 import {
   useFeaturedProducts,
   useNewArrivals,
@@ -642,7 +642,7 @@ export function HomePage() {
   const newArrivals =
     newArrivalsData && newArrivalsData.length > 0 ? newArrivalsData : FALLBACK_NEW_ARRIVALS;
   const categories =
-    categoriesData && categoriesData.length > 0 ? categoriesData : FALLBACK_CATEGORIES;
+    categoriesData && categoriesData.length > 0 ? categoriesData : (DEFAULT_CATEGORIES as any);
 
   // Active Spotlight Product: Admin selected -> First featured product from DB -> Static Fallback
   const activeSpotlight = spotlightProduct || (featuredProducts && featuredProducts.length > 0 ? {
@@ -1281,7 +1281,7 @@ export function HomePage() {
               ? Array.from({ length: 6 }).map((_, i) => (
                   <CategoryCardSkeleton key={i} />
                 ))
-              : categories.slice(0, 6).map((cat) => (
+              : categories.slice(0, 6).map((cat: any) => (
                   <CategoryCard key={cat.id} category={cat} />
                 ))}
           </div>
