@@ -17,3 +17,4 @@ export * from './StockUrgency';
 export * from './SocialProofToast';
 export * from './FreeShippingBar';
 export * from './TrustBadges';
+export * from './CustomScriptInjector';

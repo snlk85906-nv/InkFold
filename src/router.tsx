@@ -80,7 +80,7 @@ const AdminRtoAnalytics = lazy(() => import("@/pages/admin/AdminRtoAnalytics"));
 const AdminRtoSettings = lazy(() => import("@/pages/admin/AdminRtoSettings"));
 
 import { Outlet, useRouteError } from "react-router-dom";
-import { IntegrationProvider } from "@/context/IntegrationContext";
+import { IntegrationProvider } from "@/providers/IntegrationProvider";
 import { CustomScriptInjector } from "@/components/common/CustomScriptInjector";
 
 function RouteErrorFallback() {

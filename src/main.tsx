@@ -6,6 +6,7 @@ import { Toaster } from "sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { ThemeProvider } from "@/providers/ThemeProvider";
+import { IntegrationProvider } from "@/providers/IntegrationProvider";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import App from "./App";
 import "./index.css";
@@ -27,12 +28,14 @@ createRoot(document.getElementById("root")!).render(
       <HelmetProvider>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
-            <AuthProvider>
-              <CartProvider>
-                <App />
-                <Toaster position="top-right" richColors closeButton />
-              </CartProvider>
-            </AuthProvider>
+            <IntegrationProvider>
+              <AuthProvider>
+                <CartProvider>
+                  <App />
+                  <Toaster position="top-right" richColors closeButton />
+                </CartProvider>
+              </AuthProvider>
+            </IntegrationProvider>
           </ThemeProvider>
         </QueryClientProvider>
       </HelmetProvider>

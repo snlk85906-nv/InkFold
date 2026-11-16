@@ -6,3 +6,4 @@ export * from "./cart";
 export * from "./integration";
 export * from "./review";
 export * from "./rto";
+export * from "./storeSettings";

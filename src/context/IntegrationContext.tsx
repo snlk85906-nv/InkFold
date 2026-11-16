@@ -6,7 +6,7 @@ import React, {
   useCallback,
   useMemo,
 } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useInRouterContext } from "react-router-dom";
 import {
   integrationManager,
   googleAnalytics,
@@ -48,13 +48,41 @@ export interface IntegrationProviderProps {
  * - Google Tag Manager (container injection)
  * - Passing configuration down to consumers
  */
+/**
+ * Sub-component to safely listen to route changes only when within a router context
+ */
+function InnerRouteTrackingEffect() {
+  const location = useLocation();
+  const lastTrackedPath = useRef<string>("");
+
+  useEffect(() => {
+    const fullPath = location.pathname + location.search;
+
+    if (lastTrackedPath.current === fullPath) {
+      return;
+    }
+    lastTrackedPath.current = fullPath;
+
+    const timer = window.setTimeout(() => {
+      integrationManager.trackPageView(fullPath, document.title);
+    }, 120);
+
+    return () => window.clearTimeout(timer);
+  }, [location.pathname, location.search]);
+
+  return null;
+}
+
+function RouteTrackingEffect() {
+  const inRouter = useInRouterContext();
+  if (!inRouter) return null;
+  return <InnerRouteTrackingEffect />;
+}
+
 export const IntegrationProvider: React.FC<IntegrationProviderProps> = ({ children }) => {
   // 1. Fetch integration settings from Supabase store_settings table
   const { data: dbIntegrations, isLoading } =
     useStoreSettings<IntegrationsConfig>("integrations");
-
-  const location = useLocation();
-  const lastTrackedPath = useRef<string>("");
 
   // Merge with defaults to guarantee robust object shapes
   const integrations: IntegrationsConfig = useMemo(() => {
@@ -217,24 +245,6 @@ export const IntegrationProvider: React.FC<IntegrationProviderProps> = ({ childr
     };
   }, []);
 
-  // 4. Listen to route changes and track page views
-  useEffect(() => {
-    const fullPath = location.pathname + location.search;
-
-    // Prevent duplicate pageview hits for exact same path & query string in succession
-    if (lastTrackedPath.current === fullPath) {
-      return;
-    }
-    lastTrackedPath.current = fullPath;
-
-    // Small timeout to allow document.title / react-helmet-async to render updated title
-    const timer = window.setTimeout(() => {
-      integrationManager.trackPageView(fullPath, document.title);
-    }, 120);
-
-    return () => window.clearTimeout(timer);
-  }, [location.pathname, location.search]);
-
   // Tracking callbacks
   const trackPageView = useCallback((path?: string, title?: string) => {
     const targetPath = path || window.location.pathname + window.location.search;
@@ -281,6 +291,7 @@ export const IntegrationProvider: React.FC<IntegrationProviderProps> = ({ childr
 
   return (
     <IntegrationContext.Provider value={value}>
+      <RouteTrackingEffect />
       {children}
     </IntegrationContext.Provider>
   );
