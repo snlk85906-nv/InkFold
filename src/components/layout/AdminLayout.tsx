@@ -19,6 +19,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { ScrollToTop } from "@/components/common/ScrollToTop";
+import { PageTransition } from "@/components/common/PageTransition";
 import { cn } from "@/lib/utils";
 import { getUserInitials } from "@/lib/avatar";
 
@@ -241,7 +242,7 @@ export function AdminLayout() {
 
               {/* Dropdown Menu Popup */}
               {profileDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-56 origin-top-right rounded-2xl border border-slate-200 bg-white py-2 shadow-xl ring-1 ring-black/5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                <div className="absolute right-0 mt-2 w-56 origin-top-right rounded-2xl border border-slate-200 bg-white py-2 shadow-xl ring-1 ring-black/5 z-50 animate-dropdown-enter">
                   <div className="border-b border-slate-100 px-4 py-2.5">
                     <p className="text-xs font-bold text-slate-900 truncate">{displayName}</p>
                     <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
@@ -300,8 +301,10 @@ export function AdminLayout() {
         </header>
 
         {/* ── 3. Dynamic Page Content Body ── */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-20 lg:pb-8">
-          <Outlet />
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-20 lg:pb-8 flex flex-col">
+          <PageTransition>
+            <Outlet />
+          </PageTransition>
         </main>
 
         {/* ── 4. Mobile Bottom Quick Navigation Bar ── */}

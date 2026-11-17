@@ -71,6 +71,51 @@ export interface AdminDashboardData {
 }
 
 /**
+ * Generates zeroed-out 7-day chart data with real date labels
+ */
+function getEmptyDailyRevenue(): DailyRevenuePoint[] {
+  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const points: DailyRevenuePoint[] = [];
+  const today = new Date();
+
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const dayName = days[d.getDay()];
+    const dateStr = d.toISOString().split("T")[0];
+
+    points.push({
+      date: dateStr,
+      label: i === 0 ? "Today" : dayName,
+      revenue: 0,
+      orders: 0,
+    });
+  }
+
+  return points;
+}
+
+/**
+ * Empty dataset when database has no records or during connection issues
+ */
+const EMPTY_DASHBOARD_DATA: AdminDashboardData = {
+  stats: {
+    revenueToday: 0,
+    revenueTrend: { value: 0, isUp: true, label: "vs yesterday" },
+    ordersToday: 0,
+    ordersTrend: { value: 0, isUp: true, label: "vs yesterday" },
+    totalProducts: 0,
+    totalProductsActive: 0,
+    totalCustomers: 0,
+    pendingOrdersCount: 0,
+  },
+  recentOrders: [],
+  lowStockAlerts: [],
+  topSellingProducts: [],
+  revenueChartData: getEmptyDailyRevenue(),
+};
+
+/**
  * Generates realistic fallback chart data for 7 days
  */
 function getFallbackDailyRevenue(): DailyRevenuePoint[] {
@@ -345,33 +390,87 @@ export function useAdminDashboard() {
         const yesterdayStart = new Date(todayStart);
         yesterdayStart.setDate(yesterdayStart.getDate() - 1);
 
-        // 1. Fetch Orders count & recent orders
-        const { data: ordersData, error: ordersError } = await supabase
-          .from("orders")
-          .select("*, order_items(id)")
-          .order("created_at", { ascending: false })
-          .limit(50);
+        // 1. Fetch Orders (try with order_items join, fallback to direct select)
+        let ordersData: any[] = [];
+        try {
+          const { data, error } = await supabase
+            .from("orders")
+            .select("*, order_items(id)")
+            .order("created_at", { ascending: false })
+            .limit(50);
 
-        // 2. Fetch Products
-        const { data: productsData, error: productsError } = await supabase
-          .from("products")
-          .select("*, categories(name), product_images(url, is_primary)")
-          .order("sales_count", { ascending: false });
+          if (error) {
+            console.warn("[useAdminDashboard] orders join query failed, trying direct select:", error.message);
+            const fallback = await supabase
+              .from("orders")
+              .select("*")
+              .order("created_at", { ascending: false })
+              .limit(50);
+            if (!fallback.error && fallback.data) {
+              ordersData = fallback.data;
+            } else if (fallback.error) {
+              console.warn("[useAdminDashboard] orders direct select error:", fallback.error.message);
+            }
+          } else if (data) {
+            ordersData = data;
+          }
+        } catch (e) {
+          console.warn("[useAdminDashboard] Error in orders query:", e);
+        }
+
+        // 2. Fetch Products (try with relations, fallback to direct select)
+        let productsData: any[] = [];
+        try {
+          const { data, error } = await supabase
+            .from("products")
+            .select("*, categories(name), product_images(url, is_primary)")
+            .order("sales_count", { ascending: false });
+
+          if (error) {
+            console.warn("[useAdminDashboard] products join query failed, trying direct select:", error.message);
+            const fallback = await supabase
+              .from("products")
+              .select("*")
+              .order("sales_count", { ascending: false });
+            if (!fallback.error && fallback.data) {
+              productsData = fallback.data;
+            } else if (fallback.error) {
+              console.warn("[useAdminDashboard] products direct select error:", fallback.error.message);
+            }
+          } else if (data) {
+            productsData = data;
+          }
+        } catch (e) {
+          console.warn("[useAdminDashboard] Error in products query:", e);
+        }
 
         // 3. Fetch Customers count
-        const { count: customerCount, error: customerError } = await supabase
-          .from("profiles")
-          .select("id", { count: "exact", head: true });
+        let totalCustomersCount = 0;
+        try {
+          const { count, error } = await supabase
+            .from("profiles")
+            .select("id", { count: "exact", head: true });
 
-        if (
-          ordersError ||
-          productsError ||
-          !ordersData ||
-          ordersData.length === 0 ||
-          !productsData ||
-          productsData.length === 0
-        ) {
-          // If tables are empty or connection has no data, return rich fallback data
+          if (!error && typeof count === "number") {
+            totalCustomersCount = count;
+          } else {
+            // Count unique customer identifiers from orders if profiles has RLS or no rows
+            const unique = new Set(
+              ordersData.map((o: any) => o.email || o.phone || o.user_id).filter(Boolean)
+            );
+            totalCustomersCount = unique.size;
+          }
+        } catch (e) {
+          const unique = new Set(
+            ordersData.map((o: any) => o.email || o.phone || o.user_id).filter(Boolean)
+          );
+          totalCustomersCount = unique.size;
+        }
+
+        // Feature flag check: only return mock data if explicitly enabled via VITE_ENABLE_MOCK_FALLBACK="true"
+        // and both orders and products are completely empty
+        const isMockFallbackEnabled = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true";
+        if (isMockFallbackEnabled && ordersData.length === 0 && productsData.length === 0) {
           return FALLBACK_DASHBOARD_DATA;
         }
 
@@ -395,6 +494,8 @@ export function useAdminDashboard() {
         const revenueTrendDiff =
           revenueYesterday > 0
             ? Math.round(((revenueToday - revenueYesterday) / revenueYesterday) * 1000) / 10
+            : revenueToday > 0
+            ? 100
             : 0;
 
         const ordersCountToday = todayOrders.length;
@@ -404,6 +505,8 @@ export function useAdminDashboard() {
             ? Math.round(
                 ((ordersCountToday - ordersCountYesterday) / ordersCountYesterday) * 1000
               ) / 10
+            : ordersCountToday > 0
+            ? 100
             : 0;
 
         const pendingOrders = allOrders.filter(
@@ -447,24 +550,27 @@ export function useAdminDashboard() {
             };
           });
 
-        // Top 5 selling products
-        const topSellingProducts: TopSellingProduct[] = allProducts.slice(0, 5).map((p) => {
-          const primaryImg =
-            p.product_images?.find((img) => img.is_primary)?.url ||
-            p.product_images?.[0]?.url ||
-            null;
-          return {
-            id: p.id,
-            name: p.name,
-            slug: p.slug,
-            salesCount: Number(p.sales_count || 0),
-            basePrice: Number(p.base_price),
-            categoryName: p.categories?.name || null,
-            avgRating: Number(p.avg_rating || 5.0),
-            reviewCount: Number(p.review_count || 0),
-            imageUrl: primaryImg,
-          };
-        });
+        // Top 5 selling products from real catalog
+        const topSellingProducts: TopSellingProduct[] = allProducts
+          .filter((p) => p.is_active)
+          .slice(0, 5)
+          .map((p) => {
+            const primaryImg =
+              p.product_images?.find((img) => img.is_primary)?.url ||
+              p.product_images?.[0]?.url ||
+              null;
+            return {
+              id: p.id,
+              name: p.name,
+              slug: p.slug,
+              salesCount: Number(p.sales_count || 0),
+              basePrice: Number(p.base_price),
+              categoryName: p.categories?.name || null,
+              avgRating: Number(p.avg_rating || 5.0),
+              reviewCount: Number(p.review_count || 0),
+              imageUrl: primaryImg,
+            };
+          });
 
         // 7-day revenue chart
         const daysMap = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -510,26 +616,21 @@ export function useAdminDashboard() {
             },
             totalProducts: allProducts.length,
             totalProductsActive: allProducts.filter((p) => p.is_active).length,
-            totalCustomers: (customerCount && customerCount > 0)
-              ? customerCount
-              : Math.max(new Set(allOrders.map((o) => o.email || o.phone).filter(Boolean)).size, 15),
+            totalCustomers: totalCustomersCount,
             pendingOrdersCount: pendingOrders,
           },
           recentOrders,
-          lowStockAlerts:
-            lowStockAlerts.length > 0 ? lowStockAlerts : FALLBACK_DASHBOARD_DATA.lowStockAlerts,
-          topSellingProducts:
-            topSellingProducts.length > 0
-              ? topSellingProducts
-              : FALLBACK_DASHBOARD_DATA.topSellingProducts,
-          revenueChartData:
-            revenueChartData.some((p) => p.revenue > 0)
-              ? revenueChartData
-              : getFallbackDailyRevenue(),
+          lowStockAlerts,
+          topSellingProducts,
+          revenueChartData,
         };
       } catch (err) {
-        console.warn("[useAdminDashboard] Error fetching dashboard data, falling back to mock:", err);
-        return FALLBACK_DASHBOARD_DATA;
+        console.error("[useAdminDashboard] Error fetching dashboard data:", err);
+        const isMockFallbackEnabled = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true";
+        if (isMockFallbackEnabled) {
+          return FALLBACK_DASHBOARD_DATA;
+        }
+        return EMPTY_DASHBOARD_DATA;
       }
     },
     staleTime: 1000 * 60 * 3, // 3 minutes cache

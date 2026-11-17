@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback } from 'react';
+import React, { useEffect, useCallback, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
@@ -32,23 +32,47 @@ export const Modal: React.FC<ModalProps> = ({
   className,
   overlayClassName,
 }) => {
-  const [mounted, setMounted] = React.useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [isRendered, setIsRendered] = useState(isOpen);
+  const [isClosing, setIsClosing] = useState(false);
+  const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  // Enter and exit animation lifecycles
+  useEffect(() => {
+    if (isOpen) {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      setIsClosing(false);
+      setIsRendered(true);
+    } else if (isRendered) {
+      setIsClosing(true);
+      closeTimerRef.current = setTimeout(() => {
+        setIsRendered(false);
+        setIsClosing(false);
+      }, 200);
+      return () => {
+        if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      };
+    }
+  }, [isOpen, isRendered]);
+
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (closeOnEsc && e.key === 'Escape') {
+      if (closeOnEsc && e.key === 'Escape' && isOpen) {
         onClose();
       }
     },
-    [closeOnEsc, onClose]
+    [closeOnEsc, isOpen, onClose]
   );
 
   useEffect(() => {
-    if (isOpen) {
+    if (isRendered) {
       document.addEventListener('keydown', handleKeyDown);
       const originalOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
@@ -57,9 +81,9 @@ export const Modal: React.FC<ModalProps> = ({
         document.body.style.overflow = originalOverflow;
       };
     }
-  }, [isOpen, handleKeyDown]);
+  }, [isRendered, handleKeyDown]);
 
-  if (!mounted || !isOpen) return null;
+  if (!mounted || !isRendered) return null;
 
   const sizeClasses = {
     sm: 'max-w-sm',
@@ -80,27 +104,29 @@ export const Modal: React.FC<ModalProps> = ({
       {/* Backdrop Overlay */}
       <div
         className={cn(
-          'fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity duration-200 animate-fade-in',
+          'fixed inset-0 bg-slate-900/60 backdrop-blur-xs',
+          isClosing ? 'animate-backdrop-out' : 'animate-backdrop-in',
           overlayClassName
         )}
         onClick={closeOnOverlayClick ? onClose : undefined}
         aria-hidden="true"
       />
 
-      {/* Modal Dialog Box (Bottom-sheet/full on mobile, centered modal on sm+) */}
+      {/* Modal Dialog Box */}
       <div
         className={cn(
-          'relative w-full rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl transition-all duration-200 z-10 flex flex-col max-h-[92vh] sm:max-h-[90vh] overflow-hidden animate-slide-in',
+          'relative w-full rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl z-10 flex flex-col max-h-[92vh] sm:max-h-[90vh] overflow-hidden will-change-transform',
+          isClosing ? 'animate-scale-out' : 'animate-scale-in',
           sizeClasses[size],
           className
         )}
       >
         {/* Header */}
         {(title || showCloseButton) && (
-          <div className="flex items-start justify-between p-5 sm:p-6 pb-4 border-b border-slate-100">
-            <div className="space-y-1 pr-6">
+          <div className="flex items-start justify-between p-4 sm:p-6 pb-3 sm:pb-4 border-b border-slate-100">
+            <div className="space-y-1 pr-4 sm:pr-6">
               {title && (
-                <h3 id="modal-title" className="font-heading text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+                <h3 id="modal-title" className="font-heading text-base sm:text-xl font-bold text-slate-900 leading-snug">
                   {title}
                 </h3>
               )}
@@ -116,7 +142,7 @@ export const Modal: React.FC<ModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="rounded-xl min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer -mr-2 -mt-2 shrink-0"
+                className="rounded-xl min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 active:scale-95 transition cursor-pointer -mr-2 -mt-2 shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -124,9 +150,8 @@ export const Modal: React.FC<ModalProps> = ({
           </div>
         )}
 
-
         {/* Content Body */}
-        <div className="p-5 sm:p-6 overflow-y-auto flex-1 text-slate-700 text-sm sm:text-base leading-relaxed">
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1 text-slate-700 text-sm sm:text-base leading-relaxed">
           {children}
         </div>
 

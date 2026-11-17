@@ -341,7 +341,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
       {/* ─── DESKTOP INSTANT RESULTS & RECENT SEARCHES DROPDOWN ─── */}
       {showDropdown && (
-        <div className="hidden sm:block absolute right-0 top-full mt-2 w-96 rounded-2xl border border-slate-200/80 bg-white/98 backdrop-blur-md shadow-2xl shadow-slate-900/10 z-50 overflow-hidden animate-in fade-in-0 slide-in-from-top-2 duration-150">
+        <div className="hidden sm:block absolute right-0 top-full mt-2 w-96 rounded-2xl border border-slate-200/80 bg-white/98 backdrop-blur-md shadow-2xl shadow-slate-900/10 z-50 overflow-hidden animate-dropdown-enter origin-top-right">
           {/* A. If Query is empty: Show Recent Searches & Popular Searches */}
           {!query.trim() ? (
             <div className="p-4 space-y-4 max-h-[420px] overflow-y-auto">
@@ -508,7 +508,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Mobile Search Modal"
-          className="fixed inset-0 z-modal bg-white flex flex-col animate-in fade-in duration-200"
+          className="fixed inset-0 z-modal bg-white flex flex-col animate-fade-in"
         >
           {/* Top Bar with Input & Dismiss */}
           <div className="flex items-center gap-2 border-b border-slate-200 p-4 bg-white">

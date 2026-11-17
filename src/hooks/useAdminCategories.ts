@@ -153,6 +153,10 @@ export function useAdminCategories() {
         const rawCategories = (categories || []) as unknown as Category[];
 
         if (rawCategories.length === 0) {
+          const isMockFallbackEnabled = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true";
+          if (!isMockFallbackEnabled) {
+            return [];
+          }
           return MOCK_CATEGORIES;
         }
 
@@ -161,7 +165,11 @@ export function useAdminCategories() {
           product_count: countMap[cat.id] || 0,
         }));
       } catch (err: any) {
-        console.warn("[useAdminCategories] Falling back to mock dataset:", err.message);
+        console.warn("[useAdminCategories] Error querying categories:", err.message);
+        const isMockFallbackEnabled = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true";
+        if (!isMockFallbackEnabled) {
+          return [];
+        }
         return MOCK_CATEGORIES;
       }
     },

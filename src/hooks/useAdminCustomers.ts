@@ -355,6 +355,15 @@ export function useAdminCustomers(options: UseAdminCustomersOptions = {}) {
         if (error) throw error;
 
         if (!profiles || profiles.length === 0) {
+          const isMockFallbackEnabled = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true";
+          if (!isMockFallbackEnabled) {
+            return {
+              customers: [],
+              totalCount: 0,
+              totalPages: 1,
+            };
+          }
+
           let filtered = [...MOCK_CUSTOMERS];
           if (search) {
             const q = search.toLowerCase();
@@ -426,7 +435,16 @@ export function useAdminCustomers(options: UseAdminCustomersOptions = {}) {
           totalPages: Math.ceil((count || mapped.length) / limit) || 1,
         };
       } catch (err: any) {
-        console.warn("[useAdminCustomers] Falling back to mock dataset:", err.message);
+        console.warn("[useAdminCustomers] Error querying customers:", err.message);
+        const isMockFallbackEnabled = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true";
+        if (!isMockFallbackEnabled) {
+          return {
+            customers: [],
+            totalCount: 0,
+            totalPages: 1,
+          };
+        }
+
         let filtered = [...MOCK_CUSTOMERS];
         if (search) {
           const q = search.toLowerCase();

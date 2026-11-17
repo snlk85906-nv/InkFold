@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback } from 'react';
+import React, { useEffect, useCallback, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
@@ -38,23 +38,48 @@ export const Sheet: React.FC<SheetProps> = ({
   headerClassName,
   bodyClassName,
 }) => {
-  const [mounted, setMounted] = React.useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [isRendered, setIsRendered] = useState(isOpen);
+  const [isClosing, setIsClosing] = useState(false);
+  const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  // Enter and exit animation lifecycle with GPU keyframe animations
+  useEffect(() => {
+    if (isOpen) {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      setIsClosing(false);
+      setIsRendered(true);
+    } else if (isRendered) {
+      setIsClosing(true);
+      closeTimerRef.current = setTimeout(() => {
+        setIsRendered(false);
+        setIsClosing(false);
+      }, 250); // Matches slide-out animation duration
+      return () => {
+        if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      };
+    }
+  }, [isOpen, isRendered]);
+
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (closeOnEsc && e.key === 'Escape') {
+      if (closeOnEsc && e.key === 'Escape' && isOpen) {
         onClose();
       }
     },
-    [closeOnEsc, onClose]
+    [closeOnEsc, isOpen, onClose]
   );
 
+  // Lock body scroll while sheet is rendered
   useEffect(() => {
-    if (isOpen) {
+    if (isRendered) {
       document.addEventListener('keydown', handleKeyDown);
       const originalOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
@@ -63,22 +88,16 @@ export const Sheet: React.FC<SheetProps> = ({
         document.body.style.overflow = originalOverflow;
       };
     }
-  }, [isOpen, handleKeyDown]);
+  }, [isRendered, handleKeyDown]);
 
-  if (!mounted || !isOpen) return null;
+  if (!mounted || !isRendered) return null;
 
-  const sideClasses = {
-    right: 'inset-y-0 right-0 h-full border-l border-slate-200 animate-slide-in-right',
-    left: 'inset-y-0 left-0 h-full border-r border-slate-200 animate-slide-in-left',
-    top: 'inset-x-0 top-0 w-full border-b border-slate-200',
-    bottom: 'inset-x-0 bottom-0 w-full border-t border-slate-200',
-  };
-
+  // Mobile-first responsive sizing: leaves viewport space so user sees the slide and backdrop
   const horizontalSizeClasses = {
-    sm: 'w-full sm:max-w-sm',
-    md: 'w-full sm:max-w-md',
-    lg: 'w-full sm:max-w-lg',
-    xl: 'w-full sm:max-w-xl',
+    sm: 'w-[82vw] max-w-[320px] sm:max-w-sm',
+    md: 'w-[85vw] max-w-[380px] sm:max-w-md',
+    lg: 'w-[88vw] max-w-[440px] sm:max-w-lg',
+    xl: 'w-[90vw] max-w-[500px] sm:max-w-xl',
     full: 'w-full',
   };
 
@@ -95,6 +114,22 @@ export const Sheet: React.FC<SheetProps> = ({
       ? horizontalSizeClasses[size]
       : verticalSizeClasses[size];
 
+  // Base position classes for each edge
+  const sidePositionClasses = {
+    right: 'inset-y-0 right-0 h-full border-l border-slate-200',
+    left: 'inset-y-0 left-0 h-full border-r border-slate-200',
+    top: 'inset-x-0 top-0 w-full border-b border-slate-200',
+    bottom: 'inset-x-0 bottom-0 w-full border-t border-slate-200',
+  };
+
+  // Hardware-accelerated CSS keyframe animations
+  const animationClasses = {
+    left: isClosing ? 'animate-slide-out-left' : 'animate-slide-in-left',
+    right: isClosing ? 'animate-slide-out-right' : 'animate-slide-in-right',
+    top: isClosing ? 'animate-slide-out-top' : 'animate-slide-in-top',
+    bottom: isClosing ? 'animate-slide-out-bottom' : 'animate-slide-in-bottom',
+  };
+
   const sheetContent = (
     <div
       className="fixed inset-0 z-modal overflow-hidden"
@@ -106,7 +141,8 @@ export const Sheet: React.FC<SheetProps> = ({
       {/* Backdrop */}
       <div
         className={cn(
-          'fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity duration-300 animate-fade-in',
+          'fixed inset-0 bg-slate-900/60 backdrop-blur-xs',
+          isClosing ? 'animate-backdrop-out' : 'animate-backdrop-in',
           overlayClassName
         )}
         onClick={closeOnOverlayClick ? onClose : undefined}
@@ -116,18 +152,19 @@ export const Sheet: React.FC<SheetProps> = ({
       {/* Slide Drawer Box */}
       <div
         className={cn(
-          'fixed bg-white shadow-2xl transition-transform duration-300 ease-in-out z-10 flex flex-col',
-          sideClasses[side],
+          'fixed bg-white shadow-2xl z-10 flex flex-col will-change-transform',
+          sidePositionClasses[side],
+          animationClasses[side],
           sizeClass,
           className
         )}
       >
         {/* Header */}
         {(title || showCloseButton) && (
-          <div className={cn("flex items-center justify-between px-5 py-3.5 border-b border-slate-100 shrink-0", headerClassName)}>
-            <div className="space-y-0.5 pr-4 flex-1 min-w-0">
+          <div className={cn("flex items-center justify-between px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-100 shrink-0", headerClassName)}>
+            <div className="space-y-0.5 pr-3 flex-1 min-w-0">
               {title && (
-                <div id="sheet-title" className="font-heading text-lg font-bold text-slate-900 leading-snug">
+                <div id="sheet-title" className="font-heading text-base sm:text-lg font-bold text-slate-900 leading-snug">
                   {title}
                 </div>
               )}
@@ -143,23 +180,22 @@ export const Sheet: React.FC<SheetProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close drawer"
-                className="rounded-xl min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer -mr-2 shrink-0"
+                className="rounded-xl min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 active:scale-95 transition cursor-pointer -mr-1 shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             )}
-
           </div>
         )}
 
         {/* Body */}
-        <div className={cn("p-5 overflow-y-auto flex-1 text-slate-700 text-sm leading-relaxed", bodyClassName)}>
+        <div className={cn("p-4 sm:p-5 overflow-y-auto flex-1 text-slate-700 text-sm leading-relaxed", bodyClassName)}>
           {children}
         </div>
 
         {/* Footer */}
         {footer && (
-          <div className="p-5 border-t border-slate-100 bg-slate-50/50 shrink-0">
+          <div className="p-4 sm:p-5 border-t border-slate-100 bg-slate-50/50 shrink-0">
             {footer}
           </div>
         )}

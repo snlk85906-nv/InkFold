@@ -394,6 +394,21 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
 
         // If no records in database, fallback to filtered mock dataset
         if (!data || data.length === 0) {
+          const isMockFallbackEnabled = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true";
+          if (!isMockFallbackEnabled) {
+            return {
+              orders: [],
+              totalCount: 0,
+              totalPages: 1,
+              allCount: 0,
+              pendingCount: 0,
+              processingCount: 0,
+              shippedCount: 0,
+              deliveredCount: 0,
+              cancelledCount: 0,
+            };
+          }
+
           let filtered = [...MOCK_ADMIN_ORDERS];
 
           if (search) {
@@ -472,7 +487,22 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
           cancelledCount: mappedOrders.filter((o) => o.status === "cancelled" || o.status === "refunded").length,
         };
       } catch (err: any) {
-        console.warn("[useAdminOrders] Falling back to mock dataset:", err.message);
+        console.warn("[useAdminOrders] Error querying orders:", err.message);
+        const isMockFallbackEnabled = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true";
+        if (!isMockFallbackEnabled) {
+          return {
+            orders: [],
+            totalCount: 0,
+            totalPages: 1,
+            allCount: 0,
+            pendingCount: 0,
+            processingCount: 0,
+            shippedCount: 0,
+            deliveredCount: 0,
+            cancelledCount: 0,
+          };
+        }
+
         let filtered = [...MOCK_ADMIN_ORDERS];
         if (search) {
           const q = search.toLowerCase();

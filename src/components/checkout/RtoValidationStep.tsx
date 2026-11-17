@@ -98,46 +98,45 @@ export const RtoValidationStep: React.FC<RtoValidationStepProps> = ({
     return (
       <div
         className={cn(
-          "rounded-2xl border border-blue-200 bg-blue-50/80 p-4 sm:p-5 text-blue-950 space-y-3.5 animate-fade-in",
+          "rounded-2xl border border-blue-200 bg-blue-50/80 p-3 sm:p-4 text-blue-950 space-y-2.5 sm:space-y-3 animate-fade-in",
           className
         )}
       >
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600 ring-1 ring-blue-200">
-            <ShieldCheck className="h-5 w-5" />
+        <div className="flex items-start gap-2.5 sm:gap-3">
+          <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600 ring-1 ring-blue-200">
+            <ShieldCheck className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
           </div>
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-blue-200/90 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-blue-900">
+              <span className="rounded-full bg-blue-200/90 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-blue-900">
                 ₹{depositAmt} Advance Required
               </span>
             </div>
 
-            <h4 className="font-heading text-sm sm:text-base font-bold text-blue-950 mt-1">
+            <h4 className="font-heading text-xs sm:text-sm font-bold text-blue-950 mt-0.5 leading-snug">
               Advance Payment Required for COD 💰
             </h4>
-            <p className="text-xs text-blue-800/90 leading-relaxed mt-0.5">
-              To prioritize courier dispatch and confirm your COD order, pay a nominal ₹{depositAmt}{" "}
-              shipping advance. The remaining balance of {formatPrice(remainingBalance)} will be collected at your doorstep.
+            <p className="text-[11px] sm:text-xs text-blue-800/90 leading-snug mt-0.5">
+              Pay a nominal ₹{depositAmt} shipping advance to confirm your order. The remaining balance of {formatPrice(remainingBalance)} is due on delivery.
             </p>
           </div>
         </div>
 
         {onRequestDeposit && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 border-t border-blue-200/60 pt-3">
-            <span className="text-[11px] text-blue-700 font-medium">
-              Secure UPI & Card advance payment via Razorpay.
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 border-t border-blue-200/60 pt-2.5">
+            <span className="text-[10px] sm:text-[11px] text-blue-700 font-medium">
+              Secure UPI &amp; Card advance payment via Razorpay.
             </span>
             <Button
               type="button"
               variant="primary"
               size="sm"
               onClick={onRequestDeposit}
-              className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2 px-4 shadow-sm"
+              className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2 px-3.5 rounded-xl shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <span>Pay ₹{depositAmt} Advance Now</span>
-              <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5" />
             </Button>
           </div>
         )}
@@ -148,23 +147,23 @@ export const RtoValidationStep: React.FC<RtoValidationStepProps> = ({
   // 3. YELLOW WARNING: OTP Verification Required (Score 31-50)
   if (validation.requiresOtp) {
     return (
-      <div className={cn("space-y-3 animate-fade-in", className)}>
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-amber-950 space-y-2">
-          <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-              <Clock className="h-5 w-5" />
+      <div className={cn("space-y-2.5 animate-fade-in", className)}>
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3 sm:p-4 text-amber-950 space-y-2">
+          <div className="flex items-start gap-2.5 sm:gap-3">
+            <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <Clock className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-amber-200/90 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
+                <span className="rounded-full bg-amber-200/90 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
                   Verification Required
                 </span>
               </div>
-              <h4 className="font-heading text-sm sm:text-base font-bold text-amber-950 mt-1">
+              <h4 className="font-heading text-xs sm:text-sm font-bold text-amber-950 mt-0.5 leading-snug">
                 OTP Verification Required ⚠️
               </h4>
-              <p className="text-xs text-amber-800/90 leading-relaxed mt-0.5">
-                A 4-digit verification code will be sent to your mobile number when you click "Place Order" to prevent fraudulent deliveries.
+              <p className="text-[11px] sm:text-xs text-amber-800/90 leading-snug mt-0.5">
+                A 4-digit verification code will be sent to your mobile number when you click "Place Order".
               </p>
             </div>
           </div>
@@ -184,18 +183,18 @@ export const RtoValidationStep: React.FC<RtoValidationStepProps> = ({
 
   // 4. GREEN CHECKMARK: COD Available (Score 0-30 Auto Approve)
   return (
-    <div className={cn("space-y-3 animate-fade-in", className)}>
-      <div className="rounded-[var(--radius-card)] border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/5 p-4 text-[var(--color-text-primary)] space-y-1.5">
+    <div className={cn("space-y-2.5 animate-fade-in", className)}>
+      <div className="rounded-2xl border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/5 p-3 sm:p-3.5 text-[var(--color-text-primary)] space-y-1">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-primary)]/15 text-[var(--color-primary-dark)]">
-            <CheckCircle2 className="h-5 w-5" />
+          <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary)]/15 text-[var(--color-primary-dark)]">
+            <CheckCircle2 className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
           </div>
           <div>
-            <h4 className="font-heading text-sm font-bold text-[var(--color-text-primary)]">
+            <h4 className="font-heading text-xs sm:text-sm font-bold text-[var(--color-text-primary)]">
               COD Available ✅
             </h4>
-            <p className="text-xs text-[var(--color-text-secondary)]">
-              Cash on Delivery is available for your address. Pay cash or UPI to the courier on delivery.
+            <p className="text-[11px] sm:text-xs text-[var(--color-text-secondary)] leading-snug">
+              Cash on Delivery is available for your address. Pay cash or UPI on delivery.
             </p>
           </div>
         </div>

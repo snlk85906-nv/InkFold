@@ -12,6 +12,7 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # PRD Document
 prd.md
+MobiD.md
 DEPLOY_FUNCTIONS.md
 
 # Runtime data

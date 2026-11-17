@@ -10,6 +10,7 @@ import { ExitIntentPopup } from "@/components/common/ExitIntentPopup";
 import { SocialProofToast } from "@/components/common/SocialProofToast";
 import { FreeShippingBar } from "@/components/common/FreeShippingBar";
 import { ScrollToTop } from "@/components/common/ScrollToTop";
+import { PageTransition } from "@/components/common/PageTransition";
 import { CustomScriptInjector } from "@/components/common/CustomScriptInjector";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useCart } from "@/hooks/useCart";
@@ -85,17 +86,19 @@ export function StorefrontLayout({ children }: StorefrontLayoutProps = {}) {
       {showHeader && <Header />}
 
       {/* 3. Main Routed Content */}
-      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-hidden">
+      <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col focus:outline-hidden">
         {/* Dynamic Free Shipping Bar on cart-related pages */}
         {isCartRelatedPage && (
-          <div className="border-b border-[var(--color-bg-tertiary)] bg-[var(--color-bg-secondary)]/70 px-4 py-2.5 backdrop-blur-xs">
+          <div className="border-b border-[var(--color-bg-tertiary)] bg-[var(--color-bg-secondary)]/70 px-4 py-2.5 backdrop-blur-xs shrink-0">
             <div className="mx-auto max-w-7xl">
               <FreeShippingBar cartTotal={total} />
             </div>
           </div>
         )}
 
-        {children ?? <Outlet />}
+        <PageTransition>
+          {children ?? <Outlet />}
+        </PageTransition>
       </main>
 
       {/* 4. Storefront Footer */}

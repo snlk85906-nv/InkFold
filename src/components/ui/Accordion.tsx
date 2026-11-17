@@ -184,15 +184,17 @@ export const AccordionContent = React.forwardRef<HTMLDivElement, AccordionConten
         ref={ref}
         id={`accordion-panel-${value}`}
         role="region"
+        data-state={isExpanded ? 'open' : 'closed'}
         aria-labelledby={`accordion-trigger-${value}`}
         className={cn(
-          'grid transition-all duration-200 ease-in-out',
-          isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+          'accordion-grid',
+          isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+          className
         )}
         {...props}
       >
         <div className="overflow-hidden">
-          <div className={cn('pb-4 pt-0 text-sm text-slate-600 leading-relaxed', className)}>
+          <div className="pb-4 pt-0 text-sm text-slate-600 leading-relaxed">
             {children}
           </div>
         </div>

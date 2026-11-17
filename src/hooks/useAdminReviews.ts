@@ -176,6 +176,17 @@ export function useAdminReviews(options: UseAdminReviewsOptions = {}) {
         if (error) throw error;
 
         if (!data || data.length === 0) {
+          const isMockFallbackEnabled = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true";
+          if (!isMockFallbackEnabled) {
+            return {
+              reviews: [],
+              totalCount: 0,
+              totalPages: 1,
+              approvedCount: 0,
+              pendingCount: 0,
+            };
+          }
+
           const filtered = filterMockReviews(options);
           const startIndex = (page - 1) * limit;
           const paginated = filtered.slice(startIndex, startIndex + limit);
@@ -203,7 +214,18 @@ export function useAdminReviews(options: UseAdminReviewsOptions = {}) {
           pendingCount: mapped.filter((r) => !r.is_approved).length,
         };
       } catch (err: any) {
-        console.warn("[useAdminReviews] Fallback to mock dataset:", err.message);
+        console.warn("[useAdminReviews] Error querying reviews:", err.message);
+        const isMockFallbackEnabled = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true";
+        if (!isMockFallbackEnabled) {
+          return {
+            reviews: [],
+            totalCount: 0,
+            totalPages: 1,
+            approvedCount: 0,
+            pendingCount: 0,
+          };
+        }
+
         const filtered = filterMockReviews(options);
         const startIndex = (page - 1) * limit;
         const paginated = filtered.slice(startIndex, startIndex + limit);

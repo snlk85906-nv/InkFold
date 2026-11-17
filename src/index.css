@@ -625,7 +625,7 @@ input[type=number] {
 }
 
 .animate-fade-in {
-  animation: fade-in 0.3s ease-out;
+  animation: fade-in 0.25s ease-out both;
 }
 
 .animate-shimmer {
@@ -642,6 +642,334 @@ input[type=number] {
 
 .animate-marquee:hover {
   animation-play-state: paused;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Silky-Smooth Page, Tab, Menu & Overlay Animations
+   ───────────────────────────────────────────────────────────── */
+
+/* 1. Page Route Transition */
+@keyframes page-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: page-enter 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* 2. Tab Content Switching Transition */
+@keyframes tab-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-tab-enter {
+  animation: tab-enter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* 3. Dropdown Menu & Popover Transitions */
+@keyframes dropdown-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-dropdown-enter {
+  animation: dropdown-enter 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: top left;
+}
+
+/* Centered MegaMenu (maintains -translate-x-1/2 centering during animation) */
+@keyframes megamenu-enter {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.animate-megamenu-enter {
+  animation: megamenu-enter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: top center;
+}
+
+/* 4. Slide Drawer / Sheet Transitions (Mobile Drawer & Cart Drawer) */
+@keyframes slide-in-right {
+  0% {
+    transform: translate3d(100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes slide-out-right {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes slide-in-left {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes slide-out-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes slide-in-top {
+  0% {
+    transform: translate3d(0, -100%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes slide-out-top {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -100%, 0);
+  }
+}
+
+@keyframes slide-in-bottom {
+  0% {
+    transform: translate3d(0, 100%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes slide-out-bottom {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+
+@keyframes backdrop-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes backdrop-out {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform;
+}
+
+.animate-slide-out-right {
+  animation: slide-out-right 0.25s cubic-bezier(0.4, 0, 0.2, 1) both;
+  will-change: transform;
+}
+
+.animate-slide-in-left {
+  animation: slide-in-left 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform;
+}
+
+.animate-slide-out-left {
+  animation: slide-out-left 0.25s cubic-bezier(0.4, 0, 0.2, 1) both;
+  will-change: transform;
+}
+
+.animate-slide-in-top {
+  animation: slide-in-top 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform;
+}
+
+.animate-slide-out-top {
+  animation: slide-out-top 0.25s cubic-bezier(0.4, 0, 0.2, 1) both;
+  will-change: transform;
+}
+
+.animate-slide-in-bottom {
+  animation: slide-in-bottom 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform;
+}
+
+.animate-slide-out-bottom {
+  animation: slide-out-bottom 0.25s cubic-bezier(0.4, 0, 0.2, 1) both;
+  will-change: transform;
+}
+
+.animate-backdrop-in {
+  animation: backdrop-in 0.28s ease-out both;
+}
+
+.animate-backdrop-out {
+  animation: backdrop-out 0.22s ease-in both;
+}
+
+/* 5. Modal Dialog Scale In/Out */
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes scale-out {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+}
+
+.animate-scale-in {
+  animation: scale-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-scale-out {
+  animation: scale-out 0.18s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+/* 6. Tailwind Animate Utility Class Compatibility Fallbacks */
+.animate-in {
+  animation-duration: 200ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-fill-mode: both;
+}
+
+.animate-in.fade-in,
+.animate-in.fade-in-0 {
+  animation-name: fade-in;
+}
+
+.animate-in.zoom-in-95 {
+  animation-name: zoom-in-95;
+}
+
+.animate-in.zoom-in-50 {
+  animation-name: zoom-in-50;
+}
+
+.animate-in.slide-in-from-top-2 {
+  animation-name: slide-in-from-top-2;
+}
+
+.animate-in.slide-in-from-top-3 {
+  animation-name: slide-in-from-top-3;
+}
+
+@keyframes zoom-in-95 {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes zoom-in-50 {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slide-in-from-top-2 {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-in-from-top-3 {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 7. Smooth Accordion Expand/Collapse */
+.accordion-grid {
+  display: grid;
+  transition: grid-template-rows 0.26s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease-out;
+}
+
+.accordion-grid[data-state="closed"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.accordion-grid[data-state="open"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
 }
 
 /* ─────────────────────────────────────────────────────────────

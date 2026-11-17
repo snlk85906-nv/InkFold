@@ -365,7 +365,21 @@ export function useAdminProducts(options: AdminProductFilterOptions = {}) {
 
         const { data, count, error } = await query;
 
+        const isMockFallbackEnabled = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true";
+
         if (error || !data || data.length === 0) {
+          if (!isMockFallbackEnabled && !error) {
+            return {
+              products: [],
+              totalCount: 0,
+              totalPages: 1,
+              currentPage: page,
+              activeCount: 0,
+              draftCount: 0,
+              outOfStockCount: 0,
+            };
+          }
+
           // Filter fallback data
           let filtered = [...FALLBACK_ADMIN_PRODUCTS];
 
@@ -482,7 +496,20 @@ export function useAdminProducts(options: AdminProductFilterOptions = {}) {
           outOfStockCount: outOfStockCount ?? 0,
         };
       } catch (err) {
-        console.warn("[useAdminProducts] Error fetching products, using mock:", err);
+        console.warn("[useAdminProducts] Error fetching products:", err);
+        const isMockFallbackEnabled = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true";
+        if (!isMockFallbackEnabled) {
+          return {
+            products: [],
+            totalCount: 0,
+            totalPages: 1,
+            currentPage: 1,
+            activeCount: 0,
+            draftCount: 0,
+            outOfStockCount: 0,
+          };
+        }
+
         return {
           products: FALLBACK_ADMIN_PRODUCTS,
           totalCount: FALLBACK_ADMIN_PRODUCTS.length,

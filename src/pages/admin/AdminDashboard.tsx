@@ -202,7 +202,9 @@ export default function AdminDashboard() {
             {/* Visual Bar Chart using CSS Div Heights */}
             <div className="h-56 w-full flex items-end justify-between gap-2 sm:gap-4 pt-6 pb-2 border-b border-slate-100">
               {revenueChartData.map((item, index) => {
-                const heightPercentage = Math.max(8, Math.round((item.revenue / maxRevenue) * 100));
+                const heightPercentage = item.revenue > 0
+                  ? Math.max(8, Math.round((item.revenue / maxRevenue) * 100))
+                  : 4;
                 const isHovered = activeChartHover?.date === item.date;
 
                 return (
@@ -231,9 +233,11 @@ export default function AdminDashboard() {
                         style={{ height: `${heightPercentage}%` }}
                         className={cn(
                           "w-full rounded-t-lg transition-all duration-300",
-                          index === revenueChartData.length - 1
-                            ? "bg-gradient-to-t from-emerald-600 to-emerald-400 group-hover:from-emerald-700 group-hover:to-emerald-500 shadow-xs"
-                            : "bg-gradient-to-t from-slate-400 to-slate-300 group-hover:from-emerald-500 group-hover:to-emerald-300"
+                          item.revenue > 0
+                            ? index === revenueChartData.length - 1
+                              ? "bg-gradient-to-t from-emerald-600 to-emerald-400 group-hover:from-emerald-700 group-hover:to-emerald-500 shadow-xs"
+                              : "bg-gradient-to-t from-slate-400 to-slate-300 group-hover:from-emerald-500 group-hover:to-emerald-300"
+                            : "bg-slate-200 group-hover:bg-slate-300"
                         )}
                       />
                     </div>
@@ -447,73 +451,79 @@ export default function AdminDashboard() {
             </div>
 
             <div className="space-y-3.5 mt-4">
-              {topSellingProducts.map((product, idx) => {
-                const rank = idx + 1;
-                return (
-                  <div
-                    key={product.id}
-                    className="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-slate-50 transition"
-                  >
-                    <div className="flex items-center gap-3 overflow-hidden">
-                      {/* Rank badge */}
-                      <span
-                        className={cn(
-                          "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black",
-                          rank === 1
-                            ? "bg-amber-400 text-amber-950 shadow-xs"
-                            : rank === 2
-                            ? "bg-slate-300 text-slate-800"
-                            : rank === 3
-                            ? "bg-amber-700/30 text-amber-900"
-                            : "bg-slate-100 text-slate-500"
-                        )}
-                      >
-                        {rank}
-                      </span>
-
-                      {/* Image */}
-                      {product.imageUrl ? (
-                        <img
-                          src={product.imageUrl}
-                          alt={product.name}
-                          className="h-10 w-10 shrink-0 rounded-lg object-cover bg-white border border-slate-200"
-                        />
-                      ) : (
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 text-xs font-bold">
-                          CP
-                        </div>
-                      )}
-
-                      <div className="overflow-hidden">
-                        <Link
-                          to={`/admin/products/${product.id}/edit`}
-                          className="block truncate text-xs font-bold text-slate-900 hover:text-emerald-600 transition"
-                          title={product.name}
+              {topSellingProducts.length === 0 ? (
+                <div className="rounded-xl bg-slate-50 p-6 text-center text-xs text-slate-400">
+                  No sales recorded yet.
+                </div>
+              ) : (
+                topSellingProducts.map((product, idx) => {
+                  const rank = idx + 1;
+                  return (
+                    <div
+                      key={product.id}
+                      className="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-slate-50 transition"
+                    >
+                      <div className="flex items-center gap-3 overflow-hidden">
+                        {/* Rank badge */}
+                        <span
+                          className={cn(
+                            "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black",
+                            rank === 1
+                              ? "bg-amber-400 text-amber-950 shadow-xs"
+                              : rank === 2
+                              ? "bg-slate-300 text-slate-800"
+                              : rank === 3
+                              ? "bg-amber-700/30 text-amber-900"
+                              : "bg-slate-100 text-slate-500"
+                          )}
                         >
-                          {product.name}
-                        </Link>
-                        <div className="flex items-center gap-2 text-[11px] text-slate-400">
-                          <span>{formatPrice(product.basePrice)}</span>
-                          <span>•</span>
-                          <span className="flex items-center gap-0.5 text-amber-500 font-semibold">
-                            <Star className="h-3 w-3 fill-amber-400" />
-                            {product.avgRating}
-                          </span>
+                          {rank}
+                        </span>
+
+                        {/* Image */}
+                        {product.imageUrl ? (
+                          <img
+                            src={product.imageUrl}
+                            alt={product.name}
+                            className="h-10 w-10 shrink-0 rounded-lg object-cover bg-white border border-slate-200"
+                          />
+                        ) : (
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 text-xs font-bold">
+                            CP
+                          </div>
+                        )}
+
+                        <div className="overflow-hidden">
+                          <Link
+                            to={`/admin/products/${product.id}/edit`}
+                            className="block truncate text-xs font-bold text-slate-900 hover:text-emerald-600 transition"
+                            title={product.name}
+                          >
+                            {product.name}
+                          </Link>
+                          <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                            <span>{formatPrice(product.basePrice)}</span>
+                            <span>•</span>
+                            <span className="flex items-center gap-0.5 text-amber-500 font-semibold">
+                              <Star className="h-3 w-3 fill-amber-400" />
+                              {product.avgRating}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="text-right shrink-0">
-                      <span className="text-xs font-extrabold text-slate-900 block">
-                        {product.salesCount} sold
-                      </span>
-                      <span className="text-[10px] text-slate-400">
-                        {formatPrice(product.salesCount * product.basePrice)}
-                      </span>
+                      <div className="text-right shrink-0">
+                        <span className="text-xs font-extrabold text-slate-900 block">
+                          {product.salesCount} sold
+                        </span>
+                        <span className="text-[10px] text-slate-400">
+                          {formatPrice(product.salesCount * product.basePrice)}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </div>
 

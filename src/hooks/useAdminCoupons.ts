@@ -103,6 +103,10 @@ export function useAdminCoupons() {
         if (error) throw error;
 
         if (!data || data.length === 0) {
+          const isMockFallbackEnabled = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true";
+          if (!isMockFallbackEnabled) {
+            return [];
+          }
           return MOCK_COUPONS;
         }
 
@@ -113,7 +117,11 @@ export function useAdminCoupons() {
           revenue_generated: c.used_count * (c.min_order_amount || 1500),
         }));
       } catch (err: any) {
-        console.warn("[useAdminCoupons] Fallback to mock coupons:", err.message);
+        console.warn("[useAdminCoupons] Error querying coupons:", err.message);
+        const isMockFallbackEnabled = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true";
+        if (!isMockFallbackEnabled) {
+          return [];
+        }
         return MOCK_COUPONS;
       }
     },

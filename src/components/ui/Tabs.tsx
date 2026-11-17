@@ -159,7 +159,7 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
         disabled={disabled}
         onClick={() => !disabled && setActiveTab(value)}
         className={cn(
-          'inline-flex items-center justify-center font-medium transition-all duration-150 select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm whitespace-nowrap shrink-0',
+          'inline-flex items-center justify-center font-medium transition-all duration-200 ease-out select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm whitespace-nowrap shrink-0 active:scale-98',
           variant === 'pill' && [
             'px-3 sm:px-3.5 py-1.5 rounded-lg',
             isActive
@@ -169,7 +169,7 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
           variant === 'underline' && [
             'py-2.5 sm:py-3 border-b-2 -mb-[1px]',
             isActive
-              ? 'border-[var(--color-primary,#00b67a)] text-[var(--color-primary,#00b67a)] font-semibold'
+              ? 'border-[var(--color-primary,#00b67a)] text-[var(--color-primary,#00b67a)] font-bold'
               : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300',
           ],
           className
@@ -197,10 +197,11 @@ export const TabsContent = React.forwardRef<HTMLDivElement, TabsContentProps>(
     return (
       <div
         ref={ref}
+        key={value}
         role="tabpanel"
         tabIndex={0}
         className={cn(
-          'focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-xl animate-fade-in',
+          'focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-xl animate-tab-enter',
           className
         )}
         {...props}

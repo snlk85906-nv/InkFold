@@ -187,7 +187,7 @@ export const Header: React.FC = () => {
           {isDropdownOpen && item.children && item.children.length > 0 && (
             <div
               role="menu"
-              className="absolute left-0 top-full mt-1.5 w-60 rounded-2xl border border-slate-200/90 bg-white/98 backdrop-blur-xl shadow-xl p-2 z-50 animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-150"
+              className="absolute left-0 top-full mt-1.5 w-60 rounded-2xl border border-slate-200/90 bg-white/98 backdrop-blur-xl shadow-xl p-2 z-50 animate-dropdown-enter"
             >
               {item.children.map((child, cIdx) => {
                 const isChildExternal = child.link?.startsWith("http");
@@ -241,7 +241,7 @@ export const Header: React.FC = () => {
       return (
         <div
           key={item.id}
-          className="relative shrink-0"
+          className="shrink-0"
           onMouseEnter={() => handleMenuMouseEnter(item.id)}
           onMouseLeave={handleMenuMouseLeave}
         >
@@ -276,7 +276,7 @@ export const Header: React.FC = () => {
               <div
                 role="region"
                 aria-label={`${item.label} Mega Menu`}
-                className="absolute left-1/2 top-full -translate-x-1/2 mt-2 w-[780px] max-w-[95vw] rounded-2xl border border-slate-200/80 bg-white/98 backdrop-blur-xl shadow-2xl z-50 overflow-hidden animate-in fade-in-0 zoom-in-95 slide-in-from-top-3 duration-200 ease-out"
+                className="absolute left-1/2 top-full -translate-x-1/2 mt-1.5 w-[860px] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200/80 bg-white/98 backdrop-blur-xl shadow-2xl z-50 overflow-hidden before:absolute before:-top-3 before:left-0 before:right-0 before:h-3 before:content-[''] animate-megamenu-enter"
               >
                 <div className="flex items-center justify-between border-b border-[var(--color-border-light)] bg-[var(--color-bg-secondary)]/70 px-6 py-3">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
@@ -535,8 +535,8 @@ export const Header: React.FC = () => {
       {/* ─── MAIN HEADER CONTAINER ─── */}
       <header
         className={cn(
-          "w-full transition-all duration-300 ease-in-out",
-          isSticky ? "sticky top-0 z-50" : "relative z-40",
+          "w-full transition-all duration-300 ease-in-out relative",
+          isSticky ? "sticky top-0 z-50" : "z-40",
           isTransparent
             ? "bg-transparent border-b border-transparent text-white"
             : "border-b border-[var(--color-border-light)]/90 bg-white/95 backdrop-blur-md text-[var(--color-text-primary)]",
