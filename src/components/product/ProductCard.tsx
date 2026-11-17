@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ShoppingBag, Check, Eye, Heart, Flame, Sparkles, Clock, AlertTriangle } from "lucide-react";
+import { ShoppingBag, Check, Eye, Heart, Flame, Sparkles, Clock, AlertTriangle, Zap, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { PriceDisplay } from "@/components/common/PriceDisplay";
 import { StarRatingDisplay } from "@/components/common/StarRatingDisplay";
@@ -33,6 +33,7 @@ export const ProductCardComponent: React.FC<ProductCardProps> = ({
 
   const [isAdding, setIsAdding] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
+  const [isBuyingNow, setIsBuyingNow] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 
@@ -129,6 +130,35 @@ export const ProductCardComponent: React.FC<ProductCardProps> = ({
     setTimeout(() => {
       setIsAdded(false);
     }, 2000);
+  };
+
+  const handleBuyNow = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (isOutOfStock || isBuyingNow) return;
+
+    if (product.has_variants) {
+      navigate(`/products/${product.slug}`);
+      return;
+    }
+
+    setIsBuyingNow(true);
+
+    addItem({
+      product: {
+        id: product.id,
+        name: product.name,
+        slug: product.slug,
+        base_price: product.base_price,
+        compare_at_price: product.compare_at_price,
+        primary_image: product.primary_image,
+      },
+      quantity: 1,
+      imageUrl: product.primary_image,
+    });
+
+    navigate("/checkout");
   };
 
   const handleWishlistToggle = async (e: React.MouseEvent) => {
@@ -351,49 +381,87 @@ export const ProductCardComponent: React.FC<ProductCardProps> = ({
           </div>
         </div>
 
-        {/* ─── FULL-WIDTH PRIMARY ACTION BUTTON ─── */}
+        {/* ─── DUAL ACTION BUTTONS: ADD TO CART & BUY NOW ─── */}
         {showQuickAdd && (
-          <div className="mt-auto pt-1">
+          <div className="mt-auto pt-1 sm:pt-1.5">
             {isOutOfStock ? (
               <button
                 disabled
-                className="w-full min-h-[34px] sm:min-h-[42px] rounded-lg sm:rounded-xl bg-[var(--color-bg-tertiary)] py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold text-[var(--color-text-muted)] cursor-not-allowed"
+                className="w-full min-h-[34px] sm:min-h-[40px] rounded-lg sm:rounded-xl bg-[var(--color-bg-tertiary)] py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold text-[var(--color-text-muted)] cursor-not-allowed"
               >
                 Sold Out
               </button>
             ) : product.has_variants ? (
-              <Link
-                to={`/products/${product.slug}`}
-                className="flex w-full min-h-[34px] sm:min-h-[42px] items-center justify-center gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl border border-slate-300 bg-white py-1.5 sm:py-2 px-2 text-[11px] sm:text-xs font-bold text-slate-800 shadow-2xs transition-all duration-200 hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary-dark)] active:scale-[0.98] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-              >
-                <Eye className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                <span>Select Options</span>
-              </Link>
+              <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+                {/* 1. Select Options Button */}
+                <Link
+                  to={`/products/${product.slug}`}
+                  className="flex min-h-[34px] sm:min-h-[40px] items-center justify-center gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl border border-slate-300 bg-white py-1.5 sm:py-2 px-1 text-[10px] sm:text-xs font-bold text-slate-800 shadow-2xs transition-all duration-200 hover:border-slate-800 hover:bg-slate-50 active:scale-[0.98] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-slate-400"
+                >
+                  <Eye className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                  <span className="truncate">Options</span>
+                </Link>
+
+                {/* 2. Buy Now Button */}
+                <Link
+                  to={`/products/${product.slug}`}
+                  className="flex min-h-[34px] sm:min-h-[40px] items-center justify-center gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl py-1.5 sm:py-2 px-1 text-[10px] sm:text-xs font-extrabold text-white shadow-xs transition-all duration-200 active:scale-[0.98] cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] hover:shadow-md hover:shadow-[var(--color-primary)]/25"
+                >
+                  <Zap className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-amber-300 text-amber-300 shrink-0" />
+                  <span className="truncate">Buy Now</span>
+                </Link>
+              </div>
             ) : (
-              <button
-                type="button"
-                onClick={handleQuickAdd}
-                disabled={isAdding}
-                aria-label={`Add ${product.name} to cart`}
-                className={cn(
-                  "flex w-full min-h-[34px] sm:min-h-[42px] items-center justify-center gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl py-1.5 sm:py-2 px-2 text-[11px] sm:text-xs font-bold text-white shadow-sm transition-all duration-200 active:scale-[0.98] cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]",
-                  isAdded
-                    ? "bg-[var(--color-primary-hover)]"
-                    : "bg-[var(--color-bg-dark)] hover:bg-[var(--color-primary)] hover:shadow-[var(--color-primary)]/20 hover:shadow-md"
-                )}
-              >
-                {isAdded ? (
-                  <>
-                    <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5 animate-scale-in" />
-                    <span>Added to Cart</span>
-                  </>
-                ) : (
-                  <>
-                    <ShoppingBag className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                    <span>Add to Cart</span>
-                  </>
-                )}
-              </button>
+              <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+                {/* 1. Add to Cart Button */}
+                <button
+                  type="button"
+                  onClick={handleQuickAdd}
+                  disabled={isAdding}
+                  aria-label={`Add ${product.name} to cart`}
+                  className={cn(
+                    "flex min-h-[34px] sm:min-h-[40px] items-center justify-center gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl py-1.5 sm:py-2 px-1 sm:px-2 text-[10px] sm:text-xs font-bold text-white shadow-2xs transition-all duration-200 active:scale-[0.98] cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-slate-400",
+                    isAdded
+                      ? "bg-[var(--color-primary-hover)] text-white shadow-xs"
+                      : "bg-[var(--color-bg-dark)] hover:bg-slate-800 text-white"
+                  )}
+                >
+                  {isAdded ? (
+                    <>
+                      <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5 animate-scale-in text-white shrink-0" />
+                      <span className="truncate">Added!</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingBag className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                      <span className="truncate">
+                        <span className="hidden xs:inline">Add to </span>Cart
+                      </span>
+                    </>
+                  )}
+                </button>
+
+                {/* 2. Buy Now Button */}
+                <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  disabled={isBuyingNow}
+                  aria-label={`Buy ${product.name} now`}
+                  className="flex min-h-[34px] sm:min-h-[40px] items-center justify-center gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl py-1.5 sm:py-2 px-1 sm:px-2 text-[10px] sm:text-xs font-extrabold text-white shadow-xs transition-all duration-200 active:scale-[0.98] cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] hover:shadow-md hover:shadow-[var(--color-primary)]/25 disabled:opacity-75"
+                >
+                  {isBuyingNow ? (
+                    <>
+                      <Loader2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 animate-spin shrink-0" />
+                      <span className="truncate">Wait...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Zap className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-amber-300 text-amber-300 shrink-0" />
+                      <span className="truncate">Buy Now</span>
+                    </>
+                  )}
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -424,7 +492,10 @@ export const ProductCardSkeleton: React.FC<{ className?: string }> = ({
         <div className="h-4 w-full rounded bg-slate-200" />
         <div className="h-4 w-3/4 rounded bg-slate-200" />
         <div className="h-5 w-24 rounded bg-slate-200 pt-1" />
-        <div className="h-9 w-full rounded-[var(--radius-button)] bg-slate-200 mt-2" />
+        <div className="grid grid-cols-2 gap-1.5 sm:gap-2 mt-2">
+          <div className="h-8 sm:h-10 rounded-lg sm:rounded-xl bg-slate-200" />
+          <div className="h-8 sm:h-10 rounded-lg sm:rounded-xl bg-slate-200" />
+        </div>
       </div>
     </div>
   );

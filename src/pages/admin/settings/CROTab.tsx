@@ -6,6 +6,7 @@ import { DEFAULT_CRO_CONFIG } from "@/config/defaultStoreSettings";
 import { uploadBrandAsset } from "@/utils/supabaseStorage";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { ExitIntentPopup } from "@/components/common/ExitIntentPopup";
 import {
   Zap,
   Save,
@@ -75,6 +76,7 @@ export function CROTab() {
 
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const prevSerializedRef = useRef<string | null>(null);
 
@@ -618,23 +620,34 @@ export function CROTab() {
             </p>
           </div>
 
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              checked={cro.exit_intent_popup.enabled}
-              onChange={(e) =>
-                setCro((prev) => ({
-                  ...prev,
-                  exit_intent_popup: {
-                    ...prev.exit_intent_popup,
-                    enabled: e.target.checked,
-                  },
-                }))
-              }
-              className="sr-only peer"
-            />
-            <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
-          </label>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowPreviewModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer shadow-2xs"
+            >
+              <Eye className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Preview Modal</span>
+            </button>
+
+            <label className="relative inline-flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                checked={cro.exit_intent_popup.enabled}
+                onChange={(e) =>
+                  setCro((prev) => ({
+                    ...prev,
+                    exit_intent_popup: {
+                      ...prev.exit_intent_popup,
+                      enabled: e.target.checked,
+                    },
+                  }))
+                }
+                className="sr-only peer"
+              />
+              <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+            </label>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -1464,6 +1477,14 @@ export function CROTab() {
           </div>
         </div>
       </div>
+
+      {/* Admin Live Modal Preview */}
+      {showPreviewModal && (
+        <ExitIntentPopup
+          forceShow={true}
+          onClose={() => setShowPreviewModal(false)}
+        />
+      )}
     </div>
   );
 }
