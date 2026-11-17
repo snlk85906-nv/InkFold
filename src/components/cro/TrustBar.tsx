@@ -22,8 +22,32 @@ export const TrustBar: React.FC<TrustBarProps> = ({
   className,
   variant = "card",
 }) => {
-  const { data: homepageConfig } = useStoreSettings<HomepageConfig>("homepage_config");
+  const { data: homepageConfig, isLoading } = useStoreSettings<HomepageConfig>("homepage_config");
   const freeShippingLabel = useLabel("free_shipping_badge");
+
+  if (isLoading && !homepageConfig) {
+    return (
+      <section
+        aria-label="Loading Store Guarantees"
+        className={cn(
+          "rounded-[var(--radius-card)] border border-slate-100 bg-white p-6 sm:p-8 shadow-xs",
+          className
+        )}
+      >
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="flex items-start gap-4 p-2 animate-pulse">
+              <div className="h-12 w-12 shrink-0 rounded-[var(--radius-card)] bg-slate-200" />
+              <div className="space-y-2 flex-1 pt-1">
+                <div className="h-4 w-28 bg-slate-200 rounded-sm" />
+                <div className="h-3 w-40 bg-slate-100 rounded-sm" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
 
   const fallbackPillars = [
     {

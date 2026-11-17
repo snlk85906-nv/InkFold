@@ -19,11 +19,11 @@ export interface UserOrderStats {
  * Hook to query all orders for the currently authenticated user.
  */
 export function useUserOrders() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isAuthInitializing } = useAuth();
 
   return useQuery({
     queryKey: ["user-orders", user?.id],
-    enabled: isAuthenticated && Boolean(user?.id) && isUUID(user?.id),
+    enabled: !isAuthInitializing && isAuthenticated && Boolean(user?.id) && isUUID(user?.id),
     queryFn: async (): Promise<UserOrderWithItems[]> => {
       if (!user?.id || !isUUID(user.id)) return [];
 
@@ -54,11 +54,11 @@ export function useUserOrders() {
  * Hook to fetch a single user order by UUID or order_number.
  */
 export function useUserOrder(orderIdOrNumber?: string) {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isAuthInitializing } = useAuth();
 
   return useQuery({
     queryKey: ["user-order", user?.id, orderIdOrNumber],
-    enabled: isAuthenticated && Boolean(user?.id) && Boolean(orderIdOrNumber),
+    enabled: !isAuthInitializing && isAuthenticated && Boolean(user?.id) && Boolean(orderIdOrNumber),
     queryFn: async (): Promise<UserOrderWithItems | null> => {
       if (!user?.id || !orderIdOrNumber) return null;
 

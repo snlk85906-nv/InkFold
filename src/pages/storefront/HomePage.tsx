@@ -636,16 +636,13 @@ export function HomePage() {
     (homepageConfig as any)?.spotlight_product_id;
   const { data: spotlightProduct } = useProductById(spotlightId || undefined);
 
-  // Fallback data resolutions
-  const featuredProducts =
-    featuredData && featuredData.length > 0 ? featuredData : FALLBACK_FEATURED_PRODUCTS;
-  const newArrivals =
-    newArrivalsData && newArrivalsData.length > 0 ? newArrivalsData : FALLBACK_NEW_ARRIVALS;
-  const categories =
-    categoriesData && categoriesData.length > 0 ? categoriesData : (DEFAULT_CATEGORIES as any);
+  // Dynamic data resolutions with strict state machine (No dummy mock flash on load)
+  const featuredProducts = featuredData && featuredData.length > 0 ? featuredData : [];
+  const newArrivals = newArrivalsData && newArrivalsData.length > 0 ? newArrivalsData : [];
+  const categories = categoriesData && categoriesData.length > 0 ? categoriesData : [];
 
-  // Active Spotlight Product: Admin selected -> First featured product from DB -> Static Fallback
-  const activeSpotlight = spotlightProduct || (featuredProducts && featuredProducts.length > 0 ? {
+  // Active Spotlight Product: Admin selected -> First featured product from DB -> null during cold start
+  const activeSpotlight = spotlightProduct || (featuredProducts.length > 0 ? {
     id: featuredProducts[0].id,
     name: featuredProducts[0].name,
     slug: featuredProducts[0].slug,
@@ -659,24 +656,10 @@ export function HomePage() {
     description: featuredProducts[0].short_description || "Doctor-certified three-way cervical spine decompression for instant relief.",
     avg_rating: featuredProducts[0].avg_rating,
     review_count: featuredProducts[0].review_count,
-  } : {
-    id: "flagship-cervicalpro",
-    name: "CervicalPro™ Smart Cervical Neck Reliever",
-    slug: "cervicalpro-traction-device",
-    base_price: 1499,
-    compare_at_price: 3999,
-    primary_image: "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow1.jpg?v=1770526158",
-    gallery_images: [
-      "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow1.jpg?v=1770526158",
-      "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow2.jpg?v=1770526159",
-    ],
-    description: "Clinically engineered cervical traction tool that naturally restores spine alignment, releases pinched nerves, and melts away tension in 10 minutes a day.",
-    avg_rating: 4.9,
-    review_count: 1420,
-  });
+  } : null);
 
   const [activeSpotlightImage, setActiveSpotlightImage] = useState<string>(
-    activeSpotlight.gallery_images[0] || activeSpotlight.primary_image || ""
+    activeSpotlight?.gallery_images?.[0] || activeSpotlight?.primary_image || ""
   );
 
   React.useEffect(() => {
@@ -708,6 +691,8 @@ export function HomePage() {
   }, [hasCustomBundles, configuredBundles, selectedBundleId]);
 
   const handleSpotlightAddToCart = () => {
+    if (!activeSpotlight) return;
+
     if (hasCustomBundles && activeCustomBundle) {
       const bundleQty = activeCustomBundle.quantity || 1;
       const unitBase = Math.round(activeCustomBundle.price / bundleQty);
@@ -1107,45 +1092,54 @@ export function HomePage() {
 
                   {/* Hero Showcase Card */}
                   <div className="relative rounded-3xl border border-white/15 bg-gradient-to-b from-[var(--color-bg-dark-secondary)]/90 to-[var(--color-bg-dark)]/90 p-4 sm:p-5 shadow-2xl backdrop-blur-xl">
-                    <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-slate-800">
-                      <ImageWithFallback
-                        src={activeSpotlight.primary_image}
-                        alt={activeSpotlight.name}
-                        className="h-full w-full object-cover"
-                        loading="eager"
-                      />
-                      <div className="absolute top-3 left-3">
-                        <span
-                          className="rounded-[var(--radius-badge)] px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-950 shadow-md"
-                          style={{ backgroundColor: "var(--color-primary)" }}
-                        >
-                          Flagship SKU
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Showcase Meta Info */}
-                    <div className="mt-4 flex items-center justify-between text-left">
-                      <div>
-                        <h4 className="font-heading text-base sm:text-lg font-bold text-white">
-                          {activeSpotlight.name}
-                        </h4>
-                        <p className="text-xs text-[var(--color-text-muted)]">Triple-Angle Spinal Decompression</p>
-                      </div>
-                      <div className="text-right">
-                        <div
-                          className="font-heading text-lg sm:text-xl font-bold"
-                          style={{ color: "var(--color-primary)" }}
-                        >
-                          {formatPrice(activeSpotlight.base_price)}
-                        </div>
-                        {activeSpotlight.compare_at_price && (
-                          <div className="text-xs text-[var(--color-text-muted)] line-through">
-                            {formatPrice(activeSpotlight.compare_at_price)}
+                    {activeSpotlight ? (
+                      <>
+                        <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-slate-800">
+                          <ImageWithFallback
+                            src={activeSpotlight.primary_image}
+                            alt={activeSpotlight.name}
+                            className="h-full w-full object-cover"
+                            loading="eager"
+                          />
+                          <div className="absolute top-3 left-3">
+                            <span
+                              className="rounded-[var(--radius-badge)] px-3 py-1 text-xs font-bold uppercase tracking-wider text-slate-950 shadow-md"
+                              style={{ backgroundColor: "var(--color-primary)" }}
+                            >
+                              Flagship SKU
+                            </span>
                           </div>
-                        )}
+                        </div>
+
+                        {/* Showcase Meta Info */}
+                        <div className="mt-4 flex items-center justify-between text-left">
+                          <div>
+                            <h4 className="font-heading text-base sm:text-lg font-bold text-white">
+                              {activeSpotlight.name}
+                            </h4>
+                            <p className="text-xs text-[var(--color-text-muted)]">Triple-Angle Spinal Decompression</p>
+                          </div>
+                          <div className="text-right">
+                            <div
+                              className="font-heading text-lg sm:text-xl font-bold"
+                              style={{ color: "var(--color-primary)" }}
+                            >
+                              {formatPrice(activeSpotlight.base_price)}
+                            </div>
+                            {activeSpotlight.compare_at_price && (
+                              <div className="text-xs text-[var(--color-text-muted)] line-through">
+                                {formatPrice(activeSpotlight.compare_at_price)}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="relative aspect-square w-full rounded-2xl bg-slate-800/80 animate-pulse flex flex-col justify-end p-4">
+                        <div className="h-4 w-3/4 bg-slate-700 rounded-sm mb-2" />
+                        <div className="h-3 w-1/2 bg-slate-700/60 rounded-sm" />
                       </div>
-                    </div>
+                    )}
                   </div>
 
                   {/* Floating Micro-Badge Top Right */}
@@ -1304,6 +1298,27 @@ export function HomePage() {
   const renderSpotlightSection = () => {
     const spotlightConfig = homepageConfig?.spotlight_product;
     if (spotlightConfig?.enabled === false) return null;
+
+    if (!activeSpotlight) {
+      return (
+        <section key="spotlight" className="py-8 sm:py-16 lg:py-20 bg-white">
+          <Container>
+            <div className="rounded-2xl sm:rounded-3xl border border-slate-200 bg-slate-50/70 p-4 sm:p-8 lg:p-12 animate-pulse">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <div className="lg:col-span-6 aspect-square rounded-2xl bg-slate-200" />
+                <div className="lg:col-span-6 space-y-4 pt-4">
+                  <div className="h-4 w-32 bg-slate-200 rounded-sm" />
+                  <div className="h-8 w-3/4 bg-slate-300 rounded-sm" />
+                  <div className="h-16 w-full bg-slate-200 rounded-sm" />
+                  <div className="h-12 w-48 bg-slate-200 rounded-sm" />
+                  <div className="h-14 w-full bg-slate-300 rounded-xl" />
+                </div>
+              </div>
+            </div>
+          </Container>
+        </section>
+      );
+    }
 
     const spotlightTitle = spotlightConfig?.section_title || "Clinically Proven Cervical Relief";
     const spotlightSubtitle = spotlightConfig?.section_subtitle || "Experience therapeutic grade neck decompression at home";

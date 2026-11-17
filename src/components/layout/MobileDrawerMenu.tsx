@@ -111,7 +111,7 @@ function renderNavIcon(iconOrId?: string, className: string = "h-4 w-4 shrink-0"
 
 export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
-  const { isAuthenticated, user, avatarUrl, displayName, signOut } = useAuth();
+  const { isAuthenticated, user, avatarUrl, displayName, signOut, isAuthInitializing } = useAuth();
   const { categoriesTree } = useCategoryTree();
 
   // Fetch navigation & store info from Supabase store_settings
@@ -457,7 +457,9 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
           {/* User Account State (toggled via mobile_drawer.show_account) */}
           {showAccount && (
             <div>
-              {isAuthenticated ? (
+              {isAuthInitializing ? (
+                <div className="h-14 w-full rounded-xl bg-slate-200/60 animate-pulse" aria-hidden="true" />
+              ) : isAuthenticated ? (
                 <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white p-2.5 shadow-2xs">
                   <Link
                     to="/account"

@@ -1,4 +1,4 @@
-import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import type {
   StoreSettingsKey,
@@ -53,6 +53,7 @@ export function useStoreSettings<K extends StoreSettingsKey, T = StoreSettingsMa
   key: K | string
 ): UseQueryResult<T | null, Error> {
   const dbKey = KEY_ALIASES[key as string] || (key as string);
+  const queryClient = useQueryClient();
 
   return useQuery<T | null, Error>({
     queryKey: ["store-settings", dbKey],
@@ -81,20 +82,29 @@ export function useStoreSettings<K extends StoreSettingsKey, T = StoreSettingsMa
 
       return (rawValue as T) ?? null;
     },
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 30 * 60 * 1000, // 30 minutes cache retention
+    staleTime: 2 * 60 * 1000, // 2 minutes fresh window
+    gcTime: 24 * 60 * 60 * 1000, // 24 hours retention
     refetchOnWindowFocus: false, // Don't refetch on tab switch
-    retry: 2, // Retry twice on failure
-    placeholderData: undefined,
+    retry: 1,
+    placeholderData: () => {
+      // Fast path: Check if bulk settings map already exists in memory/cache
+      const allSettings = queryClient.getQueryData<Record<string, any>>(["store-settings"]);
+      if (allSettings && dbKey in allSettings) {
+        return allSettings[dbKey] as T;
+      }
+      return undefined;
+    },
   });
 }
 
 /**
  * Bulk hook for initial storefront load optimization (Layer 1 cache priming).
- * Fetches ALL settings in a single query and returns a key-value map.
+ * Fetches ALL settings in a single query and primes individual key queries simultaneously.
  * Matches PRD Section 17.2 and 18.1.
  */
 export function useAllStoreSettings(): UseQueryResult<Record<StoreSettingsKey, any>, Error> {
+  const queryClient = useQueryClient();
+
   return useQuery<Record<StoreSettingsKey, any>, Error>({
     queryKey: ["store-settings"],
     queryFn: async (): Promise<Record<StoreSettingsKey, any>> => {
@@ -104,7 +114,7 @@ export function useAllStoreSettings(): UseQueryResult<Record<StoreSettingsKey, a
 
       if (error) throw error;
 
-      // Convert array to key-value map
+      // Convert array to key-value map and prime individual keys in TanStack Query cache
       const settingsMap: Record<string, any> = {};
       data?.forEach((row: { key: string; value: any }) => {
         let val = row.value;
@@ -116,14 +126,16 @@ export function useAllStoreSettings(): UseQueryResult<Record<StoreSettingsKey, a
           }
         }
         settingsMap[row.key] = val;
+        // Prime individual query cache for this specific key
+        queryClient.setQueryData(["store-settings", row.key], val);
       });
 
       return settingsMap as Record<StoreSettingsKey, any>;
     },
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 30 * 60 * 1000, // 30 minutes
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    gcTime: 24 * 60 * 60 * 1000, // 24 hours
     refetchOnWindowFocus: false,
-    retry: 2,
+    retry: 1,
   });
 }
 

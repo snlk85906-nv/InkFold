@@ -51,7 +51,8 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
     return pathClean.trim().toLowerCase();
   }, [propSlug, paramSlug, location.pathname]);
 
-  const { data: page, isLoading, isError } = usePageContent(resolvedSlug);
+  const { data: page, isLoading, isPending, isError } = usePageContent(resolvedSlug);
+  const isInitialLoading = (isLoading || isPending) && !page;
   const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
 
   // Tier 1 Supabase config -> Tier 2 Constants fallback
@@ -78,7 +79,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
   };
 
   // ─── 1. Loading State ───
-  if (isLoading) {
+  if (isInitialLoading) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
         <div className="h-9 w-9 animate-spin rounded-full border-4 border-[var(--color-primary)]/20 border-t-[var(--color-primary)]" />
@@ -90,7 +91,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
   // ─── 2. Not Found or Draft 404 Handling ───
   // Handle 404 for non-existent, draft, or archived pages (unless ?preview=true)
   const isDraftOrArchived = page && (page.status === "draft" || page.status === "archived" || page.is_published === false);
-  const shouldRender404 = isError || !page || (isDraftOrArchived && !isPreviewMode);
+  const shouldRender404 = !isInitialLoading && (isError || !page || (isDraftOrArchived && !isPreviewMode));
 
   if (shouldRender404) {
     return (

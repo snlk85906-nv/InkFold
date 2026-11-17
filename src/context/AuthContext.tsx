@@ -1,6 +1,7 @@
 import React, { createContext, useEffect, useState, useCallback, useMemo, useRef } from "react";
 import type { User, Session, Provider } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { clearPersistedQueryCache, queryClient } from "@/lib/queryClient";
 import type { Profile } from "@/types/database";
 import type { AuthStep, AuthContextType } from "@/types/user";
 import { getUserAvatarUrl, getUserDisplayName } from "@/lib/avatar";
@@ -19,6 +20,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isAuthInitializing, setIsAuthInitializing] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [phone, setPhoneState] = useState<string>("");
   const [otpAttempts, setOtpAttempts] = useState<number>(0);
@@ -197,7 +199,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let isMounted = true;
 
-    // 1. Initial Session Check
+    // 1. Initial Session Check (Synchronous token verification on startup)
     supabase.auth.getSession().then(async ({ data: { session: initialSession } }) => {
       if (!isMounted) return;
 
@@ -233,14 +235,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (isMounted) {
         setIsLoading(false);
+        setIsAuthInitializing(false);
       }
     });
 
     // 2. Auth State Change Listener
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, currentSession) => {
+    } = supabase.auth.onAuthStateChange(async (event, currentSession) => {
       if (!isMounted) return;
+
+      if (event === "SIGNED_OUT") {
+        clearPersistedQueryCache();
+        queryClient.clear();
+        setProfile(null);
+        setUser(null);
+        setSession(null);
+        setStep("idle");
+        setIsLoading(false);
+        setIsAuthInitializing(false);
+        return;
+      }
 
       setSession(currentSession);
       setUser(currentSession?.user ?? null);
@@ -274,6 +289,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (isMounted) {
         setIsLoading(false);
+        setIsAuthInitializing(false);
       }
     });
 
@@ -876,6 +892,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       profile,
       session,
       isLoading,
+      isAuthInitializing,
       error,
       phone,
       otpAttempts,
@@ -915,6 +932,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       profile,
       session,
       isLoading,
+      isAuthInitializing,
       error,
       phone,
       otpAttempts,

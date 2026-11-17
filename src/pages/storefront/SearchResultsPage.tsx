@@ -154,13 +154,15 @@ export function SearchResultsPage() {
   const queryClient = useQueryClient();
 
   // Fetch search products using the enhanced hook
-  const { data, isLoading, isFetching, isError, refetch } = useSearchProducts(
+  const { data, isLoading, isPending, isFetching, isError, refetch } = useSearchProducts(
     query,
     filters,
     page,
     sort,
     DEFAULT_ITEMS_PER_PAGE
   );
+
+  const isInitialLoading = (isLoading || isPending) && !data;
 
   useEffect(() => {
     if (isError) {
@@ -336,7 +338,7 @@ export function SearchResultsPage() {
             </button>
 
             <span className="text-xs font-medium text-[var(--color-text-secondary)]">
-              {isLoading ? (
+              {isInitialLoading ? (
                 "Loading results..."
               ) : totalCount > 0 ? (
                 <>
@@ -407,7 +409,7 @@ export function SearchResultsPage() {
         />
 
         {/* ─── 5. MAIN CONTENT AREA: SIDEBAR + PRODUCT GRID OR EMPTY STATE ─── */}
-        {isLoading ? (
+        {isInitialLoading ? (
           <div className="flex items-start gap-8">
             <FilterSidebar
               filters={filters}

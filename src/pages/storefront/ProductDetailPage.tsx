@@ -26,7 +26,8 @@ export default function ProductDetailPage() {
   const queryClient = useQueryClient();
 
   // Fetch product from Supabase Query Hook
-  const { data: dbProduct, isLoading, isError, refetch } = useProduct(slug);
+  const { data: dbProduct, isLoading, isPending, isError, refetch } = useProduct(slug);
+  const isInitialLoading = (isLoading || isPending) && !dbProduct;
 
   const product: ProductDetail | null = dbProduct || null;
 
@@ -61,7 +62,7 @@ export default function ProductDetailPage() {
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
-  if (isLoading) {
+  if (isInitialLoading) {
     return <ProductDetailSkeleton />;
   }
 
@@ -83,7 +84,7 @@ export default function ProductDetailPage() {
     );
   }
 
-  if (!product) {
+  if (!product && !isLoading && !isPending) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center bg-[var(--color-bg-secondary)]/50 py-16">
         <Container size="narrow">

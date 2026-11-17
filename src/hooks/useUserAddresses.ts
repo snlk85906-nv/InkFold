@@ -10,11 +10,11 @@ export type AddressInput = Omit<Address, "id" | "user_id" | "created_at">;
  * Hook to fetch all saved addresses for the authenticated user.
  */
 export function useUserAddresses() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isAuthInitializing } = useAuth();
 
   return useQuery({
     queryKey: ["user-addresses", user?.id],
-    enabled: isAuthenticated && Boolean(user?.id) && isUUID(user?.id),
+    enabled: !isAuthInitializing && isAuthenticated && Boolean(user?.id) && isUUID(user?.id),
     queryFn: async (): Promise<Address[]> => {
       if (!user?.id || !isUUID(user.id)) return [];
 

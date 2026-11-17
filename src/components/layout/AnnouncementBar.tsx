@@ -132,7 +132,7 @@ export const AnnouncementBar: React.FC = () => {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Fetch Supabase store_settings
-  const { data: homepageConfig } = useStoreSettings<HomepageConfig>("homepage_config");
+  const { data: homepageConfig, isLoading } = useStoreSettings<HomepageConfig>("homepage_config");
   const { data: legacySettings } = useStoreSettings<LegacyAnnouncementConfig>(
     "announcement_bar_config"
   );
@@ -291,6 +291,18 @@ export const AnnouncementBar: React.FC = () => {
     announcementsConfig?.enabled !== undefined
       ? announcementsConfig.enabled
       : legacySettings?.enabled !== false;
+
+  if (isLoading && !homepageConfig) {
+    return (
+      <div
+        role="banner"
+        aria-label="Loading announcements"
+        className="w-full bg-[var(--color-bg-dark)] min-h-[40px] flex items-center justify-center animate-pulse"
+      >
+        <div className="h-2.5 w-48 bg-white/20 rounded-full" />
+      </div>
+    );
+  }
 
   if (!isVisible || !isEnabled || messages.length === 0) {
     return null;

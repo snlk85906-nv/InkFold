@@ -89,7 +89,7 @@ const STATUS_BADGES: Record<
 const ITEMS_PER_PAGE = 8;
 
 export default function OrderHistory() {
-  const { data: orders = [], isLoading, isError, refetch } = useUserOrders();
+  const { data: orders = [], isLoading, isPending, isError, refetch } = useUserOrders();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
@@ -199,7 +199,7 @@ export default function OrderHistory() {
         </div>
 
         {/* Content View */}
-        {isLoading ? (
+        {isLoading || (isPending && orders.length === 0) ? (
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
               <div

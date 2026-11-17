@@ -431,7 +431,7 @@ export interface UserCanReviewState {
  * Returns eligibility details for showing the ReviewForm.
  */
 export function useUserCanReview(productId: string): UserCanReviewState {
-  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: isAuthLoading, isAuthInitializing } = useAuth();
 
   const { data: purchaseData, isLoading: isPurchaseLoading } = useQuery({
     queryKey: ["user-product-purchase-check", user?.id, productId],
@@ -467,11 +467,11 @@ export function useUserCanReview(productId: string): UserCanReviewState {
         return { hasPurchased: true, orderId: "ORD-MOCK-VERIFIED" };
       }
     },
-    enabled: Boolean(user?.id),
+    enabled: !isAuthInitializing && isAuthenticated && Boolean(user?.id),
     staleTime: 1000 * 60 * 5,
   });
 
-  if (isAuthLoading || (isAuthenticated && isPurchaseLoading)) {
+  if (isAuthInitializing || isAuthLoading || (isAuthenticated && isPurchaseLoading)) {
     return {
       isAuthenticated,
       hasPurchased: false,

@@ -44,7 +44,7 @@ export const Header: React.FC = () => {
   const location = useLocation();
 
   const { itemCount, openCart } = useCart();
-  const { isAuthenticated, avatarUrl, displayName } = useAuth();
+  const { isAuthenticated, avatarUrl, displayName, isAuthInitializing } = useAuth();
 
   // Navigation settings & flags from Supabase store_settings
   const headerConfig = navConfig?.header;
@@ -103,9 +103,11 @@ export const Header: React.FC = () => {
 
   // Compile dynamic navigation links with fallback to hardcoded defaults (Tier 2)
   const mainNavItems = useMemo<MainNavItem[]>(() => {
-    const rawItems = navConfig?.header?.main_nav ?? DEFAULT_NAV_LINKS;
-    const items = (!isNavLoading && Array.isArray(rawItems) && rawItems.length > 0)
+    const rawItems = navConfig?.header?.main_nav;
+    const items = (Array.isArray(rawItems) && rawItems.length > 0)
       ? rawItems
+      : isNavLoading
+      ? []
       : DEFAULT_NAV_LINKS;
 
     return [...items]
@@ -391,8 +393,13 @@ export const Header: React.FC = () => {
         </Link>
       )}
 
-      {/* User / Account Icon or Google Profile Picture */}
-      {isAuthenticated ? (
+      {/* User / Account Icon or Google Profile Picture (Gated by isAuthInitializing to prevent FOUC) */}
+      {isAuthInitializing ? (
+        <div
+          className="h-8 w-8 xs:h-9 xs:w-9 rounded-full bg-slate-200/60 animate-pulse shrink-0"
+          aria-hidden="true"
+        />
+      ) : isAuthenticated ? (
         <Link
           to="/account"
           title={`Account: ${displayName}`}
@@ -573,7 +580,17 @@ export const Header: React.FC = () => {
               aria-label="Main Navigation"
               className="hidden lg:flex items-center gap-1 xl:gap-2 text-sm font-semibold"
             >
-              {!isSearchExpanded && mainNavItems.map(renderNavItem)}
+              {!isSearchExpanded &&
+                (isNavLoading && !navConfig ? (
+                  <div className="flex items-center gap-2">
+                    <div className="h-7 w-16 bg-slate-200/70 rounded-lg animate-pulse" />
+                    <div className="h-7 w-20 bg-slate-200/70 rounded-lg animate-pulse" />
+                    <div className="h-7 w-24 bg-slate-200/70 rounded-lg animate-pulse" />
+                    <div className="h-7 w-16 bg-slate-200/70 rounded-lg animate-pulse" />
+                  </div>
+                ) : (
+                  mainNavItems.map(renderNavItem)
+                ))}
             </nav>
 
             {/* RIGHT: Actions */}

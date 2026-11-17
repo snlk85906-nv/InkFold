@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useStoreSettings, useAllStoreSettings } from "@/hooks/useStoreSettings";
 import type { ThemeConfig, TypographyConfig, BrandAssets } from "@/types/storeSettings";
 
 export interface ThemeProviderProps {
@@ -12,6 +12,9 @@ export interface ThemeProviderProps {
  * and injects CSS custom properties onto the document root.
  */
 export function ThemeProvider({ children }: ThemeProviderProps) {
+  // Prime all store settings in a single bulk query (Layer 1 cache priming)
+  useAllStoreSettings();
+
   const { data: themeConfig } = useStoreSettings<ThemeConfig>("theme_config");
   const { data: typographyConfig } = useStoreSettings<TypographyConfig>("typography_config");
   const { data: brandAssets } = useStoreSettings<BrandAssets>("brand_assets");

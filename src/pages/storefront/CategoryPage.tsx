@@ -127,57 +127,6 @@ const FALLBACK_CATEGORY_MAP: Record<string, CategoryWithProductCount> = {
   },
 };
 
-const FALLBACK_CATEGORY_PRODUCTS: Record<string, ProductListItem[]> = {
-  "cervical-devices": [
-    {
-      id: "prod-1",
-      name: "CervicalPro™ Smart Neck Traction Device",
-      slug: "cervicalpro-traction-device",
-      short_description: "Doctor-certified three-way cervical spine decompression for instant relief.",
-      base_price: 1499,
-      compare_at_price: 3999,
-      discount_percentage: 62,
-      primary_image: "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow1.jpg?v=1770526158",
-      secondary_image: "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow2.jpg?v=1770526159",
-      category_id: "cervical-devices",
-      category_name: "Cervical Devices",
-      category_slug: "cervical-devices",
-      stock_quantity: 48,
-      is_in_stock: true,
-      is_featured: true,
-      sales_count: 5240,
-      avg_rating: 4.9,
-      review_count: 1420,
-      tags: ["bestseller", "traction", "doctor-choice"],
-      has_variants: false,
-      created_at: new Date().toISOString(),
-    },
-    {
-      id: "new-3",
-      name: "BioAir™ Inflatable Cervical Traction Collar Pro",
-      slug: "bioair-cervical-traction-collar",
-      short_description: "Triple-tiered pneumatic collar for customizable height stretching.",
-      base_price: 1599,
-      compare_at_price: 2999,
-      discount_percentage: 46,
-      primary_image: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=600&q=80",
-      secondary_image: null,
-      category_id: "cervical-devices",
-      category_name: "Cervical Devices",
-      category_slug: "cervical-devices",
-      stock_quantity: 40,
-      is_in_stock: true,
-      is_featured: false,
-      sales_count: 410,
-      avg_rating: 4.9,
-      review_count: 110,
-      tags: ["new", "traction", "inflatable"],
-      has_variants: false,
-      created_at: new Date().toISOString(),
-    },
-  ],
-};
-
 // ============================================================================
 // URL PARSER & SERIALIZER HELPERS
 // ============================================================================
@@ -293,12 +242,14 @@ export function CategoryPage() {
 
   const queryClient = useQueryClient();
 
-  const { data, isLoading, isError, refetch } = useProducts(
+  const { data, isLoading, isPending, isError, refetch } = useProducts(
     activeFiltersWithCategory,
     page,
     sort,
     DEFAULT_ITEMS_PER_PAGE
   );
+
+  const isInitialLoading = (isLoading || isPending) && !data;
 
   useEffect(() => {
     if (isError) {
@@ -306,16 +257,7 @@ export function CategoryPage() {
     }
   }, [isError]);
 
-  const fallbackList = slug && FALLBACK_CATEGORY_PRODUCTS[slug]
-    ? FALLBACK_CATEGORY_PRODUCTS[slug]
-    : [];
-
-
-  const products = data?.products && data.products.length > 0
-    ? data.products
-    : isLoading || (data && data.totalCount === 0)
-    ? (data?.products || [])
-    : fallbackList;
+  const products = data?.products ?? [];
 
   const totalCount = data?.totalCount ?? (products.length > 0 ? products.length : category.product_count ?? 0);
   const totalPages = data?.totalPages ?? Math.max(1, Math.ceil(totalCount / DEFAULT_ITEMS_PER_PAGE));
@@ -396,14 +338,23 @@ export function CategoryPage() {
                 <span>Doctor-Curated Collection</span>
               </div>
 
-              <h1 className="font-heading text-2xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight">
-                {category.name}
-              </h1>
+              {isCategoryLoading && !categoryData ? (
+                <div className="space-y-2 py-1">
+                  <div className="h-9 sm:h-12 w-64 bg-white/20 rounded-lg animate-pulse" />
+                  <div className="h-4 w-96 max-w-full bg-white/10 rounded-md animate-pulse" />
+                </div>
+              ) : (
+                <>
+                  <h1 className="font-heading text-2xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight">
+                    {category.name}
+                  </h1>
 
-              {category.description && (
-                <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed font-normal">
-                  {category.description}
-                </p>
+                  {category.description && (
+                    <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed font-normal">
+                      {category.description}
+                    </p>
+                  )}
+                </>
               )}
             </div>
 
@@ -415,7 +366,11 @@ export function CategoryPage() {
                 <div>
                   <div className="text-xs font-medium text-slate-300">Catalog Size</div>
                   <div className="font-heading text-lg font-bold text-white">
-                    {totalCount} {totalCount === 1 ? "Product" : "Products"} Available
+                    {isInitialLoading ? (
+                      <div className="h-6 w-28 bg-white/20 rounded-md animate-pulse my-0.5" aria-hidden="true" />
+                    ) : (
+                      `${totalCount} ${totalCount === 1 ? "Product" : "Products"} Available`
+                    )}
                   </div>
                 </div>
               </div>
@@ -509,7 +464,7 @@ export function CategoryPage() {
           <main className="flex-1 min-w-0">
             <ProductGrid
               products={products}
-              isLoading={isLoading}
+              isLoading={isInitialLoading}
               columns={3}
               skeletonCount={6}
               emptyTitle={`No ${category.name} found matching your filters`}
@@ -523,7 +478,7 @@ export function CategoryPage() {
             />
 
             {/* Pagination Controls */}
-            {!isLoading && products.length > 0 && totalPages > 1 && (
+            {!isInitialLoading && products.length > 0 && totalPages > 1 && (
               <div className="mt-12 pt-6 border-t border-slate-200">
                 <Pagination
                   currentPage={page}

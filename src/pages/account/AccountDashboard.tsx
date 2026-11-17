@@ -91,8 +91,8 @@ const STATUS_BADGE_CONFIG: Record<
 
 export default function AccountDashboard() {
   const { user, profile } = useAuth();
-  const { data: orders = [], isLoading: isOrdersLoading } = useUserOrders();
-  const { data: addresses = [] } = useUserAddresses();
+  const { data: orders = [], isLoading: isOrdersLoading, isPending: isOrdersPending } = useUserOrders();
+  const { data: addresses = [], isLoading: isAddressesLoading, isPending: isAddressesPending } = useUserAddresses();
   const stats = useUserOrderStats();
 
   const displayName =
@@ -127,10 +127,16 @@ export default function AccountDashboard() {
                 </span>
               </div>
               <div className="mt-3">
-                <span className="font-heading text-2xl sm:text-3xl font-black text-slate-900">
-                  {stats.totalOrders}
-                </span>
-                <span className="ml-1.5 text-xs text-slate-400">purchases</span>
+                {(isOrdersLoading || isOrdersPending) && orders.length === 0 ? (
+                  <div className="h-8 w-16 rounded-md bg-slate-200/60 animate-pulse my-0.5" />
+                ) : (
+                  <>
+                    <span className="font-heading text-2xl sm:text-3xl font-black text-slate-900">
+                      {stats.totalOrders}
+                    </span>
+                    <span className="ml-1.5 text-xs text-slate-400">purchases</span>
+                  </>
+                )}
               </div>
             </div>
 
@@ -145,9 +151,13 @@ export default function AccountDashboard() {
                 </span>
               </div>
               <div className="mt-3">
-                <span className="font-heading text-2xl sm:text-3xl font-black text-slate-900">
-                  {formatPrice(stats.totalSpent)}
-                </span>
+                {(isOrdersLoading || isOrdersPending) && orders.length === 0 ? (
+                  <div className="h-8 w-24 rounded-md bg-slate-200/60 animate-pulse my-0.5" />
+                ) : (
+                  <span className="font-heading text-2xl sm:text-3xl font-black text-slate-900">
+                    {formatPrice(stats.totalSpent)}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -162,10 +172,16 @@ export default function AccountDashboard() {
                 </span>
               </div>
               <div className="mt-3">
-                <span className="font-heading text-2xl sm:text-3xl font-black text-slate-900">
-                  {stats.pendingOrdersCount}
-                </span>
-                <span className="ml-1.5 text-xs text-slate-400">in progress</span>
+                {(isOrdersLoading || isOrdersPending) && orders.length === 0 ? (
+                  <div className="h-8 w-16 rounded-md bg-slate-200/60 animate-pulse my-0.5" />
+                ) : (
+                  <>
+                    <span className="font-heading text-2xl sm:text-3xl font-black text-slate-900">
+                      {stats.pendingOrdersCount}
+                    </span>
+                    <span className="ml-1.5 text-xs text-slate-400">in progress</span>
+                  </>
+                )}
               </div>
             </div>
 
@@ -180,10 +196,16 @@ export default function AccountDashboard() {
                 </span>
               </div>
               <div className="mt-3">
-                <span className="font-heading text-2xl sm:text-3xl font-black text-slate-900">
-                  {addresses.length}
-                </span>
-                <span className="ml-1.5 text-xs text-slate-400">locations</span>
+                {(isAddressesLoading || isAddressesPending) && addresses.length === 0 ? (
+                  <div className="h-8 w-16 rounded-md bg-slate-200/60 animate-pulse my-0.5" />
+                ) : (
+                  <>
+                    <span className="font-heading text-2xl sm:text-3xl font-black text-slate-900">
+                      {addresses.length}
+                    </span>
+                    <span className="ml-1.5 text-xs text-slate-400">locations</span>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -212,7 +234,7 @@ export default function AccountDashboard() {
               )}
             </div>
 
-            {isOrdersLoading ? (
+            {isOrdersLoading || (isOrdersPending && orders.length === 0) ? (
               <div className="py-12 flex flex-col items-center justify-center gap-3">
                 <div className="h-8 w-8 animate-spin rounded-full border-4 border-emerald-500/20 border-t-emerald-600" />
                 <span className="text-xs font-medium text-slate-400">Loading orders...</span>

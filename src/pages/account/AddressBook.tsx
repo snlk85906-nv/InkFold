@@ -86,7 +86,7 @@ const addressSchema = z.object({
 type AddressFormValues = z.infer<typeof addressSchema>;
 
 export default function AddressBook() {
-  const { data: addresses = [], isLoading, isError, refetch } = useUserAddresses();
+  const { data: addresses = [], isLoading, isPending, isError, refetch } = useUserAddresses();
   const { mutateAsync: addAddress, isPending: isAdding } = useAddAddress();
 
   const { mutateAsync: updateAddress, isPending: isUpdating } = useUpdateAddress();
@@ -232,7 +232,7 @@ export default function AddressBook() {
       />
 
       <div>
-        {isLoading ? (
+        {isLoading || (isPending && addresses.length === 0) ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse">
             {[1, 2].map((i) => (
               <div

@@ -105,7 +105,8 @@ export function useCategories() {
           .eq("is_active", true)
           .order("sort_order", { ascending: true });
 
-        if (error || !categories || categories.length === 0) {
+        if (error) {
+          console.warn("[useCategories] Failed to fetch categories, using fallback:", error);
           return FALLBACK_CATEGORIES;
         }
 

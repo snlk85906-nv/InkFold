@@ -227,7 +227,8 @@ export function useProducts(
 
       const { data, count, error } = await query;
 
-      if (error || !data || data.length === 0) {
+      if (error) {
+        console.warn("[useProducts] Database query error, using offline fallback:", error);
         return searchFallbackCatalog("", filters, page, sort, limit);
       }
 
@@ -257,6 +258,7 @@ export function useProducts(
 export function useProduct(slug: string | undefined) {
   return useQuery({
     queryKey: queryKeys.products.detail(slug || ""),
+    enabled: Boolean(slug),
     queryFn: async (): Promise<ProductDetail | null> => {
       if (!slug) return null;
 
@@ -425,7 +427,8 @@ export function useFeaturedProducts(limit = 8) {
           .order("sales_count", { ascending: false })
           .limit(limit);
 
-        if (error || !data || data.length === 0) {
+        if (error) {
+          console.warn("[useFeaturedProducts] Supabase error, using fallback catalog:", error);
           return FALLBACK_CATALOG_PRODUCTS.filter((p) => p.is_featured).slice(0, limit);
         }
 
@@ -462,7 +465,8 @@ export function useNewArrivals(limit = 8) {
           .order("created_at", { ascending: false })
           .limit(limit);
 
-        if (error || !data || data.length === 0) {
+        if (error) {
+          console.warn("[useNewArrivals] Supabase error, using fallback catalog:", error);
           return FALLBACK_CATALOG_PRODUCTS.slice(0, limit);
         }
 

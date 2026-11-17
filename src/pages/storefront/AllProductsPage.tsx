@@ -29,197 +29,6 @@ import type { ProductFilterState, ProductSortOption, ProductListItem } from "@/t
 
 
 // ============================================================================
-// FALLBACK CATALOG DATA (Ensures instant visual WOW before DB seeding)
-// ============================================================================
-
-const FALLBACK_ALL_PRODUCTS: ProductListItem[] = [
-  {
-    id: "prod-1",
-    name: "CervicalPro™ Smart Neck Traction Device",
-    slug: "cervicalpro-traction-device",
-    short_description: "Doctor-certified three-way cervical spine decompression for instant relief.",
-    base_price: 1499,
-    compare_at_price: 3999,
-    discount_percentage: 62,
-    primary_image: "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow1.jpg?v=1770526158",
-    secondary_image: "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow2.jpg?v=1770526159",
-    category_id: "cervical-devices",
-    category_name: "Cervical Devices",
-    category_slug: "cervical-devices",
-    stock_quantity: 48,
-    is_in_stock: true,
-    is_featured: true,
-    sales_count: 5240,
-    avg_rating: 4.9,
-    review_count: 1420,
-    tags: ["bestseller", "traction", "doctor-choice"],
-    has_variants: false,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(),
-  },
-  {
-    id: "prod-2",
-    name: "SpineAlign™ Ergonomic Memory Foam Lumbar Support",
-    slug: "spinealign-lumbar-support",
-    short_description: "Anatomical lumbar curve cushion engineered for all-day office comfort.",
-    base_price: 1299,
-    compare_at_price: 2499,
-    discount_percentage: 48,
-    primary_image: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600&q=80",
-    secondary_image: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=600&q=80",
-    category_id: "lumbar-support",
-    category_name: "Lumbar Support",
-    category_slug: "lumbar-support",
-    stock_quantity: 32,
-    is_in_stock: true,
-    is_featured: true,
-    sales_count: 3180,
-    avg_rating: 4.8,
-    review_count: 890,
-    tags: ["lumbar", "ergonomic", "office"],
-    has_variants: false,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 12).toISOString(),
-  },
-  {
-    id: "prod-3",
-    name: "DeepRelief™ Percussion Muscle Massage Gun",
-    slug: "deeprelief-massage-gun",
-    short_description: "High-torque brushless motor delivering deep tissue relief in 6 speed levels.",
-    base_price: 2499,
-    compare_at_price: 4999,
-    discount_percentage: 50,
-    primary_image: "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?w=600&q=80",
-    secondary_image: null,
-    category_id: "massage-tools",
-    category_name: "Massage & Recovery",
-    category_slug: "massage-tools",
-    stock_quantity: 19,
-    is_in_stock: true,
-    is_featured: true,
-    sales_count: 2490,
-    avg_rating: 4.9,
-    review_count: 640,
-    tags: ["massage", "recovery", "bestseller"],
-    has_variants: false,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 15).toISOString(),
-  },
-  {
-    id: "prod-4",
-    name: "TheraCurve™ Orthopedic Cervical Contour Pillow",
-    slug: "theracurve-orthopedic-pillow",
-    short_description: "Cooling gel memory foam pillow for optimal spinal alignment during sleep.",
-    base_price: 1899,
-    compare_at_price: 3499,
-    discount_percentage: 45,
-    primary_image: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=600&q=80",
-    secondary_image: null,
-    category_id: "ergonomic-pillows",
-    category_name: "Ergonomic Pillows",
-    category_slug: "ergonomic-pillows",
-    stock_quantity: 26,
-    is_in_stock: true,
-    is_featured: true,
-    sales_count: 4120,
-    avg_rating: 4.9,
-    review_count: 910,
-    tags: ["pillow", "sleep", "cervical"],
-    has_variants: false,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 18).toISOString(),
-  },
-  {
-    id: "prod-5",
-    name: "PosturePro™ Clavicle Support & Posture Corrector",
-    slug: "posturepro-posture-corrector",
-    short_description: "Breathable, adjustable upper back brace for slouch prevention.",
-    base_price: 999,
-    compare_at_price: 1999,
-    discount_percentage: 50,
-    primary_image: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=600&q=80",
-    secondary_image: null,
-    category_id: "posture-correctors",
-    category_name: "Posture Correctors",
-    category_slug: "posture-correctors",
-    stock_quantity: 55,
-    is_in_stock: true,
-    is_featured: true,
-    sales_count: 3890,
-    avg_rating: 4.7,
-    review_count: 520,
-    tags: ["posture", "brace"],
-    has_variants: false,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 20).toISOString(),
-  },
-  {
-    id: "prod-6",
-    name: "ThermaRoll™ Heated Vibrating Neck Roller",
-    slug: "thermaroll-heated-neck-roller",
-    short_description: "Infrared heat combined with dual rotating acupressure rollers.",
-    base_price: 1699,
-    compare_at_price: 2999,
-    discount_percentage: 43,
-    primary_image: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=600&q=80",
-    secondary_image: null,
-    category_id: "massage-tools",
-    category_name: "Massage & Recovery",
-    category_slug: "massage-tools",
-    stock_quantity: 14,
-    is_in_stock: true,
-    is_featured: true,
-    sales_count: 1450,
-    avg_rating: 4.8,
-    review_count: 340,
-    tags: ["heated", "roller", "massage"],
-    has_variants: false,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 22).toISOString(),
-  },
-  {
-    id: "prod-7",
-    name: "UltraPulse™ Micro-Current EMS Neck Massager",
-    slug: "ultrapulse-ems-neck-massager",
-    short_description: "Gentle electrical muscle stimulation with constant 42°C heating.",
-    base_price: 2199,
-    compare_at_price: 3999,
-    discount_percentage: 45,
-    primary_image: "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?w=600&q=80",
-    secondary_image: null,
-    category_id: "massage-tools",
-    category_name: "Massage & Recovery",
-    category_slug: "massage-tools",
-    stock_quantity: 25,
-    is_in_stock: true,
-    is_featured: false,
-    sales_count: 340,
-    avg_rating: 4.9,
-    review_count: 84,
-    tags: ["new", "ems", "microcurrent"],
-    has_variants: false,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "prod-8",
-    name: "ThermaHeat™ Infrared Lumbar Decompression Belt",
-    slug: "thermaheat-infrared-lumbar-belt",
-    short_description: "Pneumatic air column expansion paired with far-infrared soothing therapy.",
-    base_price: 1799,
-    compare_at_price: 3299,
-    discount_percentage: 45,
-    primary_image: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600&q=80",
-    secondary_image: null,
-    category_id: "lumbar-support",
-    category_name: "Lumbar Support",
-    category_slug: "lumbar-support",
-    stock_quantity: 30,
-    is_in_stock: true,
-    is_featured: false,
-    sales_count: 220,
-    avg_rating: 4.8,
-    review_count: 62,
-    tags: ["new", "infrared", "lumbar"],
-    has_variants: false,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
-  },
-];
-
-// ============================================================================
 // URL PARSER & SERIALIZER HELPERS
 // ============================================================================
 
@@ -317,12 +126,14 @@ export function AllProductsPage() {
   const queryClient = useQueryClient();
 
   // Fetch paginated products from Supabase Query Hook
-  const { data, isLoading, isError, refetch } = useProducts(
+  const { data, isLoading, isPending, isError, refetch } = useProducts(
     filters,
     page,
     sort,
     DEFAULT_ITEMS_PER_PAGE
   );
+
+  const isInitialLoading = (isLoading || isPending) && !data;
 
   useEffect(() => {
     if (isError) {
@@ -330,11 +141,7 @@ export function AllProductsPage() {
     }
   }, [isError]);
 
-  const products = data?.products && data.products.length > 0
-    ? data.products
-    : isLoading || (data && data.totalCount === 0)
-    ? (data?.products || [])
-    : FALLBACK_ALL_PRODUCTS;
+  const products = data?.products ?? [];
 
 
   const totalCount = data?.totalCount ?? (products.length > 0 ? products.length : 0);
@@ -410,7 +217,11 @@ export function AllProductsPage() {
               </p>
             </div>
             <div className="text-xs font-semibold text-[var(--color-text-secondary)]">
-              Showing {totalCount} {totalCount === 1 ? "Product" : "Products"}
+              {isInitialLoading ? (
+                <div className="h-4 w-28 bg-slate-200/70 rounded-md animate-pulse" aria-hidden="true" />
+              ) : (
+                `Showing ${totalCount} ${totalCount === 1 ? "Product" : "Products"}`
+              )}
             </div>
           </div>
         </Container>
@@ -514,7 +325,7 @@ export function AllProductsPage() {
           <main className="flex-1 min-w-0">
             <ProductGrid
               products={products}
-              isLoading={isLoading}
+              isLoading={isInitialLoading}
               columns={3}
               skeletonCount={6}
               emptyTitle="No matching products found"

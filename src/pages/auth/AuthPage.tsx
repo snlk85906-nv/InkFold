@@ -27,6 +27,7 @@ export function AuthPage({ initialStep }: AuthPageProps) {
     user,
     profile,
     isLoading,
+    isAuthInitializing,
     error,
     clearError,
     isAuthenticated,
@@ -55,29 +56,27 @@ export function AuthPage({ initialStep }: AuthPageProps) {
     }
   }, [targetDestination, setRedirectUrl]);
 
-  // Set initial step if specified by route (e.g. /link-phone)
+  // Set initial step if specified by route (e.g. /link-phone) once auth initialization finishes
   useEffect(() => {
+    if (isAuthInitializing) return;
     if (initialStep) {
       setStep(initialStep);
     } else if (step === "idle") {
       setStep("choosing");
     }
-  }, [initialStep, step, setStep]);
+  }, [initialStep, step, setStep, isAuthInitializing]);
 
-  // If already authenticated with verified phone, redirect to target
+  // If already authenticated with verified phone, redirect to target immediately
   useEffect(() => {
-    if (isAuthenticated && step === "authenticated") {
+    if (!isAuthInitializing && isAuthenticated && step === "authenticated") {
       const destination =
         sessionStorage.getItem("cervicalpro_auth_redirect_url") ||
         redirectUrl ||
         "/";
-      const timer = setTimeout(() => {
-        sessionStorage.removeItem("cervicalpro_auth_redirect_url");
-        navigate(destination, { replace: true });
-      }, 500);
-      return () => clearTimeout(timer);
+      sessionStorage.removeItem("cervicalpro_auth_redirect_url");
+      navigate(destination, { replace: true });
     }
-  }, [isAuthenticated, step, redirectUrl, navigate]);
+  }, [isAuthenticated, step, redirectUrl, navigate, isAuthInitializing]);
 
   // Action Handlers
   const handleContinuePhone = async (phoneDigits: string) => {
@@ -126,6 +125,17 @@ export function AuthPage({ initialStep }: AuthPageProps) {
 
   // Determine current active step
   const currentStep = initialStep || step;
+
+  if (isAuthInitializing) {
+    return (
+      <div className="min-h-[85vh] bg-gradient-to-b from-slate-50 via-slate-50/50 to-white flex items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-9 w-9 animate-spin rounded-full border-4 border-emerald-500/20 border-t-emerald-600" />
+          <span className="text-xs font-semibold text-slate-500">Verifying session...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[85vh] bg-gradient-to-b from-slate-50 via-slate-50/50 to-white flex items-center justify-center px-4 py-12 sm:px-6 lg:px-8">

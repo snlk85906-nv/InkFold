@@ -38,6 +38,7 @@ export interface AuthState {
   profile: Profile | null;
   session: Session | null;
   isLoading: boolean;
+  isAuthInitializing: boolean;
   error: string | null;
   phone: string;
   otpAttempts: number;

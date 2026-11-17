@@ -116,7 +116,7 @@ export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
   const { items, itemCount, subtotal, savings, total, summary, appliedCoupon, clearCart } =
     useCart();
-  const { user, profile, isAuthenticated } = useAuth();
+  const { user, profile, isAuthenticated, isAuthInitializing } = useAuth();
   const { checkoutSettings, isLoading: isSettingsLoading } = useCheckoutSettings();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -133,10 +133,10 @@ export const CheckoutPage: React.FC = () => {
 
   // Checkout Gating: If not authenticated and guest checkout is disabled, open CheckoutAuthGate
   useEffect(() => {
-    if (!isSettingsLoading && !isAuthenticated && !checkoutSettings.guest_checkout_enabled) {
+    if (!isAuthInitializing && !isSettingsLoading && !isAuthenticated && !checkoutSettings.guest_checkout_enabled) {
       setShowAuthGateModal(true);
     }
-  }, [isSettingsLoading, isAuthenticated, checkoutSettings.guest_checkout_enabled]);
+  }, [isAuthInitializing, isSettingsLoading, isAuthenticated, checkoutSettings.guest_checkout_enabled]);
 
   // Redirect if cart is empty
   useEffect(() => {

@@ -21,10 +21,10 @@ export function AdminProtectedRoute({
   unauthorizedRedirectTo = "/",
   unauthenticatedRedirectTo = "/login",
 }: AdminProtectedRouteProps) {
-  const { isAuthenticated, profile, isLoading } = useAuth();
+  const { isAuthenticated, profile, isLoading, isAuthInitializing } = useAuth();
   const location = useLocation();
 
-  if (isLoading) {
+  if (isAuthInitializing || isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <div className="flex flex-col items-center gap-4 rounded-xl bg-white p-8 shadow-sm">

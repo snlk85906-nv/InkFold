@@ -107,7 +107,7 @@ export default function OrderDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data: order, isLoading, isError, refetch } = useUserOrder(id);
+  const { data: order, isLoading, isPending, isError, refetch } = useUserOrder(id);
   const { mutateAsync: requestRefund, isPending: isRefundPending } =
     useRequestOrderRefund();
 
@@ -174,7 +174,7 @@ export default function OrderDetail() {
     { label: order?.order_number || "Order Details", current: true },
   ];
 
-  if (isLoading) {
+  if (isLoading || (isPending && !order)) {
     return (
       <AccountLayout activeTab="orders" breadcrumbItems={breadcrumbs}>
         <div className="space-y-6 animate-pulse">

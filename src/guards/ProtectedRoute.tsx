@@ -19,10 +19,10 @@ export function ProtectedRoute({
   children,
   redirectTo = "/login",
 }: ProtectedRouteProps) {
-  const { user, profile, isLoading, isAuthenticated } = useAuth();
+  const { user, profile, isLoading, isAuthInitializing, isAuthenticated } = useAuth();
   const location = useLocation();
 
-  if (isLoading) {
+  if (isAuthInitializing || isLoading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="flex flex-col items-center gap-4">
