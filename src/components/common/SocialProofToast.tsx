@@ -145,18 +145,18 @@ export const SocialProofToast: React.FC<SocialProofToastProps> = ({
   const { visible: isStickyBarVisible, height: stickyBarHeight } = useStickyBuyBar();
   const config = croConfig?.social_proof_toast;
 
-  // Responsive mobile viewport tracking (< 768px matches tablet/mobile breakpoint)
-  const [isMobile, setIsMobile] = useState<boolean>(() => {
+  // Responsive laptop/desktop screen tracking (>= 1024px for laptops & desktops only)
+  const [isLaptopScreen, setIsLaptopScreen] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
-    return window.innerWidth < 768;
+    return window.innerWidth >= 1024;
   });
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const mql = window.matchMedia("(max-width: 767px)");
+    const mql = window.matchMedia("(min-width: 1024px)");
     const handleMediaChange = (e: MediaQueryListEvent) => {
-      setIsMobile(e.matches);
+      setIsLaptopScreen(e.matches);
     };
 
     if (mql.addEventListener) {
@@ -166,7 +166,7 @@ export const SocialProofToast: React.FC<SocialProofToastProps> = ({
     }
 
     const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
+      setIsLaptopScreen(window.innerWidth >= 1024);
     };
     window.addEventListener("resize", handleResize);
     window.addEventListener("orientationchange", handleResize);
@@ -205,7 +205,7 @@ export const SocialProofToast: React.FC<SocialProofToastProps> = ({
   }, [currentIndex]);
 
   useEffect(() => {
-    if (!isEnabled || isLoading || isDismissed || messages.length === 0) {
+    if (!isLaptopScreen || !isEnabled || isLoading || isDismissed || messages.length === 0) {
       return;
     }
 
@@ -248,7 +248,7 @@ export const SocialProofToast: React.FC<SocialProofToastProps> = ({
       clearTimeout(initialDelay);
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [isEnabled, isLoading, isDismissed, intervalMs, displayDurationMs, randomize, messages.length]);
+  }, [isLaptopScreen, isEnabled, isLoading, isDismissed, intervalMs, displayDurationMs, randomize, messages.length]);
 
   const current = messages[currentIndex] || messages[0];
 
@@ -262,29 +262,25 @@ export const SocialProofToast: React.FC<SocialProofToastProps> = ({
     );
   }, [current, productsData?.products]);
 
+  // Strictly show only on laptops & desktops (>= 1024px)
+  if (!isLaptopScreen) return null;
   if (!isEnabled && !isLoading) return null;
   if (isDismissed || messages.length === 0 || !current) return null;
 
-  // Whenever the StickyBuyBar appears on mobile devices, hide the social proof card
-  const isHiddenOnMobileByStickyBar = isStickyBarVisible && isMobile;
-  const isEffectiveVisible = isVisible && !isHiddenOnMobileByStickyBar;
-
-  // On desktop, keep responsive and elevate above StickyBuyBar when it is visible
+  // On laptop/desktop, elevate above StickyBuyBar when it is visible
   const effectiveStickyHeight = stickyBarHeight > 0 ? stickyBarHeight : 76;
-  const desktopBottomStyle =
-    !isMobile && isStickyBarVisible
-      ? { bottom: `${effectiveStickyHeight + 24}px` }
-      : undefined;
+  const desktopBottomStyle = isStickyBarVisible
+    ? { bottom: `${effectiveStickyHeight + 24}px` }
+    : undefined;
 
   return (
     <div
       style={desktopBottomStyle}
       className={cn(
-        "fixed bottom-4 left-4 z-40 w-[calc(100vw-2rem)] max-w-[340px] sm:w-auto sm:max-w-sm sm:bottom-6 sm:left-6 rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-3 shadow-2xl transition-all duration-300 ease-out",
-        isEffectiveVisible
+        "hidden lg:block fixed bottom-6 left-6 z-40 max-w-sm rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-3 shadow-2xl transition-all duration-300 ease-out",
+        isVisible
           ? "opacity-100 translate-y-0 pointer-events-auto"
           : "opacity-0 translate-y-4 pointer-events-none",
-        isStickyBarVisible && "max-md:opacity-0 max-md:pointer-events-none max-md:invisible max-md:translate-y-4 max-md:hidden",
         className
       )}
       role="status"

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
   ShoppingCart,
@@ -38,10 +39,15 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
   const { addItem, openCart } = useCart();
   const { isAuthenticated } = useAuth();
   const barRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
   const [isBuyingNow, setIsBuyingNow] = useState(false);
   const [showAuthGate, setShowAuthGate] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const displayPrice = price ?? product.base_price;
   const displayCompareAt = compareAtPrice ?? product.compare_at_price;
@@ -203,11 +209,11 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
     executeBuyNow();
   };
 
-  return (
+  const barContent = (
     <div
       ref={barRef}
       className={cn(
-        "fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 py-2.5 sm:py-3 shadow-2xl transition-all duration-300 transform",
+        "fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200/90 py-2.5 sm:py-3 pb-[max(0.625rem,env(safe-area-inset-bottom,0.625rem))] sm:pb-3 shadow-2xl transition-all duration-300 transform",
         isVisible
           ? "translate-y-0 opacity-100"
           : "translate-y-full opacity-0 pointer-events-none",
@@ -350,6 +356,12 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
       />
     </div>
   );
+
+  if (!mounted || typeof document === "undefined") {
+    return null;
+  }
+
+  return createPortal(barContent, document.body);
 };
 
 export default StickyBuyBar;
