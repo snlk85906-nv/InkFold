@@ -141,7 +141,7 @@ export const OrderConfirmationPage: React.FC = () => {
     <div className="min-h-screen bg-[var(--color-bg-secondary)]/60 pb-20 pt-6 sm:pt-10">
       <SEOHead
         title={`Order Confirmed #${orderNumber}`}
-        description="Your Cervical Pro order has been successfully placed. View tracking updates, order summary, and estimated delivery timeline."
+        description="Your NETRAVA order has been successfully placed. View tracking updates, order summary, and estimated delivery timeline."
         canonicalPath="/order-confirmation"
         noIndex={true}
       />

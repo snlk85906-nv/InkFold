@@ -44,7 +44,7 @@ const FALLBACK_CATEGORY_MAP: Record<string, CategoryWithProductCount> = {
     parent_id: null,
     sort_order: 1,
     is_active: true,
-    meta_title: "Cervical Devices & Traction Stretchers — Cervical Pro",
+    meta_title: "Cervical Devices & Traction Stretchers — NETRAVA",
     meta_description: "Shop doctor-recommended cervical traction collars and neck curve stretchers for instant pain relief.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -59,7 +59,7 @@ const FALLBACK_CATEGORY_MAP: Record<string, CategoryWithProductCount> = {
     parent_id: null,
     sort_order: 2,
     is_active: true,
-    meta_title: "Posture Correctors & Upper Back Braces — Cervical Pro",
+    meta_title: "Posture Correctors & Upper Back Braces — NETRAVA",
     meta_description: "Rebuild natural thoracic and cervical posture effortlessly with ergonomic aligners.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -74,7 +74,7 @@ const FALLBACK_CATEGORY_MAP: Record<string, CategoryWithProductCount> = {
     parent_id: null,
     sort_order: 3,
     is_active: true,
-    meta_title: "Deep Tissue Massage Guns & Recovery Rollers — Cervical Pro",
+    meta_title: "Deep Tissue Massage Guns & Recovery Rollers — NETRAVA",
     meta_description: "Accelerate myofascial recovery and ease shoulder knots with percussion massage tools.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -89,7 +89,7 @@ const FALLBACK_CATEGORY_MAP: Record<string, CategoryWithProductCount> = {
     parent_id: null,
     sort_order: 4,
     is_active: true,
-    meta_title: "Ergonomic Lumbar Support Cushions & Belts — Cervical Pro",
+    meta_title: "Ergonomic Lumbar Support Cushions & Belts — NETRAVA",
     meta_description: "Shield your lower back and lumbar vertebrae from desk fatigue and sitting compression.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -104,7 +104,7 @@ const FALLBACK_CATEGORY_MAP: Record<string, CategoryWithProductCount> = {
     parent_id: null,
     sort_order: 5,
     is_active: true,
-    meta_title: "Contour Cervical Memory Foam Pillows — Cervical Pro",
+    meta_title: "Contour Cervical Memory Foam Pillows — NETRAVA",
     meta_description: "Sleep in perfect spinal alignment and wake up free from morning neck stiffness.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -119,7 +119,7 @@ const FALLBACK_CATEGORY_MAP: Record<string, CategoryWithProductCount> = {
     parent_id: null,
     sort_order: 6,
     is_active: true,
-    meta_title: "Orthopedic Wellness & Stretching Accessories — Cervical Pro",
+    meta_title: "Orthopedic Wellness & Stretching Accessories — NETRAVA",
     meta_description: "Clinical accessories engineered for whole-body joint and posture wellness.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -304,7 +304,7 @@ export function CategoryPage() {
         description={
           category.meta_description ||
           category.description ||
-          `Browse doctor-approved ${category.name} products at Cervical Pro with free shipping and 30-day money-back guarantee.`
+          `Browse doctor-approved ${category.name} products at NETRAVA with free shipping and 30-day money-back guarantee.`
         }
         canonicalPath={`/category/${category.slug}`}
       />

@@ -761,7 +761,7 @@ export function IntegrationsTab() {
             </label>
             <input
               type="email"
-              placeholder="logistics@cervicalpro.in"
+              placeholder="logistics@netrava.in"
               value={integrations.shiprocket.email}
               onChange={(e) =>
                 setIntegrations((prev) => ({

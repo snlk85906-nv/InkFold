@@ -145,7 +145,7 @@ export const TrackOrderPage: React.FC = () => {
     <div className="min-h-screen bg-[var(--color-bg-secondary)]/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
         title="Track Your Order"
-        description="Check real-time shipping status, courier partner tracking numbers, and delivery updates for your Cervical Pro order."
+        description="Check real-time shipping status, courier partner tracking numbers, and delivery updates for your NETRAVA order."
         canonicalPath="/track"
       />
 

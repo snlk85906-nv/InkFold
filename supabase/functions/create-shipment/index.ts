@@ -81,7 +81,7 @@ serve(async (req: Request) => {
               date: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(),
               status: "Picked Up",
               activity: "Shipment picked up by courier driver",
-              location: "Cervical Pro Warehouse, Mumbai",
+              location: "NETRAVA Warehouse, Mumbai",
             },
           ],
         },
@@ -92,7 +92,7 @@ serve(async (req: Request) => {
     if (action === "generate_label") {
       return jsonResponse({
         success: true,
-        labelUrl: `https://cervicalpro.com/api/shipping-label/${shipmentId || "sample"}.pdf`,
+        labelUrl: `https://netrava.com/api/shipping-label/${shipmentId || "sample"}.pdf`,
       });
     }
 

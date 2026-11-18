@@ -107,7 +107,7 @@ export default function AccountDashboard() {
     <AccountLayout activeTab="dashboard">
       <SEOHead
         title="Account Dashboard"
-        description="Manage your Cervical Pro orders, shipping addresses, and personal profile."
+        description="Manage your NETRAVA orders, shipping addresses, and personal profile."
         canonicalPath="/account"
         noIndex={true}
       />

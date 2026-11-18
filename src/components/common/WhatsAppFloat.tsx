@@ -13,7 +13,7 @@ export interface WhatsAppFloatProps {
 
 export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
   className,
-  defaultMessage = "Hi CervicalPro Team! I have a question about your cervical traction devices and posture correctors.",
+  defaultMessage = "Hi NETRAVA Team! I have a question about your products.",
 }) => {
   const [isTooltipOpen, setIsTooltipOpen] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);

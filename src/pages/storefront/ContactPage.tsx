@@ -110,7 +110,7 @@ export const ContactPage: React.FC = () => {
         title={pageData?.meta_title || "Contact Us & Customer Support"}
         description={
           pageData?.meta_description ||
-          "Get in touch with Cervical Pro's orthopedic support team for orders, product sizing assistance, and 30-day money-back guarantee inquiries."
+          "Get in touch with NETRAVA's support team for orders, product sizing assistance, and 30-day money-back guarantee inquiries."
         }
         canonicalPath="/contact"
       />

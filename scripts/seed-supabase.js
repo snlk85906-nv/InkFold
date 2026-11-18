@@ -1,5 +1,5 @@
 /**
- * Cervical Pro — Complete Supabase Data Seeder
+ * NETRAVA — Complete Supabase Data Seeder
  * Run via: node scripts/seed-supabase.js
  */
 
@@ -456,11 +456,11 @@ const STORE_SETTINGS = [
   {
     key: "store_info",
     value: {
-      store_name: "Cervical Pro",
-      tagline: "Orthopedic Tech",
-      legal_name: "CervicalPro Healthcare Pvt. Ltd.",
-      contact_email: "support@cervicalpro.in",
-      support_email: "help@cervicalpro.in",
+      store_name: "NETRAVA",
+      tagline: "THE TECH OF BUYING",
+      legal_name: "NETRAVA Tech Pvt. Ltd.",
+      contact_email: "support@netrava.in",
+      support_email: "help@netrava.in",
       contact_phone: "+91-9876543210",
       whatsapp_number: "919876543210",
       whatsapp_prefilled_message: "Hi! I need help with my order",
@@ -473,10 +473,10 @@ const STORE_SETTINGS = [
         country: "India"
       },
       social_links: {
-        instagram: "https://instagram.com/cervicalpro",
-        facebook: "https://facebook.com/cervicalpro",
-        twitter: "https://twitter.com/cervicalpro",
-        youtube: "https://youtube.com/@cervicalpro",
+        instagram: "https://instagram.com/netrava",
+        facebook: "https://facebook.com/netrava",
+        twitter: "https://twitter.com/netrava",
+        youtube: "https://youtube.com/@netrava",
         linkedin: "",
         pinterest: ""
       },
@@ -733,7 +733,7 @@ const STORE_SETTINGS = [
       default_description: "Shop clinically-tested cervical traction devices, posture correctors & therapeutic massage tools. Doctor-recommended. Free shipping on orders above ₹999.",
       default_keywords: ["cervical traction", "neck pain relief", "posture corrector", "cervical pillow", "orthopedic devices"],
       og_defaults: {
-        site_name: "Cervical Pro",
+        site_name: "NETRAVA",
         type: "website",
         image: "",
         image_width: 1200,
@@ -742,7 +742,7 @@ const STORE_SETTINGS = [
       },
       twitter: {
         card_type: "summary_large_image",
-        site_handle: "@cervicalpro",
+        site_handle: "@netrava",
         creator_handle: ""
       },
       robots: {
@@ -752,8 +752,8 @@ const STORE_SETTINGS = [
       },
       structured_data: {
         organization: {
-          name: "CervicalPro Healthcare Pvt. Ltd.",
-          url: "https://cervicalpro.in",
+          name: "NETRAVA Tech Pvt. Ltd.",
+          url: "https://netrava.in",
           logo: "",
           contact_type: "customer service",
           telephone: "+91-9876543210",
@@ -768,7 +768,7 @@ const STORE_SETTINGS = [
           price_range: "₹₹"
         }
       },
-      canonical_base_url: "https://cervicalpro.in"
+      canonical_base_url: "https://netrava.in"
     }
   },
   {

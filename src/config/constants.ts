@@ -6,12 +6,12 @@
  */
 
 // Application Branding & Metadata
-export const DEFAULT_APP_NAME = "Cervical Pro";
-export const DEFAULT_APP_SHORT_NAME = "CervicalPro";
-export const DEFAULT_APP_TAGLINE = "Multi-Product D2C Orthopedic Wellness Platform";
+export const DEFAULT_APP_NAME = "NETRAVA";
+export const DEFAULT_APP_SHORT_NAME = "NETRAVA";
+export const DEFAULT_APP_TAGLINE = "THE TECH OF BUYING";
 export const DEFAULT_APP_DESCRIPTION =
-  "Relieve neck pain, restore posture, and live comfortably with clinically engineered cervical and orthopedic wellness solutions.";
-export const DEFAULT_APP_URL = import.meta.env.VITE_APP_URL || "https://cervicalpro.com";
+  "Experience the tech of buying with premium quality products, instant comfort, and free shipping across India.";
+export const DEFAULT_APP_URL = import.meta.env.VITE_APP_URL || "https://netrava.com";
 
 // Currency & Locale
 export const DEFAULT_CURRENCY = {
@@ -108,7 +108,7 @@ export const DEFAULT_CRO_CONFIG = {
 
 // Customer Support & Contact Info
 export const DEFAULT_SUPPORT_INFO = {
-  email: "support@cervicalpro.com",
+  email: "support@netrava.com",
   phone: "+91 98765 43210",
   whatsapp: "+91 98765 43210",
   whatsappUrl: "https://wa.me/919876543210",
@@ -118,10 +118,10 @@ export const DEFAULT_SUPPORT_INFO = {
 
 // Social Media Links
 export const DEFAULT_SOCIAL_LINKS = {
-  instagram: "https://instagram.com/cervicalpro",
-  facebook: "https://facebook.com/cervicalpro",
-  youtube: "https://youtube.com/@cervicalpro",
-  twitter: "https://twitter.com/cervicalpro",
+  instagram: "https://instagram.com/netrava",
+  facebook: "https://facebook.com/netrava",
+  youtube: "https://youtube.com/@netrava",
+  twitter: "https://twitter.com/netrava",
 } as const;
 
 // Navigation Links Fallback

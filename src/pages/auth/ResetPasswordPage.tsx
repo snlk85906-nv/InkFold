@@ -161,7 +161,7 @@ export default function ResetPasswordPage() {
     <div className="relative min-h-[calc(100vh-140px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-slate-50 via-white to-emerald-50/20">
       <SEOHead
         title="Set New Password"
-        description="Choose a new, secure password for your Cervical Pro account."
+        description="Choose a new, secure password for your NETRAVA account."
         canonicalPath="/reset-password"
         noIndex={true}
       />
@@ -177,7 +177,7 @@ export default function ResetPasswordPage() {
             <Link
               to="/"
               className="inline-flex items-center gap-2.5 font-heading tracking-tight group"
-              aria-label="Cervical Pro Home"
+              aria-label="NETRAVA Home"
             >
               <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-md shadow-emerald-600/25 group-hover:scale-105 transition-transform duration-200">
                 <Plus className="h-6 w-6 stroke-[3]" />
@@ -188,10 +188,10 @@ export default function ResetPasswordPage() {
               </span>
               <div className="flex flex-col text-left">
                 <span className="font-heading text-xl sm:text-2xl font-black tracking-tight text-slate-900 leading-none">
-                  Cervical<span className="text-emerald-600">Pro</span>
+                  NETRAVA
                 </span>
                 <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400 leading-none mt-1">
-                  Orthopedic Tech
+                  The Tech of Buying
                 </span>
               </div>
             </Link>
@@ -206,7 +206,7 @@ export default function ResetPasswordPage() {
               Set New Password
             </h1>
             <p className="text-sm text-slate-500 mt-1.5">
-              Choose a strong, unique password for your Cervical Pro account.
+              Choose a strong, unique password for your NETRAVA account.
             </p>
           </div>
 

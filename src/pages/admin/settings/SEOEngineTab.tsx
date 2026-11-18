@@ -181,7 +181,7 @@ export function SEOEngineTab() {
 
   const titleLength = seo.default_title?.length || 0;
   const descLength = seo.default_description?.length || 0;
-  const domainDisplay = (seo.canonical_base_url || "https://cervicalpro.in")
+  const domainDisplay = (seo.canonical_base_url || "https://netrava.in")
     .replace(/^https?:\/\//, "")
     .replace(/\/$/, "");
 
@@ -344,7 +344,7 @@ export function SEOEngineTab() {
             onChange={(e) =>
               setSeo({ ...seo, canonical_base_url: e.target.value })
             }
-            placeholder="https://cervicalpro.in"
+            placeholder="https://netrava.in"
             className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-mono font-semibold"
           />
           <span className="text-[10px] text-slate-400 mt-0.5 block">
@@ -596,7 +596,7 @@ export function SEOEngineTab() {
                   twitter: { ...seo.twitter, site_handle: e.target.value },
                 })
               }
-              placeholder="@cervicalpro"
+              placeholder="@netrava"
               className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-mono"
             />
           </div>
@@ -665,20 +665,20 @@ export function SEOEngineTab() {
           <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-1 font-sans max-w-xl">
             <div className="flex items-center gap-2 text-xs text-slate-600">
               <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-[10px]">
-                CP
+                NT
               </span>
               <div className="flex flex-col">
                 <span className="text-xs font-medium text-slate-900">
-                  {seo.og_defaults.site_name || "Cervical Pro"}
+                  {seo.og_defaults.site_name || "NETRAVA"}
                 </span>
                 <span className="text-[11px] text-slate-500 font-mono">
-                  {seo.canonical_base_url || "https://cervicalpro.in"}
+                  {seo.canonical_base_url || "https://netrava.in"}
                 </span>
               </div>
             </div>
 
             <h4 className="text-base text-blue-800 hover:underline cursor-pointer font-medium pt-1 line-clamp-1">
-              {seo.default_title || "Cervical Pro — Premium Orthopedic Devices"}
+              {seo.default_title || "NETRAVA — The Tech of Buying"}
             </h4>
 
             <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
@@ -740,7 +740,7 @@ export function SEOEngineTab() {
 
             <div className="p-3 space-y-1">
               <span className="text-[11px] text-slate-400 block font-mono">
-                {domainDisplay} • {seo.twitter.site_handle || "@cervicalpro"}
+                {domainDisplay} • {seo.twitter.site_handle || "@netrava"}
               </span>
               <h4 className="text-xs font-bold text-slate-900 line-clamp-1">
                 {seo.default_title}

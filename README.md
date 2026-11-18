@@ -1,6 +1,6 @@
-# Cervical Pro — E-Commerce Platform & Admin-Driven Storefront
+# NETRAVA — E-Commerce Platform & Admin-Driven Storefront
 
-A high-performance, modern D2C e-commerce platform, landing page, and management system for **Cervical Pro**, built with React 19, TypeScript, Tailwind CSS v4, Supabase, and hybrid checkout workflows.
+A high-performance, modern D2C e-commerce platform, landing page, and management system for **NETRAVA**, built with React 19, TypeScript, Tailwind CSS v4, Supabase, and hybrid checkout workflows.
 
 The storefront is **100% admin-driven**: every visual token (colors, fonts, radii, shadows), text string, hero layout, navigation hierarchy, SEO meta tag, third-party pixel, and CMS policy page is stored in Supabase and manageable in real-time via the Admin Dashboard (`/admin`) without code redeployments.
 

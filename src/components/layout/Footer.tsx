@@ -103,7 +103,7 @@ export const Footer: React.FC = () => {
   const defaultNewsletterButtonText = useLabel("footer_newsletter_cta");
   const defaultCopyrightText = useLabel("footer_copyright", {
     year: new Date().getFullYear(),
-    store_name: storeInfo?.store_name || "Cervical Pro",
+    store_name: storeInfo?.store_name || "NETRAVA",
   });
 
   const [newsletterEmail, setNewsletterEmail] = useState("");
@@ -186,7 +186,7 @@ export const Footer: React.FC = () => {
     navConfig?.footer?.newsletter_placeholder || "Enter your email";
 
   // ─── 4. BOTTOM BAR & COPYRIGHT RESOLUTION ────────────────────────────────────
-  const storeName = storeInfo?.store_name || "Cervical Pro";
+  const storeName = storeInfo?.store_name || "NETRAVA";
   const currentYear = new Date().getFullYear();
 
   const copyrightTemplate =
@@ -257,7 +257,7 @@ export const Footer: React.FC = () => {
             href={instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Follow CervicalPro on Instagram"
+            aria-label="Follow NETRAVA on Instagram"
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary)]/80 text-[var(--color-text-muted)] hover:bg-[#E4405F] hover:text-white transition-all shadow-xs"
           >
             <InstagramBrandIcon size={18} />
@@ -268,7 +268,7 @@ export const Footer: React.FC = () => {
             href={facebookUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Follow CervicalPro on Facebook"
+            aria-label="Follow NETRAVA on Facebook"
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary)]/80 text-[var(--color-text-muted)] hover:bg-[#1877F2] hover:text-white transition-all shadow-xs"
           >
             <FacebookBrandIcon size={18} />
@@ -279,7 +279,7 @@ export const Footer: React.FC = () => {
             href={youtubeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Subscribe to CervicalPro on YouTube"
+            aria-label="Subscribe to NETRAVA on YouTube"
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary)]/80 text-[var(--color-text-muted)] hover:bg-[#FF0000] hover:text-white transition-all shadow-xs"
           >
             <YoutubeBrandIcon size={18} />
@@ -290,7 +290,7 @@ export const Footer: React.FC = () => {
             href={twitterUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Follow CervicalPro on X (Twitter)"
+            aria-label="Follow NETRAVA on X (Twitter)"
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary)]/80 text-[var(--color-text-muted)] hover:bg-black hover:text-white transition-all shadow-xs"
           >
             <XBrandIcon size={16} />

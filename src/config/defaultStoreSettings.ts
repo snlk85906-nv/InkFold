@@ -1,11 +1,11 @@
 import type { StoreSettingsRegistry } from "@/types/storeSettings";
 
 export const DEFAULT_STORE_INFO: StoreSettingsRegistry["store_info"] = {
-  store_name: "Cervical Pro",
-  tagline: "Orthopedic Tech",
-  legal_name: "CervicalPro Healthcare Pvt. Ltd.",
-  contact_email: "support@cervicalpro.in",
-  support_email: "help@cervicalpro.in",
+  store_name: "NETRAVA",
+  tagline: "THE TECH OF BUYING",
+  legal_name: "NETRAVA Tech Pvt. Ltd.",
+  contact_email: "support@netrava.in",
+  support_email: "help@netrava.in",
   contact_phone: "+91-9876543210",
   whatsapp_number: "919876543210",
   whatsapp_prefilled_message: "Hi! I need help with my order",
@@ -18,10 +18,10 @@ export const DEFAULT_STORE_INFO: StoreSettingsRegistry["store_info"] = {
     country: "India",
   },
   social_links: {
-    instagram: "https://instagram.com/cervicalpro",
-    facebook: "https://facebook.com/cervicalpro",
-    twitter: "https://twitter.com/cervicalpro",
-    youtube: "https://youtube.com/@cervicalpro",
+    instagram: "https://instagram.com/netrava",
+    facebook: "https://facebook.com/netrava",
+    twitter: "https://twitter.com/netrava",
+    youtube: "https://youtube.com/@netrava",
     linkedin: "",
     pinterest: "",
   },
@@ -187,7 +187,7 @@ export const DEFAULT_BRAND_ASSETS: StoreSettingsRegistry["brand_assets"] = {
     icon_only_url: "",
     width: 160,
     height: 40,
-    alt_text: "Cervical Pro - Orthopedic Tech",
+    alt_text: "NETRAVA - The Tech of Buying",
   },
   favicon: {
     svg_url: "",
@@ -320,7 +320,7 @@ export const DEFAULT_HOMEPAGE_CONFIG: StoreSettingsRegistry["homepage_config"] =
   testimonials: {
     enabled: true,
     section_title: "Loved by 50,000+ Relieved Customers",
-    section_subtitle: "See how Cervical Pro changed their daily spinal health",
+    section_subtitle: "See how NETRAVA changed their daily spinal health",
     items: [],
   },
   faq: {
@@ -335,7 +335,7 @@ export const DEFAULT_REELS_CONFIG: StoreSettingsRegistry["reels_config"] = {
   enabled: true,
   section_title: "Real Relief. Real People.",
   section_subtitle:
-    "Watch physical therapists and fitness experts review Cervical Pro products.",
+    "Watch physical therapists and fitness experts review NETRAVA products.",
   items: [],
   display: {
     max_visible: 6,
@@ -461,9 +461,9 @@ export const DEFAULT_NAVIGATION_CONFIG: StoreSettingsRegistry["navigation_config
 
 export const DEFAULT_SEO_DEFAULTS: StoreSettingsRegistry["seo_defaults"] = {
   title_template: "{page_title} | {store_name}",
-  default_title: "Cervical Pro — Premium Orthopedic Devices for Neck Pain Relief",
+  default_title: "NETRAVA — The Tech of Buying",
   default_description:
-    "Shop clinically-tested cervical traction devices, posture correctors & therapeutic massage tools. Doctor-recommended. Free shipping on orders above ₹999.",
+    "Shop with NETRAVA — The Tech of Buying. Premium products, doctor-recommended wellness tools. Free express shipping across India.",
   default_keywords: [
     "cervical traction",
     "neck pain relief",
@@ -472,7 +472,7 @@ export const DEFAULT_SEO_DEFAULTS: StoreSettingsRegistry["seo_defaults"] = {
     "orthopedic devices",
   ],
   og_defaults: {
-    site_name: "Cervical Pro",
+    site_name: "NETRAVA",
     type: "website",
     image: "",
     image_width: 1200,
@@ -481,7 +481,7 @@ export const DEFAULT_SEO_DEFAULTS: StoreSettingsRegistry["seo_defaults"] = {
   },
   twitter: {
     card_type: "summary_large_image",
-    site_handle: "@cervicalpro",
+    site_handle: "@netrava",
     creator_handle: "",
   },
   robots: {
@@ -491,8 +491,8 @@ export const DEFAULT_SEO_DEFAULTS: StoreSettingsRegistry["seo_defaults"] = {
   },
   structured_data: {
     organization: {
-      name: "CervicalPro Healthcare Pvt. Ltd.",
-      url: "https://cervicalpro.in",
+      name: "NETRAVA Tech Pvt. Ltd.",
+      url: "https://netrava.in",
       logo: "",
       contact_type: "customer service",
       telephone: "+91-9876543210",
@@ -513,7 +513,7 @@ export const DEFAULT_SEO_DEFAULTS: StoreSettingsRegistry["seo_defaults"] = {
     change_frequency: "weekly",
     priority_overrides: {},
   },
-  canonical_base_url: "https://cervicalpro.in",
+  canonical_base_url: "https://netrava.in",
 };
 
 export const DEFAULT_INTEGRATIONS_CONFIG: StoreSettingsRegistry["integrations"] = {

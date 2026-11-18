@@ -450,9 +450,9 @@ const STORE_FAQS = [
   },
   {
     id: "faq-2",
-    question: "Are Cervical Pro products doctor-recommended and clinically validated?",
+    question: "Are NETRAVA products doctor-recommended and clinically validated?",
     answer:
-      "Yes. Every Cervical Pro device is designed in consultation with orthopedic specialists, physical therapists, and chiropractors. Our designs leverage physiological traction angles and high-density medical grade memory foams to safely decompress vertebrae without harsh mechanical forces.",
+      "Yes. Every NETRAVA device is designed in consultation with orthopedic specialists, physical therapists, and chiropractors. Our designs leverage physiological traction angles and high-density medical grade memory foams to safely decompress vertebrae without harsh mechanical forces.",
   },
   {
     id: "faq-3",
@@ -468,7 +468,7 @@ const STORE_FAQS = [
   },
   {
     id: "faq-5",
-    question: "Can I use Cervical Pro devices if I have pre-existing spinal conditions?",
+    question: "Can I use NETRAVA devices if I have pre-existing spinal conditions?",
     answer:
       "Our products are engineered for common issues like tech neck, muscle tension, cervical stiffness, and mild disc compression. However, if you have acute cervical fractures, recent spinal surgery, or severe osteoporosis, we always recommend consulting your personal orthopedic physician prior to initiating traction therapy.",
   },
@@ -489,7 +489,7 @@ const CUSTOMER_REVIEWS = [
     rating: 5,
     title: "Remarkable cervical traction at home",
     comment:
-      "I frequently prescribe cervical traction to patients with chronic desk fatigue. Cervical Pro gives them exact clinical-grade curvature support without needing expensive clinic visits.",
+      "I frequently prescribe cervical traction to patients with chronic desk fatigue. NETRAVA gives them exact clinical-grade curvature support without needing expensive clinic visits.",
     date: "2 days ago",
     verified: true,
     product: "CervicalPro™ Traction Device",
@@ -542,13 +542,13 @@ const INSTAGRAM_REELS = [
   },
   {
     id: "reel-2",
-    title: "Unboxing Cervical Pro Traction Pillow",
+    title: "Unboxing NETRAVA Traction Pillow",
     views: "295K",
     likes: "21.8K",
     thumbnail: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=600&h=1067&q=80",
     creator: "@wellnesswitharjun",
     creatorRole: "Fitness & Mobility Coach",
-    caption: "Finally unboxing the viral Cervical Pro traction pillow! 📦 The ergonomic C-curve shape and acupressure nodes give instant relief right out of the box. 10/10 recommended! 🙌",
+    caption: "Finally unboxing the viral NETRAVA traction pillow! 📦 The ergonomic C-curve shape and acupressure nodes give instant relief right out of the box. 10/10 recommended! 🙌",
     productName: "CervicalPro™ Traction Pillow",
     productPrice: "₹999",
     videoUrl: "https://instagram.com",
@@ -765,7 +765,7 @@ export function HomePage() {
         views: typeof r.views_count === "number" ? `${Math.round(r.views_count / 1000)}K` : (r.views || r.views_count || "180K"),
         likes: typeof r.likes_count === "number" ? `${(r.likes_count / 1000).toFixed(1)}K` : (r.likes || r.likes_count || "14.2K"),
         thumbnail: r.thumbnail_url || r.thumbnail || "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=600&h=1067&q=80",
-        creator: r.creator_handle || r.creator || r.creator_name || "@cervicalpro",
+        creator: r.creator_handle || r.creator || r.creator_name || "@netrava",
         creatorRole: r.creator_role || r.creatorRole || "Orthopedic Physiotherapist",
         caption: r.caption || r.title || "Experience natural cervical curvature and posture alignment in 10 minutes a day.",
         productName: r.product_name || r.productName || "CervicalPro™ Traction Device",
@@ -1679,11 +1679,11 @@ export function HomePage() {
     const sectionTitle = reelsConfig?.section_title || "Real Relief. Real People.";
     const sectionSubtitle =
       reelsConfig?.section_subtitle ||
-      "Watch how physical therapists, fitness trainers, and desk workers relieve pain with Cervical Pro.";
+      "Watch how physical therapists, fitness trainers, and desk workers relieve pain with NETRAVA.";
     const instagramHandle =
       storeInfo?.social_links?.instagram
         ? `@${storeInfo.social_links.instagram.split("/").filter(Boolean).pop()}`
-        : "@CervicalPro";
+        : "@NETRAVA";
     const instagramUrl = storeInfo?.social_links?.instagram || "https://instagram.com";
 
     return (
@@ -1976,7 +1976,7 @@ export function HomePage() {
 
     const whatsappNumber = storeInfo?.whatsapp_number || "919876543210";
     const prefilledMessage =
-      storeInfo?.whatsapp_prefilled_message || "Hi, I have a question about CervicalPro products.";
+      storeInfo?.whatsapp_prefilled_message || "Hi, I have a question about NETRAVA products.";
     const whatsappLink = `https://wa.me/${whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(
       prefilledMessage
     )}`;

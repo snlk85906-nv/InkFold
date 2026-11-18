@@ -77,14 +77,14 @@ export function AdminSidebar({
   const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
   const pendingQueueCount = rtoData?.stats?.pendingVerificationsCount ?? 7;
 
-  const storeName = storeInfo?.store_name || "CervicalPro";
+  const storeName = storeInfo?.store_name || "NETRAVA";
   const initials =
     storeName
       .split(/\s+/)
       .map((w) => w[0])
       .join("")
       .slice(0, 2)
-      .toUpperCase() || "CP";
+      .toUpperCase() || "NT";
   const hasCustomLogo = Boolean(
     brandAssets?.logo?.primary_url || brandAssets?.logo?.white_url || brandAssets?.logo?.icon_only_url
   );

@@ -43,7 +43,7 @@ export class ShopifyCheckoutService {
     const domain =
       shopDomain ||
       (typeof import.meta !== "undefined" ? import.meta.env?.VITE_SHOPIFY_STORE_DOMAIN : "") ||
-      "cervicalpro.myshopify.com";
+      "netrava.myshopify.com";
 
     const token =
       storefrontToken ||

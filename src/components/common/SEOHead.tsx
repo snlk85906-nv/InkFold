@@ -34,11 +34,11 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
   const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
   const { data: brandAssets } = useStoreSettings<BrandAssets>("brand_assets");
 
-  const storeName = storeInfo?.store_name || "Cervical Pro";
+  const storeName = storeInfo?.store_name || "NETRAVA";
   const baseUrl =
     seoDefaults?.canonical_base_url ||
     import.meta.env.VITE_APP_URL ||
-    "https://cervicalpro.com";
+    "https://netrava.com";
   const cleanBaseUrl = baseUrl.replace(/\/$/, "");
 
   // Build full title using admin-configured template

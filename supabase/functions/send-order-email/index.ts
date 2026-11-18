@@ -32,15 +32,15 @@ function wrapEmailHtml(title: string, bodyContent: string): string {
 <body>
   <div class="container">
     <div class="header">
-      <h1>Cervical Pro India</h1>
-      <p>Physician-Recommended Neck & Spine Decompression</p>
+      <h1>NETRAVA</h1>
+      <p>The Tech of Buying</p>
     </div>
     <div class="content">
       ${bodyContent}
     </div>
     <div class="footer">
-      <p style="margin: 0 0 6px;">Need help? Reach out to our 24/7 customer care at <a href="mailto:support@cervicalpro.com" style="color: #059669; text-decoration: none; font-weight: 600;">support@cervicalpro.com</a></p>
-      <p style="margin: 0; color: #94a3b8;">© ${new Date().getFullYear()} Cervical Pro India. All rights reserved.</p>
+      <p style="margin: 0 0 6px;">Need help? Reach out to our 24/7 customer care at <a href="mailto:support@netrava.com" style="color: #059669; text-decoration: none; font-weight: 600;">support@netrava.com</a></p>
+      <p style="margin: 0; color: #94a3b8;">© ${new Date().getFullYear()} NETRAVA. All rights reserved.</p>
     </div>
   </div>
 </body>
@@ -72,9 +72,9 @@ serve(async (req: Request) => {
     }
 
     const apiKey = emailConfig?.api_key || Deno.env.get("RESEND_API_KEY") || "";
-    const fromName = emailConfig?.from_name || "Cervical Pro";
-    const fromEmail = emailConfig?.from_email || "orders@cervicalpro.com";
-    const replyTo = emailConfig?.reply_to || "support@cervicalpro.com";
+    const fromName = emailConfig?.from_name || "NETRAVA";
+    const fromEmail = emailConfig?.from_email || "orders@netrava.com";
+    const replyTo = emailConfig?.reply_to || "support@netrava.com";
 
     // 2. Fetch order data if order_id provided
     let order: any = null;
@@ -101,7 +101,7 @@ serve(async (req: Request) => {
       data?.customer_name ||
       "Valued Customer";
 
-    let subject = "Update from Cervical Pro";
+    let subject = "Update from NETRAVA";
     let emailBodyHtml = "";
 
     // 3. Construct HTML Template
@@ -114,7 +114,7 @@ serve(async (req: Request) => {
         const shipping = order?.shipping_amount || data?.shipping || 0;
         const address = order?.shipping_address || data?.shipping_address || {};
 
-        subject = `Order Confirmed: #${orderNumber} — Cervical Pro`;
+        subject = `Order Confirmed: #${orderNumber} — NETRAVA`;
         emailBodyHtml = `
           <h2 style="margin-top: 0; color: #0f172a; font-size: 20px;">Thank you for your order, ${customerName}! 🎉</h2>
           <p>We've received your order <strong class="badge">#${orderNumber}</strong> and our medical fulfillment center is preparing it for prompt dispatch.</p>
@@ -184,14 +184,14 @@ serve(async (req: Request) => {
       case "delivery_confirmation": {
         const orderNumber = order?.order_number || data?.order_number || "ORD-RECENT";
 
-        subject = `Delivered: Your Cervical Pro Order #${orderNumber} has arrived! 🎉`;
+        subject = `Delivered: Your NETRAVA Order #${orderNumber} has arrived! 🎉`;
         emailBodyHtml = `
           <h2 style="margin-top: 0; color: #0f172a; font-size: 20px;">Your package has arrived, ${customerName}! 🏡</h2>
           <p>According to courier tracking, order <strong class="badge">#${orderNumber}</strong> was successfully delivered to your doorstep.</p>
           
           <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin: 20px 0; text-align: center;">
             <p style="margin-top: 0; font-size: 14px; color: #334155; font-weight: 600;">How does your neck feel? Your experience helps other pain sufferers find relief.</p>
-            <a href="https://cervicalpro.com/products" class="btn">Write a Review ⭐️⭐️⭐️⭐️⭐️</a>
+            <a href="https://netrava.com/products" class="btn">Write a Review ⭐️⭐️⭐️⭐️⭐️</a>
           </div>
         `;
         break;
@@ -201,11 +201,11 @@ serve(async (req: Request) => {
         subject = `How is your neck pain relief? We'd love your review ⭐️`;
         emailBodyHtml = `
           <h2 style="margin-top: 0; color: #0f172a; font-size: 20px;">How is your recovery going, ${customerName}?</h2>
-          <p>You've had your Cervical Pro orthopedic traction device for a few days now. We hope you're already feeling the decompression benefits and improved mobility.</p>
+          <p>You've had your NETRAVA device for a few days now. We hope you're already feeling the decompression benefits and improved mobility.</p>
           
           <div style="text-align: center; margin: 24px 0;">
             <p style="font-weight: 600; color: #0f172a;">Share your honest feedback and help others suffering from chronic neck tension:</p>
-            <a href="https://cervicalpro.com/products" class="btn">Leave Verified Review</a>
+            <a href="https://netrava.com/products" class="btn">Leave Verified Review</a>
           </div>
         `;
         break;
@@ -213,10 +213,10 @@ serve(async (req: Request) => {
 
       case "welcome":
       default: {
-        subject = `Welcome to Cervical Pro — Doctor-Recommended Neck Relief 🌿`;
+        subject = `Welcome to NETRAVA — The Tech of Buying 🌿`;
         emailBodyHtml = `
-          <h2 style="margin-top: 0; color: #0f172a; font-size: 20px;">Welcome to the Cervical Pro family, ${customerName}! 👋</h2>
-          <p>Thank you for joining our community of over 50,000+ Indians taking control of their cervical spine health.</p>
+          <h2 style="margin-top: 0; color: #0f172a; font-size: 20px;">Welcome to the NETRAVA family, ${customerName}! 👋</h2>
+          <p>Thank you for joining our community taking control of their wellness and lifestyle.</p>
           
           <div style="background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 20px; margin: 20px 0; text-align: center;">
             <span style="font-size: 11px; font-weight: 800; color: #047857; text-transform: uppercase;">Your Welcome Gift</span>
@@ -225,7 +225,7 @@ serve(async (req: Request) => {
           </div>
 
           <div style="text-align: center;">
-            <a href="https://cervicalpro.com/products" class="btn">Explore Medical Devices</a>
+            <a href="https://netrava.com/products" class="btn">Explore Products</a>
           </div>
         `;
         break;

@@ -49,7 +49,7 @@ export function AuthChoiceScreen({
   return (
     <div className="w-full max-w-md mx-auto rounded-3xl bg-white p-6 sm:p-8 shadow-xl border border-slate-100/80 animate-in fade-in duration-200">
       <AuthHeader
-        title={isCheckoutGate ? "Login to complete your order 🔒" : "Welcome to CervicalPro! 👋"}
+        title={isCheckoutGate ? "Login to complete your order 🔒" : "Welcome to NETRAVA! 👋"}
         subtitle="Enter your mobile number to continue"
         currentStep="choosing"
         flow="phone"

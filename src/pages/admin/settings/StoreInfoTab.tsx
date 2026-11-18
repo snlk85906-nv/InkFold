@@ -163,7 +163,7 @@ export function StoreInfoTab() {
               required
               value={formData.store_name}
               onChange={(e) => setFormData({ ...formData, store_name: e.target.value })}
-              placeholder="Cervical Pro"
+              placeholder="NETRAVA"
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:outline-hidden"
             />
           </div>
@@ -176,7 +176,7 @@ export function StoreInfoTab() {
               type="text"
               value={formData.tagline}
               onChange={(e) => setFormData({ ...formData, tagline: e.target.value })}
-              placeholder="Orthopedic Tech & Neck Pain Relief"
+              placeholder="THE TECH OF BUYING"
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:outline-hidden"
             />
           </div>
@@ -189,7 +189,7 @@ export function StoreInfoTab() {
               type="text"
               value={formData.legal_name}
               onChange={(e) => setFormData({ ...formData, legal_name: e.target.value })}
-              placeholder="CervicalPro Healthcare Pvt. Ltd."
+              placeholder="NETRAVA Tech Pvt. Ltd."
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-emerald-500 focus:outline-hidden"
             />
           </div>
@@ -213,7 +213,7 @@ export function StoreInfoTab() {
               type="email"
               value={formData.contact_email}
               onChange={(e) => setFormData({ ...formData, contact_email: e.target.value })}
-              placeholder="support@cervicalpro.in"
+              placeholder="support@netrava.in"
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
             />
           </div>
@@ -227,7 +227,7 @@ export function StoreInfoTab() {
               type="email"
               value={formData.support_email}
               onChange={(e) => setFormData({ ...formData, support_email: e.target.value })}
-              placeholder="help@cervicalpro.in"
+              placeholder="help@netrava.in"
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
             />
           </div>
@@ -272,7 +272,7 @@ export function StoreInfoTab() {
             onChange={(e) =>
               setFormData({ ...formData, whatsapp_prefilled_message: e.target.value })
             }
-            placeholder="Hi Cervical Pro team! I have a question about orthopedic neck devices..."
+            placeholder="Hi NETRAVA team! I have a question about your products..."
             className="w-full rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
           />
         </div>
@@ -420,7 +420,7 @@ export function StoreInfoTab() {
                   social_links: { ...formData.social_links, instagram: e.target.value },
                 })
               }
-              placeholder="https://instagram.com/cervicalpro"
+              placeholder="https://instagram.com/netrava"
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-mono"
             />
           </div>
@@ -439,7 +439,7 @@ export function StoreInfoTab() {
                   social_links: { ...formData.social_links, facebook: e.target.value },
                 })
               }
-              placeholder="https://facebook.com/cervicalpro"
+              placeholder="https://facebook.com/netrava"
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-mono"
             />
           </div>
@@ -458,7 +458,7 @@ export function StoreInfoTab() {
                   social_links: { ...formData.social_links, twitter: e.target.value },
                 })
               }
-              placeholder="https://twitter.com/cervicalpro"
+              placeholder="https://twitter.com/netrava"
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-mono"
             />
           </div>
@@ -477,7 +477,7 @@ export function StoreInfoTab() {
                   social_links: { ...formData.social_links, youtube: e.target.value },
                 })
               }
-              placeholder="https://youtube.com/@cervicalpro"
+              placeholder="https://youtube.com/@netrava"
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-mono"
             />
           </div>
@@ -496,7 +496,7 @@ export function StoreInfoTab() {
                   social_links: { ...formData.social_links, linkedin: e.target.value },
                 })
               }
-              placeholder="https://linkedin.com/company/cervicalpro"
+              placeholder="https://linkedin.com/company/netrava"
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-mono"
             />
           </div>
@@ -515,7 +515,7 @@ export function StoreInfoTab() {
                   social_links: { ...formData.social_links, pinterest: e.target.value },
                 })
               }
-              placeholder="https://pinterest.com/cervicalpro"
+              placeholder="https://pinterest.com/netrava"
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden font-mono"
             />
           </div>

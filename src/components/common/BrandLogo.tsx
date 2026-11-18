@@ -95,7 +95,7 @@ export function BrandLogo({ variant = 'full', className = '' }: BrandLogoProps) 
 
   // Helper to split "CervicalPro" into "Cervical" + "Pro" with primary color on "Pro"
   const renderStoreName = () => {
-    const rawName = storeInfo?.store_name || 'CervicalPro';
+    const rawName = storeInfo?.store_name || 'NETRAVA';
     const parts = rawName.includes(' ')
       ? rawName.split(' ')
       : rawName.split(/(?=[A-Z])/).filter(Boolean);

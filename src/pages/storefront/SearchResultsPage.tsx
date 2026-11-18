@@ -234,8 +234,8 @@ export function SearchResultsPage() {
     : "Search Products";
 
   const metaDescription = query
-    ? `Browse results for "${query}" across Cervical Pro's physician-engineered cervical stretchers, posture correctors, and spinal recovery essentials.`
-    : "Search Cervical Pro's medical-grade orthopedic wellness collection.";
+    ? `Browse results for "${query}" across NETRAVA's physician-engineered cervical stretchers, posture correctors, and recovery essentials.`
+    : "Search NETRAVA's medical-grade wellness and lifestyle tech collection.";
 
   return (
     <div className="min-h-screen bg-[var(--color-bg-secondary)]/50 pb-16 sm:pb-24">

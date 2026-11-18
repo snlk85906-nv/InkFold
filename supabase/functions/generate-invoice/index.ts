@@ -266,8 +266,8 @@ function buildInvoiceHtml(order: any, invoiceNumber: string, invoiceDate: string
   <div class="invoice-card">
     <div class="invoice-header">
       <div>
-        <h1 class="brand-title">Cervical Pro India</h1>
-        <p class="brand-tagline">Doctor-Recommended Orthopedic Cervical Health Solutions</p>
+        <h1 class="brand-title">NETRAVA</h1>
+        <p class="brand-tagline">The Tech of Buying</p>
       </div>
       <div class="invoice-badge">
         <h2>TAX INVOICE</h2>
@@ -281,11 +281,11 @@ function buildInvoiceHtml(order: any, invoiceNumber: string, invoiceDate: string
         <div class="meta-block">
           <h4>Sold By (Seller)</h4>
           <p>
-            <strong>Cervical Pro Wellness India Pvt. Ltd.</strong><br>
+            <strong>NETRAVA Tech Pvt. Ltd.</strong><br>
             Plot 42, Ortho Care Park, Andheri East<br>
             Mumbai, Maharashtra - 400069, India<br>
             <strong>GSTIN:</strong> 27AABCC1234F1Z5<br>
-            <strong>Support:</strong> support@cervicalpro.com | +91 98765 43210
+            <strong>Support:</strong> support@netrava.com | +91 98765 43210
           </p>
         </div>
 
@@ -403,13 +403,13 @@ function buildInvoiceHtml(order: any, invoiceNumber: string, invoiceDate: string
 
     <div class="invoice-footer">
       <div>
-        <p>Thank you for choosing <strong>Cervical Pro</strong> for your spine wellness.</p>
+        <p>Thank you for choosing <strong>NETRAVA</strong>.</p>
         <p style="font-size: 11px; margin-top: 2px;">This is a digitally verified invoice and does not require a physical signature.</p>
       </div>
       <div class="authorized-signatory">
         <div class="sign-line"></div>
         <p style="font-weight: 700; color: #0f172a;">Authorized Signatory</p>
-        <p style="font-size: 10px;">Cervical Pro Wellness India</p>
+        <p style="font-size: 10px;">NETRAVA</p>
       </div>
     </div>
   </div>

@@ -16,7 +16,7 @@ serve(async (req: Request) => {
   if (corsResponse) return corsResponse;
 
   try {
-    const siteUrl = (Deno.env.get("SITE_URL") || Deno.env.get("VITE_APP_URL") || "https://cervicalpro.com").replace(/\/$/, "");
+    const siteUrl = (Deno.env.get("SITE_URL") || Deno.env.get("VITE_APP_URL") || "https://netrava.com").replace(/\/$/, "");
     const urls: SitemapUrl[] = [];
     const today = new Date().toISOString().split("T")[0];
 

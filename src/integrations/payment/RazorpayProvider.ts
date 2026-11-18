@@ -208,9 +208,9 @@ export class RazorpayProvider implements PaymentProvider {
       key,
       amount: Math.round(session.amount * 100), // Amount in paise
       currency: session.currency || "INR",
-      name: "Cervical Pro",
+      name: "NETRAVA",
       description: `Order #${session.notes?.order_number || session.providerOrderId}`,
-      image: "https://cervicalpro.com/favicon.ico",
+      image: "https://netrava.com/favicon.ico",
       order_id: session.providerOrderId.startsWith("order_rzp_mock_")
         ? undefined
         : session.providerOrderId,
@@ -295,7 +295,7 @@ export class RazorpayProvider implements PaymentProvider {
                     Sandbox Simulator
                   </span>
                 </div>
-                <p class="text-xs text-blue-100 font-medium">Cervical Pro Orthopedic Care</p>
+                <p class="text-xs text-blue-100 font-medium">NETRAVA</p>
               </div>
             </div>
             <button id="rzp-close-btn" class="rounded-full p-1.5 text-blue-200 hover:text-white hover:bg-white/10 transition">

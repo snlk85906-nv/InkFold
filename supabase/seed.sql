@@ -1,5 +1,5 @@
 -- ============================================================================
--- CERVICAL PRO — SUPABASE SEED SQL (PRD v2.0 Phase 1)
+-- NETRAVA — SUPABASE SEED SQL (PRD v2.0 Phase 1)
 -- Store Settings, Triggers, RLS Policies, 15 Master Config Keys & CMS Pages
 -- ============================================================================
 
@@ -140,14 +140,14 @@ CREATE POLICY "Admin manage pages"
 -- 6. INSERT SEED DATA FOR ALL 15 CONFIGURATION KEYS (PRD Section 19.1 & Section 9.1)
 -- ============================================================================
 
--- 1. store_info (Cervical Pro defaults)
+-- 1. store_info (NETRAVA defaults)
 INSERT INTO public.store_settings (key, value) VALUES
 ('store_info', '{
-  "store_name": "Cervical Pro",
-  "tagline": "Orthopedic Tech",
-  "legal_name": "CervicalPro Healthcare Pvt. Ltd.",
-  "contact_email": "support@cervicalpro.in",
-  "support_email": "help@cervicalpro.in",
+  "store_name": "NETRAVA",
+  "tagline": "THE TECH OF BUYING",
+  "legal_name": "NETRAVA Tech Pvt. Ltd.",
+  "contact_email": "support@netrava.in",
+  "support_email": "help@netrava.in",
   "contact_phone": "+91-9876543210",
   "whatsapp_number": "919876543210",
   "whatsapp_prefilled_message": "Hi! I need help with my order",
@@ -160,8 +160,8 @@ INSERT INTO public.store_settings (key, value) VALUES
     "country": "India"
   },
   "social_links": {
-    "instagram": "https://instagram.com/cervicalpro",
-    "facebook": "https://facebook.com/cervicalpro",
+    "instagram": "https://instagram.com/netrava",
+    "facebook": "https://facebook.com/netrava",
     "twitter": "",
     "youtube": "",
     "linkedin": "",
@@ -295,7 +295,7 @@ INSERT INTO public.store_settings (key, value) VALUES
     "icon_only_url": "",
     "width": 160,
     "height": 40,
-    "alt_text": "Cervical Pro - Orthopedic Tech"
+    "alt_text": "NETRAVA - The Tech of Buying"
   },
   "favicon": {
     "svg_url": "",
@@ -537,11 +537,11 @@ ON CONFLICT (key) DO NOTHING;
 INSERT INTO public.store_settings (key, value) VALUES
 ('seo_defaults', '{
   "title_template": "{page_title} | {store_name}",
-  "default_title": "Cervical Pro — Premium Orthopedic Devices for Neck Pain Relief",
-  "default_description": "Shop clinically-tested cervical traction devices, posture correctors & therapeutic massage tools. Doctor-recommended. Free shipping on orders above ₹999.",
+  "default_title": "NETRAVA — The Tech of Buying",
+  "default_description": "Shop with NETRAVA — The Tech of Buying. Premium wellness devices and lifestyle tech. Doctor-recommended. Free express shipping across India.",
   "default_keywords": ["cervical traction", "neck pain relief", "posture corrector", "cervical pillow", "orthopedic devices"],
   "og_defaults": {
-    "site_name": "Cervical Pro",
+    "site_name": "NETRAVA",
     "type": "website",
     "image": "",
     "image_width": 1200,
@@ -550,7 +550,7 @@ INSERT INTO public.store_settings (key, value) VALUES
   },
   "twitter": {
     "card_type": "summary_large_image",
-    "site_handle": "@cervicalpro",
+    "site_handle": "@netrava",
     "creator_handle": ""
   },
   "robots": {
@@ -560,8 +560,8 @@ INSERT INTO public.store_settings (key, value) VALUES
   },
   "structured_data": {
     "organization": {
-      "name": "CervicalPro Healthcare Pvt. Ltd.",
-      "url": "https://cervicalpro.in",
+      "name": "NETRAVA Tech Pvt. Ltd.",
+      "url": "https://netrava.in",
       "logo": "",
       "contact_type": "customer service",
       "telephone": "+91-9876543210",
@@ -582,7 +582,7 @@ INSERT INTO public.store_settings (key, value) VALUES
     "change_frequency": "weekly",
     "priority_overrides": {}
   },
-  "canonical_base_url": "https://cervicalpro.in"
+  "canonical_base_url": "https://netrava.in"
 }'::jsonb)
 ON CONFLICT (key) DO NOTHING;
 

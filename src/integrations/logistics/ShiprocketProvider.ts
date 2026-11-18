@@ -172,7 +172,7 @@ export class ShiprocketProvider implements LogisticsProvider {
       awb: randomAwb,
       courier: randomCourier,
       trackingUrl: `https://shiprocket.co/tracking/${randomAwb}`,
-      labelUrl: `https://cervicalpro.com/api/shipping-label/${randomAwb}.pdf`,
+      labelUrl: `https://netrava.com/api/shipping-label/${randomAwb}.pdf`,
       message: "Shipment created and AWB assigned.",
     };
   }
@@ -214,14 +214,14 @@ export class ShiprocketProvider implements LogisticsProvider {
         {
           date: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(),
           status: "Picked Up",
-          activity: "Picked up by courier partner from Cervical Pro warehouse",
+          activity: "Picked up by courier partner from NETRAVA warehouse",
           location: "Warehouse 1, Mumbai",
         },
         {
           date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
           status: "Manifest Generated",
           activity: "Shipping label & AWB generated",
-          location: "Cervical Pro Fulfillment Center",
+          location: "NETRAVA Fulfillment Center",
         },
       ],
     };
@@ -246,7 +246,7 @@ export class ShiprocketProvider implements LogisticsProvider {
       // Fallback
     }
 
-    return `https://cervicalpro.com/api/shipping-label/${shipmentId}.pdf`;
+    return `https://netrava.com/api/shipping-label/${shipmentId}.pdf`;
   }
 
   /**

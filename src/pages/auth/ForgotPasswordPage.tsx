@@ -96,7 +96,7 @@ export default function ForgotPasswordPage() {
     <div className="relative min-h-[calc(100vh-140px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-slate-50 via-white to-emerald-50/20">
       <SEOHead
         title="Forgot Password"
-        description="Reset your Cervical Pro password. Enter your registered email address to receive password recovery instructions."
+        description="Reset your NETRAVA password. Enter your registered email address to receive password recovery instructions."
         canonicalPath="/forgot-password"
         noIndex={true}
       />
@@ -112,7 +112,7 @@ export default function ForgotPasswordPage() {
             <Link
               to="/"
               className="inline-flex items-center gap-2.5 font-heading tracking-tight group"
-              aria-label="Cervical Pro Home"
+              aria-label="NETRAVA Home"
             >
               <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-md shadow-emerald-600/25 group-hover:scale-105 transition-transform duration-200">
                 <Plus className="h-6 w-6 stroke-[3]" />
@@ -123,10 +123,10 @@ export default function ForgotPasswordPage() {
               </span>
               <div className="flex flex-col text-left">
                 <span className="font-heading text-xl sm:text-2xl font-black tracking-tight text-slate-900 leading-none">
-                  Cervical<span className="text-emerald-600">Pro</span>
+                  NETRAVA
                 </span>
                 <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400 leading-none mt-1">
-                  Orthopedic Tech
+                  The Tech of Buying
                 </span>
               </div>
             </Link>

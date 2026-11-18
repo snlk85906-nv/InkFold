@@ -69,7 +69,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
   const handleShare = () => {
     if (navigator.share) {
       navigator.share({
-        title: page?.title || "Cervical Pro",
+        title: page?.title || "NETRAVA",
         url: window.location.href,
       }).catch(() => {});
     } else {
@@ -222,7 +222,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
           page.seo_description ||
           page.meta_description ||
           page.excerpt ||
-          `Official information, clinical guidelines, and policy documentation regarding ${page.title} from Cervical Pro.`
+          `Official information, clinical guidelines, and policy documentation regarding ${page.title} from NETRAVA.`
         }
         keywords={page.seo_keywords && page.seo_keywords.length > 0 ? page.seo_keywords : undefined}
         ogImage={page.og_image_url || page.featured_image_url || undefined}

@@ -1518,7 +1518,7 @@ export function BrandThemeTab() {
                       logo: { ...prev.logo, alt_text: e.target.value },
                     }))
                   }
-                  placeholder="Cervical Pro - Orthopedic Tech"
+                  placeholder="NETRAVA - The Tech of Buying"
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
                 />
               </div>
