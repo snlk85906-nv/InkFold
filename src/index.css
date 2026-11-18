@@ -1253,3 +1253,26 @@ input[type=number] {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Global Modal Lock & Floating Overlays Suppression
+   ───────────────────────────────────────────────────────────── */
+html.modal-open,
+body.modal-open,
+body[data-modal-open="true"] {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  touch-action: none !important;
+}
+
+html.modal-open [data-whatsapp-float],
+body.modal-open [data-whatsapp-float],
+body[data-modal-open="true"] [data-whatsapp-float],
+html.modal-open [data-social-proof-toast],
+body.modal-open [data-social-proof-toast],
+body[data-modal-open="true"] [data-social-proof-toast] {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}

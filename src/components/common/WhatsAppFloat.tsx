@@ -96,6 +96,7 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
 
   return (
     <div
+      data-whatsapp-float="true"
       style={translateYStyle}
       className={cn(
         "fixed z-40 flex items-center gap-3 transition-all duration-300 ease-out will-change-transform",

@@ -60,14 +60,16 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
     };
   }, [imageList, updateScrollState]);
 
-  // Scroll active thumbnail into view smoothly whenever activeIndex changes
+  // Scroll active thumbnail into view smoothly whenever activeIndex changes (container-only, prevents page jumping)
   useEffect(() => {
-    if (thumbnailItemRefs.current[activeIndex]) {
-      thumbnailItemRefs.current[activeIndex]?.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-        inline: "center",
-      });
+    const container = thumbnailContainerRef.current;
+    const item = thumbnailItemRefs.current[activeIndex];
+    if (container && item) {
+      const containerWidth = container.clientWidth;
+      const itemLeft = item.offsetLeft;
+      const itemWidth = item.clientWidth;
+      const targetScrollLeft = itemLeft - containerWidth / 2 + itemWidth / 2;
+      container.scrollTo({ left: targetScrollLeft, behavior: "smooth" });
     }
     const timer = setTimeout(updateScrollState, 300);
     return () => clearTimeout(timer);
@@ -123,25 +125,28 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
       {/* ─── MAIN HERO IMAGE CONTAINER ─────────────────────────────── */}
       <div className="relative aspect-square w-full overflow-hidden rounded-[var(--radius-card)] bg-white border border-slate-200/80 shadow-xs group">
         {/* Layered images for smooth crossfade transition */}
-        {imageList.map((img, idx) => (
-          <div
-            key={idx}
-            className={cn(
-              "absolute inset-0 h-full w-full transition-opacity duration-300 ease-out",
-              activeIndex === idx
-                ? "opacity-100 z-1 pointer-events-auto"
-                : "opacity-0 z-0 pointer-events-none"
-            )}
-          >
-            <ImageWithFallback
-              src={img}
-              alt={`${productName} — Image ${idx + 1}`}
-              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 cursor-zoom-in"
-              containerClassName="h-full w-full"
-              loading={idx === 0 ? "eager" : "lazy"}
-            />
-          </div>
-        ))}
+        {imageList.map((img, idx) => {
+          const isActive = activeIndex === idx;
+          return (
+            <div
+              key={idx}
+              className={cn(
+                "absolute inset-0 h-full w-full transition-all duration-500 ease-out will-change-transform will-change-opacity",
+                isActive
+                  ? "opacity-100 z-10 scale-100 pointer-events-auto"
+                  : "opacity-0 z-0 scale-[1.02] pointer-events-none"
+              )}
+            >
+              <ImageWithFallback
+                src={img}
+                alt={`${productName} — Image ${idx + 1}`}
+                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 cursor-zoom-in"
+                containerClassName="h-full w-full"
+                loading="eager"
+              />
+            </div>
+          );
+        })}
 
         {/* Click Overlay to trigger Zoom */}
         <button
@@ -252,10 +257,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
                   onClick={() => setActiveIndex(idx)}
                   aria-label={`View thumbnail ${idx + 1}`}
                   className={cn(
-                    "relative h-18 w-18 sm:h-20 sm:w-20 shrink-0 aspect-square overflow-hidden rounded-[var(--radius-button)] border-2 transition-all duration-200 ease-out cursor-pointer",
+                    "relative h-18 w-18 sm:h-20 sm:w-20 shrink-0 aspect-square overflow-hidden rounded-[var(--radius-button)] border-2 transition-all duration-300 ease-out cursor-pointer",
                     isSelected
-                      ? "border-[var(--color-primary)] shadow-xs ring-2 ring-[var(--color-primary)]/25 scale-[1.02] opacity-100"
-                      : "border-slate-200 opacity-65 hover:opacity-100 hover:border-slate-300 hover:scale-[1.01]"
+                      ? "border-[var(--color-primary)] shadow-sm ring-2 ring-[var(--color-primary)]/25 scale-[1.03] opacity-100"
+                      : "border-slate-200 opacity-60 hover:opacity-100 hover:border-slate-300 hover:scale-[1.01]"
                   )}
                 >
                   <ImageWithFallback
@@ -263,6 +268,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
                     alt={`${productName} thumbnail ${idx + 1}`}
                     className="h-full w-full object-cover"
                     containerClassName="h-full w-full"
+                    loading="eager"
                   />
                 </button>
               );

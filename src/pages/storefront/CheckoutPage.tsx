@@ -962,17 +962,19 @@ export const CheckoutPage: React.FC = () => {
                 </div>
 
                 {/* Line Items Preview List */}
-                <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 pr-1 space-y-3">
+                <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 pt-2 pb-1 px-1 space-y-3">
                   {items.map((item) => (
-                    <div key={item.id} className="flex gap-3 pt-3 first:pt-0 items-center">
-                      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[var(--radius-button)] bg-[var(--color-bg-secondary)] border border-slate-200/70">
-                        <ImageWithFallback
-                          src={item.imageUrl}
-                          alt={item.productName}
-                          aspectRatio="square"
-                          className="h-full w-full object-cover"
-                        />
-                        <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-800 text-[10px] font-bold text-white shadow-xs">
+                    <div key={item.id} className="flex gap-3.5 pt-3 first:pt-1 items-center">
+                      <div className="relative h-14 w-14 shrink-0">
+                        <div className="h-full w-full overflow-hidden rounded-[var(--radius-button)] bg-[var(--color-bg-secondary)] border border-slate-200/70">
+                          <ImageWithFallback
+                            src={item.imageUrl}
+                            alt={item.productName}
+                            aspectRatio="square"
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <span className="absolute -top-2 -right-2 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-800 px-1 text-[10px] font-bold text-white shadow-sm ring-2 ring-white">
                           {item.quantity}
                         </span>
                       </div>

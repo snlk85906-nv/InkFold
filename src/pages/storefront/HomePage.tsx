@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Sparkles,
@@ -658,12 +659,14 @@ export function HomePage() {
     review_count: featuredProducts[0].review_count,
   } : null);
 
+  const [activeSpotlightIndex, setActiveSpotlightIndex] = useState<number>(0);
   const [activeSpotlightImage, setActiveSpotlightImage] = useState<string>(
     activeSpotlight?.gallery_images?.[0] || activeSpotlight?.primary_image || ""
   );
 
   React.useEffect(() => {
     if (activeSpotlight) {
+      setActiveSpotlightIndex(0);
       setActiveSpotlightImage(
         activeSpotlight.gallery_images?.[0] || activeSpotlight.primary_image || ""
       );
@@ -811,19 +814,30 @@ export function HomePage() {
 
   useEffect(() => {
     if (activeReel) {
+      const prevBodyOverflow = document.body.style.overflow;
+      const prevHtmlOverflow = document.documentElement.style.overflow;
+
       document.body.style.overflow = "hidden";
+      document.documentElement.style.overflow = "hidden";
+      document.body.classList.add("modal-open");
+      document.documentElement.classList.add("modal-open");
+      document.body.setAttribute("data-modal-open", "true");
+
       const handleKeyDown = (e: KeyboardEvent) => {
         if (e.key === "Escape") setActiveReel(null);
         if (e.key === "ArrowRight") handleNextReel();
         if (e.key === "ArrowLeft") handlePrevReel();
       };
       window.addEventListener("keydown", handleKeyDown);
+
       return () => {
-        document.body.style.overflow = "";
+        document.body.style.overflow = prevBodyOverflow;
+        document.documentElement.style.overflow = prevHtmlOverflow;
+        document.body.classList.remove("modal-open");
+        document.documentElement.classList.remove("modal-open");
+        document.body.removeAttribute("data-modal-open");
         window.removeEventListener("keydown", handleKeyDown);
       };
-    } else {
-      document.body.style.overflow = "";
     }
   }, [activeReel]);
 
@@ -1332,14 +1346,34 @@ export function HomePage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-12 items-start">
               {/* Column Left: Gallery Showcase with Thumbnails */}
               <div className="lg:col-span-6 space-y-2.5 sm:space-y-4">
-                {/* Main Large Image */}
+                {/* Main Large Image Container with Smooth Crossfade */}
                 <div className="relative aspect-square w-full overflow-hidden rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-xs group">
-                  <ImageWithFallback
-                    src={activeSpotlightImage}
-                    alt={activeSpotlight.name}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 flex flex-col gap-1 sm:gap-1.5">
+                  {(activeSpotlight.gallery_images?.length > 0
+                    ? activeSpotlight.gallery_images.slice(0, 4)
+                    : [activeSpotlight.primary_image]
+                  ).map((imgUrl, idx) => {
+                    const isActive = activeSpotlightIndex === idx;
+                    return (
+                      <div
+                        key={idx}
+                        className={cn(
+                          "absolute inset-0 h-full w-full transition-all duration-500 ease-out will-change-transform will-change-opacity",
+                          isActive
+                            ? "opacity-100 z-10 scale-100 pointer-events-auto"
+                            : "opacity-0 z-0 scale-[1.02] pointer-events-none"
+                        )}
+                      >
+                        <ImageWithFallback
+                          src={imgUrl}
+                          alt={`${activeSpotlight.name} view ${idx + 1}`}
+                          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                          containerClassName="h-full w-full"
+                          loading="eager"
+                        />
+                      </div>
+                    );
+                  })}
+                  <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-20 flex flex-col gap-1 sm:gap-1.5 pointer-events-none">
                     <span
                       className="rounded-full px-2 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-xs font-bold text-white shadow-xs"
                       style={{ backgroundColor: "var(--color-primary)" }}
@@ -1354,26 +1388,36 @@ export function HomePage() {
 
                 {/* Thumbnails */}
                 <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
-                  {activeSpotlight.gallery_images.slice(0, 4).map((imgUrl, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setActiveSpotlightImage(imgUrl)}
-                      className={cn(
-                        "relative aspect-square overflow-hidden rounded-lg sm:rounded-xl border-2 transition-all cursor-pointer",
-                        activeSpotlightImage === imgUrl
-                          ? "border-[var(--color-primary)] shadow-sm ring-2 ring-[var(--color-primary)]/20"
-                          : "border-slate-200 opacity-70 hover:opacity-100"
-                      )}
-                    >
-                      <ImageWithFallback
-                        src={imgUrl}
-                        alt={`View ${idx + 1}`}
-                        className="h-full w-full object-cover"
-                        containerClassName="h-full w-full"
-                      />
-                    </button>
-                  ))}
+                  {(activeSpotlight.gallery_images?.length > 0
+                    ? activeSpotlight.gallery_images.slice(0, 4)
+                    : [activeSpotlight.primary_image]
+                  ).map((imgUrl, idx) => {
+                    const isSelected = activeSpotlightIndex === idx;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => {
+                          setActiveSpotlightIndex(idx);
+                          setActiveSpotlightImage(imgUrl);
+                        }}
+                        className={cn(
+                          "relative aspect-square overflow-hidden rounded-lg sm:rounded-xl border-2 transition-all duration-300 ease-out cursor-pointer",
+                          isSelected
+                            ? "border-[var(--color-primary)] shadow-sm ring-2 ring-[var(--color-primary)]/20 scale-[1.02] opacity-100"
+                            : "border-slate-200 opacity-60 hover:opacity-100 hover:border-slate-300 hover:scale-[1.01]"
+                        )}
+                      >
+                        <ImageWithFallback
+                          src={imgUrl}
+                          alt={`View ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                          containerClassName="h-full w-full"
+                          loading="eager"
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -2115,14 +2159,17 @@ export function HomePage() {
       {/* =================================================================== */}
       {/* INTERACTIVE INSTAGRAM REEL MODAL (100% Mobile Responsive) */}
       {/* =================================================================== */}
-      {activeReel && (
+      {activeReel && typeof document !== "undefined" && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-0 sm:p-4 md:p-6 animate-in fade-in duration-200"
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeReel.title}
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/95 backdrop-blur-md p-0 sm:p-4 md:p-6 w-screen h-[100dvh] overflow-hidden overscroll-none animate-in fade-in duration-200 select-none touch-none"
           onClick={() => setActiveReel(null)}
         >
           {/* Modal Box */}
           <div
-            className="relative flex flex-col md:flex-row w-full h-[100dvh] sm:h-[88vh] sm:max-h-[780px] sm:max-w-md md:max-w-4xl bg-black md:bg-slate-900 text-white sm:rounded-3xl overflow-hidden shadow-2xl md:border md:border-slate-800"
+            className="relative flex flex-col md:flex-row w-full h-[100dvh] sm:h-[88vh] sm:max-h-[780px] sm:max-w-md md:max-w-4xl bg-black md:bg-slate-900 text-white sm:rounded-3xl overflow-hidden shadow-2xl md:border md:border-slate-800 touch-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Previous Reel Button (Desktop) */}
@@ -2447,7 +2494,8 @@ export function HomePage() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

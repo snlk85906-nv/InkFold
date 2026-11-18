@@ -25,7 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useRtoDashboard } from "@/hooks/useAdminRto";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
-import type { BrandAssets, StoreInfo } from "@/types/storeSettings";
+import type { StoreInfo } from "@/types/storeSettings";
 import { BrandLogo } from "@/components/common/BrandLogo";
 
 export interface NavItem {
@@ -73,21 +73,10 @@ export function AdminSidebar({
 }: AdminSidebarProps) {
   const location = useLocation();
   const { data: rtoData } = useRtoDashboard();
-  const { data: brandAssets } = useStoreSettings<BrandAssets>("brand_assets");
   const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
   const pendingQueueCount = rtoData?.stats?.pendingVerificationsCount ?? 7;
 
   const storeName = storeInfo?.store_name || "NETRAVA";
-  const initials =
-    storeName
-      .split(/\s+/)
-      .map((w) => w[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase() || "NT";
-  const hasCustomLogo = Boolean(
-    brandAssets?.logo?.primary_url || brandAssets?.logo?.white_url || brandAssets?.logo?.icon_only_url
-  );
 
   const isNavActive = (item: NavItem) => {
     if (item.exact) {
@@ -136,16 +125,10 @@ export function AdminSidebar({
               <BrandLogo variant="icon" className="h-9 w-9 shrink-0" />
             ) : (
               <div className="flex items-center gap-2.5 min-w-0">
-                {hasCustomLogo ? (
-                  <BrandLogo variant="white" className="max-h-8 max-w-[130px] shrink-0" />
-                ) : (
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-white font-black text-sm shadow-md shadow-emerald-900/30 group-hover:scale-105 transition-transform">
-                    {initials}
-                  </div>
-                )}
+                <BrandLogo variant="icon" className="h-9 w-9 shrink-0" />
                 <div className="flex flex-col overflow-hidden min-w-0">
                   <span className="truncate text-sm font-bold tracking-tight text-white flex items-center gap-1.5">
-                    {!hasCustomLogo && <span className="truncate">{storeName}</span>}
+                    <span className="truncate">{storeName}</span>
                     <span className="shrink-0 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-400 uppercase tracking-wide">
                       Admin
                     </span>

@@ -275,6 +275,7 @@ export const SocialProofToast: React.FC<SocialProofToastProps> = ({
 
   return (
     <div
+      data-social-proof-toast="true"
       style={desktopBottomStyle}
       className={cn(
         "hidden lg:block fixed bottom-6 left-6 z-40 max-w-sm rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-3 shadow-2xl transition-all duration-300 ease-out",

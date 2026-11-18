@@ -4,18 +4,6 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  Truck,
-  Flame,
-  Star,
-  Zap,
-  ShieldCheck,
-  Sparkles,
-  Tag,
-  Gift,
-  Bell,
-  Award,
-  Info,
-  CheckCircle,
 } from "lucide-react";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import type { HomepageConfig } from "@/types/storeSettings";
@@ -45,84 +33,20 @@ const DEFAULT_ANNOUNCEMENTS: NormalizedAnnouncementItem[] = [
     text: "🔥 Flash Sale — 50% Off All Products!",
     linkText: "Shop Now",
     linkUrl: "/products",
-    icon: "flame",
   },
   {
     id: "shipping",
     text: "🚚 Free Shipping on Orders Above ₹999",
     linkText: "Explore Catalog",
     linkUrl: "/products",
-    icon: "truck",
   },
   {
     id: "rating",
     text: "⭐ Rated 4.9/5 by 5000+ Happy Customers",
     linkText: "See Reviews",
     linkUrl: "/products",
-    icon: "star",
   },
 ];
-
-/**
- * Resolves icon for announcement items.
- * Supports Lucide icon names or direct emojis.
- */
-function renderAnnouncementIcon(iconName?: string) {
-  if (!iconName) return null;
-  const trimmed = iconName.trim();
-  if (!trimmed) return null;
-
-  // If not a standard slug/word (contains emoji or unicode), render as text
-  const isNamedIcon = /^[a-zA-Z0-9_-]+$/.test(trimmed);
-  if (!isNamedIcon) {
-    return (
-      <span className="inline-block shrink-0 mr-1.5" aria-hidden="true">
-        {trimmed}
-      </span>
-    );
-  }
-
-  const norm = trimmed.toLowerCase().replace(/_/g, "-");
-  switch (norm) {
-    case "truck":
-    case "shipping":
-    case "delivery":
-      return <Truck className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
-    case "flame":
-    case "fire":
-    case "sale":
-      return <Flame className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
-    case "star":
-    case "rating":
-      return <Star className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
-    case "zap":
-    case "flash":
-    case "lightning":
-      return <Zap className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
-    case "shield":
-    case "shield-check":
-    case "guarantee":
-      return <ShieldCheck className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
-    case "sparkles":
-      return <Sparkles className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
-    case "tag":
-    case "discount":
-      return <Tag className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
-    case "gift":
-      return <Gift className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
-    case "bell":
-      return <Bell className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
-    case "award":
-      return <Award className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
-    case "info":
-      return <Info className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
-    case "check":
-    case "check-circle":
-      return <CheckCircle className="h-3.5 w-3.5 shrink-0 inline-block mr-1.5" aria-hidden="true" />;
-    default:
-      return null;
-  }
-}
 
 export const AnnouncementBar: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -371,7 +295,6 @@ export const AnnouncementBar: React.FC = () => {
             )}
             style={{ fontSize: barStyle?.font_size || undefined }}
           >
-            {renderAnnouncementIcon(currentItem.icon)}
             <span className="truncate">{currentItem.text}</span>
             {currentItem.linkUrl && (
               <LinkComponent

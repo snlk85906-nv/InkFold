@@ -611,7 +611,7 @@ export function HomepageHeroTab() {
                         id: newId,
                         text: "🎉 New Announcement Offer",
                         link: "/products",
-                        icon: "zap",
+                        icon: "",
                         enabled: true,
                         order: home.announcements.items.length + 1,
                       },
