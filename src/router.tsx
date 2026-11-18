@@ -70,6 +70,7 @@ const AdminReviews = lazy(() => import("@/pages/admin/AdminReviews"));
 const AdminCoupons = lazy(() => import("@/pages/admin/AdminCoupons"));
 const AdminPages = lazy(() => import("@/pages/admin/AdminPages"));
 const AdminPageForm = lazy(() => import("@/pages/admin/AdminPageForm"));
+const AdminMedia = lazy(() => import("@/pages/admin/AdminMedia"));
 const AdminSettings = lazy(() => import("@/pages/admin/AdminSettings"));
 
 // ─── Admin RTO Control Pages ─────────────────────────────────
@@ -200,6 +201,7 @@ export const router = createBrowserRouter([
           { path: "pages/new", element: withSuspense(AdminPageForm) },
           { path: "pages/:id", element: withSuspense(AdminPageForm) },
           { path: "pages/:id/edit", element: withSuspense(AdminPageForm) },
+          { path: "media", element: withSuspense(AdminMedia) },
           { path: "settings", element: withSuspense(AdminSettings) },
 
           // RTO Control System Routes (Prompt 27.5 / PRD Section 18.7)

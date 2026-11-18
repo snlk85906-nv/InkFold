@@ -335,6 +335,30 @@ export interface ProductFaq {
   created_at: string;
 }
 
+// ─── 16. Media File (PRD Media Library) ───────────────────
+export interface MediaFile {
+  id: string;
+  name: string;
+  file_name: string;
+  url: string;
+  storage_path?: string | null;
+  storage_bucket?: string | null;
+  file_type: "image" | "video" | "document" | "audio" | "other";
+  mime_type: string;
+  file_size: number;
+  width?: number | null;
+  height?: number | null;
+  duration?: number | null;
+  folder: string;
+  alt_text?: string | null;
+  caption?: string | null;
+  tags?: string[];
+  source: string;
+  product_id?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 // ─── Supabase Database Type Definitions ────────────────────
 export interface Database {
   public: {
@@ -912,6 +936,54 @@ export interface Database {
           answer?: string;
           sort_order?: number;
           created_at?: string;
+        };
+        Relationships: [];
+      };
+      media_files: {
+        Row: MediaFile;
+        Insert: {
+          id?: string;
+          name: string;
+          file_name: string;
+          url: string;
+          storage_path?: string | null;
+          storage_bucket?: string | null;
+          file_type?: "image" | "video" | "document" | "audio" | "other";
+          mime_type?: string;
+          file_size?: number;
+          width?: number | null;
+          height?: number | null;
+          duration?: number | null;
+          folder?: string;
+          alt_text?: string | null;
+          caption?: string | null;
+          tags?: string[];
+          source?: string;
+          product_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          file_name?: string;
+          url?: string;
+          storage_path?: string | null;
+          storage_bucket?: string | null;
+          file_type?: "image" | "video" | "document" | "audio" | "other";
+          mime_type?: string;
+          file_size?: number;
+          width?: number | null;
+          height?: number | null;
+          duration?: number | null;
+          folder?: string;
+          alt_text?: string | null;
+          caption?: string | null;
+          tags?: string[];
+          source?: string;
+          product_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };

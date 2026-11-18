@@ -36,7 +36,9 @@ function getPageBreadcrumbs(pathname: string): { title: string; crumbs: { label:
 
   const section = parts[1];
   const sectionTitle =
-    section.charAt(0).toUpperCase() + section.slice(1).replace("-", " ");
+    section === "media"
+      ? "Media Files"
+      : section.charAt(0).toUpperCase() + section.slice(1).replace("-", " ");
 
   if (parts.length === 2) {
     return {

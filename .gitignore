@@ -84,6 +84,8 @@ jspm_packages/
 supabase/.temp/
 supabase/.branches/
 .temp/
+seed_orders_customers_reviews_rto.sql
+supabase/seed_orders_customers_reviews_rto.sql
 
 # Build output
 dist/

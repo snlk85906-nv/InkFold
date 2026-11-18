@@ -21,6 +21,7 @@ import {
   ListOrdered,
   BarChart3,
   Sliders,
+  Images,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRtoDashboard } from "@/hooks/useAdminRto";
@@ -45,6 +46,7 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
   { label: "Reviews", href: "/admin/reviews", icon: Star },
   { label: "Coupons", href: "/admin/coupons", icon: Tag },
   { label: "Pages", href: "/admin/pages", icon: FileText },
+  { label: "Media Files", href: "/admin/media", icon: Images },
   { label: "Settings", href: "/admin/settings", icon: Settings },
 ];
 

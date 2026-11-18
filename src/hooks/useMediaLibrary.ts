@@ -23,7 +23,37 @@ export function useMediaLibrary(searchTerm = "") {
       const allItems: MediaLibraryItem[] = [];
       const seenUrls = new Set<string>();
 
-      // 1. Fetch images from Supabase database
+      // 1. Fetch images from Supabase media_files or localStorage registry
+      try {
+        const localSaved = localStorage.getItem("cervicalpro_admin_media_library");
+        if (localSaved) {
+          const parsed = JSON.parse(localSaved);
+          if (Array.isArray(parsed)) {
+            parsed.forEach((item: any) => {
+              if (
+                item.url &&
+                item.file_type === "image" &&
+                !item.id?.startsWith("seed-") &&
+                !seenUrls.has(item.url)
+              ) {
+                seenUrls.add(item.url);
+                allItems.push({
+                  id: item.id,
+                  url: item.url,
+                  alt_text: item.alt_text || item.name || "Media asset",
+                  source: "upload",
+                  product_name: item.product_name || item.name,
+                  created_at: item.created_at,
+                });
+              }
+            });
+          }
+        }
+      } catch (err) {
+        console.debug("[useMediaLibrary] Local registry parse error:", err);
+      }
+
+      // 1b. Fetch images from Supabase database
       try {
         const { data, error } = await supabase
           .from("product_images")
