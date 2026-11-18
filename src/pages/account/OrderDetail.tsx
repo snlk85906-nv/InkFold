@@ -27,6 +27,7 @@ import { AccountLayout } from "@/components/account/AccountLayout";
 import { ErrorState } from "@/components/common/ErrorState";
 import { formatPrice, formatDate, cn } from "@/lib/utils";
 import type { OrderStatus } from "@/types/database";
+import { PrintPreviewModal } from "@/components/admin/order/PrintPreviewModal";
 
 
 const TIMELINE_STAGES = [
@@ -115,6 +116,7 @@ export default function OrderDetail() {
   const [isRefundModalOpen, setIsRefundModalOpen] = useState(false);
   const [refundReason, setRefundReason] = useState("Defective / Damaged device");
   const [refundDetails, setRefundDetails] = useState("");
+  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
 
   const getStageIndex = (status?: string): number => {
     switch (status?.toLowerCase()) {
@@ -164,7 +166,7 @@ export default function OrderDetail() {
   };
 
   const handleDownloadInvoice = () => {
-    window.print();
+    setIsInvoiceModalOpen(true);
   };
 
   const breadcrumbs = [
@@ -703,6 +705,13 @@ export default function OrderDetail() {
           </div>
         </div>
       )}
+      {/* ─── 5. TAX INVOICE PRINT PREVIEW MODAL ─── */}
+      <PrintPreviewModal
+        order={order}
+        isOpen={isInvoiceModalOpen}
+        onClose={() => setIsInvoiceModalOpen(false)}
+        initialTab="invoice"
+      />
     </AccountLayout>
   );
 }

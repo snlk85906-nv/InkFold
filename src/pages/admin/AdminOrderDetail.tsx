@@ -41,6 +41,10 @@ import { shiprocketProvider, resendProvider } from "@/integrations";
 import { formatPrice, cn } from "@/lib/utils";
 import type { OrderStatus, PaymentStatus, OrderAddressJson } from "@/types/database";
 import { toast } from "sonner";
+import {
+  PrintPreviewModal,
+  type PrintTemplateType,
+} from "@/components/admin/order/PrintPreviewModal";
 
 const CARRIERS = [
   "Shiprocket (Multi-carrier)",
@@ -87,6 +91,20 @@ export default function AdminOrderDetail() {
 
   // Delete Modal State
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+
+  // Print Preview Modal State (Tax Invoice & Shipping Label)
+  const [printModalOpen, setPrintModalOpen] = useState(false);
+  const [printModalTab, setPrintModalTab] = useState<PrintTemplateType>("invoice");
+
+  const handleOpenPrintInvoice = () => {
+    setPrintModalTab("invoice");
+    setPrintModalOpen(true);
+  };
+
+  const handleOpenPrintLabel = () => {
+    setPrintModalTab("label");
+    setPrintModalOpen(true);
+  };
 
   // Address Quick Edit Modal State
   const [addressModalOpen, setAddressModalOpen] = useState(false);
@@ -233,7 +251,7 @@ export default function AdminOrderDetail() {
 
   // Print Invoice / Order Handler
   const handlePrint = () => {
-    window.print();
+    handleOpenPrintInvoice();
   };
 
   // Automatic Logistics Shipment Creation
@@ -264,16 +282,9 @@ export default function AdminOrderDetail() {
     }
   };
 
-  // Print / View Shipping Label PDF
-  const handleGenerateLabel = async () => {
-    if (!order) return;
-    const awbToUse = trackingNumber || order.tracking_number || "sample";
-    try {
-      const labelUrlResult = await shiprocketProvider.generateLabel(awbToUse);
-      window.open(labelUrlResult, "_blank");
-    } catch {
-      window.open(`https://cervicalpro.com/api/shipping-label/${awbToUse}.pdf`, "_blank");
-    }
+  // Print / View Shipping Label
+  const handleGenerateLabel = () => {
+    handleOpenPrintLabel();
   };
 
   // Transactional Email Dispatcher
@@ -424,14 +435,26 @@ export default function AdminOrderDetail() {
             </button>
           </div>
 
-          {/* Print Order */}
+          {/* Print Tax Invoice */}
           <button
             type="button"
-            onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-2xs cursor-pointer"
+            onClick={handleOpenPrintInvoice}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition shadow-2xs cursor-pointer"
+            title="View & Print GST Compliant Tax Invoice"
           >
-            <Printer className="h-4 w-4 text-slate-500" />
-            <span>Print Order</span>
+            <FileText className="h-4 w-4 text-emerald-600" />
+            <span>Print Invoice</span>
+          </button>
+
+          {/* Print Shipping Label */}
+          <button
+            type="button"
+            onClick={handleOpenPrintLabel}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-700 transition shadow-2xs cursor-pointer"
+            title="View & Print 4x6 / A4 Courier Shipping Label"
+          >
+            <Printer className="h-4 w-4 text-blue-600" />
+            <span>Print Label</span>
           </button>
 
           {/* Issue Refund */}
@@ -1192,6 +1215,13 @@ export default function AdminOrderDetail() {
           </div>
         </div>
       )}
+      {/* ── 7. Industry Grade Print Preview Modal (Tax Invoice & Shipping Label) ── */}
+      <PrintPreviewModal
+        order={order}
+        isOpen={printModalOpen}
+        onClose={() => setPrintModalOpen(false)}
+        initialTab={printModalTab}
+      />
     </div>
   );
 }
