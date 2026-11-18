@@ -276,7 +276,7 @@ export const Header: React.FC = () => {
               <div
                 role="region"
                 aria-label={`${item.label} Mega Menu`}
-                className="absolute left-1/2 top-full -translate-x-1/2 mt-1.5 w-[860px] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200/80 bg-white/98 backdrop-blur-xl shadow-2xl z-50 overflow-hidden before:absolute before:-top-3 before:left-0 before:right-0 before:h-3 before:content-[''] animate-megamenu-enter"
+                className="absolute left-1/2 top-full mt-1.5 w-[800px] xl:w-[860px] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200/80 bg-white/98 backdrop-blur-xl shadow-2xl z-50 overflow-hidden before:absolute before:-top-3 before:left-0 before:right-0 before:h-3 before:content-[''] animate-megamenu-enter"
               >
                 <div className="flex items-center justify-between border-b border-[var(--color-border-light)] bg-[var(--color-bg-secondary)]/70 px-6 py-3">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
@@ -578,7 +578,7 @@ export const Header: React.FC = () => {
             {/* CENTER: Main Desktop Navigation */}
             <nav
               aria-label="Main Navigation"
-              className="hidden lg:flex items-center gap-1 xl:gap-2 text-sm font-semibold"
+              className="relative hidden lg:flex items-center gap-1 xl:gap-2 text-sm font-semibold"
             >
               {!isSearchExpanded &&
                 (isNavLoading && !navConfig ? (
@@ -650,7 +650,7 @@ export const Header: React.FC = () => {
             {/* Bottom Row (Desktop): Centered Nav Items */}
             <nav
               aria-label="Main Navigation"
-              className="hidden lg:flex items-center justify-center gap-1 xl:gap-2 text-sm font-semibold pt-2 border-t border-slate-100/70"
+              className="relative hidden lg:flex items-center justify-center gap-1 xl:gap-2 text-sm font-semibold pt-2 border-t border-slate-100/70"
             >
               {mainNavItems.map(renderNavItem)}
             </nav>
@@ -686,7 +686,7 @@ export const Header: React.FC = () => {
             {/* Center: Simplified Nav */}
             <nav
               aria-label="Main Navigation"
-              className="hidden lg:flex items-center gap-1 text-sm font-semibold"
+              className="relative hidden lg:flex items-center gap-1 text-sm font-semibold"
             >
               {!isSearchExpanded && mainNavItems.slice(0, 4).map(renderNavItem)}
             </nav>

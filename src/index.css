@@ -697,7 +697,7 @@ input[type=number] {
   transform-origin: top left;
 }
 
-/* Centered MegaMenu (maintains -translate-x-1/2 centering during animation) */
+/* Centered MegaMenu (maintains centering during animation without double-translation) */
 @keyframes megamenu-enter {
   0% {
     opacity: 0;
@@ -712,6 +712,8 @@ input[type=number] {
 .animate-megamenu-enter {
   animation: megamenu-enter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
   transform-origin: top center;
+  transform: translate(-50%, 0);
+  translate: 0 0 !important;
 }
 
 /* 4. Slide Drawer / Sheet Transitions (Mobile Drawer & Cart Drawer) */

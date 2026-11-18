@@ -52,7 +52,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, className }
       role="region"
       aria-label="Category Navigation Mega Menu"
       className={cn(
-        "absolute left-1/2 top-full -translate-x-1/2 mt-1.5 w-[860px] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200/80 bg-white/98 backdrop-blur-xl shadow-2xl shadow-slate-900/10 z-50 overflow-hidden",
+        "absolute left-1/2 top-full mt-1.5 w-[800px] xl:w-[860px] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200/80 bg-white/98 backdrop-blur-xl shadow-2xl shadow-slate-900/10 z-50 overflow-hidden",
         "before:absolute before:-top-3 before:left-0 before:right-0 before:h-3 before:content-['']",
         "animate-megamenu-enter",
         className
