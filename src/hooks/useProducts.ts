@@ -399,7 +399,6 @@ export function useProduct(slug: string | undefined) {
         return null;
       }
     },
-    enabled: Boolean(slug),
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }
