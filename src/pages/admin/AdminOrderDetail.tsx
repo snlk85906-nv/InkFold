@@ -27,6 +27,7 @@ import {
   Mail,
   Edit,
   Trash2,
+  FileSpreadsheet,
 } from "lucide-react";
 import {
   useAdminOrderDetail,
@@ -36,6 +37,7 @@ import {
   useProcessRefund,
   useDeleteAdminOrder,
   useUpdateOrderAddress,
+  useOrderGstRecord,
 } from "@/hooks/useAdminOrders";
 import { shiprocketProvider, resendProvider } from "@/integrations";
 import { formatPrice, cn } from "@/lib/utils";
@@ -68,6 +70,7 @@ export default function AdminOrderDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: order, isLoading, refetch } = useAdminOrderDetail(id);
+  const { data: gstRecord } = useOrderGstRecord(id);
 
   const updateStatusMutation = useUpdateOrderStatus();
   const updateTrackingMutation = useUpdateOrderTracking();
@@ -913,6 +916,182 @@ export default function AdminOrderDetail() {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* GST & Tax Compliance Card */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3.5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div className="flex items-center gap-1.5">
+                <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                  GST & Tax Record
+                </h3>
+              </div>
+              <Link
+                to="/admin/gst/register"
+                className="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 hover:underline flex items-center gap-0.5"
+              >
+                <span>Live Register</span>
+                <ChevronRight className="h-3 w-3" />
+              </Link>
+            </div>
+
+            {gstRecord ? (
+              <div className="space-y-3 text-xs">
+                {/* Invoice Number & Status Row */}
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                      Tax Invoice No
+                    </span>
+                    <Link
+                      to={`/admin/gst/invoices/${gstRecord.id}`}
+                      className="font-mono text-xs font-bold text-slate-900 hover:text-emerald-600 inline-flex items-center gap-1 group"
+                      title="View Rule 46 Tax Invoice"
+                    >
+                      <span>{gstRecord.invoice_number}</span>
+                      <ExternalLink className="h-2.5 w-2.5 text-slate-400 group-hover:text-emerald-600" />
+                    </Link>
+                  </div>
+
+                  <span
+                    className={cn(
+                      "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                      gstRecord.status === "issued"
+                        ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                        : gstRecord.status === "credited"
+                        ? "bg-orange-50 text-orange-800 border border-orange-200"
+                        : "bg-rose-50 text-rose-800 border border-rose-200"
+                    )}
+                  >
+                    {gstRecord.status === "issued"
+                      ? "Issued"
+                      : gstRecord.status === "credited"
+                      ? "Credited (CN)"
+                      : "Cancelled"}
+                  </span>
+                </div>
+
+                {/* Date & Supply Type */}
+                <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-2.5 text-[11px]">
+                  <div>
+                    <span className="text-slate-400 block text-[10px]">Invoice Date</span>
+                    <span className="font-semibold text-slate-700">
+                      {new Date(gstRecord.invoice_date).toLocaleDateString("en-IN", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block text-[10px]">Supply Type</span>
+                    <span className="font-semibold text-slate-700">
+                      {gstRecord.supply_type === "intra" ? "Intra (CGST+SGST)" : "Inter (IGST)"}
+                      <span className="text-slate-400 text-[10px] ml-1">
+                        ({gstRecord.place_of_supply_code})
+                      </span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Tax Breakdown */}
+                <div className="space-y-1 pt-1 border-t border-slate-100 text-[11px] text-slate-600">
+                  <div className="flex justify-between">
+                    <span>Taxable Value</span>
+                    <span className="font-mono font-medium text-slate-800">
+                      ₹{Number(gstRecord.taxable_value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  {gstRecord.supply_type === "intra" ? (
+                    <>
+                      <div className="flex justify-between">
+                        <span>CGST</span>
+                        <span className="font-mono text-slate-700">
+                          ₹{Number(gstRecord.cgst_amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>SGST</span>
+                        <span className="font-mono text-slate-700">
+                          ₹{Number(gstRecord.sgst_amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="flex justify-between">
+                      <span>IGST</span>
+                      <span className="font-mono text-slate-700">
+                        ₹{Number(gstRecord.igst_amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                  )}
+                  {Number(gstRecord.round_off || 0) !== 0 && (
+                    <div className="flex justify-between text-slate-400">
+                      <span>Round Off</span>
+                      <span className="font-mono">
+                        {Number(gstRecord.round_off) > 0 ? "+" : ""}
+                        {Number(gstRecord.round_off).toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between pt-1 border-t border-slate-100 font-bold text-slate-900">
+                    <span>Invoice Total</span>
+                    <span className="font-mono text-emerald-700 text-xs">
+                      ₹{Number(gstRecord.invoice_total || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Linked Credit Notes Section */}
+                {gstRecord.credit_notes && gstRecord.credit_notes.length > 0 && (
+                  <div className="mt-2.5 rounded-xl border border-amber-200/90 bg-amber-50/70 p-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1">
+                        <RotateCcw className="h-3 w-3 text-amber-700" />
+                        Credit Note Linked
+                      </span>
+                      <Link
+                        to={`/admin/gst/credit-notes?search=${encodeURIComponent(gstRecord.credit_notes[0].cn_number)}`}
+                        className="text-[10px] font-bold text-amber-800 hover:text-amber-950 underline inline-flex items-center gap-0.5"
+                      >
+                        <span>View in Register</span>
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </Link>
+                    </div>
+
+                    {gstRecord.credit_notes.map((cn) => (
+                      <div key={cn.id} className="text-[11px] space-y-0.5 pt-1 border-t border-amber-200/60 first:border-0 first:pt-0">
+                        <div className="flex items-center justify-between font-mono font-bold text-amber-900">
+                          <span>{cn.cn_number}</span>
+                          <span>₹{Number(cn.total_amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-[10px] text-amber-700 capitalize">
+                          <span>Reason: {cn.reason?.replace(/_/g, " ")}</span>
+                          <span>{new Date(cn.cn_date).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-xl bg-slate-50 p-3 text-center space-y-1 text-slate-500">
+                <p className="text-xs font-medium text-slate-700">No GST Invoice Issued Yet</p>
+                <p className="text-[11px] text-slate-400 leading-normal">
+                  Invoices are automatically created upon order placement or confirmation per GST Rule 46.
+                </p>
+                <div className="pt-1.5">
+                  <Link
+                    to="/admin/gst/settings"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline"
+                  >
+                    <span>Check GST Settings</span>
+                    <ChevronRight className="h-3 w-3" />
+                  </Link>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Internal Admin Notes Card */}

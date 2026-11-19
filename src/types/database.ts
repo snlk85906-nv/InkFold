@@ -3,6 +3,26 @@
  * Generated and strictly typed according to PRD v2.0 Section 7 (Database Schema).
  */
 
+import type {
+  GstSettings,
+  GstInvoice,
+  GstInvoiceItem,
+  GstCreditNote,
+  GstException,
+  GstReportView,
+  GstAuditLog,
+  TaxModel,
+  SupplyType,
+  InvoiceStatus,
+  CreditNoteStatus,
+  CreditNoteReason,
+  InvoiceTrigger,
+  PlaceOfSupplySource,
+  RoundingMode,
+} from "./gst";
+
+export * from "./gst";
+
 export type Json =
   | string
   | number
@@ -75,6 +95,9 @@ export interface Product {
   is_featured: boolean;
   is_taxable: boolean;
   tax_rate: number;
+  hsn_code?: string | null;
+  gst_rate?: number | null;
+  cess_rate?: number | null;
   tags: string[];
   meta_title: string | null;
   meta_description: string | null;
@@ -216,6 +239,9 @@ export interface Order {
   carrier: string | null;
   notes: string | null;
   shopify_order_id: string | null;
+  gst_invoice_id?: string | null;
+  place_of_supply_code?: string | null;
+  buyer_gstin?: string | null;
   risk_score?: number | null;
   risk_tier?: string | null;
   created_at: string;
@@ -416,6 +442,9 @@ export interface Database {
           is_featured?: boolean;
           is_taxable?: boolean;
           tax_rate?: number;
+          hsn_code?: string | null;
+          gst_rate?: number | null;
+          cess_rate?: number | null;
           tags?: string[];
           meta_title?: string | null;
           meta_description?: string | null;
@@ -445,6 +474,9 @@ export interface Database {
           is_featured?: boolean;
           is_taxable?: boolean;
           tax_rate?: number;
+          hsn_code?: string | null;
+          gst_rate?: number | null;
+          cess_rate?: number | null;
           tags?: string[];
           meta_title?: string | null;
           meta_description?: string | null;
@@ -667,6 +699,9 @@ export interface Database {
           carrier?: string | null;
           notes?: string | null;
           shopify_order_id?: string | null;
+          gst_invoice_id?: string | null;
+          place_of_supply_code?: string | null;
+          buyer_gstin?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -694,6 +729,9 @@ export interface Database {
           carrier?: string | null;
           notes?: string | null;
           shopify_order_id?: string | null;
+          gst_invoice_id?: string | null;
+          place_of_supply_code?: string | null;
+          buyer_gstin?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -984,6 +1022,278 @@ export interface Database {
           product_id?: string | null;
           created_at?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      gst_settings: {
+        Row: GstSettings;
+        Insert: {
+          id?: string;
+          enabled?: boolean;
+          gstin?: string | null;
+          legal_name?: string | null;
+          trade_name?: string | null;
+          reg_address?: Json | null;
+          state_code?: string | null;
+          state_name?: string | null;
+          tax_model?: TaxModel;
+          default_gst_rate?: number;
+          hsn_digits?: 4 | 6 | 8;
+          shipping_taxable?: boolean;
+          shipping_gst_rate?: number;
+          rounding_mode?: RoundingMode;
+          invoice_prefix?: string;
+          cn_prefix?: string;
+          fy_auto_reset?: boolean;
+          current_fy?: string;
+          invoice_counter?: number;
+          cn_counter?: number;
+          invoice_trigger?: InvoiceTrigger;
+          place_of_supply_source?: PlaceOfSupplySource;
+          collect_buyer_gstin?: boolean;
+          footer_notes?: string | null;
+          terms?: string | null;
+          signature_url?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          enabled?: boolean;
+          gstin?: string | null;
+          legal_name?: string | null;
+          trade_name?: string | null;
+          reg_address?: Json | null;
+          state_code?: string | null;
+          state_name?: string | null;
+          tax_model?: TaxModel;
+          default_gst_rate?: number;
+          hsn_digits?: 4 | 6 | 8;
+          shipping_taxable?: boolean;
+          shipping_gst_rate?: number;
+          rounding_mode?: RoundingMode;
+          invoice_prefix?: string;
+          cn_prefix?: string;
+          fy_auto_reset?: boolean;
+          current_fy?: string;
+          invoice_counter?: number;
+          cn_counter?: number;
+          invoice_trigger?: InvoiceTrigger;
+          place_of_supply_source?: PlaceOfSupplySource;
+          collect_buyer_gstin?: boolean;
+          footer_notes?: string | null;
+          terms?: string | null;
+          signature_url?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      gst_invoices: {
+        Row: GstInvoice;
+        Insert: {
+          id?: string;
+          order_id: string;
+          invoice_number: string;
+          fy: string;
+          invoice_date?: string;
+          status?: InvoiceStatus;
+          supply_type: SupplyType;
+          place_of_supply_state?: string | null;
+          place_of_supply_code?: string | null;
+          seller_snapshot: Json;
+          buyer_snapshot: Json;
+          is_b2b?: boolean;
+          taxable_value: number;
+          cgst_amount?: number;
+          sgst_amount?: number;
+          igst_amount?: number;
+          cess_amount?: number;
+          total_tax: number;
+          round_off?: number;
+          invoice_total: number;
+          payment_method?: string | null;
+          notes?: string | null;
+          irn?: string | null;
+          irn_qr?: string | null;
+          meta?: Json | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          order_id?: string;
+          invoice_number?: string;
+          fy?: string;
+          invoice_date?: string;
+          status?: InvoiceStatus;
+          supply_type?: SupplyType;
+          place_of_supply_state?: string | null;
+          place_of_supply_code?: string | null;
+          seller_snapshot?: Json;
+          buyer_snapshot?: Json;
+          is_b2b?: boolean;
+          taxable_value?: number;
+          cgst_amount?: number;
+          sgst_amount?: number;
+          igst_amount?: number;
+          cess_amount?: number;
+          total_tax?: number;
+          round_off?: number;
+          invoice_total?: number;
+          payment_method?: string | null;
+          notes?: string | null;
+          irn?: string | null;
+          irn_qr?: string | null;
+          meta?: Json | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      gst_invoice_items: {
+        Row: GstInvoiceItem;
+        Insert: {
+          id?: string;
+          invoice_id: string;
+          line_no: number;
+          product_id?: string | null;
+          title: string;
+          sku?: string | null;
+          hsn_code?: string | null;
+          qty: number;
+          unit_price: number;
+          discount?: number;
+          taxable_value: number;
+          gst_rate: number;
+          cgst_rate?: number;
+          cgst_amount?: number;
+          sgst_rate?: number;
+          sgst_amount?: number;
+          igst_rate?: number;
+          igst_amount?: number;
+          line_total: number;
+        };
+        Update: {
+          id?: string;
+          invoice_id?: string;
+          line_no?: number;
+          product_id?: string | null;
+          title?: string;
+          sku?: string | null;
+          hsn_code?: string | null;
+          qty?: number;
+          unit_price?: number;
+          discount?: number;
+          taxable_value?: number;
+          gst_rate?: number;
+          cgst_rate?: number;
+          cgst_amount?: number;
+          sgst_rate?: number;
+          sgst_amount?: number;
+          igst_rate?: number;
+          igst_amount?: number;
+          line_total?: number;
+        };
+        Relationships: [];
+      };
+      gst_credit_notes: {
+        Row: GstCreditNote;
+        Insert: {
+          id?: string;
+          cn_number: string;
+          fy: string;
+          invoice_id: string;
+          order_id: string;
+          reason: CreditNoteReason;
+          taxable_value: number;
+          cgst_amount?: number;
+          sgst_amount?: number;
+          igst_amount?: number;
+          total: number;
+          status?: CreditNoteStatus;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          cn_number?: string;
+          fy?: string;
+          invoice_id?: string;
+          order_id?: string;
+          reason?: CreditNoteReason;
+          taxable_value?: number;
+          cgst_amount?: number;
+          sgst_amount?: number;
+          igst_amount?: number;
+          total?: number;
+          status?: CreditNoteStatus;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      gst_exceptions: {
+        Row: GstException;
+        Insert: {
+          id?: string;
+          order_id: string;
+          reason_code: string;
+          detail?: string | null;
+          resolved?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          order_id?: string;
+          reason_code?: string;
+          detail?: string | null;
+          resolved?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      gst_report_views: {
+        Row: GstReportView;
+        Insert: {
+          id?: string;
+          name: string;
+          owner_id?: string | null;
+          is_store_default?: boolean;
+          columns: Json;
+          filters?: Json | null;
+          sorts?: Json | null;
+          custom_columns?: Json | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          owner_id?: string | null;
+          is_store_default?: boolean;
+          columns?: Json;
+          filters?: Json | null;
+          sorts?: Json | null;
+          custom_columns?: Json | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      gst_audit_log: {
+        Row: GstAuditLog;
+        Insert: {
+          id?: string;
+          entity: string;
+          entity_id?: string | null;
+          action: string;
+          actor_id?: string | null;
+          before?: Json | null;
+          after?: Json | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          entity?: string;
+          entity_id?: string | null;
+          action?: string;
+          actor_id?: string | null;
+          before?: Json | null;
+          after?: Json | null;
+          created_at?: string;
         };
         Relationships: [];
       };

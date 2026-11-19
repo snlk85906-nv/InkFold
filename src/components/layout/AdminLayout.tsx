@@ -35,6 +35,38 @@ function getPageBreadcrumbs(pathname: string): { title: string; crumbs: { label:
   }
 
   const section = parts[1];
+
+  // Special handling for GST & Records module routes
+  if (section === "gst") {
+    const gstSectionTitle = "GST & Records";
+    if (parts.length === 2) {
+      return {
+        title: "GST & Records Management",
+        crumbs: [{ label: "Admin", href: "/admin" }, { label: gstSectionTitle }],
+      };
+    }
+
+    const sub = parts[2];
+    const subLabels: Record<string, string> = {
+      register: "Live Register",
+      reports: "Reports & Filing",
+      "credit-notes": "Credit Notes",
+      exceptions: "Invoicing Exceptions",
+      settings: "GST Settings",
+      invoices: parts[3] ? `Invoice #${parts[3].slice(0, 8)}` : "Tax Invoices",
+    };
+
+    const subTitle = subLabels[sub] || sub.charAt(0).toUpperCase() + sub.slice(1).replace("-", " ");
+    return {
+      title: `${subTitle} — GST & Records`,
+      crumbs: [
+        { label: "Admin", href: "/admin" },
+        { label: gstSectionTitle, href: "/admin/gst/register" },
+        { label: subTitle },
+      ],
+    };
+  }
+
   const sectionTitle =
     section === "media"
       ? "Media Files"
@@ -117,7 +149,7 @@ export function AdminLayout() {
   const userInitials = getUserInitials(displayName) || "AD";
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col lg:flex-row text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-slate-100 flex flex-col lg:flex-row text-slate-800 font-sans antialiased w-full max-w-full overflow-x-hidden">
       <ScrollToTop />
       {/* ── 1. Admin Sidebar (Desktop & Mobile Drawer) ── */}
       <AdminSidebar
@@ -128,9 +160,9 @@ export function AdminLayout() {
       />
 
       {/* ── 2. Main Content Frame ── */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen overflow-x-hidden">
+      <div className="flex-1 flex flex-col min-w-0 max-w-full min-h-screen overflow-x-hidden">
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-slate-200/90 bg-white/95 backdrop-blur-md px-4 sm:px-6 lg:px-8 shadow-xs">
+        <header className="sticky top-0 z-30 flex h-16 w-full shrink-0 items-center justify-between border-b border-slate-200/90 bg-white/95 backdrop-blur-md px-4 sm:px-6 lg:px-8 shadow-xs">
           {/* Left: Hamburger & Dynamic Breadcrumbs / Title */}
           <div className="flex items-center gap-3 lg:gap-4 overflow-hidden">
             {/* Mobile hamburger menu toggle */}
@@ -303,7 +335,12 @@ export function AdminLayout() {
         </header>
 
         {/* ── 3. Dynamic Page Content Body ── */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-20 lg:pb-8 flex flex-col">
+        <main
+          className={cn(
+            "flex-1 p-4 sm:p-6 lg:p-8 w-full pb-20 lg:pb-8 flex flex-col min-w-0",
+            location.pathname.startsWith("/admin/gst") ? "max-w-full" : "max-w-7xl mx-auto"
+          )}
+        >
           <PageTransition>
             <Outlet />
           </PageTransition>

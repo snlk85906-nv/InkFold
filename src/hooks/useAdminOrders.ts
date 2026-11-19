@@ -1416,3 +1416,78 @@ export function useProcessRefund() {
     },
   });
 }
+
+// ─── GST & Tax Compliance Record for Order Detail ────────────────────────────
+export interface OrderGstRecord {
+  id: string;
+  invoice_number: string;
+  invoice_date: string;
+  status: "issued" | "credited" | "cancelled";
+  supply_type: "intra" | "inter";
+  place_of_supply_state: string;
+  place_of_supply_code: string;
+  taxable_value: number;
+  cgst_amount: number;
+  sgst_amount: number;
+  igst_amount: number;
+  cess_amount: number;
+  round_off: number;
+  invoice_total: number;
+  credit_notes?: {
+    id: string;
+    cn_number: string;
+    cn_date: string;
+    reason: string;
+    total_amount: number;
+    status: string;
+  }[];
+}
+
+export function useOrderGstRecord(orderId: string | undefined) {
+  return useQuery({
+    queryKey: ["admin", "orders", "gst-record", orderId],
+    queryFn: async (): Promise<OrderGstRecord | null> => {
+      if (!orderId) return null;
+      try {
+        const { data, error } = await supabase
+          .from("gst_invoices")
+          .select(`
+            id,
+            invoice_number,
+            invoice_date,
+            status,
+            supply_type,
+            place_of_supply_state,
+            place_of_supply_code,
+            taxable_value,
+            cgst_amount,
+            sgst_amount,
+            igst_amount,
+            cess_amount,
+            round_off,
+            invoice_total,
+            credit_notes:gst_credit_notes (
+              id,
+              cn_number,
+              cn_date,
+              reason,
+              total_amount,
+              status
+            )
+          `)
+          .eq("order_id", orderId)
+          .maybeSingle();
+
+        if (error) {
+          console.warn("[useOrderGstRecord] Query error:", error.message);
+          return null;
+        }
+        return data as OrderGstRecord | null;
+      } catch (err) {
+        console.warn("[useOrderGstRecord] Exception:", err);
+        return null;
+      }
+    },
+    enabled: !!orderId,
+  });
+}

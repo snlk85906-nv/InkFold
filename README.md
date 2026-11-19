@@ -37,6 +37,7 @@ The storefront is **100% admin-driven**: every visual token (colors, fonts, radi
 - 🛍️ **Hybrid E-Commerce Support**: Direct checkout and hybrid Shopify Storefront API integration.
 - 💳 **Multi-Gateway Ready**: Architected for Razorpay, Cashfree, and Stripe payment flows + Cash on Delivery (COD).
 - 🛡️ **RTO & COD Protection Suite**: Indian D2C risk scoring, automated WhatsApp/IVR verification queue, and blocked pincodes.
+- 🧾 **GST & Records Statutory Module**: Zero-touch automated tax invoicing, Excel-style live register with 30 columns, credit notes & RTO integration, GSTR-1/3B filing reports, and Rule 46 invoice studio.
 - 🔍 **SEO & Social Optimization**: Dynamic OpenGraph tags, JSON-LD structured data, Google Site Verification, and meta tags via `react-helmet-async`.
 - 📝 **Visual CMS Page Builder**: Rich policy and custom landing page editor with desktop/mobile device preview.
 - 🌐 **Global UI Localization**: 100+ translatable storefront labels editable in the admin settings.
@@ -452,6 +453,7 @@ export default {
 
 ## 📚 Documentation Index
 
+- [GST & Records PRD Specification](file:///GST-PRD.md) — Normative tax rules, Rule 46 document structure, live register specifications, and automated filing architecture.
 - [PRD Specification & Implementation Notes](file:///prd.md)
 - [Admin Settings Guide](file:///docs/ADMIN_GUIDE.md) — Comprehensive guide to every admin settings tab, logo uploads, SEO engine, integrations, and CMS.
 - [Theme Customization Architecture](file:///docs/THEME_CUSTOMIZATION.md) — In-depth guide to CSS variables, theme token propagation, and typography configuration.

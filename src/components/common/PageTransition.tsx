@@ -20,7 +20,7 @@ export const PageTransition: React.FC<PageTransitionProps> = ({
   return (
     <div
       key={location.pathname}
-      className={cn("animate-page-enter flex-1 flex flex-col w-full min-w-0", className)}
+      className={cn("animate-page-enter flex-1 flex flex-col w-full min-w-0 max-w-full", className)}
     >
       {children}
     </div>

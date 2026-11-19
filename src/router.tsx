@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from "react";
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import { StorefrontLayout } from "@/components/layout/StorefrontLayout";
 import { AdminLayout } from "@/components/layout/AdminLayout";
 import { ProtectedRoute } from "@/guards/ProtectedRoute";
@@ -79,6 +79,14 @@ const AdminPincodeManager = lazy(() => import("@/pages/admin/AdminPincodeManager
 const AdminVerificationQueue = lazy(() => import("@/pages/admin/AdminVerificationQueue"));
 const AdminRtoAnalytics = lazy(() => import("@/pages/admin/AdminRtoAnalytics"));
 const AdminRtoSettings = lazy(() => import("@/pages/admin/AdminRtoSettings"));
+
+// ─── Admin GST & Records Pages (GST-PRD.md Section 3) ─────────
+const AdminGstRegister = lazy(() => import("@/pages/admin/AdminGstRegister"));
+const AdminGstReports = lazy(() => import("@/pages/admin/AdminGstReports"));
+const AdminGstCreditNotes = lazy(() => import("@/pages/admin/AdminGstCreditNotes"));
+const AdminGstExceptions = lazy(() => import("@/pages/admin/AdminGstExceptions"));
+const AdminGstSettings = lazy(() => import("@/pages/admin/AdminGstSettings"));
+const AdminGstInvoiceDetail = lazy(() => import("@/pages/admin/AdminGstInvoiceDetail"));
 
 import { Outlet, useRouteError } from "react-router-dom";
 import { IntegrationProvider } from "@/providers/IntegrationProvider";
@@ -210,6 +218,15 @@ export const router = createBrowserRouter([
           { path: "rto/queue", element: withSuspense(AdminVerificationQueue) },
           { path: "rto/analytics", element: withSuspense(AdminRtoAnalytics) },
           { path: "rto/settings", element: withSuspense(AdminRtoSettings) },
+
+          // GST & Records Module Routes (GST-PRD.md Section 3)
+          { path: "gst", element: <Navigate to="/admin/gst/register" replace /> },
+          { path: "gst/register", element: withSuspense(AdminGstRegister) },
+          { path: "gst/reports", element: withSuspense(AdminGstReports) },
+          { path: "gst/credit-notes", element: withSuspense(AdminGstCreditNotes) },
+          { path: "gst/exceptions", element: withSuspense(AdminGstExceptions) },
+          { path: "gst/settings", element: withSuspense(AdminGstSettings) },
+          { path: "gst/invoices/:id", element: withSuspense(AdminGstInvoiceDetail) },
         ],
       },
     ],

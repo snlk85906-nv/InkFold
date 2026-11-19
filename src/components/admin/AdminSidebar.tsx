@@ -22,10 +22,12 @@ import {
   BarChart3,
   Sliders,
   Images,
+  FileSpreadsheet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRtoDashboard } from "@/hooks/useAdminRto";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useGstExceptionsCount } from "@/hooks/useGstSettings";
 import type { StoreInfo } from "@/types/storeSettings";
 import { BrandLogo } from "@/components/common/BrandLogo";
 
@@ -42,6 +44,7 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
   { label: "Products", href: "/admin/products", icon: Package },
   { label: "Categories", href: "/admin/categories", icon: FolderTree },
   { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
+  { label: "GST & Records", href: "/admin/gst", icon: FileSpreadsheet },
   { label: "Customers", href: "/admin/customers", icon: Users },
   { label: "Reviews", href: "/admin/reviews", icon: Star },
   { label: "Coupons", href: "/admin/coupons", icon: Tag },
@@ -76,6 +79,7 @@ export function AdminSidebar({
   const location = useLocation();
   const { data: rtoData } = useRtoDashboard();
   const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
+  const { data: gstExceptionsCount = 0 } = useGstExceptionsCount();
   const pendingQueueCount = rtoData?.stats?.pendingVerificationsCount ?? 7;
 
   const storeName = storeInfo?.store_name || "NETRAVA";
@@ -166,7 +170,13 @@ export function AdminSidebar({
               {ADMIN_NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = isNavActive(item);
-                const badge = item.href === "/admin/orders" && orderCountBadge ? orderCountBadge : item.badge;
+                const isGstExceptions = item.href === "/admin/gst" && gstExceptionsCount > 0;
+                const badge =
+                  item.href === "/admin/orders" && orderCountBadge
+                    ? orderCountBadge
+                    : isGstExceptions
+                    ? gstExceptionsCount
+                    : item.badge;
 
                 return (
                   <Link
@@ -196,7 +206,11 @@ export function AdminSidebar({
                           <span
                             className={cn(
                               "ml-2 rounded-full px-2 py-0.5 text-xs font-semibold shrink-0",
-                              active
+                              isGstExceptions
+                                ? active
+                                  ? "bg-white text-rose-800 font-bold"
+                                  : "bg-rose-500 text-white animate-pulse"
+                                : active
                                 ? "bg-white text-emerald-800 font-bold"
                                 : "bg-emerald-500/20 text-emerald-300"
                             )}
