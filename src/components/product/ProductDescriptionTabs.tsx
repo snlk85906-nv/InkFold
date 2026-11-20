@@ -92,9 +92,9 @@ export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
   return (
     <section className={cn("py-10 sm:py-16 bg-white border-t border-slate-200/80", className)}>
       <Container>
-        <Tabs defaultValue={defaultTabId} className="space-y-6 sm:space-y-8">
+        <Tabs defaultValue={defaultTabId} variant="underline" className="space-y-6 sm:space-y-8">
           {/* Tabs Navigation (Responsive scrollable tab bar on mobile) */}
-          <div className="border-b border-slate-200">
+          <div>
             <TabsList
               variant="underline"
               className="overflow-x-auto scrollbar-none flex-nowrap gap-2 sm:gap-6 pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 w-full"
@@ -103,7 +103,8 @@ export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
                 <TabsTrigger
                   key={tab.id}
                   value={tab.id}
-                  className="pb-3 px-2 sm:px-3 text-xs sm:text-sm md:text-base font-semibold shrink-0 whitespace-nowrap"
+                  variant="underline"
+                  className="px-2 sm:px-3 text-xs sm:text-sm md:text-base font-semibold shrink-0 whitespace-nowrap"
                 >
                   {tab.title}
                 </TabsTrigger>

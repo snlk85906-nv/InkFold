@@ -278,12 +278,12 @@ export function StoreInfoTab() {
         </div>
       </div>
 
-      {/* ── SECTION 3: Registered Physical Address (Fieldset) ── */}
-      <fieldset className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
-        <legend className="px-2 text-sm font-bold text-slate-900 flex items-center gap-2">
+      {/* ── SECTION 3: Registered Physical Address ── */}
+      <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">
+        <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
           <MapPin className="h-4 w-4 text-emerald-600" />
           Registered Corporate Address
-        </legend>
+        </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -396,7 +396,7 @@ export function StoreInfoTab() {
             />
           </div>
         </div>
-      </fieldset>
+      </div>
 
       {/* ── SECTION 4: Social Media Links ── */}
       <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs space-y-4">

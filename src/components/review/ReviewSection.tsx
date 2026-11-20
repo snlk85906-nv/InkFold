@@ -6,6 +6,7 @@ import { Modal } from "@/components/ui/Modal";
 import { ReviewBreakdown } from "./ReviewBreakdown";
 import { ReviewList } from "./ReviewList";
 import { ReviewForm } from "./ReviewForm";
+import { ImageLightbox } from "@/components/common/ImageLightbox";
 import { useProductReviews, useReviewStats } from "@/hooks/useReviews";
 import { cn } from "@/lib/utils";
 import type { Review } from "@/types/database";
@@ -168,37 +169,13 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({
       </Modal>
 
       {/* ─── MODAL 2: FULLSCREEN PHOTO LIGHTBOX ──────────────────── */}
-      {lightboxImageUrl && (
-        <div
-          className="fixed inset-0 z-modal bg-black/90 backdrop-blur-xs flex items-center justify-center p-4 sm:p-8 animate-fade-in"
-          onClick={() => setLightboxImageUrl(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Enlarged review photo"
-        >
-          {/* Close Button */}
-          <button
-            type="button"
-            onClick={() => setLightboxImageUrl(null)}
-            className="absolute top-4 right-4 sm:top-6 sm:right-6 rounded-full bg-white/10 hover:bg-white/20 p-2.5 text-white transition-colors cursor-pointer z-10"
-            aria-label="Close photo preview"
-          >
-            <X className="h-6 w-6" />
-          </button>
-
-          {/* Photo Container */}
-          <div
-            className="relative max-w-4xl max-h-[85vh] overflow-hidden rounded-2xl shadow-2xl bg-black"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <img
-              src={lightboxImageUrl}
-              alt="Enlarged customer review"
-              className="max-h-[85vh] w-auto object-contain mx-auto rounded-xl"
-            />
-          </div>
-        </div>
-      )}
+      <ImageLightbox
+        isOpen={Boolean(lightboxImageUrl)}
+        src={lightboxImageUrl}
+        title="Verified Customer Photo"
+        alt={`Customer review for ${productName}`}
+        onClose={() => setLightboxImageUrl(null)}
+      />
     </section>
   );
 };

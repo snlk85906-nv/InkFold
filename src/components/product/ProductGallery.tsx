@@ -3,11 +3,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Maximize2,
-  X,
   Flame,
   Sparkles,
 } from "lucide-react";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
+import { ImageLightbox } from "@/components/common/ImageLightbox";
 import { cn } from "@/lib/utils";
 
 export interface ProductGalleryProps {
@@ -100,25 +100,6 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
     },
     [imageList.length]
   );
-
-  // Keyboard navigation for zoom modal
-  useEffect(() => {
-    if (!isZoomOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsZoomOpen(false);
-      if (e.key === "ArrowRight") handleNext();
-      if (e.key === "ArrowLeft") handlePrev();
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "";
-    };
-  }, [isZoomOpen, handleNext, handlePrev]);
 
   return (
     <div className={cn("space-y-4 select-none", className)}>
@@ -293,65 +274,15 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
         </div>
       )}
 
-      {/* ─── FULLSCREEN ZOOM MODAL ─────────────────────────────────── */}
-      {isZoomOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4 sm:p-8 animate-fade-in"
-          onClick={() => setIsZoomOpen(false)}
-        >
-          {/* Close Button */}
-          <button
-            type="button"
-            onClick={() => setIsZoomOpen(false)}
-            aria-label="Close zoom modal"
-            className="absolute top-4 right-4 z-50 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-colors hover:bg-white/20 hover:scale-105 active:scale-95 cursor-pointer"
-          >
-            <X className="h-6 w-6" />
-          </button>
-
-          {/* Previous Arrow */}
-          {imageList.length > 1 && (
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="Previous image"
-              className="absolute left-4 top-1/2 -translate-y-1/2 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-colors hover:bg-white/20 hover:scale-105 active:scale-95"
-            >
-              <ChevronLeft className="h-7 w-7" />
-            </button>
-          )}
-
-          {/* Modal Active Image */}
-          <div
-            className="relative max-h-[85vh] max-w-[85vw] overflow-hidden rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <img
-              key={activeIndex}
-              src={activeImage}
-              alt={`${productName} zoomed view`}
-              className="max-h-[85vh] max-w-[85vw] object-contain rounded-2xl shadow-2xl transition-all duration-300 animate-fade-in"
-            />
-          </div>
-
-          {/* Next Arrow */}
-          {imageList.length > 1 && (
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Next image"
-              className="absolute right-4 top-1/2 -translate-y-1/2 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-colors hover:bg-white/20 hover:scale-105 active:scale-95"
-            >
-              <ChevronRight className="h-7 w-7" />
-            </button>
-          )}
-
-          {/* Zoom Counter */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-4 py-1 text-xs font-semibold text-white backdrop-blur-md">
-            {activeIndex + 1} / {imageList.length}
-          </div>
-        </div>
-      )}
+      {/* ─── FULLSCREEN ZOOM MODAL (PORTALED TO BODY TO COVER HEADERS & BARS) ─── */}
+      <ImageLightbox
+        isOpen={isZoomOpen}
+        onClose={() => setIsZoomOpen(false)}
+        title={productName}
+        images={imageList}
+        currentIndex={activeIndex}
+        onIndexChange={setActiveIndex}
+      />
     </div>
   );
 };

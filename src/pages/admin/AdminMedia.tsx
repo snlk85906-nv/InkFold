@@ -32,6 +32,7 @@ import {
   Square,
   Loader2,
   Plus,
+  Maximize2,
 } from "lucide-react";
 import {
   useAdminMedia,
@@ -46,6 +47,7 @@ import {
 } from "@/hooks/useAdminMedia";
 import type { MediaItem, MediaType, MediaFilterState } from "@/types/media";
 import { Modal } from "@/components/ui/Modal";
+import { ImageLightbox } from "@/components/common/ImageLightbox";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -79,6 +81,8 @@ export default function AdminMedia() {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isQuickDropOpen, setIsQuickDropOpen] = useState(false);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [lightboxTitle, setLightboxTitle] = useState<string>("");
 
   // ── 4. Forms state for modals ──
   const [editForm, setEditForm] = useState({
@@ -992,11 +996,24 @@ export default function AdminMedia() {
             {/* Left: Visual Preview Container */}
             <div className="flex flex-col items-center justify-center rounded-2xl bg-slate-950/5 border border-slate-200/80 p-4 min-h-[300px]">
               {inspectorItem.file_type === "image" ? (
-                <img
-                  src={inspectorItem.url}
-                  alt={inspectorItem.alt_text || inspectorItem.name}
-                  className="max-h-[360px] w-auto max-w-full rounded-xl object-contain shadow-xs"
-                />
+                <div
+                  className="relative group cursor-zoom-in flex items-center justify-center w-full"
+                  onClick={() => {
+                    setLightboxUrl(inspectorItem.url);
+                    setLightboxTitle(inspectorItem.name);
+                  }}
+                  title="Click to view fullscreen preview"
+                >
+                  <img
+                    src={inspectorItem.url}
+                    alt={inspectorItem.alt_text || inspectorItem.name}
+                    className="max-h-[360px] w-auto max-w-full rounded-xl object-contain shadow-xs transition-transform duration-200 group-hover:scale-[1.02]"
+                  />
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs font-bold gap-2 backdrop-blur-2xs">
+                    <Maximize2 className="h-4 w-4" />
+                    <span>View Fullscreen</span>
+                  </div>
+                </div>
               ) : inspectorItem.file_type === "video" ? (
                 <video
                   src={inspectorItem.url}
@@ -1512,6 +1529,14 @@ export default function AdminMedia() {
           </div>
         </Modal>
       )}
+
+      {/* ── 9. PRODUCTION FULLSCREEN IMAGE LIGHTBOX ── */}
+      <ImageLightbox
+        isOpen={Boolean(lightboxUrl)}
+        onClose={() => setLightboxUrl(null)}
+        src={lightboxUrl}
+        title={lightboxTitle || "Media Asset Preview"}
+      />
     </div>
   );
 }

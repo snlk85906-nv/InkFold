@@ -11,9 +11,11 @@ import {
   Loader2,
   Link as LinkIcon,
   AlertCircle,
+  Eye,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { ImageSelectionModal } from "./ImageSelectionModal";
+import { ImageLightbox } from "@/components/common/ImageLightbox";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +49,7 @@ export function ImageUploader({
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [showMediaModal, setShowMediaModal] = useState(false);
   const [customUrl, setCustomUrl] = useState("");
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Helper to read and optimize image as a persistent Base64 Data URL (guarantees image persistence across reloads)
@@ -459,15 +462,25 @@ export function ImageUploader({
                     </div>
                   )}
 
-                  {/* Top-right Remove Button */}
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteImage(idx)}
-                    title="Remove image"
-                    className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900/70 text-white backdrop-blur-xs opacity-0 group-hover:opacity-100 hover:bg-rose-600 transition-all cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  {/* Top-right Actions: Preview & Remove */}
+                  <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewIndex(idx)}
+                      title="Preview full size"
+                      className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900/70 text-white backdrop-blur-xs hover:bg-slate-900 hover:scale-105 transition-all cursor-pointer"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteImage(idx)}
+                      title="Remove image"
+                      className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900/70 text-white backdrop-blur-xs hover:bg-rose-600 hover:scale-105 transition-all cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
 
                   {/* Bottom Hover Actions (Set Primary, Move Left/Right) */}
                   <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-slate-950/80 via-slate-950/40 to-transparent p-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -528,6 +541,16 @@ export function ImageUploader({
         onSelectImages={handleInsertFromMediaLibrary}
         alreadySelectedUrls={images.map((img) => img.url)}
         maxSelectable={maxImages}
+      />
+
+      {/* ── Production Fullscreen Lightbox Preview ── */}
+      <ImageLightbox
+        isOpen={previewIndex !== null}
+        onClose={() => setPreviewIndex(null)}
+        images={images.map((img) => img.url)}
+        currentIndex={previewIndex ?? 0}
+        onIndexChange={(i) => setPreviewIndex(i)}
+        title="Product Image Preview"
       />
     </div>
   );

@@ -149,7 +149,7 @@ export function AdminLayout() {
   const userInitials = getUserInitials(displayName) || "AD";
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col lg:flex-row text-slate-800 font-sans antialiased w-full max-w-full overflow-x-hidden">
+    <div className="min-h-screen bg-slate-100 text-slate-800 font-sans antialiased w-full max-w-full overflow-x-clip">
       <ScrollToTop />
       {/* ── 1. Admin Sidebar (Desktop & Mobile Drawer) ── */}
       <AdminSidebar
@@ -160,7 +160,12 @@ export function AdminLayout() {
       />
 
       {/* ── 2. Main Content Frame ── */}
-      <div className="flex-1 flex flex-col min-w-0 max-w-full min-h-screen overflow-x-hidden">
+      <div
+        className={cn(
+          "flex-1 flex flex-col min-w-0 max-w-full min-h-screen transition-[padding] duration-300 ease-in-out",
+          sidebarCollapsed ? "lg:pl-[72px]" : "lg:pl-[280px]"
+        )}
+      >
         {/* Top Header Bar */}
         <header className="sticky top-0 z-30 flex h-16 w-full shrink-0 items-center justify-between border-b border-slate-200/90 bg-white/95 backdrop-blur-md px-4 sm:px-6 lg:px-8 shadow-xs">
           {/* Left: Hamburger & Dynamic Breadcrumbs / Title */}

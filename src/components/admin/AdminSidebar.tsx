@@ -105,9 +105,9 @@ export function AdminSidebar({
       {/* Sidebar Container */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex flex-col h-screen h-[100dvh] bg-slate-900 text-slate-300 border-r border-slate-800 transition-all duration-300 ease-in-out scrollbar-none no-scrollbar lg:sticky lg:top-0 lg:bottom-auto lg:self-start lg:shrink-0 lg:z-40",
+          "fixed inset-y-0 left-0 z-40 flex flex-col h-screen h-[100dvh] bg-slate-900 text-slate-300 border-r border-slate-800 transition-all duration-300 ease-in-out scrollbar-none no-scrollbar",
           // Mobile state
-          mobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full lg:translate-x-0",
+          mobileOpen ? "translate-x-0 shadow-2xl z-50" : "-translate-x-full lg:translate-x-0",
           // Desktop collapsed vs expanded width
           collapsed ? "w-[72px]" : "w-[280px]"
         )}

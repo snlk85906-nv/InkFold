@@ -5,9 +5,11 @@ interface TabsContextValue {
   activeTab: string;
   setActiveTab: (value: string) => void;
   orientation: 'horizontal' | 'vertical';
+  variant?: 'pill' | 'underline';
 }
 
 const TabsContext = createContext<TabsContextValue | null>(null);
+const TabsListContext = createContext<{ variant: 'pill' | 'underline' }>({ variant: 'pill' });
 
 function useTabs() {
   const context = useContext(TabsContext);
@@ -22,6 +24,7 @@ export interface TabsProps extends React.HTMLAttributes<HTMLDivElement> {
   value?: string;
   onValueChange?: (value: string) => void;
   orientation?: 'horizontal' | 'vertical';
+  variant?: 'pill' | 'underline';
   children: React.ReactNode;
 }
 
@@ -32,6 +35,7 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
       value,
       onValueChange,
       orientation = 'horizontal',
+      variant = 'pill',
       className,
       children,
       ...props
@@ -55,6 +59,7 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
           activeTab,
           setActiveTab: handleTabChange,
           orientation,
+          variant,
         }}
       >
         <div
@@ -79,9 +84,10 @@ export interface TabsListProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
-  ({ variant = 'pill', className, children, ...props }, ref) => {
-    const { orientation } = useTabs();
+  ({ variant, className, children, ...props }, ref) => {
+    const { orientation, variant: tabsVariant } = useTabs();
     const listRef = useRef<HTMLDivElement>(null);
+    const effectiveVariant = variant ?? tabsVariant ?? 'pill';
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
       const triggers = Array.from(
@@ -113,28 +119,30 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
     };
 
     return (
-      <div
-        ref={(node) => {
-          (listRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
-          if (typeof ref === 'function') ref(node);
-          else if (ref) ref.current = node;
-        }}
-        role="tablist"
-        aria-orientation={orientation}
-        onKeyDown={handleKeyDown}
-        className={cn(
-          'inline-flex items-center max-w-full overflow-x-auto scrollbar-none flex-nowrap',
-          orientation === 'vertical' && 'flex-col items-stretch overflow-x-visible',
-          variant === 'pill' &&
-            'p-1 bg-slate-100 rounded-xl border border-slate-200/60 text-slate-600 gap-1',
-          variant === 'underline' &&
-            'border-b border-slate-200 gap-4 sm:gap-6 bg-transparent p-0 w-full',
-          className
-        )}
-        {...props}
-      >
-        {children}
-      </div>
+      <TabsListContext.Provider value={{ variant: effectiveVariant }}>
+        <div
+          ref={(node) => {
+            (listRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
+            if (typeof ref === 'function') ref(node);
+            else if (ref) ref.current = node;
+          }}
+          role="tablist"
+          aria-orientation={orientation}
+          onKeyDown={handleKeyDown}
+          className={cn(
+            'inline-flex items-center max-w-full overflow-x-auto scrollbar-none flex-nowrap',
+            orientation === 'vertical' && 'flex-col items-stretch overflow-x-visible',
+            effectiveVariant === 'pill' &&
+              'p-1 bg-slate-100 rounded-xl border border-slate-200/60 text-slate-600 gap-1',
+            effectiveVariant === 'underline' &&
+              'border-b border-slate-200 gap-4 sm:gap-6 bg-transparent p-0 w-full',
+            className
+          )}
+          {...props}
+        >
+          {children}
+        </div>
+      </TabsListContext.Provider>
     );
   }
 );
@@ -146,8 +154,10 @@ export interface TabsTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonE
 }
 
 export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
-  ({ value, variant = 'pill', className, children, disabled, ...props }, ref) => {
+  ({ value, variant, className, children, disabled, ...props }, ref) => {
     const { activeTab, setActiveTab } = useTabs();
+    const listContext = useContext(TabsListContext);
+    const effectiveVariant = variant ?? listContext.variant ?? 'pill';
     const isActive = activeTab === value;
 
     return (
@@ -160,16 +170,16 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
         onClick={() => !disabled && setActiveTab(value)}
         className={cn(
           'inline-flex items-center justify-center font-medium transition-all duration-200 ease-out select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm whitespace-nowrap shrink-0 active:scale-98',
-          variant === 'pill' && [
+          effectiveVariant === 'pill' && [
             'px-3 sm:px-3.5 py-1.5 rounded-lg',
             isActive
               ? 'bg-white text-slate-900 shadow-xs font-semibold'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50',
           ],
-          variant === 'underline' && [
-            'py-2.5 sm:py-3 border-b-2 -mb-[1px]',
+          effectiveVariant === 'underline' && [
+            'relative py-3 px-2 sm:px-3 border-b-2 -mb-px transition-colors duration-150',
             isActive
-              ? 'border-[var(--color-primary,#00b67a)] text-[var(--color-primary,#00b67a)] font-bold'
+              ? 'border-emerald-600 border-[var(--color-primary)] text-emerald-600 text-[var(--color-primary)] font-bold z-10'
               : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300',
           ],
           className
