@@ -49,18 +49,18 @@ export function AuthHeader({
   return (
     <div className="flex flex-col items-center text-center">
       {/* Brand Logo */}
-      <Link to="/" className="group mb-4 inline-flex items-center gap-2 hover:opacity-95 transition-opacity" aria-label="Home">
+      <Link to="/" className="group mb-2.5 sm:mb-4 inline-flex items-center gap-2 hover:opacity-95 transition-opacity" aria-label="Home">
         <BrandLogo variant="full" />
       </Link>
 
       {/* Step Indicator Dots */}
-      <div className="mb-4 flex items-center gap-2">
+      <div className="mb-2.5 sm:mb-4 flex items-center gap-1.5 sm:gap-2">
         {activeStepList.map((st, idx) => {
           const status = getStepStatus(idx);
           return (
-            <div key={st.label} className="flex items-center gap-2">
+            <div key={st.label} className="flex items-center gap-1.5 sm:gap-2">
               <div
-                className={`flex items-center gap-1.5 transition-all ${
+                className={`flex items-center gap-1 sm:gap-1.5 transition-all ${
                   status === "active"
                     ? "text-emerald-700 font-bold"
                     : status === "completed"
@@ -69,18 +69,18 @@ export function AuthHeader({
                 }`}
               >
                 <div
-                  className={`h-2.5 rounded-full transition-all ${
+                  className={`h-2 sm:h-2.5 rounded-full transition-all ${
                     status === "active"
-                      ? "w-6 bg-emerald-600 shadow-sm shadow-emerald-500/30"
+                      ? "w-5 sm:w-6 bg-emerald-600 shadow-sm shadow-emerald-500/30"
                       : status === "completed"
-                      ? "w-2.5 bg-emerald-500"
-                      : "w-2.5 bg-slate-200"
+                      ? "w-2 sm:w-2.5 bg-emerald-500"
+                      : "w-2 sm:w-2.5 bg-slate-200"
                   }`}
                 />
                 <span className="text-[11px] hidden sm:inline">{st.label}</span>
               </div>
               {idx < activeStepList.length - 1 && (
-                <div className="h-0.5 w-3 bg-slate-200 rounded-full" />
+                <div className="h-0.5 w-2 sm:w-3 bg-slate-200 rounded-full" />
               )}
             </div>
           );
@@ -88,11 +88,11 @@ export function AuthHeader({
       </div>
 
       {/* Title & Subtitle */}
-      <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+      <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 leading-tight">
         {title}
       </h1>
       {subtitle && (
-        <p className="mt-2 max-w-sm text-sm font-medium text-slate-600">
+        <p className="mt-1 sm:mt-2 max-w-sm text-xs sm:text-sm font-medium text-slate-600">
           {subtitle}
         </p>
       )}

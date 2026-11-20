@@ -35,7 +35,7 @@ export function PhoneInputScreen({
   };
 
   return (
-    <div className="w-full max-w-md mx-auto rounded-3xl bg-white p-6 sm:p-8 shadow-xl border border-slate-100/80 animate-in fade-in duration-200">
+    <div className="w-full max-w-md mx-auto rounded-2xl sm:rounded-3xl bg-white p-4 sm:p-8 shadow-xl border border-slate-100/80 animate-in fade-in duration-200">
       {onBack && (
         <button
           type="button"

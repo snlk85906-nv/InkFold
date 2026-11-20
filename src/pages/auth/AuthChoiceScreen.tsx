@@ -47,7 +47,7 @@ export function AuthChoiceScreen({
   };
 
   return (
-    <div className="w-full max-w-md mx-auto rounded-3xl bg-white p-6 sm:p-8 shadow-xl border border-slate-100/80 animate-in fade-in duration-200">
+    <div className="w-full max-w-md mx-auto rounded-2xl sm:rounded-3xl bg-white p-4 sm:p-8 shadow-xl border border-slate-100/80 animate-in fade-in duration-200">
       <AuthHeader
         title={isCheckoutGate ? "Login to complete your order 🔒" : "Welcome to NETRAVA! 👋"}
         subtitle="Enter your mobile number to continue"
@@ -55,7 +55,7 @@ export function AuthChoiceScreen({
         flow="phone"
       />
 
-      <form onSubmit={handlePhoneSubmit} className="mt-6 space-y-4">
+      <form onSubmit={handlePhoneSubmit} className="mt-4 sm:mt-6 space-y-3 sm:space-y-4">
         <PhoneInput
           value={phoneNumber}
           onChange={(val) => {
@@ -70,10 +70,10 @@ export function AuthChoiceScreen({
         <button
           type="submit"
           disabled={!isPhoneValid || isLoading || isPhoneSubmitting}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition-all hover:bg-emerald-700 hover:shadow-emerald-600/35 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+          className="flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-xs sm:text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition-all hover:bg-emerald-700 hover:shadow-emerald-600/35 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none cursor-pointer"
         >
           {isPhoneSubmitting ? (
-            <Loader2 className="h-5 w-5 animate-spin text-white" />
+            <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 animate-spin text-white" />
           ) : (
             <>
               <span>Continue with OTP</span>
@@ -84,13 +84,13 @@ export function AuthChoiceScreen({
       </form>
 
       {/* Divider */}
-      <div className="relative my-6">
+      <div className="relative my-4 sm:my-6">
         <div className="absolute inset-0 flex items-center">
           <div className="w-full border-t border-slate-200" />
         </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-white px-3 font-medium text-slate-400">
-            ──── or continue with ────
+        <div className="relative flex justify-center text-[10px] sm:text-xs uppercase">
+          <span className="bg-white px-2.5 sm:px-3 font-medium text-slate-400">
+            or continue with
           </span>
         </div>
       </div>

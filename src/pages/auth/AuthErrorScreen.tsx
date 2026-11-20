@@ -15,19 +15,19 @@ export function AuthErrorScreen({
   onReset,
 }: AuthErrorScreenProps) {
   return (
-    <div className="w-full max-w-md mx-auto rounded-3xl bg-white p-6 sm:p-8 shadow-xl border border-slate-100/80 text-center animate-in zoom-in-95 duration-200">
-      <div className="mx-auto my-4 flex h-20 w-20 items-center justify-center rounded-full bg-red-50 text-red-600 shadow-inner">
-        <AlertTriangle className="h-10 w-10 animate-pulse" />
+    <div className="w-full max-w-md mx-auto rounded-2xl sm:rounded-3xl bg-white p-4 sm:p-8 shadow-xl border border-slate-100/80 text-center animate-in zoom-in-95 duration-200">
+      <div className="mx-auto my-3 sm:my-4 flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full bg-red-50 text-red-600 shadow-inner">
+        <AlertTriangle className="h-8 w-8 sm:h-10 sm:w-10 animate-pulse" />
       </div>
 
-      <h2 className="text-2xl font-extrabold text-slate-900 mt-2">
+      <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">
         Verification Issue
       </h2>
-      <p className="mt-2 text-sm text-slate-600">
+      <p className="mt-1 sm:mt-2 text-xs sm:text-sm text-slate-600">
         {errorMessage}
       </p>
 
-      <div className="mt-8 space-y-3">
+      <div className="mt-6 sm:mt-8 space-y-3">
         <button
           type="button"
           onClick={onRetry}

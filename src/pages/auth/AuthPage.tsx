@@ -128,7 +128,7 @@ export function AuthPage({ initialStep }: AuthPageProps) {
 
   if (isAuthInitializing) {
     return (
-      <div className="min-h-[85vh] bg-gradient-to-b from-slate-50 via-slate-50/50 to-white flex items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+      <div className="min-h-[85vh] bg-gradient-to-b from-slate-50 via-slate-50/50 to-white flex items-center justify-center px-3 sm:px-6 lg:px-8 py-4 sm:py-12">
         <div className="flex flex-col items-center gap-3">
           <div className="h-9 w-9 animate-spin rounded-full border-4 border-emerald-500/20 border-t-emerald-600" />
           <span className="text-xs font-semibold text-slate-500">Verifying session...</span>
@@ -138,7 +138,7 @@ export function AuthPage({ initialStep }: AuthPageProps) {
   }
 
   return (
-    <div className="min-h-[85vh] bg-gradient-to-b from-slate-50 via-slate-50/50 to-white flex items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+    <div className="min-h-[85vh] bg-gradient-to-b from-slate-50 via-slate-50/50 to-white flex items-center justify-center px-3 sm:px-6 lg:px-8 py-4 sm:py-12">
       <SEOHead
         title={
           currentStep === "linking_phone" || currentStep === "linking_otp"

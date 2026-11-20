@@ -31,12 +31,12 @@ export function GoogleOAuthButton({
       type="button"
       onClick={handleClick}
       disabled={disabled || isLoading}
-      className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition-all hover:bg-slate-50 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-300/40 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex h-11 sm:h-12 w-full items-center justify-center gap-2.5 sm:gap-3 rounded-xl border border-slate-200 bg-white px-3 sm:px-4 text-xs sm:text-sm font-semibold text-slate-700 shadow-sm transition-all hover:bg-slate-50 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-300/40 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
     >
       {isLoading ? (
-        <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
+        <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 animate-spin text-slate-500" />
       ) : (
-        <svg className="h-5 w-5 flex-shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+        <svg className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" viewBox="0 0 24 24" aria-hidden="true">
           <path
             fill="#4285F4"
             d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"

@@ -97,13 +97,13 @@ export function PhoneInput({
             type="button"
             disabled={disabled}
             onClick={() => setIsDropdownOpen((prev) => !prev)}
-            className="flex h-12 items-center gap-1.5 rounded-l-xl border border-r-0 border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus:outline-none disabled:cursor-not-allowed disabled:opacity-70"
+            className="flex h-11 sm:h-12 items-center gap-1 sm:gap-1.5 rounded-l-xl border border-r-0 border-slate-200 bg-slate-50 px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus:outline-none disabled:cursor-not-allowed disabled:opacity-70"
           >
-            <span className="text-base" role="img" aria-label={selectedCountry.name}>
+            <span className="text-sm sm:text-base" role="img" aria-label={selectedCountry.name}>
               {selectedCountry.flag}
             </span>
             <span>{selectedCountry.prefix}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+            <ChevronDown className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-slate-400" />
           </button>
 
           {isDropdownOpen && (
@@ -149,7 +149,7 @@ export function PhoneInput({
             onChange={handleChange}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
-            className={`h-12 w-full rounded-r-xl border bg-white px-4 text-base font-semibold tracking-wide text-slate-900 transition-all placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 ${
+            className={`h-11 sm:h-12 w-full rounded-r-xl border bg-white px-3 sm:px-4 text-sm sm:text-base font-semibold tracking-wide text-slate-900 transition-all placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 ${
               error || hasStartedInvalid
                 ? "border-red-400 focus:border-red-500 focus:ring-red-100"
                 : isValid
