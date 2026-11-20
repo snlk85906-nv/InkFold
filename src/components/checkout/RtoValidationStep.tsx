@@ -133,10 +133,10 @@ export const RtoValidationStep: React.FC<RtoValidationStepProps> = ({
               variant="primary"
               size="sm"
               onClick={onRequestDeposit}
-              className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2 px-3.5 rounded-xl shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              rightIcon={<ArrowRight className="h-3.5 w-3.5 shrink-0" />}
+              className="w-full sm:w-auto whitespace-nowrap bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2 px-3.5 rounded-xl shadow-xs shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <span>Pay ₹{depositAmt} Advance Now</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <span className="whitespace-nowrap">Pay ₹{depositAmt} Advance Now</span>
             </Button>
           </div>
         )}

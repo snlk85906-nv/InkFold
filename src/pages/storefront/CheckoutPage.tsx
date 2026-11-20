@@ -577,7 +577,7 @@ export const CheckoutPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg-secondary)]/60 pb-28 sm:pb-24 pt-4 sm:pt-6">
+    <div className="min-h-screen bg-[var(--color-bg-secondary)]/60 pb-28 sm:pb-24 pt-2.5 sm:pt-6">
       <SEOHead
         title="Secure Checkout"
         description="Complete your purchase with encrypted SSL checkout. Instant order confirmation for Cervical Pro orthopedic devices."
@@ -586,36 +586,43 @@ export const CheckoutPage: React.FC = () => {
       />
 
       <Container>
-        {/* Breadcrumb Navigation */}
+        {/* Breadcrumb Navigation - hidden on small mobile to maximize visible form area */}
         <Breadcrumb
           items={[
             { label: "Home", href: "/" },
             { label: "Cart", href: "/cart" },
             { label: "Checkout", current: true },
           ]}
-          className="mb-4 sm:mb-6"
+          className="hidden sm:block mb-4 sm:mb-6"
         />
 
-        {/* Page Header */}
-        <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-3 sm:gap-3.5">
-              <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-primary)]/15 text-[var(--color-primary-dark)] shadow-2xs">
-                <Lock className="h-5 w-5" />
-              </div>
-              <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[var(--color-text-primary)] sm:text-3xl leading-tight">
+        {/* Page Header - Compact & sleek on mobile */}
+        <div className="mb-3 sm:mb-6 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              to="/cart"
+              className="inline-flex sm:hidden h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 shadow-2xs shrink-0"
+              aria-label="Back to Cart"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+            <div className="hidden sm:inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-primary)]/15 text-[var(--color-primary-dark)] shadow-2xs">
+              <Lock className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="font-heading text-lg sm:text-2xl font-extrabold tracking-tight text-[var(--color-text-primary)] leading-tight flex items-center gap-1.5">
+                <Lock className="h-4 w-4 text-[var(--color-primary)] sm:hidden shrink-0" />
                 Secure Checkout
               </h1>
+              <p className="hidden sm:flex mt-0.5 text-xs text-[var(--color-text-secondary)] items-center gap-1.5">
+                256-bit SSL encrypted checkout. Your information is safe &amp; confidential.
+              </p>
             </div>
-            <p className="mt-1 text-xs text-[var(--color-text-secondary)] sm:text-sm flex items-center gap-1.5">
-              <Lock className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-              256-bit SSL encrypted checkout. Your information is safe & confidential.
-            </p>
           </div>
 
           <Link
             to="/cart"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] transition"
+            className="hidden sm:inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] transition"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Cart
@@ -624,7 +631,7 @@ export const CheckoutPage: React.FC = () => {
 
         {/* Dynamic Prepaid Conversion Nudge Banner */}
         {selectedPaymentMethod === "cod" && rtoValidation.prepaidIncentive?.eligible && (
-          <div className="mb-6">
+          <div className="mb-3 sm:mb-6">
             <PrepaidIncentiveBanner
               discountAmount={prepaidDiscountValue}
               message={rtoValidation.prepaidIncentive.message}
@@ -633,51 +640,23 @@ export const CheckoutPage: React.FC = () => {
           </div>
         )}
 
-        {/* Guest Checkout Login Prompt Banner */}
-        {!isAuthenticated && checkoutSettings.guest_checkout_enabled && (
-          <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/10 p-4 sm:p-5 shadow-xs animate-in fade-in">
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-primary)] text-white shrink-0 shadow-xs">
-                <Lock className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="font-heading text-sm sm:text-base font-bold text-[var(--color-text-primary)]">
-                  Log in for faster checkout &amp; saved addresses
-                </h3>
-                <p className="text-xs text-slate-600 mt-0.5">
-                  Pre-fill shipping details and get live WhatsApp delivery tracking updates.
-                </p>
-              </div>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowAuthGateModal(true)}
-              className="shrink-0 border-[var(--color-primary)] text-[var(--color-primary-dark)] hover:bg-[var(--color-primary)] hover:text-white font-bold rounded-[var(--radius-button)]"
-            >
-              Log In / Sign Up
-            </Button>
-          </div>
-        )}
-
         {/* Two-Column Grid: Form (Left 65%) + Order Summary (Right 35%) */}
         <form onSubmit={handleSubmit(onSubmit)}>
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+          <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-12 lg:items-start">
             {/* Left 65% Column: Steps 1 & 2 */}
-            <div className="space-y-6 lg:col-span-7 xl:col-span-8">
+            <div className="space-y-4 sm:space-y-6 lg:col-span-7 xl:col-span-8">
               {/* Step 1: Contact & Shipping Address Card */}
-              <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-4 sm:p-6 lg:p-8 shadow-xs space-y-5 sm:space-y-6">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3 sm:pb-4">
-                  <div className="flex items-center gap-2.5 sm:gap-3">
-                    <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[var(--color-primary)] font-heading text-xs sm:text-sm font-bold text-white shadow-xs shrink-0">
+              <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-3.5 sm:p-6 lg:p-8 shadow-xs space-y-4 sm:space-y-6">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 sm:pb-4">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="flex h-6 w-6 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[var(--color-primary)] font-heading text-xs sm:text-sm font-bold text-white shadow-xs shrink-0">
                       1
                     </div>
                     <div>
-                      <h2 className="font-heading text-base sm:text-lg font-bold text-[var(--color-text-primary)]">
-                        Contact & Shipping Details
+                      <h2 className="font-heading text-sm sm:text-lg font-bold text-[var(--color-text-primary)] leading-tight">
+                        Contact &amp; Shipping Details
                       </h2>
-                      <p className="text-[11px] sm:text-xs text-[var(--color-text-secondary)]">Where should we deliver your order?</p>
+                      <p className="text-[10px] sm:text-xs text-[var(--color-text-secondary)]">Where should we deliver your order?</p>
                     </div>
                   </div>
 
@@ -825,23 +804,45 @@ export const CheckoutPage: React.FC = () => {
                   >
                     <div className="flex items-start justify-between gap-2.5">
                       <div className="flex items-start gap-2.5 sm:gap-3 flex-1 min-w-0">
-                        <input
-                          type="radio"
-                          value="razorpay"
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-primary)] focus:ring-[var(--color-primary)] self-start cursor-pointer"
-                          {...register("paymentMethod")}
-                        />
+                        {/* Custom Radio Button */}
+                        <div className="relative flex items-center justify-center mt-0.5 shrink-0">
+                          <input
+                            type="radio"
+                            value="razorpay"
+                            className="sr-only peer"
+                            {...register("paymentMethod")}
+                          />
+                          <div
+                            className={cn(
+                              "h-4.5 w-4.5 rounded-full border-2 transition-all duration-200 flex items-center justify-center bg-white shadow-2xs",
+                              selectedPaymentMethod === "razorpay"
+                                ? "border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/20"
+                                : "border-slate-300 peer-hover:border-slate-400"
+                            )}
+                          >
+                            <div
+                              className={cn(
+                                "h-2 w-2 rounded-full bg-[var(--color-primary)] transition-transform duration-200",
+                                selectedPaymentMethod === "razorpay" ? "scale-100" : "scale-0"
+                              )}
+                            />
+                          </div>
+                        </div>
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                            <span className="font-heading text-sm sm:text-base font-bold text-[var(--color-text-primary)] leading-tight">
-                              Online Payment
-                            </span>
+                          <div className="flex items-center justify-between gap-1.5 flex-nowrap">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <img
+                                src="/Payment Option/Razorpay_logo.svg"
+                                alt="Razorpay"
+                                className="h-4 sm:h-5 w-auto max-w-[95px] sm:max-w-[120px] object-contain shrink-0"
+                              />
+                            </div>
                             <div className="flex items-center gap-1 shrink-0">
-                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
+                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 shrink-0">
                                 Recommended
                               </span>
                               {isPrepaidDiscountApplied && (
-                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
+                                <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-amber-800 shrink-0">
                                   Save ₹{prepaidDiscountValue}
                                 </span>
                               )}
@@ -853,20 +854,34 @@ export const CheckoutPage: React.FC = () => {
                         </div>
                       </div>
 
-                      <CreditCard className="h-5 w-5 text-[var(--color-primary)] shrink-0 hidden sm:block mt-0.5" />
+                      <div className="hidden sm:flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-1 rounded-lg shadow-2xs mt-0.5 shrink-0">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                        <span>100% Secure</span>
+                      </div>
                     </div>
 
                     {selectedPaymentMethod === "razorpay" && (
-                      <div className="mt-0.5 rounded-xl bg-emerald-50/70 border border-emerald-200/60 p-2.5 sm:p-3 text-[11px] sm:text-xs text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 text-emerald-800 font-medium">
+                      <div className="mt-1 rounded-xl bg-emerald-50/80 border border-emerald-200/70 p-2.5 sm:p-3 text-[11px] sm:text-xs text-slate-700 space-y-2">
+                        {/* 4 Brand Logos Grid: 100% responsive 4-column layout */}
+                        <div className="grid grid-cols-4 gap-1.5 w-full">
+                          <span className="bg-white border border-slate-200/90 py-1 px-1 rounded-lg shadow-2xs flex items-center justify-center h-7 sm:h-8 transition-transform hover:scale-105" title="UPI">
+                            <img src="/Payment Option/UPI-Logo.svg" alt="UPI" className="h-3.5 sm:h-4 w-auto max-h-3.5 sm:max-h-4 max-w-[40px] sm:max-w-[46px] object-contain" />
+                          </span>
+                          <span className="bg-white border border-slate-200/90 py-1 px-1 rounded-lg shadow-2xs flex items-center justify-center h-7 sm:h-8 transition-transform hover:scale-105" title="Google Pay">
+                            <img src="/Payment Option/Google_PayLogo.svg" alt="Google Pay" className="h-3 sm:h-3.5 w-auto max-h-3 sm:max-h-3.5 max-w-[42px] sm:max-w-[48px] object-contain" />
+                          </span>
+                          <span className="bg-white border border-slate-200/90 py-1 px-1 rounded-lg shadow-2xs flex items-center justify-center h-7 sm:h-8 transition-transform hover:scale-105" title="PhonePe">
+                            <img src="/Payment Option/PhonePe_Logo.svg" alt="PhonePe" className="h-3.5 sm:h-4 w-auto max-h-3.5 sm:max-h-4 max-w-[40px] sm:max-w-[46px] object-contain" />
+                          </span>
+                          <span className="bg-white border border-slate-200/90 py-1 px-1 rounded-lg shadow-2xs flex items-center justify-center h-7 sm:h-8 transition-transform hover:scale-105" title="Paytm">
+                            <img src="/Payment Option/Paytm_Logo.svg" alt="Paytm" className="h-3 sm:h-3.5 w-auto max-h-3 sm:max-h-3.5 max-w-[38px] sm:max-w-[44px] object-contain" />
+                          </span>
+                        </div>
+
+                        {/* Security Micro-Footer */}
+                        <div className="flex items-center gap-1 border-t border-emerald-200/50 pt-1.5 text-[10px] sm:text-[11px] text-emerald-800 font-medium">
                           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                           <span>Instant order dispatch &amp; 100% secure payment</span>
-                        </div>
-                        <div className="flex items-center gap-1 text-[10px] font-bold text-slate-600 shrink-0 self-start sm:self-center">
-                          <span className="bg-white/90 border border-slate-200/80 px-1.5 py-0.5 rounded shadow-2xs">UPI</span>
-                          <span className="bg-white/90 border border-slate-200/80 px-1.5 py-0.5 rounded shadow-2xs">GPay</span>
-                          <span className="bg-white/90 border border-slate-200/80 px-1.5 py-0.5 rounded shadow-2xs">PhonePe</span>
-                          <span className="bg-white/90 border border-slate-200/80 px-1.5 py-0.5 rounded shadow-2xs">Cards</span>
                         </div>
                       </div>
                     )}
@@ -884,40 +899,58 @@ export const CheckoutPage: React.FC = () => {
                     >
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="flex items-start gap-2.5 sm:gap-3 flex-1 min-w-0">
-                          <input
-                            type="radio"
-                            value="cod"
-                            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-primary)] focus:ring-[var(--color-primary)] self-start cursor-pointer"
-                            {...register("paymentMethod")}
-                          />
+                          {/* Custom Radio Button */}
+                          <div className="relative flex items-center justify-center mt-0.5 shrink-0">
+                            <input
+                              type="radio"
+                              value="cod"
+                              className="sr-only peer"
+                              {...register("paymentMethod")}
+                            />
+                            <div
+                              className={cn(
+                                "h-4.5 w-4.5 rounded-full border-2 transition-all duration-200 flex items-center justify-center bg-white shadow-2xs",
+                                selectedPaymentMethod === "cod"
+                                  ? "border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/20"
+                                  : "border-slate-300 peer-hover:border-slate-400"
+                              )}
+                            >
+                              <div
+                                className={cn(
+                                  "h-2 w-2 rounded-full bg-[var(--color-primary)] transition-transform duration-200",
+                                  selectedPaymentMethod === "cod" ? "scale-100" : "scale-0"
+                                )}
+                              />
+                            </div>
+                          </div>
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                              <span className="font-heading text-sm sm:text-base font-bold text-[var(--color-text-primary)] leading-tight">
+                            <div className="flex items-center justify-between gap-1.5 flex-nowrap">
+                              <span className="font-heading text-sm sm:text-base font-bold text-[var(--color-text-primary)] leading-tight truncate">
                                 Cash on Delivery (COD)
                               </span>
 
                               {/* RTO Status Badges */}
                               {rtoValidation.requiresOtp && rtoValidation.allowed && (
-                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1 shrink-0">
+                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1 shrink-0">
                                   <AlertTriangle className="h-3 w-3" />
                                   OTP Needed
                                 </span>
                               )}
 
                               {rtoValidation.requiresDeposit && rtoValidation.allowed && (
-                                <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-blue-800 shrink-0">
+                                <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-blue-800 shrink-0">
                                   ₹{rtoValidation.depositAmount} Advance
                                 </span>
                               )}
 
                               {!rtoValidation.allowed && (
-                                <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-700 shrink-0">
+                                <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-rose-700 shrink-0">
                                   Unavailable
                                 </span>
                               )}
                             </div>
 
-                            <p className="text-[11px] sm:text-xs text-[var(--color-text-secondary)] mt-1 leading-snug">
+                            <p className="text-[11px] sm:text-xs text-[var(--color-text-secondary)] mt-0.5 leading-snug">
                               Pay in cash or UPI to delivery executive at your doorstep
                             </p>
                           </div>

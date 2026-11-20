@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -20,6 +20,7 @@ import { ReviewSection } from "@/components/review/ReviewSection";
 import { useProduct } from "@/hooks/useProducts";
 import { cn, formatPrice } from "@/lib/utils";
 import type { ProductDetail } from "@/types/product";
+import type { ProductVariant, BundleConfig } from "@/types/database";
 
 export default function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -30,6 +31,71 @@ export default function ProductDetailPage() {
   const isInitialLoading = (isLoading || isPending) && !dbProduct;
 
   const product: ProductDetail | null = dbProduct || null;
+
+  // Selected Variant and Bundle states lifted up to synchronize Buy Box & StickyBuyBar
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
+    if (product?.variants && product.variants.length > 0) {
+      return product.variants[0];
+    }
+    return null;
+  });
+
+  const [selectedBundle, setSelectedBundle] = useState<BundleConfig | null>(() => {
+    if (product?.bundles && product.bundles.length > 0) {
+      return product.bundles.find((b) => b.is_default) || product.bundles[0];
+    }
+    return null;
+  });
+
+  // Keep variant and bundle synced when product loads or changes
+  useEffect(() => {
+    if (!product) return;
+    if (product.bundles && product.bundles.length > 0) {
+      setSelectedBundle((prev) => {
+        if (prev && product.bundles.some((b) => b.id === prev.id)) return prev;
+        return product.bundles.find((b) => b.is_default) || product.bundles[0];
+      });
+    } else {
+      setSelectedBundle(null);
+    }
+
+    if (product.variants && product.variants.length > 0) {
+      setSelectedVariant((prev) => {
+        if (prev && product.variants.some((v) => v.id === prev.id)) return prev;
+        return product.variants[0];
+      });
+    } else {
+      setSelectedVariant(null);
+    }
+  }, [product?.id]);
+
+  // Pricing calculations for current selection
+  const effectivePrice = useMemo(() => {
+    if (!product) return 0;
+    if (selectedBundle) {
+      return selectedBundle.price;
+    }
+    if (selectedVariant) {
+      return selectedVariant.price;
+    }
+    return product.base_price;
+  }, [product, selectedBundle, selectedVariant]);
+
+  const effectiveCompareAtPrice = useMemo(() => {
+    if (!product) return null;
+    if (selectedBundle) {
+      return (
+        selectedBundle.compare_at_price ||
+        (product.base_price * selectedBundle.quantity > selectedBundle.price
+          ? product.base_price * selectedBundle.quantity
+          : null)
+      );
+    }
+    if (selectedVariant) {
+      return selectedVariant.compare_at_price;
+    }
+    return product.compare_at_price;
+  }, [product, selectedBundle, selectedVariant]);
 
   // Track product in Recently Viewed localStorage
   useEffect(() => {
@@ -213,7 +279,14 @@ export default function ProductDetailPage() {
 
             {/* Right: Buy Box Info */}
             <div id="product-buy-box" className="lg:col-span-6">
-              <ProductInfo product={product} onReviewClick={handleScrollToReviews} />
+              <ProductInfo
+                product={product}
+                selectedVariant={selectedVariant}
+                selectedBundle={selectedBundle}
+                onVariantChange={setSelectedVariant}
+                onBundleChange={setSelectedBundle}
+                onReviewClick={handleScrollToReviews}
+              />
             </div>
           </div>
         </Container>
@@ -253,6 +326,10 @@ export default function ProductDetailPage() {
       {/* ─── STICKY BUY BAR (SCROLL-TRIGGERED) ─────────────────────── */}
       <StickyBuyBar
         product={product}
+        selectedVariant={selectedVariant}
+        selectedBundle={selectedBundle}
+        price={effectivePrice}
+        compareAtPrice={effectiveCompareAtPrice}
         targetBuyBoxId="product-buy-box"
       />
     </div>

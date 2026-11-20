@@ -86,18 +86,18 @@ export const ReviewCardComponent: React.FC<ReviewCardProps> = ({
   return (
     <div
       className={cn(
-        "flex flex-col rounded-[var(--radius-card)] border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs hover:shadow-md transition-all duration-200",
+        "flex flex-col rounded-[var(--radius-card)] border border-slate-200/90 bg-white p-3.5 sm:p-5 md:p-6 shadow-2xs hover:shadow-md transition-all duration-200",
         className
       )}
     >
-      <div className="space-y-4">
+      <div className="space-y-2.5 sm:space-y-3.5">
         {/* Top Header: Reviewer Info + Rating & Date */}
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-2 sm:gap-3">
           {/* Reviewer Profile */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <div
               className={cn(
-                "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-white font-bold text-xs sm:text-sm shadow-xs",
+                "flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-white font-bold text-[11px] sm:text-xs md:text-sm shadow-xs",
                 getAvatarGradient(review.reviewer_name || "Customer")
               )}
             >
@@ -106,28 +106,28 @@ export const ReviewCardComponent: React.FC<ReviewCardProps> = ({
 
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-heading font-bold text-[var(--color-text-primary)] text-sm sm:text-base truncate">
+                <span className="font-heading font-bold text-[var(--color-text-primary)] text-xs sm:text-sm md:text-base truncate">
                   {review.reviewer_name}
                 </span>
 
                 {review.is_verified && (
-                  <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-[var(--color-primary-dark)] bg-[var(--color-primary)]/10 px-2 py-0.5 rounded-[var(--radius-badge)] border border-[var(--color-primary)]/20 shrink-0">
-                    <CheckCircle2 className="h-3 w-3 text-[var(--color-primary)]" />
+                  <span className="inline-flex items-center gap-0.5 sm:gap-1 text-[9px] sm:text-[10px] md:text-xs font-semibold text-[var(--color-primary-dark)] bg-[var(--color-primary)]/10 px-1.5 py-0.5 rounded-[var(--radius-badge)] border border-[var(--color-primary)]/20 shrink-0">
+                    <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-[var(--color-primary)]" />
                     <span>Verified Buyer</span>
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-2 text-[11px] text-[var(--color-text-muted)] mt-0.5">
+              <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-[var(--color-text-muted)] mt-0.5">
                 {review.reviewer_location && (
                   <span className="inline-flex items-center gap-0.5 truncate">
-                    <MapPin className="h-3 w-3 shrink-0" />
+                    <MapPin className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />
                     {review.reviewer_location}
                   </span>
                 )}
                 <span>•</span>
                 <span className="inline-flex items-center gap-0.5 shrink-0">
-                  <Calendar className="h-3 w-3 shrink-0" />
+                  <Calendar className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />
                   {formatReviewDate(review.created_at)}
                 </span>
               </div>
@@ -142,14 +142,14 @@ export const ReviewCardComponent: React.FC<ReviewCardProps> = ({
 
         {/* Review Title */}
         {review.title && (
-          <h4 className="font-heading text-base font-bold text-[var(--color-text-primary)] leading-snug">
+          <h4 className="font-heading text-xs sm:text-sm md:text-base font-bold text-[var(--color-text-primary)] leading-snug">
             "{review.title}"
           </h4>
         )}
 
         {/* Review Body Text */}
         <div className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-          <p className={cn(!isExpanded && isLongBody && "line-clamp-4")}>
+          <p className={cn(!isExpanded && isLongBody && "line-clamp-3 sm:line-clamp-4")}>
             {review.body}
           </p>
           {isLongBody && (
@@ -165,15 +165,17 @@ export const ReviewCardComponent: React.FC<ReviewCardProps> = ({
 
         {/* Review Photos Thumbnail Grid */}
         {review.images && review.images.length > 0 && (
-          <div className="pt-1">
-            <div className="text-[11px] font-semibold text-[var(--color-text-muted)] mb-1.5">Customer Photos:</div>
-            <div className="flex flex-wrap gap-2">
+          <div className="pt-0.5 sm:pt-1">
+            <div className="text-[10px] sm:text-[11px] font-semibold text-[var(--color-text-muted)] mb-1 sm:mb-1.5">
+              Customer Photos:
+            </div>
+            <div className="flex flex-wrap gap-1.5 sm:gap-2">
               {review.images.map((imgUrl, imgIdx) => (
                 <button
                   key={imgIdx}
                   type="button"
                   onClick={() => onImageClick?.(imgUrl)}
-                  className="group relative h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-[var(--radius-button)] border border-slate-200 bg-[var(--color-bg-tertiary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] cursor-pointer shadow-2xs hover:opacity-95 transition-opacity"
+                  className="group relative h-12 w-12 sm:h-16 sm:w-16 md:h-20 md:w-20 overflow-hidden rounded-[var(--radius-button)] border border-slate-200 bg-[var(--color-bg-tertiary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] cursor-pointer shadow-2xs hover:opacity-95 transition-opacity"
                   title="Click to view full photo"
                 >
                   <img
@@ -183,7 +185,7 @@ export const ReviewCardComponent: React.FC<ReviewCardProps> = ({
                     loading="lazy"
                   />
                   <div className="absolute inset-0 bg-slate-900/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
-                    <ZoomIn className="h-4 w-4 drop-shadow" />
+                    <ZoomIn className="h-3.5 w-3.5 sm:h-4 sm:w-4 drop-shadow" />
                   </div>
                 </button>
               ))}
@@ -193,14 +195,14 @@ export const ReviewCardComponent: React.FC<ReviewCardProps> = ({
       </div>
 
       {/* Footer: Helpful Action */}
-      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-[var(--color-text-muted)]">
-        <span className="text-[11px]">Was this review helpful?</span>
+      <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] sm:text-xs text-[var(--color-text-muted)]">
+        <span className="text-[10px] sm:text-[11px]">Was this review helpful?</span>
 
         <button
           type="button"
           onClick={handleHelpfulClick}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-[var(--radius-button)] px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer",
+            "inline-flex items-center gap-1 sm:gap-1.5 rounded-[var(--radius-button)] px-2 py-0.5 sm:px-2.5 sm:py-1 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer",
             localVoted
               ? "bg-[var(--color-primary)]/10 text-[var(--color-primary-dark)] border border-[var(--color-primary)]/20"
               : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-slate-100 border border-transparent"
@@ -208,7 +210,7 @@ export const ReviewCardComponent: React.FC<ReviewCardProps> = ({
         >
           <ThumbsUp
             className={cn(
-              "h-3.5 w-3.5 transition-transform",
+              "h-3 w-3 sm:h-3.5 sm:w-3.5 transition-transform",
               localVoted ? "text-[var(--color-primary)] fill-[var(--color-primary)] scale-110" : "text-[var(--color-text-muted)]"
             )}
           />

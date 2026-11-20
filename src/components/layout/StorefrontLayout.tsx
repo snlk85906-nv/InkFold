@@ -104,8 +104,10 @@ export function StorefrontLayout({ children }: StorefrontLayoutProps = {}) {
       {/* 4. Storefront Footer */}
       {showFooter && <Footer />}
 
-      {/* 5. Floating WhatsApp Support with Pulsing Halo & Live Chat */}
-      <WhatsAppFloat />
+      {/* 5. Floating WhatsApp Support with Pulsing Halo & Live Chat (Homepage & Product pages only) */}
+      {(location.pathname === "/" ||
+        location.pathname.startsWith("/products/") ||
+        location.pathname.startsWith("/product/")) && <WhatsAppFloat />}
 
       {/* 6. Exit-Intent Discount Capture Modal */}
       <ExitIntentPopup />

@@ -81,9 +81,9 @@ export const ReviewList: React.FC<ReviewListProps> = ({
   const hasMore = currentPage < totalPages;
 
   return (
-    <div className={cn("space-y-6 sm:space-y-8", className)}>
+    <div className={cn("space-y-4 sm:space-y-8", className)}>
       {/* Filters and Sorting Control Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-200/80 pb-3 sm:pb-4">
         {/* Filter Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
           {filterTabs.map((tab) => {
@@ -94,7 +94,7 @@ export const ReviewList: React.FC<ReviewListProps> = ({
                 type="button"
                 onClick={() => onFilterChange(tab.id)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] px-3.5 py-1.5 text-xs font-bold transition-all whitespace-nowrap cursor-pointer",
+                  "inline-flex items-center gap-1 sm:gap-1.5 rounded-[var(--radius-badge)] px-2.5 py-1 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap cursor-pointer",
                   isActive
                     ? "bg-[var(--color-bg-dark)] text-white shadow-xs"
                     : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80 hover:text-[var(--color-text-primary)]"
@@ -111,16 +111,16 @@ export const ReviewList: React.FC<ReviewListProps> = ({
         <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
           <label
             htmlFor="review-sort-select"
-            className="flex items-center gap-1 text-xs font-semibold text-[var(--color-text-secondary)]"
+            className="flex items-center gap-1 text-[11px] sm:text-xs font-semibold text-[var(--color-text-secondary)]"
           >
-            <ArrowUpDown className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+            <ArrowUpDown className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[var(--color-text-muted)]" />
             <span>Sort by:</span>
           </label>
           <select
             id="review-sort-select"
             value={activeSort}
             onChange={(e) => onSortChange(e.target.value as ReviewSort)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 shadow-2xs focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] cursor-pointer"
+            className="rounded-lg sm:rounded-xl border border-slate-200 bg-white px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-bold text-slate-800 shadow-2xs focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] cursor-pointer"
           >
             {sortOptions.map((opt) => (
               <option key={opt.id} value={opt.id}>
@@ -135,12 +135,12 @@ export const ReviewList: React.FC<ReviewListProps> = ({
       {reviews.length > 0 ? (
         <div
           className={cn(
-            "columns-1 md:columns-2 lg:columns-3 gap-5 sm:gap-6 transition-opacity duration-200",
+            "columns-1 md:columns-2 lg:columns-3 gap-3 sm:gap-6 transition-opacity duration-200",
             isFetching && currentPage === 1 && "opacity-60"
           )}
         >
           {reviews.map((review) => (
-            <div key={review.id} className="break-inside-avoid mb-5 sm:mb-6 animate-fade-in">
+            <div key={review.id} className="break-inside-avoid mb-3 sm:mb-6 animate-fade-in">
               <ReviewCard
                 review={review}
                 onImageClick={onImageClick}

@@ -22,13 +22,13 @@ export const BundlePicker: React.FC<BundlePickerProps> = ({
 
   return (
     <div className={cn("space-y-3", className)}>
-      <div className="flex items-center justify-between">
-        <label className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--color-text-primary)] flex items-center gap-1.5">
-          <Tag className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+      <div className="flex items-center justify-between gap-2">
+        <label className="text-[11px] sm:text-xs md:text-sm font-bold uppercase tracking-wide text-[var(--color-text-primary)] flex items-center gap-1.5 whitespace-nowrap">
+          <Tag className="h-3.5 w-3.5 text-[var(--color-primary)] shrink-0" />
           <span>Select Bundle & Save</span>
         </label>
-        <span className="text-[11px] font-semibold text-[var(--color-primary-dark)] bg-[var(--color-primary-light)] px-2 py-0.5 rounded-[var(--radius-badge)] border border-[var(--color-primary)]/30">
-          Free Shipping Included
+        <span className="shrink-0 text-[10px] sm:text-[11px] font-semibold text-[var(--color-primary-dark)] bg-[var(--color-primary-light)] px-1.5 sm:px-2 py-0.5 rounded-[var(--radius-badge)] border border-[var(--color-primary)]/30 whitespace-nowrap">
+          Free Shipping<span className="hidden sm:inline"> Included</span>
         </span>
       </div>
 
@@ -56,7 +56,7 @@ export const BundlePicker: React.FC<BundlePickerProps> = ({
               key={bundle.id}
               onClick={() => onBundleSelect(bundle)}
               className={cn(
-                "relative flex cursor-pointer items-center justify-between rounded-[var(--radius-card)] border-2 p-3.5 sm:p-4 transition-all duration-200 select-none",
+                "relative flex cursor-pointer items-center justify-between rounded-[var(--radius-card)] border-2 px-2.5 py-2.5 sm:p-4 transition-all duration-200 select-none",
                 isSelected
                   ? "border-[var(--color-primary)] bg-gradient-to-r from-[var(--color-primary-light)]/70 via-white to-[var(--color-primary-light)]/30 shadow-md ring-1 ring-[var(--color-primary)]"
                   : "border-slate-200 bg-white hover:border-slate-300 hover:bg-[var(--color-bg-secondary)]/50 shadow-2xs"
@@ -64,10 +64,10 @@ export const BundlePicker: React.FC<BundlePickerProps> = ({
             >
               {/* Badge (Top-Right or Floating) */}
               {bundle.badge && (
-                <div className="absolute -top-2.5 right-4 z-10">
+                <div className="absolute -top-2.5 right-2 sm:right-4 z-10">
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-[var(--radius-badge)] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white shadow-xs",
+                      "inline-flex items-center gap-0.5 sm:gap-1 rounded-[var(--radius-badge)] px-1.5 sm:px-2.5 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wide text-white shadow-xs",
                       isPopular
                         ? "bg-gradient-to-r from-[var(--color-accent)] to-orange-500"
                         : isBestValue
@@ -76,9 +76,9 @@ export const BundlePicker: React.FC<BundlePickerProps> = ({
                     )}
                   >
                     {isPopular ? (
-                      <Flame className="h-3 w-3 fill-amber-200" />
+                      <Flame className="h-2.5 w-2.5 sm:h-3 sm:w-3 fill-amber-200" />
                     ) : (
-                      <Sparkles className="h-3 w-3" />
+                      <Sparkles className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     )}
                     <span>{bundle.badge}</span>
                   </span>
@@ -86,31 +86,31 @@ export const BundlePicker: React.FC<BundlePickerProps> = ({
               )}
 
               {/* Radio Indicator & Details */}
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 mr-1.5 sm:mr-2">
                 <div
                   className={cn(
-                    "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors",
+                    "flex h-4.5 w-4.5 sm:h-5 sm:w-5 shrink-0 items-center justify-center rounded-full border transition-colors",
                     isSelected
                       ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
                       : "border-slate-300 bg-white"
                   )}
                 >
-                  {isSelected && <div className="h-2 w-2 rounded-full bg-white" />}
+                  {isSelected && <div className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-white" />}
                 </div>
 
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-heading text-sm sm:text-base font-extrabold text-[var(--color-text-primary)]">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                    <h4 className="font-heading text-xs sm:text-sm md:text-base font-extrabold text-[var(--color-text-primary)] leading-snug">
                       {bundle.name}
                     </h4>
                     {savingsPercentage > 0 && (
-                      <span className="rounded-md bg-[var(--color-primary-light)] px-1.5 py-0.5 text-[10px] font-extrabold text-[var(--color-primary-dark)]">
+                      <span className="inline-flex items-center shrink-0 rounded bg-[var(--color-primary-light)] px-1 sm:px-1.5 py-0.5 text-[9px] sm:text-[10px] font-extrabold text-[var(--color-primary-dark)] whitespace-nowrap leading-none">
                         SAVE {savingsPercentage}%
                       </span>
                     )}
                   </div>
 
-                  <p className="text-xs text-[var(--color-text-secondary)] mt-0.5 font-medium">
+                  <p className="text-[11px] sm:text-xs text-[var(--color-text-secondary)] mt-0.5 font-medium leading-tight">
                     {bundle.quantity > 1 ? (
                       <>
                         {formatPrice(pricePerItem)} / each &bull; {bundle.quantity} units
@@ -123,12 +123,12 @@ export const BundlePicker: React.FC<BundlePickerProps> = ({
               </div>
 
               {/* Price Column */}
-              <div className="text-right pl-2">
-                <div className="font-heading text-base sm:text-lg font-extrabold text-[var(--color-text-primary)]">
+              <div className="shrink-0 text-right pl-1 sm:pl-2">
+                <div className="font-heading text-sm sm:text-base md:text-lg font-extrabold text-[var(--color-text-primary)] leading-tight">
                   {formatPrice(bundle.price)}
                 </div>
                 {compareAt && compareAt > bundle.price && (
-                  <div className="text-xs text-[var(--color-text-muted)] line-through font-medium">
+                  <div className="text-[10px] sm:text-xs text-[var(--color-text-muted)] line-through font-medium">
                     {formatPrice(compareAt)}
                   </div>
                 )}

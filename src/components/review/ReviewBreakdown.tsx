@@ -28,25 +28,25 @@ export const ReviewBreakdown: React.FC<ReviewBreakdownProps> = ({
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-card)] border border-slate-200/90 bg-white p-6 sm:p-8 shadow-[var(--shadow-card)] transition-all",
+        "rounded-[var(--radius-card)] border border-slate-200/90 bg-white p-4 sm:p-6 md:p-8 shadow-[var(--shadow-card)] transition-all",
         className
       )}
     >
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-center">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 md:gap-8 items-center">
         {/* Left Column: Big Overall Rating Score */}
-        <div className="md:col-span-4 flex flex-col items-center justify-center text-center md:border-r md:border-slate-100 md:pr-8 py-2">
+        <div className="md:col-span-4 flex flex-col items-center justify-center text-center md:border-r md:border-slate-100 md:pr-8 py-1 sm:py-2">
           <div className="flex items-baseline gap-1">
-            <span className="font-heading text-5xl sm:text-6xl font-black text-[var(--color-text-primary)] tracking-tight">
+            <span className="font-heading text-4xl sm:text-5xl md:text-6xl font-black text-[var(--color-text-primary)] tracking-tight">
               {stats.avgRating.toFixed(1)}
             </span>
-            <span className="text-xl font-bold text-[var(--color-text-muted)]">/5</span>
+            <span className="text-base sm:text-xl font-bold text-[var(--color-text-muted)]">/5</span>
           </div>
 
-          <div className="my-2.5">
-            <StarRatingDisplay rating={stats.avgRating} size="md" />
+          <div className="my-1.5 sm:my-2.5">
+            <StarRatingDisplay rating={stats.avgRating} size="sm" />
           </div>
 
-          <p className="text-xs sm:text-sm font-medium text-[var(--color-text-secondary)] mb-3">
+          <p className="text-[11px] sm:text-xs md:text-sm font-medium text-[var(--color-text-secondary)] mb-2 sm:mb-3">
             Based on{" "}
             <span className="font-bold text-slate-800">
               {stats.totalReviews.toLocaleString("en-IN")}
@@ -56,22 +56,22 @@ export const ReviewBreakdown: React.FC<ReviewBreakdownProps> = ({
 
           {/* Recommendation Rate Pill */}
           {stats.recommendationRate > 0 && (
-            <div className="inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] bg-[var(--color-primary)]/10 px-3 py-1 text-xs font-semibold text-[var(--color-primary-dark)] border border-[var(--color-primary)]/20">
-              <ThumbsUp className="h-3.5 w-3.5 text-[var(--color-primary)] shrink-0" />
+            <div className="inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] bg-[var(--color-primary)]/10 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs font-semibold text-[var(--color-primary-dark)] border border-[var(--color-primary)]/20">
+              <ThumbsUp className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[var(--color-primary)] shrink-0" />
               <span>{stats.recommendationRate}% would recommend</span>
             </div>
           )}
         </div>
 
         {/* Right Column: 5-Star Distribution Bars */}
-        <div className="md:col-span-8 flex flex-col justify-center space-y-2.5 pl-0 md:pl-2">
-          <div className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider mb-1 flex items-center justify-between">
+        <div className="md:col-span-8 flex flex-col justify-center space-y-1.5 sm:space-y-2.5 pl-0 md:pl-2">
+          <div className="text-[10px] sm:text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider mb-0.5 sm:mb-1 flex items-center justify-between">
             <span>Rating Breakdown</span>
             {selectedFilter && selectedFilter !== "all" && (
               <button
                 type="button"
                 onClick={() => onSelectRatingFilter?.("all")}
-                className="text-[11px] font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] underline cursor-pointer"
+                className="text-[10px] sm:text-[11px] font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] underline cursor-pointer"
               >
                 Clear Rating Filter
               </button>
@@ -93,20 +93,20 @@ export const ReviewBreakdown: React.FC<ReviewBreakdownProps> = ({
                   )
                 }
                 className={cn(
-                  "group flex items-center gap-3 w-full text-left rounded-xl px-2.5 py-1.5 -mx-2.5 transition-all text-xs",
+                  "group flex items-center gap-2 sm:gap-3 w-full text-left rounded-lg sm:rounded-xl px-1.5 py-1 -mx-1.5 sm:px-2.5 sm:py-1.5 sm:-mx-2.5 transition-all text-[11px] sm:text-xs",
                   isClickable && "cursor-pointer hover:bg-[var(--color-bg-secondary)]",
                   isFilterActive && "bg-amber-50/80 ring-1 ring-amber-300 font-semibold"
                 )}
                 title={`Filter by ${row.stars} star reviews (${row.count} reviews)`}
               >
                 {/* Star Label */}
-                <div className="flex items-center gap-1 w-12 shrink-0 font-bold text-slate-700 group-hover:text-amber-600 transition-colors">
+                <div className="flex items-center gap-1 w-9 sm:w-12 shrink-0 font-bold text-slate-700 group-hover:text-amber-600 transition-colors">
                   <span>{row.stars}</span>
-                  <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400 shrink-0" />
+                  <Star className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-400 fill-amber-400 shrink-0" />
                 </div>
 
                 {/* Progress Bar Track */}
-                <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--color-bg-tertiary)] relative">
+                <div className="h-2 sm:h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--color-bg-tertiary)] relative">
                   <div
                     className={cn(
                       "h-full rounded-full transition-all duration-500 ease-out",
@@ -117,8 +117,8 @@ export const ReviewBreakdown: React.FC<ReviewBreakdownProps> = ({
                 </div>
 
                 {/* Percentage & Count Label */}
-                <div className="flex items-center justify-end gap-1.5 w-16 text-right font-medium shrink-0">
-                  <span className="text-slate-700">{row.pct}%</span>
+                <div className="flex items-center justify-end gap-1 w-10 sm:w-16 text-right font-medium shrink-0">
+                  <span className="text-slate-700 whitespace-nowrap">{row.pct}%</span>
                   <span className="text-[10px] text-[var(--color-text-muted)] hidden sm:inline">
                     ({row.count})
                   </span>

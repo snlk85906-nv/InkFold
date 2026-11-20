@@ -98,19 +98,19 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({
     <section
       id="reviews"
       aria-label="Customer Reviews"
-      className={cn("py-12 sm:py-20 bg-[var(--color-bg-secondary)]/60 border-t border-slate-200/80", className)}
+      className={cn("py-8 sm:py-16 md:py-20 bg-[var(--color-bg-secondary)]/60 border-t border-slate-200/80", className)}
     >
       <Container>
         {/* Section Header & Write Review Action */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-12">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-8 md:mb-12">
           <div>
-            <span className="inline-flex items-center px-3 py-1 mb-2 text-xs font-bold text-[var(--color-primary-dark)] bg-[var(--color-primary)]/10 rounded-[var(--radius-badge)] border border-[var(--color-primary)]/20">
+            <span className="inline-flex items-center px-2.5 py-0.5 sm:px-3 sm:py-1 mb-1.5 sm:mb-2 text-[11px] sm:text-xs font-bold text-[var(--color-primary-dark)] bg-[var(--color-primary)]/10 rounded-[var(--radius-badge)] border border-[var(--color-primary)]/20">
               Verified Customer Feedback
             </span>
-            <h2 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-[var(--color-text-primary)] tracking-tight">
+            <h2 className="font-heading text-xl sm:text-3xl md:text-4xl font-extrabold text-[var(--color-text-primary)] tracking-tight">
               Customer Reviews
             </h2>
-            <p className="text-xs sm:text-sm md:text-base text-[var(--color-text-secondary)] mt-1 max-w-xl">
+            <p className="text-xs sm:text-sm md:text-base text-[var(--color-text-secondary)] mt-0.5 sm:mt-1 max-w-xl">
               Authentic recovery stories, clinical feedback, and everyday experiences from verified
               users.
             </p>
@@ -119,15 +119,15 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({
           <button
             type="button"
             onClick={() => setIsWriteReviewModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-[var(--radius-button)] bg-[var(--color-bg-dark)] px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] transition-all self-start md:self-auto cursor-pointer"
+            className="inline-flex items-center gap-1.5 sm:gap-2 rounded-[var(--radius-button)] bg-[var(--color-bg-dark)] px-4 py-2 sm:px-6 sm:py-3 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] transition-all self-start md:self-auto cursor-pointer"
           >
-            <PenSquare className="h-4 w-4 text-[var(--color-primary)]" />
+            <PenSquare className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[var(--color-primary)]" />
             <span>Write a Review</span>
           </button>
         </div>
 
         {/* 1. Review Breakdown Summary Card */}
-        <div className="mb-8 sm:mb-12">
+        <div className="mb-5 sm:mb-8 md:mb-12">
           <ReviewBreakdown
             stats={stats}
             selectedFilter={filter}

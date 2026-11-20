@@ -18,9 +18,12 @@ import { notifyStickyBuyBar } from "@/hooks/useStickyBuyBar";
 import { useCROSettings } from "@/hooks/useCROSettings";
 import { cn, formatPrice } from "@/lib/utils";
 import type { ProductDetail } from "@/types/product";
+import type { ProductVariant, BundleConfig } from "@/types/database";
 
 export interface StickyBuyBarProps {
   product: ProductDetail;
+  selectedVariant?: ProductVariant | null;
+  selectedBundle?: BundleConfig | null;
   price?: number;
   compareAtPrice?: number | null;
   targetBuyBoxId?: string;
@@ -29,6 +32,8 @@ export interface StickyBuyBarProps {
 
 export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
   product,
+  selectedVariant,
+  selectedBundle,
   price,
   compareAtPrice,
   targetBuyBoxId = "product-buy-box",
@@ -49,8 +54,23 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
     setMounted(true);
   }, []);
 
-  const displayPrice = price ?? product.base_price;
-  const displayCompareAt = compareAtPrice ?? product.compare_at_price;
+  const displayPrice =
+    price ??
+    (selectedBundle
+      ? selectedBundle.price
+      : selectedVariant
+      ? selectedVariant.price
+      : product.base_price);
+
+  const displayCompareAt =
+    compareAtPrice ??
+    (selectedBundle
+      ? selectedBundle.compare_at_price ||
+        (product.base_price * selectedBundle.quantity > selectedBundle.price
+          ? product.base_price * selectedBundle.quantity
+          : null)
+      : selectedVariant?.compare_at_price || product.compare_at_price);
+
   const isOutOfStock = product.stock_quantity <= 0;
 
   const savings =
@@ -64,9 +84,10 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
       : product.discount_percentage || 0;
 
   const kitLabel =
-    product.bundles && product.bundles.length > 0
+    selectedBundle?.name ||
+    (product.bundles && product.bundles.length > 0
       ? product.bundles.find((b) => b.is_default)?.name || product.bundles[0]?.name || "2x kit"
-      : "2x kit";
+      : "2x kit");
 
   // IntersectionObserver to detect when the main buy box scrolls out of view
   useEffect(() => {
@@ -165,12 +186,14 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
         id: product.id,
         name: product.name,
         slug: product.slug,
-        base_price: displayPrice,
-        compare_at_price: displayCompareAt,
+        base_price: product.base_price,
+        compare_at_price: product.compare_at_price,
         primary_image: product.primary_image,
       },
-      quantity: 1,
-      imageUrl: product.primary_image,
+      variant: selectedVariant || null,
+      bundle: selectedBundle || null,
+      quantity: selectedBundle ? selectedBundle.quantity : 1,
+      imageUrl: selectedVariant?.options?.["image"] || product.primary_image,
     });
 
     setIsAdded(true);
@@ -188,12 +211,14 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
         id: product.id,
         name: product.name,
         slug: product.slug,
-        base_price: displayPrice,
-        compare_at_price: displayCompareAt,
+        base_price: product.base_price,
+        compare_at_price: product.compare_at_price,
         primary_image: product.primary_image,
       },
-      quantity: 1,
-      imageUrl: product.primary_image,
+      variant: selectedVariant || null,
+      bundle: selectedBundle || null,
+      quantity: selectedBundle ? selectedBundle.quantity : 1,
+      imageUrl: selectedVariant?.options?.["image"] || product.primary_image,
     });
     navigate("/checkout");
   };

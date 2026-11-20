@@ -34,12 +34,20 @@ export interface ProductInfoProps {
   product: ProductDetail;
   className?: string;
   onReviewClick?: () => void;
+  selectedVariant?: ProductVariant | null;
+  selectedBundle?: BundleConfig | null;
+  onVariantChange?: (variant: ProductVariant | null) => void;
+  onBundleChange?: (bundle: BundleConfig | null) => void;
 }
 
 export const ProductInfo: React.FC<ProductInfoProps> = ({
   product,
   className,
   onReviewClick,
+  selectedVariant: controlledVariant,
+  selectedBundle: controlledBundle,
+  onVariantChange,
+  onBundleChange,
 }) => {
   const navigate = useNavigate();
   const { addItem, openCart } = useCart();
@@ -49,34 +57,53 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
   const variants: ProductVariant[] = product.variants || [];
   const bundles: BundleConfig[] = product.bundles || [];
 
-  // Default Variant State
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
+  // Default Variant State (used if not controlled)
+  const [internalVariant, setInternalVariant] = useState<ProductVariant | null>(() => {
     return variants.length > 0 ? variants[0] : null;
   });
 
-  // Default Bundle State
-  const [selectedBundle, setSelectedBundle] = useState<BundleConfig | null>(() => {
+  // Default Bundle State (used if not controlled)
+  const [internalBundle, setInternalBundle] = useState<BundleConfig | null>(() => {
     if (bundles.length === 0) return null;
     return bundles.find((b) => b.is_default) || bundles[0];
   });
+
+  const selectedVariant =
+    controlledVariant !== undefined ? controlledVariant : internalVariant;
+  const selectedBundle =
+    controlledBundle !== undefined ? controlledBundle : internalBundle;
+
+  const handleVariantSelect = (v: ProductVariant | null) => {
+    if (controlledVariant === undefined) {
+      setInternalVariant(v);
+    }
+    onVariantChange?.(v);
+  };
+
+  const handleBundleSelect = (b: BundleConfig | null) => {
+    if (controlledBundle === undefined) {
+      setInternalBundle(b);
+    }
+    onBundleChange?.(b);
+  };
 
   const [quantity, setQuantity] = useState(1);
   const [isAdding, setIsAdding] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
   const [isBuyingNow, setIsBuyingNow] = useState(false);
 
-  // Sync state if product changes
+  // Sync internal state if product changes
   useEffect(() => {
     if (variants.length > 0) {
-      setSelectedVariant(variants[0]);
+      setInternalVariant(variants[0]);
     } else {
-      setSelectedVariant(null);
+      setInternalVariant(null);
     }
 
     if (bundles.length > 0) {
-      setSelectedBundle(bundles.find((b) => b.is_default) || bundles[0]);
+      setInternalBundle(bundles.find((b) => b.is_default) || bundles[0]);
     } else {
-      setSelectedBundle(null);
+      setInternalBundle(null);
     }
     setQuantity(1);
   }, [product.id]);
@@ -266,7 +293,7 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
           <BundlePicker
             bundles={bundles}
             selectedBundle={selectedBundle}
-            onBundleSelect={(b) => setSelectedBundle(b)}
+            onBundleSelect={handleBundleSelect}
             basePrice={product.base_price}
           />
         ) : (
@@ -276,7 +303,7 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
               <VariantSelector
                 variants={variants}
                 selectedVariant={selectedVariant}
-                onVariantChange={(v) => setSelectedVariant(v)}
+                onVariantChange={handleVariantSelect}
               />
             )}
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { X } from "lucide-react";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useStickyBuyBar } from "@/hooks/useStickyBuyBar";
@@ -15,9 +16,16 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
   className,
   defaultMessage = "Hi NETRAVA Team! I have a question about your products.",
 }) => {
+  const location = useLocation();
   const [isTooltipOpen, setIsTooltipOpen] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
   const [isScrollMet, setIsScrollMet] = useState(false);
+
+  // Only show on Homepage and Product pages
+  const isHomePage = location.pathname === "/" || location.pathname === "";
+  const isProductPage =
+    location.pathname.startsWith("/products/") ||
+    location.pathname.startsWith("/product/");
 
   const { visible: isStickyBarVisible, height: stickyBarHeight } = useStickyBuyBar();
 
@@ -58,6 +66,10 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
     return () => window.removeEventListener("scroll", handleScroll);
   }, [scrollThresholdPercent]);
 
+  if (!isHomePage && !isProductPage) {
+    return null;
+  }
+
   if (isDismissed || !isEnabled || !isScrollMet) {
     return null;
   }
@@ -79,17 +91,17 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
     ? { transform: `translateY(-${effectiveHeight + 8}px)` }
     : undefined;
 
-  // Size mappings
+  // Size mappings (compact and mobile-friendly)
   const sizeClasses = {
-    sm: "h-11 w-11",
-    md: "h-14 w-14",
-    lg: "h-16 w-16",
+    sm: "h-9 w-9 sm:h-10 sm:w-10",
+    md: "h-10 w-10 sm:h-12 sm:w-12",
+    lg: "h-12 w-12 sm:h-14 sm:w-14",
   }[size];
 
   const iconSizes = {
-    sm: 22,
-    md: 28,
-    lg: 32,
+    sm: 18,
+    md: 22,
+    lg: 26,
   }[size];
 
   const isLeft = position === "bottom-left";
@@ -99,10 +111,10 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
       data-whatsapp-float="true"
       style={translateYStyle}
       className={cn(
-        "fixed z-40 flex items-center gap-3 transition-all duration-300 ease-out will-change-transform",
+        "fixed z-40 flex items-center gap-2 sm:gap-3 transition-all duration-300 ease-out will-change-transform",
         isLeft
-          ? "bottom-4 left-4 sm:bottom-6 sm:left-6 flex-row"
-          : "bottom-4 right-4 sm:bottom-6 sm:right-6 flex-row-reverse",
+          ? "bottom-3 left-3 sm:bottom-6 sm:left-6 flex-row"
+          : "bottom-3 right-3 sm:bottom-6 sm:right-6 flex-row-reverse",
         className
       )}
     >
@@ -115,7 +127,7 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
         onMouseEnter={() => setIsTooltipOpen(true)}
         onMouseLeave={() => setIsTooltipOpen(false)}
         className={cn(
-          "group relative flex items-center justify-center rounded-full bg-[#25D366] text-white shadow-xl shadow-[#25D366]/35 hover:scale-108 active:scale-95 transition-all duration-300 ease-out cursor-pointer",
+          "group relative flex items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-[#25D366]/30 hover:scale-108 active:scale-95 transition-all duration-300 ease-out cursor-pointer",
           sizeClasses
         )}
       >
@@ -131,9 +143,9 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
         />
 
         {/* Live Online Badge */}
-        <span className="absolute top-0 right-0 flex h-3.5 w-3.5">
+        <span className="absolute top-0 right-0 flex h-2.5 w-2.5 sm:h-3 sm:w-3">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--color-primary)] opacity-75" />
-          <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-[var(--color-primary)] border-2 border-white" />
+          <span className="relative inline-flex rounded-full h-2.5 w-2.5 sm:h-3 sm:w-3 bg-[var(--color-primary)] border sm:border-2 border-white" />
         </span>
       </a>
 
