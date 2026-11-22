@@ -41,7 +41,10 @@ serve(async (req: Request) => {
     if (action === "refund" && paymentId) {
       const keyId = paymentConfig?.razorpay?.key_id || Deno.env.get("RAZORPAY_KEY_ID") || "";
       const keySecret =
-        paymentConfig?.razorpay?.key_secret || Deno.env.get("RAZORPAY_KEY_SECRET") || "";
+        paymentConfig?.razorpay?.key_secret ||
+        paymentConfig?.razorpay?.key_secret_ref ||
+        Deno.env.get("RAZORPAY_KEY_SECRET") ||
+        "";
 
       if (keyId && keySecret) {
         const refundRes = await fetch(
@@ -71,7 +74,10 @@ serve(async (req: Request) => {
     if (provider === "razorpay") {
       const keyId = paymentConfig?.razorpay?.key_id || Deno.env.get("RAZORPAY_KEY_ID") || "";
       const keySecret =
-        paymentConfig?.razorpay?.key_secret || Deno.env.get("RAZORPAY_KEY_SECRET") || "";
+        paymentConfig?.razorpay?.key_secret ||
+        paymentConfig?.razorpay?.key_secret_ref ||
+        Deno.env.get("RAZORPAY_KEY_SECRET") ||
+        "";
 
       if (keyId && keySecret) {
         // Call Razorpay Orders API

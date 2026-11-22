@@ -44,7 +44,10 @@ serve(async (req: Request) => {
       }
 
       const secret =
-        paymentConfig?.razorpay?.key_secret || Deno.env.get("RAZORPAY_KEY_SECRET") || "";
+        paymentConfig?.razorpay?.key_secret ||
+        paymentConfig?.razorpay?.key_secret_ref ||
+        Deno.env.get("RAZORPAY_KEY_SECRET") ||
+        "";
 
       if (!secret) {
         console.error("Razorpay key_secret not configured for payment verification.");
@@ -88,7 +91,10 @@ serve(async (req: Request) => {
     // 3. Webhook from Razorpay Server
     if (rzpSignature) {
       const webhookSecret =
-        paymentConfig?.razorpay?.webhook_secret || Deno.env.get("RAZORPAY_WEBHOOK_SECRET") || "";
+        paymentConfig?.razorpay?.webhook_secret ||
+        paymentConfig?.razorpay?.webhook_secret_ref ||
+        Deno.env.get("RAZORPAY_WEBHOOK_SECRET") ||
+        "";
 
       if (webhookSecret) {
         const isLegit = await verifyRazorpaySignature(rawBody, rzpSignature, webhookSecret);

@@ -57,7 +57,11 @@ export class RazorpayProvider implements PaymentProvider {
       typeof import.meta !== "undefined" && import.meta.env
         ? import.meta.env.VITE_RAZORPAY_KEY_ID || ""
         : "";
-    return this.config.key_id || envKey || "rzp_test_placeholder";
+    const dbKey = (this.config.key_id || "").trim();
+    if (dbKey && !dbKey.includes("mock") && !dbKey.includes("placeholder")) {
+      return dbKey;
+    }
+    return envKey || dbKey || "rzp_test_placeholder";
   }
 
   async initialize(settings?: IntegrationsSettings): Promise<void> {
@@ -424,6 +428,16 @@ export class RazorpayProvider implements PaymentProvider {
    * Verify signature with server or edge function.
    */
   async verifyPayment(payload: PaymentVerificationInput): Promise<PaymentVerification> {
+    // If it's a simulated payment from openSandboxSimulator
+    if (payload.signature?.startsWith("sig_sim_") || payload.paymentId?.startsWith("pay_sim_")) {
+      return {
+        success: true,
+        orderId: payload.orderId,
+        paymentId: payload.paymentId,
+        message: "Sandbox simulated payment approved.",
+      };
+    }
+
     try {
       const { data, error } = await supabase.functions.invoke("handle-payment-webhook", {
         body: {
