@@ -4,7 +4,14 @@ import type { StoreInfo } from "@/types/storeSettings";
 import { Barcode } from "@/components/common/Barcode";
 
 interface ShippingLabelTemplateProps {
-  order: Order;
+  order: Order & {
+    order_items?: any[];
+    customer?: {
+      full_name?: string | null;
+      email?: string | null;
+      phone?: string | null;
+    } | null;
+  };
   storeInfo?: StoreInfo | null;
   id?: string;
   isThermal?: boolean; // 4x6" thermal mode vs A4 mode

@@ -81,7 +81,7 @@ export function useRecordGstAudit() {
         data: { user },
       } = await supabase.auth.getUser();
 
-      const { data, error } = await supabase.from("gst_audit_log").insert({
+      const { data, error } = await (supabase.from("gst_audit_log") as any).insert({
         entity,
         entity_id: entityId,
         action,

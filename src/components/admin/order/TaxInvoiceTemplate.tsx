@@ -10,7 +10,14 @@ import {
 import { Barcode } from "@/components/common/Barcode";
 
 interface TaxInvoiceTemplateProps {
-  order: Order;
+  order: Order & {
+    order_items?: any[];
+    customer?: {
+      full_name?: string | null;
+      email?: string | null;
+      phone?: string | null;
+    } | null;
+  };
   storeInfo?: StoreInfo | null;
   taxConfig?: TaxConfig | null;
   id?: string;

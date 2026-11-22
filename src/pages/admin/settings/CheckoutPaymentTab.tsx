@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useUpdateStoreSetting } from "@/hooks/useAdminSettings";
-import type { CheckoutConfig } from "@/types/storeSettings";
-import { DEFAULT_CHECKOUT_CONFIG } from "@/config/defaultStoreSettings";
+import type { CheckoutConfig, IntegrationsConfig } from "@/types/storeSettings";
+import {
+  DEFAULT_CHECKOUT_CONFIG,
+  DEFAULT_INTEGRATIONS_CONFIG,
+} from "@/config/defaultStoreSettings";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
@@ -18,33 +21,97 @@ import {
   Link2,
   ShieldCheck,
   Percent,
+  Lock,
+  Zap,
+  Copy,
+  Check,
+  AlertTriangle,
+  Eye,
+  EyeOff,
+  RefreshCw,
+  Clock,
+  Layers,
+  Smartphone,
+  ShieldAlert,
+  ArrowRight,
+  ExternalLink,
 } from "lucide-react";
 
 export function CheckoutPaymentTab() {
-  const { data: dbCheckout, isLoading } =
+  // Store Settings queries
+  const { data: dbCheckout, isLoading: isCheckoutLoading } =
     useStoreSettings<CheckoutConfig>("checkout_config");
-  const updateSettingMutation = useUpdateStoreSetting("checkout_config");
+  const { data: dbIntegrations, isLoading: isIntegrationsLoading } =
+    useStoreSettings<IntegrationsConfig>("integrations");
 
+  const updateCheckoutMutation = useUpdateStoreSetting("checkout_config");
+  const updateIntegrationsMutation = useUpdateStoreSetting("integrations");
+
+  // Local State: Checkout Config
   const [checkout, setCheckout] = useState<CheckoutConfig>(() => ({
     ...DEFAULT_CHECKOUT_CONFIG,
     ...(dbCheckout || {}),
+    security: {
+      ...DEFAULT_CHECKOUT_CONFIG.security,
+      ...(dbCheckout?.security || {}),
+    },
+    flows: {
+      ...DEFAULT_CHECKOUT_CONFIG.flows,
+      ...(dbCheckout?.flows || {}),
+    },
+    gateways: {
+      ...DEFAULT_CHECKOUT_CONFIG.gateways,
+      ...(dbCheckout?.gateways || {}),
+    },
     success_page: {
       ...DEFAULT_CHECKOUT_CONFIG.success_page,
       ...(dbCheckout?.success_page || {}),
     },
   }));
 
-  const [isSaving, setIsSaving] = useState(false);
-  const prevSerializedRef = useRef<string | null>(null);
+  // Local State: Integrations Razorpay Config
+  const [razorpayConfig, setRazorpayConfig] = useState(() => ({
+    enabled: true,
+    key_id: "",
+    key_secret_ref: "",
+    webhook_secret_ref: "",
+    test_mode: true,
+    auto_capture: true,
+    ...(dbIntegrations?.razorpay || {}),
+  }));
 
+  // Active Sub-Tab
+  const [activeSubTab, setActiveSubTab] = useState<
+    "gateways" | "security" | "flows" | "general" | "success"
+  >("gateways");
+
+  const [showSecret, setShowSecret] = useState(false);
+  const [showWebhookSecret, setShowWebhookSecret] = useState(false);
+  const [copiedWebhook, setCopiedWebhook] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Sync state on remote update
+  const prevSerializedCheckout = useRef<string | null>(null);
   useEffect(() => {
     if (dbCheckout) {
       const serialized = JSON.stringify(dbCheckout);
-      if (prevSerializedRef.current !== serialized) {
-        prevSerializedRef.current = serialized;
+      if (prevSerializedCheckout.current !== serialized) {
+        prevSerializedCheckout.current = serialized;
         setCheckout({
           ...DEFAULT_CHECKOUT_CONFIG,
           ...dbCheckout,
+          security: {
+            ...DEFAULT_CHECKOUT_CONFIG.security,
+            ...(dbCheckout.security || {}),
+          },
+          flows: {
+            ...DEFAULT_CHECKOUT_CONFIG.flows,
+            ...(dbCheckout.flows || {}),
+          },
+          gateways: {
+            ...DEFAULT_CHECKOUT_CONFIG.gateways,
+            ...(dbCheckout.gateways || {}),
+          },
           success_page: {
             ...DEFAULT_CHECKOUT_CONFIG.success_page,
             ...(dbCheckout.success_page || {}),
@@ -54,48 +121,96 @@ export function CheckoutPaymentTab() {
     }
   }, [dbCheckout]);
 
+  const prevSerializedIntegrations = useRef<string | null>(null);
+  useEffect(() => {
+    if (dbIntegrations?.razorpay) {
+      const serialized = JSON.stringify(dbIntegrations.razorpay);
+      if (prevSerializedIntegrations.current !== serialized) {
+        prevSerializedIntegrations.current = serialized;
+        setRazorpayConfig((prev) => ({
+          ...prev,
+          ...dbIntegrations.razorpay,
+        }));
+      }
+    }
+  }, [dbIntegrations]);
+
+  // Webhook URL
+  const supabaseUrl =
+    typeof import.meta !== "undefined" && import.meta.env
+      ? import.meta.env.VITE_SUPABASE_URL || "https://cfzyqrnbvyinqeqfnjab.supabase.co"
+      : "https://cfzyqrnbvyinqeqfnjab.supabase.co";
+  const webhookEndpointUrl = `${supabaseUrl}/functions/v1/handle-payment-webhook`;
+
+  const handleCopyWebhook = () => {
+    navigator.clipboard.writeText(webhookEndpointUrl);
+    setCopiedWebhook(true);
+    toast.success("Webhook URL copied to clipboard!");
+    setTimeout(() => setCopiedWebhook(false), 2000);
+  };
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      await updateSettingMutation.mutateAsync(checkout);
-      toast.success("Checkout & Payment settings saved successfully!");
+      // 1. Save Checkout Config
+      await updateCheckoutMutation.mutateAsync(checkout);
+
+      // 2. Save Integrations (Razorpay credentials) in parallel
+      if (dbIntegrations) {
+        const updatedIntegrations: IntegrationsConfig = {
+          ...DEFAULT_INTEGRATIONS_CONFIG,
+          ...dbIntegrations,
+          razorpay: {
+            ...DEFAULT_INTEGRATIONS_CONFIG.razorpay,
+            ...(dbIntegrations.razorpay || {}),
+            enabled: razorpayConfig.enabled,
+            key_id: razorpayConfig.key_id.trim(),
+            key_secret_ref: razorpayConfig.key_secret_ref.trim(),
+            webhook_secret_ref: razorpayConfig.webhook_secret_ref.trim(),
+            test_mode: razorpayConfig.test_mode,
+          },
+        };
+        await updateIntegrationsMutation.mutateAsync(updatedIntegrations);
+      }
+
+      toast.success("Payment settings & security configuration saved successfully!");
     } catch (err: any) {
-      toast.error(err.message || "Failed to save checkout settings");
+      toast.error(err.message || "Failed to save settings");
     } finally {
       setIsSaving(false);
     }
   };
 
-  if (isLoading) {
+  if (isCheckoutLoading || isIntegrationsLoading) {
     return (
       <div className="flex min-h-[300px] flex-col items-center justify-center gap-3">
         <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
-        <p className="text-xs text-slate-500 font-medium">Loading checkout settings...</p>
+        <p className="text-xs text-slate-500 font-medium">Loading payment configuration...</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      {/* ── Tab Header ── */}
+      {/* ── Top Header ── */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4">
         <div>
           <h2 className="text-base font-bold font-heading text-slate-900 flex items-center gap-2">
-            <ShoppingCart className="h-5 w-5 text-emerald-600" />
-            Checkout Flow &amp; Payment Experience
+            <CreditCard className="h-5 w-5 text-emerald-600" />
+            Payments, Security &amp; Checkout Flow
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Configure guest purchasing, Cash on Delivery (COD) surcharges, online payment incentives, order limits, and the thank-you page.
+            Manage gateway credentials, webhook security, fraud controls, prepaid incentives, COD advance deposits, and purchase flows.
           </p>
         </div>
 
         <button
           type="button"
           onClick={handleSave}
-          disabled={isSaving || updateSettingMutation.isPending}
+          disabled={isSaving || updateCheckoutMutation.isPending || updateIntegrationsMutation.isPending}
           className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-sm shadow-emerald-700/20 hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
         >
-          {isSaving || updateSettingMutation.isPending ? (
+          {isSaving || updateCheckoutMutation.isPending || updateIntegrationsMutation.isPending ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
               <span>Saving...</span>
@@ -103,480 +218,1068 @@ export function CheckoutPaymentTab() {
           ) : (
             <>
               <Save className="h-4 w-4" />
-              <span>Save Checkout Settings</span>
+              <span>Save Payment Settings</span>
             </>
           )}
         </button>
       </div>
 
-      {/* ── 1. Authentication & Cash on Delivery (COD) ── */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/60">
-              <Banknote className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Guest Checkout &amp; Cash on Delivery (COD)</h3>
-              <p className="text-xs text-slate-500">
-                Frictionless single-page purchase flow and door-step cash collection terms.
-              </p>
-            </div>
-          </div>
-        </div>
+      {/* ── Segmented Control Bar ── */}
+      <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-2">
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("gateways")}
+          className={cn(
+            "flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer",
+            activeSubTab === "gateways"
+              ? "bg-slate-900 text-white shadow-xs"
+              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          )}
+        >
+          <CreditCard className="h-3.5 w-3.5" />
+          <span>Gateways &amp; Credentials</span>
+        </button>
 
-        {/* Guest Checkout Toggle */}
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-          <div>
-            <span className="font-bold text-xs text-slate-900 block">
-              Allow Instant Guest Checkout
-            </span>
-            <span className="text-xs text-slate-500">
-              Shoppers can complete purchases with just phone &amp; address without requiring password setup.
-            </span>
-          </div>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("security")}
+          className={cn(
+            "flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer",
+            activeSubTab === "security"
+              ? "bg-slate-900 text-white shadow-xs"
+              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          )}
+        >
+          <ShieldCheck className="h-3.5 w-3.5" />
+          <span>Security &amp; Fraud Shield</span>
+        </button>
 
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              checked={checkout.guest_checkout_enabled}
-              onChange={(e) =>
-                setCheckout((prev) => ({
-                  ...prev,
-                  guest_checkout_enabled: e.target.checked,
-                }))
-              }
-              className="sr-only peer"
-            />
-            <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
-          </label>
-        </div>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("flows")}
+          className={cn(
+            "flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer",
+            activeSubTab === "flows"
+              ? "bg-slate-900 text-white shadow-xs"
+              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          )}
+        >
+          <Zap className="h-3.5 w-3.5" />
+          <span>Payment Flows &amp; CRO</span>
+        </button>
 
-        {/* COD Toggle & Parameters */}
-        <div className="rounded-xl border border-slate-200 p-4 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div>
-              <span className="font-bold text-xs text-slate-900 block">
-                Enable Cash on Delivery (COD) Payment
-              </span>
-              <span className="text-xs text-slate-500">
-                Accept cash payments upon package delivery by logistics partner.
-              </span>
-            </div>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("general")}
+          className={cn(
+            "flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer",
+            activeSubTab === "general"
+              ? "bg-slate-900 text-white shadow-xs"
+              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          )}
+        >
+          <ShoppingCart className="h-3.5 w-3.5" />
+          <span>Checkout Options</span>
+        </button>
 
-            <label className="relative inline-flex items-center cursor-pointer">
-              <input
-                type="checkbox"
-                checked={checkout.cod_enabled}
-                onChange={(e) =>
-                  setCheckout((prev) => ({
-                    ...prev,
-                    cod_enabled: e.target.checked,
-                  }))
-                }
-                className="sr-only peer"
-              />
-              <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
-            </label>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                COD Handling Surcharge (₹)
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={checkout.cod_fee}
-                onChange={(e) =>
-                  setCheckout((prev) => ({
-                    ...prev,
-                    cod_fee: Number(e.target.value),
-                  }))
-                }
-                placeholder="49"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-              />
-              <span className="text-[10px] text-slate-400 mt-1 block">
-                Additional convenience charge added to cart when customer chooses COD. Set 0 for free COD.
-              </span>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                COD Fee Checkout Line Item Label
-              </label>
-              <input
-                type="text"
-                value={checkout.cod_fee_label}
-                onChange={(e) =>
-                  setCheckout((prev) => ({
-                    ...prev,
-                    cod_fee_label: e.target.value,
-                  }))
-                }
-                placeholder="COD Convenience Fee"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-              />
-            </div>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("success")}
+          className={cn(
+            "flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer",
+            activeSubTab === "success"
+              ? "bg-slate-900 text-white shadow-xs"
+              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          )}
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          <span>Thank-You Page</span>
+        </button>
       </div>
 
-      {/* ── 2. Online Payment Prepaid Discount ── */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-200/60">
-              <CreditCard className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Prepaid / Online Payment Incentive</h3>
-              <p className="text-xs text-slate-500">
-                Incentivize customers to pay via UPI or card to drastically reduce RTO (Return to Origin).
-              </p>
-            </div>
-          </div>
-
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              checked={checkout.online_discount_enabled}
-              onChange={(e) =>
-                setCheckout((prev) => ({
-                  ...prev,
-                  online_discount_enabled: e.target.checked,
-                }))
-              }
-              className="sr-only peer"
-            />
-            <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
-          </label>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              Online Discount Amount (₹)
-            </label>
-            <input
-              type="number"
-              min={0}
-              value={checkout.online_discount_amount}
-              onChange={(e) =>
-                setCheckout((prev) => ({
-                  ...prev,
-                  online_discount_amount: Number(e.target.value),
-                }))
-              }
-              placeholder="49"
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-            />
-            <span className="text-[10px] text-slate-400 mt-1 block">
-              Deducted automatically when customer selects UPI, Card, or Netbanking.
-            </span>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              Discount Badge Label
-            </label>
-            <input
-              type="text"
-              value={checkout.online_discount_label}
-              onChange={(e) =>
-                setCheckout((prev) => ({
-                  ...prev,
-                  online_discount_label: e.target.value,
-                }))
-              }
-              placeholder="Extra ₹49 OFF on Online Payment"
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* ── 3. Order Notes, Gift Wrap, and Order Thresholds ── */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        {/* Additional Order Options */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
-          <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
-            Add-on Order Preferences
-          </h3>
-
-          <div className="space-y-3">
-            <label className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/50 p-3 cursor-pointer">
-              <div>
-                <span className="text-xs font-bold text-slate-900 block">Customer Order Notes</span>
-                <span className="text-[11px] text-slate-500">Allow delivery instructions or landmark notes</span>
-              </div>
-              <input
-                type="checkbox"
-                checked={checkout.order_notes_enabled}
-                onChange={(e) =>
-                  setCheckout((prev) => ({
-                    ...prev,
-                    order_notes_enabled: e.target.checked,
-                  }))
-                }
-                className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-              />
-            </label>
-
-            <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-xs font-bold text-slate-900 block">Gift Wrap Option</span>
-                  <span className="text-[11px] text-slate-500">Enable premium festive packaging with greeting card</span>
+      {/* ─────────────────────────────────────────────────────────────────
+          SUB-TAB 1: GATEWAYS & CREDENTIALS
+      ───────────────────────────────────────────────────────────────── */}
+      {activeSubTab === "gateways" && (
+        <div className="space-y-6 animate-fade-in">
+          {/* Razorpay Master Gateway Card */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 border border-blue-200/80 font-black text-lg">
+                  ₹
                 </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-slate-900">Razorpay Payment Gateway</h3>
+                    {razorpayConfig.test_mode ? (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                        Sandbox Test Mode
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 flex items-center gap-1">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 animate-pulse" />
+                        Live Production
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    Primary gateway for UPI (Google Pay, PhonePe, Paytm), Debit/Credit Cards, NetBanking &amp; Wallets across India.
+                  </p>
+                </div>
+              </div>
+
+              <label className="relative inline-flex items-center cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={checkout.gift_wrap_enabled}
+                  checked={razorpayConfig.enabled}
+                  onChange={(e) =>
+                    setRazorpayConfig((prev) => ({ ...prev, enabled: e.target.checked }))
+                  }
+                  className="sr-only peer"
+                />
+                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+              </label>
+            </div>
+
+            {/* Test Mode Switch */}
+            <div className="flex items-center justify-between rounded-xl border border-amber-200/80 bg-amber-50/60 p-3.5">
+              <div className="space-y-0.5">
+                <span className="text-xs font-bold text-amber-950 block flex items-center gap-1.5">
+                  <AlertTriangle className="h-4 w-4 text-amber-700" />
+                  <span>Sandbox Test Mode</span>
+                </span>
+                <span className="text-[11px] text-amber-800">
+                  When enabled, uses Razorpay test keys (<code className="font-mono">rzp_test_...</code>) for risk-free transactions without charging actual accounts.
+                </span>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={razorpayConfig.test_mode}
+                  onChange={(e) =>
+                    setRazorpayConfig((prev) => ({ ...prev, test_mode: e.target.checked }))
+                  }
+                  className="sr-only peer"
+                />
+                <div className="w-10 h-5 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-600"></div>
+              </label>
+            </div>
+
+            {/* Key ID & Key Secret Fields */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Razorpay Key ID
+                </label>
+                <input
+                  type="text"
+                  placeholder="rzp_live_xxxxxxxxxxxxxx or rzp_test_xxxxxxxxxxxxxx"
+                  value={razorpayConfig.key_id}
+                  onChange={(e) =>
+                    setRazorpayConfig((prev) => ({ ...prev, key_id: e.target.value.trim() }))
+                  }
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                />
+                <span className="text-[10px] text-slate-400 mt-1 block">
+                  Public Key ID generated from Razorpay Dashboard &gt; Settings &gt; API Keys.
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Razorpay Key Secret
+                </label>
+                <div className="relative">
+                  <input
+                    type={showSecret ? "text" : "password"}
+                    placeholder="••••••••••••••••••••••••"
+                    value={razorpayConfig.key_secret_ref || ""}
+                    onChange={(e) =>
+                      setRazorpayConfig((prev) => ({
+                        ...prev,
+                        key_secret_ref: e.target.value.trim(),
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 pr-10 text-xs font-mono text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSecret(!showSecret)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    {showSecret ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                <span className="text-[10px] text-slate-400 mt-1 block">
+                  Private cryptographic secret used server-side in Edge Functions to verify HMAC signatures.
+                </span>
+              </div>
+            </div>
+
+            {/* Webhook Secret & Live Webhook URL Box */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                    Webhook Integration &amp; Signature Secret
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Enables automated reconciliation when customers complete payment or close the checkout window.
+                  </p>
+                </div>
+                <a
+                  href="https://dashboard.razorpay.com/#/access/webhooks"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] font-bold text-blue-600 hover:underline inline-flex items-center gap-1"
+                >
+                  <span>Open Razorpay Webhooks</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Webhook Secret
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showWebhookSecret ? "text" : "password"}
+                      placeholder="e.g. whsec_xxxxxxxxxxxx"
+                      value={razorpayConfig.webhook_secret_ref || ""}
+                      onChange={(e) =>
+                        setRazorpayConfig((prev) => ({
+                          ...prev,
+                          webhook_secret_ref: e.target.value.trim(),
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 pr-10 text-xs font-mono text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowWebhookSecret(!showWebhookSecret)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      {showWebhookSecret ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Live Webhook Endpoint URL (Paste into Razorpay Dashboard)
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      readOnly
+                      value={webhookEndpointUrl}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-mono text-slate-700"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleCopyWebhook}
+                      className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 transition cursor-pointer shrink-0"
+                    >
+                      {copiedWebhook ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      <span>{copiedWebhook ? "Copied" : "Copy"}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-[10px] text-slate-500 bg-white rounded-lg p-2 border border-slate-200/80">
+                <strong className="text-slate-700">Required Webhook Events in Razorpay:</strong>{" "}
+                <code className="font-mono bg-slate-100 px-1 py-0.5 rounded text-blue-700">payment.captured</code>,{" "}
+                <code className="font-mono bg-slate-100 px-1 py-0.5 rounded text-blue-700">order.paid</code>,{" "}
+                <code className="font-mono bg-slate-100 px-1 py-0.5 rounded text-blue-700">refund.processed</code>
+              </div>
+            </div>
+          </div>
+
+          {/* Cash on Delivery (COD) Gateway Card */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                  <Banknote className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Cash on Delivery (COD)</h3>
+                  <p className="text-xs text-slate-500">
+                    Accept cash / doorstep UPI collection upon delivery via courier partner.
+                  </p>
+                </div>
+              </div>
+
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={checkout.cod_enabled}
+                  onChange={(e) =>
+                    setCheckout((prev) => ({ ...prev, cod_enabled: e.target.checked }))
+                  }
+                  className="sr-only peer"
+                />
+                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  COD Convenience Surcharge (₹)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={checkout.cod_fee}
+                  onChange={(e) =>
+                    setCheckout((prev) => ({ ...prev, cod_fee: Number(e.target.value) }))
+                  }
+                  placeholder="49"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                />
+                <span className="text-[10px] text-slate-400 mt-1 block">
+                  Handling fee added to order when customer selects COD. Set to 0 for free COD.
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  COD Fee Label at Checkout
+                </label>
+                <input
+                  type="text"
+                  value={checkout.cod_fee_label}
+                  onChange={(e) =>
+                    setCheckout((prev) => ({ ...prev, cod_fee_label: e.target.value }))
+                  }
+                  placeholder="COD Convenience Fee"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────────
+          SUB-TAB 2: SECURITY & FRAUD SHIELD
+      ───────────────────────────────────────────────────────────────── */}
+      {activeSubTab === "security" && (
+        <div className="space-y-6 animate-fade-in">
+          {/* Cryptographic Security Controls */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
+            <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-purple-700 border border-purple-200/80">
+                <Lock className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Cryptographic Verification &amp; Anti-Fraud Controls</h3>
+                <p className="text-xs text-slate-500">
+                  Enforce zero-trust validation to block payment tampering, replay attacks, and unauthorized confirmations.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {/* Strict HMAC Signature Verification Toggle */}
+              <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4">
+                <div className="space-y-0.5">
+                  <span className="text-xs font-bold text-slate-900 block flex items-center gap-1.5">
+                    <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                    <span>Strict HMAC-SHA256 Signature Verification</span>
+                  </span>
+                  <span className="text-[11px] text-slate-500 block max-w-xl">
+                    Every transaction signature returning from Razorpay is cryptographically verified inside Supabase Edge Functions with constant-time comparison before order confirmation.
+                  </span>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={checkout.security?.enforce_signature_verification ?? true}
+                    onChange={(e) =>
+                      setCheckout((prev) => ({
+                        ...prev,
+                        security: {
+                          ...(prev.security || {
+                            idempotency_protection: true,
+                            session_timeout_minutes: 30,
+                            max_cod_order_limit: 10000,
+                            require_otp_for_cod: true,
+                          }),
+                          enforce_signature_verification: e.target.checked,
+                        },
+                      }))
+                    }
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
+                </label>
+              </div>
+
+              {/* Idempotency Protection */}
+              <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4">
+                <div className="space-y-0.5">
+                  <span className="text-xs font-bold text-slate-900 block flex items-center gap-1.5">
+                    <RefreshCw className="h-4 w-4 text-blue-600" />
+                    <span>Idempotent Transaction &amp; Double-Charge Prevention</span>
+                  </span>
+                  <span className="text-[11px] text-slate-500 block max-w-xl">
+                    Attaches unique idempotency tokens per checkout session to prevent double-debits caused by slow mobile network retry loops or accidental multi-clicks.
+                  </span>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={checkout.security?.idempotency_protection ?? true}
+                    onChange={(e) =>
+                      setCheckout((prev) => ({
+                        ...prev,
+                        security: {
+                          ...(prev.security || {
+                            enforce_signature_verification: true,
+                            session_timeout_minutes: 30,
+                            max_cod_order_limit: 10000,
+                            require_otp_for_cod: true,
+                          }),
+                          idempotency_protection: e.target.checked,
+                        },
+                      }))
+                    }
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                </label>
+              </div>
+
+              {/* Session Auto-Expiry */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Unpaid Order Session Auto-Expiry (Minutes)
+                  </label>
+                  <input
+                    type="number"
+                    min={5}
+                    max={1440}
+                    value={checkout.security?.session_timeout_minutes ?? 30}
+                    onChange={(e) =>
+                      setCheckout((prev) => ({
+                        ...prev,
+                        security: {
+                          ...(prev.security || {
+                            enforce_signature_verification: true,
+                            idempotency_protection: true,
+                            max_cod_order_limit: 10000,
+                            require_otp_for_cod: true,
+                          }),
+                          session_timeout_minutes: Number(e.target.value),
+                        },
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                  <span className="text-[10px] text-slate-400 mt-1 block">
+                    Unpaid checkout sessions are automatically released after this time so reserved inventory is returned to active stock.
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Maximum Allowed COD Order Ceiling (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min={500}
+                    value={checkout.security?.max_cod_order_limit ?? 10000}
+                    onChange={(e) =>
+                      setCheckout((prev) => ({
+                        ...prev,
+                        security: {
+                          ...(prev.security || {
+                            enforce_signature_verification: true,
+                            idempotency_protection: true,
+                            session_timeout_minutes: 30,
+                            require_otp_for_cod: true,
+                          }),
+                          max_cod_order_limit: Number(e.target.value),
+                        },
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                  <span className="text-[10px] text-slate-400 mt-1 block">
+                    Orders exceeding this amount automatically require online prepaid payment to protect cash logistics.
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Compliance Seals */}
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+              <div className="space-y-1">
+                <span className="text-xs font-bold text-slate-800 flex items-center justify-center gap-1">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  PCI-DSS Level 1
+                </span>
+                <p className="text-[10px] text-slate-500">Zero raw card/CVV data stored on store servers</p>
+              </div>
+              <div className="space-y-1 sm:border-x sm:border-slate-200">
+                <span className="text-xs font-bold text-slate-800 flex items-center justify-center gap-1">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  256-bit SSL Handshake
+                </span>
+                <p className="text-[10px] text-slate-500">End-to-end TLS 1.3 encrypted browser sessions</p>
+              </div>
+              <div className="space-y-1">
+                <span className="text-xs font-bold text-slate-800 flex items-center justify-center gap-1">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  RBI Tokenization Ready
+                </span>
+                <p className="text-[10px] text-slate-500">Compliant with Indian central bank mandate</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────────
+          SUB-TAB 3: PAYMENT FLOWS & CONVERSION (CRO)
+      ───────────────────────────────────────────────────────────────── */}
+      {activeSubTab === "flows" && (
+        <div className="space-y-6 animate-fade-in">
+          {/* Flow 1: Online Prepaid Incentivization */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                  <Zap className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Prepaid / Online Payment Incentive Flow</h3>
+                  <p className="text-xs text-slate-500">
+                    Provides an immediate discount when shoppers choose UPI or Cards over COD, slashing Return-to-Origin (RTO).
+                  </p>
+                </div>
+              </div>
+
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={checkout.online_discount_enabled}
                   onChange={(e) =>
                     setCheckout((prev) => ({
                       ...prev,
-                      gift_wrap_enabled: e.target.checked,
+                      online_discount_enabled: e.target.checked,
+                    }))
+                  }
+                  className="sr-only peer"
+                />
+                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Prepaid Instant Discount Amount (₹)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={checkout.online_discount_amount}
+                  onChange={(e) =>
+                    setCheckout((prev) => ({
+                      ...prev,
+                      online_discount_amount: Number(e.target.value),
+                    }))
+                  }
+                  placeholder="49"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                />
+                <span className="text-[10px] text-slate-400 mt-1 block">
+                  Automatically deducted from cart total upon selecting Razorpay / UPI.
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Incentive Badge Text on Checkout Page
+                </label>
+                <input
+                  type="text"
+                  value={checkout.online_discount_label}
+                  onChange={(e) =>
+                    setCheckout((prev) => ({
+                      ...prev,
+                      online_discount_label: e.target.value,
+                    }))
+                  }
+                  placeholder="Extra ₹49 OFF on Online Payment"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Flow 2: Partial Advance Deposit Flow for Risky COD */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 border border-blue-200/80">
+                  <ShieldAlert className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    COD Advance Shipping Deposit Flow (RTO Guard)
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Require high-risk postal codes or customers to pay a small advance shipping token via UPI before shipping.
+                  </p>
+                </div>
+              </div>
+
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={checkout.flows?.partial_deposit_enabled ?? true}
+                  onChange={(e) =>
+                    setCheckout((prev) => ({
+                      ...prev,
+                      flows: {
+                        ...(prev.flows || {
+                          upi_fast_intent: true,
+                          abandoned_payment_recovery: true,
+                          allow_payment_retry: true,
+                          discount_type: "flat",
+                        }),
+                        partial_deposit_enabled: e.target.checked,
+                        partial_deposit_amount: prev.flows?.partial_deposit_amount ?? 99,
+                      },
+                    }))
+                  }
+                  className="sr-only peer"
+                />
+                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Advance Deposit Amount (₹)
+                </label>
+                <input
+                  type="number"
+                  min={49}
+                  max={500}
+                  value={checkout.flows?.partial_deposit_amount ?? 99}
+                  onChange={(e) =>
+                    setCheckout((prev) => ({
+                      ...prev,
+                      flows: {
+                        ...(prev.flows || {
+                          upi_fast_intent: true,
+                          partial_deposit_enabled: true,
+                          abandoned_payment_recovery: true,
+                          allow_payment_retry: true,
+                          discount_type: "flat",
+                        }),
+                        partial_deposit_amount: Number(e.target.value),
+                      },
+                    }))
+                  }
+                  placeholder="99"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                />
+                <span className="text-[10px] text-slate-400 mt-1 block">
+                  Customer pays this token amount via Razorpay UPI/Card; remaining balance is collected upon delivery.
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  UPI Fast-Intent Prioritization
+                </label>
+                <div className="flex items-center justify-between rounded-xl border border-slate-200 p-2.5 bg-slate-50/50">
+                  <span className="text-xs text-slate-700 font-medium">
+                    Show GPay, PhonePe, Paytm quick apps on mobile
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={checkout.flows?.upi_fast_intent ?? true}
+                    onChange={(e) =>
+                      setCheckout((prev) => ({
+                        ...prev,
+                        flows: {
+                          ...(prev.flows || {
+                            partial_deposit_enabled: true,
+                            partial_deposit_amount: 99,
+                            abandoned_payment_recovery: true,
+                            allow_payment_retry: true,
+                            discount_type: "flat",
+                          }),
+                          upi_fast_intent: e.target.checked,
+                        },
+                      }))
+                    }
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Flow 3: Failed Payment & Retry Links */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
+            <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
+              Payment Retry &amp; Abandonment Recovery
+            </h3>
+            <div className="space-y-3">
+              <label className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 cursor-pointer">
+                <div>
+                  <span className="text-xs font-bold text-slate-900 block">
+                    Allow Customer Payment Retry on Failed Transactions
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    If payment fails or declines, shows an instant retry button with alternative payment methods.
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={checkout.flows?.allow_payment_retry ?? true}
+                  onChange={(e) =>
+                    setCheckout((prev) => ({
+                      ...prev,
+                      flows: {
+                        ...(prev.flows || {
+                          upi_fast_intent: true,
+                          partial_deposit_enabled: true,
+                          partial_deposit_amount: 99,
+                          abandoned_payment_recovery: true,
+                          discount_type: "flat",
+                        }),
+                        allow_payment_retry: e.target.checked,
+                      },
                     }))
                   }
                   className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                 />
-              </div>
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
 
-              {checkout.gift_wrap_enabled && (
-                <div className="pt-2 border-t border-slate-200/70">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                    Gift Wrap Fee (₹)
+      {/* ─────────────────────────────────────────────────────────────────
+          SUB-TAB 4: GENERAL CHECKOUT RESTRICTIONS & OPTIONS
+      ───────────────────────────────────────────────────────────────── */}
+      {activeSubTab === "general" && (
+        <div className="space-y-6 animate-fade-in">
+          {/* Guest Checkout & Add-ons */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="font-bold text-xs text-slate-900 block">
+                  Allow Instant Guest Checkout
+                </span>
+                <span className="text-xs text-slate-500">
+                  Shoppers can complete purchases with just phone &amp; address without requiring prior account registration.
+                </span>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={checkout.guest_checkout_enabled}
+                  onChange={(e) =>
+                    setCheckout((prev) => ({
+                      ...prev,
+                      guest_checkout_enabled: e.target.checked,
+                    }))
+                  }
+                  className="sr-only peer"
+                />
+                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2">
+              <label className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/50 p-3 cursor-pointer">
+                <div>
+                  <span className="text-xs font-bold text-slate-900 block">Customer Order Notes</span>
+                  <span className="text-[11px] text-slate-500">Allow delivery instructions or landmark notes</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={checkout.order_notes_enabled}
+                  onChange={(e) =>
+                    setCheckout((prev) => ({
+                      ...prev,
+                      order_notes_enabled: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                />
+              </label>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-bold text-slate-900 block">Gift Wrap Option</span>
+                    <span className="text-[11px] text-slate-500">Enable premium festive packaging with greeting card</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={checkout.gift_wrap_enabled}
+                    onChange={(e) =>
+                      setCheckout((prev) => ({
+                        ...prev,
+                        gift_wrap_enabled: e.target.checked,
+                      }))
+                    }
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
+                </div>
+
+                {checkout.gift_wrap_enabled && (
+                  <div className="pt-2 border-t border-slate-200/70">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                      Gift Wrap Fee (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={checkout.gift_wrap_fee}
+                      onChange={(e) =>
+                        setCheckout((prev) => ({
+                          ...prev,
+                          gift_wrap_fee: Number(e.target.value),
+                        }))
+                      }
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-900"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Cart Value Limits & Legal Links */}
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
+              <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
+                Cart Value Thresholds (₹)
+              </h3>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Minimum Allowed Order Value (₹)
                   </label>
                   <input
                     type="number"
                     min={0}
-                    value={checkout.gift_wrap_fee}
+                    value={checkout.min_order_amount}
                     onChange={(e) =>
                       setCheckout((prev) => ({
                         ...prev,
-                        gift_wrap_fee: Number(e.target.value),
+                        min_order_amount: Number(e.target.value),
                       }))
                     }
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-900"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                  <span className="text-[10px] text-slate-400 mt-1 block">
+                    Set 0 for no minimum limit.
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Maximum Allowed Order Value (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={checkout.max_order_amount}
+                    onChange={(e) =>
+                      setCheckout((prev) => ({
+                        ...prev,
+                        max_order_amount: Number(e.target.value),
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
                   />
                 </div>
-              )}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
+              <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
+                Terms of Service &amp; Consent
+              </h3>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Consent Checkbox Text
+                  </label>
+                  <input
+                    type="text"
+                    value={checkout.terms_checkbox_text}
+                    onChange={(e) =>
+                      setCheckout((prev) => ({
+                        ...prev,
+                        terms_checkbox_text: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Terms &amp; Conditions Link
+                  </label>
+                  <input
+                    type="text"
+                    value={checkout.terms_link}
+                    onChange={(e) =>
+                      setCheckout((prev) => ({
+                        ...prev,
+                        terms_link: e.target.value,
+                      }))
+                    }
+                    placeholder="/terms"
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-mono text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>
+      )}
 
-        {/* Order Minimum & Maximum Limits */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
-          <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
-            Cart Value Restrictions (₹)
-          </h3>
+      {/* ─────────────────────────────────────────────────────────────────
+          SUB-TAB 5: THANK-YOU / SUCCESS PAGE
+      ───────────────────────────────────────────────────────────────── */}
+      {activeSubTab === "success" && (
+        <div className="space-y-6 animate-fade-in">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+              <Sparkles className="h-5 w-5 text-emerald-600" />
+              <h3 className="text-sm font-bold text-slate-900">Post-Purchase Order Confirmation Page</h3>
+            </div>
 
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                Minimum Allowed Order Value (₹)
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Success Page Title
+                </label>
+                <input
+                  type="text"
+                  value={checkout.success_page.title}
+                  onChange={(e) =>
+                    setCheckout((prev) => ({
+                      ...prev,
+                      success_page: {
+                        ...prev.success_page,
+                        title: e.target.value,
+                      },
+                    }))
+                  }
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Confirmation Message
+                </label>
+                <input
+                  type="text"
+                  value={checkout.success_page.message}
+                  onChange={(e) =>
+                    setCheckout((prev) => ({
+                      ...prev,
+                      success_page: {
+                        ...prev.success_page,
+                        message: e.target.value,
+                      },
+                    }))
+                  }
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-2">
+              <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/50 p-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={checkout.success_page.show_confetti}
+                  onChange={(e) =>
+                    setCheckout((prev) => ({
+                      ...prev,
+                      success_page: {
+                        ...prev.success_page,
+                        show_confetti: e.target.checked,
+                      },
+                    }))
+                  }
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                />
+                <span className="text-xs font-semibold text-slate-800">
+                  Celebrate with Confetti Burst 🎉
+                </span>
               </label>
-              <input
-                type="number"
-                min={0}
-                value={checkout.min_order_amount}
-                onChange={(e) =>
-                  setCheckout((prev) => ({
-                    ...prev,
-                    min_order_amount: Number(e.target.value),
-                  }))
-                }
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-              />
-              <span className="text-[10px] text-slate-400 mt-1 block">
-                0 allows any order value. Prevents micro-orders below operating costs.
-              </span>
-            </div>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                Maximum Allowed Order Value (₹)
+              <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/50 p-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={checkout.success_page.show_order_tracking}
+                  onChange={(e) =>
+                    setCheckout((prev) => ({
+                      ...prev,
+                      success_page: {
+                        ...prev.success_page,
+                        show_order_tracking: e.target.checked,
+                      },
+                    }))
+                  }
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                />
+                <span className="text-xs font-semibold text-slate-800">
+                  Live Order Status Timeline
+                </span>
               </label>
-              <input
-                type="number"
-                min={0}
-                value={checkout.max_order_amount}
-                onChange={(e) =>
-                  setCheckout((prev) => ({
-                    ...prev,
-                    max_order_amount: Number(e.target.value),
-                  }))
-                }
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-              />
-              <span className="text-[10px] text-slate-400 mt-1 block">
-                Guards against fraudulent bulk orders or unverified high-value attempts.
-              </span>
+
+              <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/50 p-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={checkout.success_page.cross_sell_enabled}
+                  onChange={(e) =>
+                    setCheckout((prev) => ({
+                      ...prev,
+                      success_page: {
+                        ...prev.success_page,
+                        cross_sell_enabled: e.target.checked,
+                      },
+                    }))
+                  }
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                />
+                <span className="text-xs font-semibold text-slate-800">
+                  One-Click Post-Purchase Cross-Sell
+                </span>
+              </label>
             </div>
           </div>
         </div>
-      </div>
-
-      {/* ── 4. Legal Terms & Agreement ── */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
-        <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">
-          Checkout Terms &amp; Conditions Agreement
-        </h3>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              Consent Checkbox Text
-            </label>
-            <input
-              type="text"
-              value={checkout.terms_checkbox_text}
-              onChange={(e) =>
-                setCheckout((prev) => ({
-                  ...prev,
-                  terms_checkbox_text: e.target.value,
-                }))
-              }
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              Terms &amp; Policies Link
-            </label>
-            <input
-              type="text"
-              value={checkout.terms_link}
-              onChange={(e) =>
-                setCheckout((prev) => ({
-                  ...prev,
-                  terms_link: e.target.value,
-                }))
-              }
-              placeholder="/terms"
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-mono text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* ── 5. Success / Thank-You Page Configuration ── */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
-        <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-          <Sparkles className="h-5 w-5 text-emerald-600" />
-          <h3 className="text-sm font-bold text-slate-900">Post-Purchase Order Success Page</h3>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              Success Page Title
-            </label>
-            <input
-              type="text"
-              value={checkout.success_page.title}
-              onChange={(e) =>
-                setCheckout((prev) => ({
-                  ...prev,
-                  success_page: {
-                    ...prev.success_page,
-                    title: e.target.value,
-                  },
-                }))
-              }
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              Success Subtitle / Confirmation Note
-            </label>
-            <input
-              type="text"
-              value={checkout.success_page.message}
-              onChange={(e) =>
-                setCheckout((prev) => ({
-                  ...prev,
-                  success_page: {
-                    ...prev.success_page,
-                    message: e.target.value,
-                  },
-                }))
-              }
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-hidden"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-2">
-          <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/50 p-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={checkout.success_page.show_confetti}
-              onChange={(e) =>
-                setCheckout((prev) => ({
-                  ...prev,
-                  success_page: {
-                    ...prev.success_page,
-                    show_confetti: e.target.checked,
-                  },
-                }))
-              }
-              className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-            />
-            <span className="text-xs font-semibold text-slate-800">
-              Celebrate with Confetti Burst 🎉
-            </span>
-          </label>
-
-          <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/50 p-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={checkout.success_page.show_order_tracking}
-              onChange={(e) =>
-                setCheckout((prev) => ({
-                  ...prev,
-                  success_page: {
-                    ...prev.success_page,
-                    show_order_tracking: e.target.checked,
-                  },
-                }))
-              }
-              className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-            />
-            <span className="text-xs font-semibold text-slate-800">
-              Live Order Status Timeline
-            </span>
-          </label>
-
-          <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/50 p-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={checkout.success_page.cross_sell_enabled}
-              onChange={(e) =>
-                setCheckout((prev) => ({
-                  ...prev,
-                  success_page: {
-                    ...prev.success_page,
-                    cross_sell_enabled: e.target.checked,
-                  },
-                }))
-              }
-              className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-            />
-            <span className="text-xs font-semibold text-slate-800">
-              One-Click Post-Purchase Cross-Sell
-            </span>
-          </label>
-        </div>
-      </div>
+      )}
     </div>
   );
 }
 
 export default CheckoutPaymentTab;
-

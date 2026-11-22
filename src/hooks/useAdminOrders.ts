@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { razorpayProvider } from "@/integrations/payment/RazorpayProvider";
 import type {
   Order,
   OrderItem,
@@ -1369,12 +1370,32 @@ export function useProcessRefund() {
       orderId,
       refundAmount,
       reason,
+      paymentId,
+      gatewayRefund = false,
     }: {
       orderId: string;
       refundAmount: number;
       reason: string;
+      paymentId?: string | null;
+      gatewayRefund?: boolean;
     }) => {
-      const noteAppend = `\n[REFUND ISSUED on ${new Date().toLocaleDateString()}]: Amount ₹${refundAmount}. Reason: ${reason}`;
+      let gatewayRefundRef = "";
+
+      // If requested and paymentId exists, trigger actual gateway refund via Razorpay API
+      if (gatewayRefund && paymentId) {
+        try {
+          const res = await razorpayProvider.initiateRefund(paymentId, refundAmount);
+          if (res.success) {
+            gatewayRefundRef = ` [RAZORPAY REFUND ID: ${res.refundId || "APPROVED"}]`;
+          } else {
+            console.warn("[useProcessRefund] Gateway refund returned unsuccessful:", res.message);
+          }
+        } catch (gwErr: any) {
+          console.warn("[useProcessRefund] Gateway refund API error:", gwErr.message);
+        }
+      }
+
+      const noteAppend = `\n[REFUND ISSUED on ${new Date().toLocaleDateString()}]: Amount ₹${refundAmount}. Reason: ${reason}.${gatewayRefundRef}`;
 
       try {
         const { error } = await (supabase.from("orders") as any)
@@ -1406,7 +1427,7 @@ export function useProcessRefund() {
         }
       }
 
-      return { orderId, refundAmount };
+      return { orderId, refundAmount, gatewayRefundRef };
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });

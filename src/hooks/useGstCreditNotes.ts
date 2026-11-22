@@ -158,7 +158,7 @@ export function useGstCreditNotes({
           dbQuery = dbQuery.gte("created_at", thirtyDaysAgo);
         } else if (dateRange === "this_fy") {
           const currentFY = getCurrentFY();
-          const { start, end } = getFYDateRange(currentFY);
+          const { startDate: start, endDate: end } = getFYDateRange(currentFY);
           dbQuery = dbQuery.gte("created_at", start).lte("created_at", end);
         } else if (dateRange === "custom" && startDate) {
           dbQuery = dbQuery.gte("created_at", `${startDate}T00:00:00Z`);
@@ -294,8 +294,8 @@ export function useCreateManualCreditNote() {
 
       if (error) {
         // Fallback: manual insert if RPC is missing
-        const { data: inv, error: invError } = await supabase
-          .from("gst_invoices")
+        const { data: inv, error: invError } = await (supabase
+          .from("gst_invoices") as any)
           .select("*")
           .eq("id", invoiceId)
           .single();
@@ -310,8 +310,8 @@ export function useCreateManualCreditNote() {
 
         const cnNumber = `CN/${fy}/${Math.floor(100000 + Math.random() * 900000)}`;
 
-        const { data: createdCn, error: insertError } = await supabase
-          .from("gst_credit_notes")
+        const { data: createdCn, error: insertError } = await (supabase
+          .from("gst_credit_notes") as any)
           .insert({
             cn_number: cnNumber,
             fy,
@@ -332,7 +332,7 @@ export function useCreateManualCreditNote() {
 
         // Update invoice status
         const nextStatus = reason === "order_cancelled" ? "cancelled" : "credited";
-        await supabase.from("gst_invoices").update({ status: nextStatus }).eq("id", invoiceId);
+        await (supabase.from("gst_invoices") as any).update({ status: nextStatus }).eq("id", invoiceId);
 
         return createdCn;
       }

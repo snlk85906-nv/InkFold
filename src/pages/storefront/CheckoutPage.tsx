@@ -209,11 +209,21 @@ export const CheckoutPage: React.FC = () => {
 
   // Calculate Prepaid Incentive Discount Amount
   const prepaidDiscountValue = useMemo(() => {
+    if (checkoutSettings?.online_discount_enabled) {
+      return checkoutSettings.online_discount_amount || 49;
+    }
     if (!rtoValidation.prepaidIncentive?.eligible) {
       return 50;
     }
     return rtoValidation.prepaidIncentive.discountAmount || 50;
-  }, [rtoValidation.prepaidIncentive]);
+  }, [checkoutSettings, rtoValidation.prepaidIncentive]);
+
+  // Automatically apply prepaid discount if enabled in admin settings
+  useEffect(() => {
+    if (checkoutSettings?.online_discount_enabled && selectedPaymentMethod === "razorpay") {
+      setIsPrepaidDiscountApplied(true);
+    }
+  }, [checkoutSettings?.online_discount_enabled, selectedPaymentMethod]);
 
   // Net payable total factoring in dynamic prepaid discount
   const finalPayableTotal = useMemo(() => {
@@ -281,6 +291,30 @@ export const CheckoutPage: React.FC = () => {
   // Form Submission Handler
   const onSubmit = async (data: CheckoutFormData) => {
     setSubmissionError(null);
+
+    // Enforce Admin Cart Value Limits
+    if (checkoutSettings?.min_order_amount && checkoutSettings.min_order_amount > 0 && summary.total < checkoutSettings.min_order_amount) {
+      const errMsg = `Minimum order amount is ₹${checkoutSettings.min_order_amount}. Please add more items to checkout.`;
+      setSubmissionError(errMsg);
+      toast.error("Cart Value Too Low", { description: errMsg });
+      return;
+    }
+
+    if (checkoutSettings?.max_order_amount && checkoutSettings.max_order_amount > 0 && summary.total > checkoutSettings.max_order_amount) {
+      const errMsg = `Maximum allowed order limit is ₹${checkoutSettings.max_order_amount}. Please reduce items or contact support.`;
+      setSubmissionError(errMsg);
+      toast.error("Order Limit Exceeded", { description: errMsg });
+      return;
+    }
+
+    // Enforce COD Ceiling Limit
+    const maxCodLimit = checkoutSettings?.security?.max_cod_order_limit ?? 10000;
+    if (data.paymentMethod === "cod" && summary.total > maxCodLimit) {
+      const errMsg = `Cash on Delivery is unavailable for orders above ₹${maxCodLimit}. Please select an online payment option.`;
+      setSubmissionError(errMsg);
+      toast.error("COD Limit Exceeded", { description: errMsg });
+      return;
+    }
 
     // If COD is blocked by RTO validation, reject
     if (data.paymentMethod === "cod" && !rtoValidation.allowed) {

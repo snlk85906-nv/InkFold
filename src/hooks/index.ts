@@ -25,4 +25,3 @@ export * from "./useCartRtoValidation";
 export * from "./useOtpVerification";
 export * from "./useAdminRto";
 export * from "./useLabel";
-export * from "./useAllStoreSettings";

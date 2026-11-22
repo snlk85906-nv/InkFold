@@ -134,7 +134,7 @@ export function useRetryGstException() {
 
   return useMutation({
     mutationFn: async (exceptionId: string) => {
-      const { data, error } = await supabase.rpc("fn_retry_gst_exception", {
+      const { data, error } = await (supabase as any).rpc("fn_retry_gst_exception", {
         p_exception_id: exceptionId,
       });
 

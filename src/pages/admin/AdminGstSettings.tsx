@@ -313,13 +313,13 @@ export default function AdminGstSettings() {
       }
 
       try {
-        const { data, error } = await supabase
-          .from("products")
+        const { data, error } = await (supabase
+          .from("products") as any)
           .update({
             hsn_code: row.hsn_code,
             gst_rate: row.gst_rate,
             cess_rate: row.cess_rate,
-          } as any)
+          })
           .eq("sku", row.sku)
           .select("id");
 

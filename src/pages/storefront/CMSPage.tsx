@@ -93,7 +93,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
   const isDraftOrArchived = page && (page.status === "draft" || page.status === "archived" || page.is_published === false);
   const shouldRender404 = !isInitialLoading && (isError || !page || (isDraftOrArchived && !isPreviewMode));
 
-  if (shouldRender404) {
+  if (shouldRender404 || !page) {
     return (
       <div className="min-h-[65vh] bg-[var(--color-bg-secondary)]/60 py-20 flex items-center">
         <Container className="max-w-xl text-center space-y-6">

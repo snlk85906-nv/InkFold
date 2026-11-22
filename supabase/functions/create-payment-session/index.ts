@@ -25,6 +25,7 @@ serve(async (req: Request) => {
 
     // 1. Fetch Store Settings for payment credentials
     let paymentConfig: any = null;
+    let razorpayDirect: any = null;
     try {
       const { data: settingsRow } = await supabase
         .from("store_settings")
@@ -33,16 +34,19 @@ serve(async (req: Request) => {
         .maybeSingle();
 
       paymentConfig = settingsRow?.value?.payment;
+      razorpayDirect = settingsRow?.value?.razorpay;
     } catch (err) {
       console.warn("Store settings fetch notice:", err);
     }
 
+    const rzpSettings = razorpayDirect || paymentConfig?.razorpay;
+
     // 2. Handle Razorpay refund action
     if (action === "refund" && paymentId) {
-      const keyId = paymentConfig?.razorpay?.key_id || Deno.env.get("RAZORPAY_KEY_ID") || "";
+      const keyId = rzpSettings?.key_id || Deno.env.get("RAZORPAY_KEY_ID") || "";
       const keySecret =
-        paymentConfig?.razorpay?.key_secret ||
-        paymentConfig?.razorpay?.key_secret_ref ||
+        rzpSettings?.key_secret ||
+        rzpSettings?.key_secret_ref ||
         Deno.env.get("RAZORPAY_KEY_SECRET") ||
         "";
 
@@ -72,10 +76,10 @@ serve(async (req: Request) => {
 
     // 3. Process Provider Order Creation
     if (provider === "razorpay") {
-      const keyId = paymentConfig?.razorpay?.key_id || Deno.env.get("RAZORPAY_KEY_ID") || "";
+      const keyId = rzpSettings?.key_id || Deno.env.get("RAZORPAY_KEY_ID") || "";
       const keySecret =
-        paymentConfig?.razorpay?.key_secret ||
-        paymentConfig?.razorpay?.key_secret_ref ||
+        rzpSettings?.key_secret ||
+        rzpSettings?.key_secret_ref ||
         Deno.env.get("RAZORPAY_KEY_SECRET") ||
         "";
 

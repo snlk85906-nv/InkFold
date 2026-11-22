@@ -669,6 +669,25 @@ export const DEFAULT_CHECKOUT_CONFIG: StoreSettingsRegistry["checkout_config"] =
     show_order_tracking: true,
     cross_sell_enabled: true,
   },
+  security: {
+    enforce_signature_verification: true,
+    idempotency_protection: true,
+    session_timeout_minutes: 30,
+    max_cod_order_limit: 10000,
+    require_otp_for_cod: true,
+  },
+  flows: {
+    upi_fast_intent: true,
+    partial_deposit_enabled: true,
+    partial_deposit_amount: 99,
+    abandoned_payment_recovery: true,
+    allow_payment_retry: true,
+    discount_type: "flat",
+  },
+  gateways: {
+    active_provider: "razorpay",
+    auto_capture: true,
+  },
 };
 
 export const DEFAULT_SHIPPING_CONFIG: StoreSettingsRegistry["shipping_config"] = {

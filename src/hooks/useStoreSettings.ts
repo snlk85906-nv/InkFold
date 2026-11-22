@@ -23,6 +23,7 @@ import {
   DEFAULT_INTEGRATIONS_SETTINGS,
   type IntegrationsSettings,
 } from "@/types/integration";
+import { DEFAULT_CHECKOUT_CONFIG } from "@/config/defaultStoreSettings";
 
 const KEY_ALIASES: Record<string, string> = {
   announcement_bar_config: "homepage_config",
@@ -34,6 +35,9 @@ const KEY_ALIASES: Record<string, string> = {
   branding: "brand_assets",
   localization: "localization_config",
   seo: "seo_defaults",
+  checkout: "checkout_config",
+  checkout_settings: "checkout_config",
+  payment_settings: "checkout_config",
 };
 
 /**
@@ -55,7 +59,7 @@ export function useStoreSettings<K extends StoreSettingsKey, T = StoreSettingsMa
   const dbKey = KEY_ALIASES[key as string] || (key as string);
   const queryClient = useQueryClient();
 
-  return useQuery<T | null, Error>({
+  return useQuery({
     queryKey: ["store-settings", dbKey],
     queryFn: async (): Promise<T | null> => {
       const { data, error } = await supabase
@@ -90,11 +94,11 @@ export function useStoreSettings<K extends StoreSettingsKey, T = StoreSettingsMa
       // Fast path: Check if bulk settings map already exists in memory/cache
       const allSettings = queryClient.getQueryData<Record<string, any>>(["store-settings"]);
       if (allSettings && dbKey in allSettings) {
-        return allSettings[dbKey] as T;
+        return allSettings[dbKey] as any;
       }
       return undefined;
     },
-  });
+  }) as UseQueryResult<T | null, Error>;
 }
 
 /**
@@ -242,27 +246,25 @@ export function useIntegrationsSettings() {
   };
 }
 
-export interface CheckoutStoreSettings {
-  cod_enabled: boolean;
-  cod_surcharge: number;
-  guest_checkout_enabled: boolean;
+export interface CheckoutStoreSettings extends CheckoutConfig {
+  cod_surcharge?: number;
 }
 
 export const DEFAULT_CHECKOUT_SETTINGS: CheckoutStoreSettings = {
-  cod_enabled: true,
-  cod_surcharge: 0,
-  guest_checkout_enabled: true,
+  ...DEFAULT_CHECKOUT_CONFIG,
+  cod_surcharge: DEFAULT_CHECKOUT_CONFIG.cod_fee,
 };
 
 /**
- * Convenience hook to fetch checkout settings (e.g. guest checkout allowed, COD).
+ * Convenience hook to fetch checkout settings (e.g. guest checkout allowed, COD, online discount).
  */
 export function useCheckoutSettings() {
-  const { data, isLoading, error, refetch } = useStoreSettings<CheckoutStoreSettings>("checkout");
+  const { data, isLoading, error, refetch } = useStoreSettings<CheckoutConfig>("checkout_config");
 
   const checkoutSettings: CheckoutStoreSettings = {
     ...DEFAULT_CHECKOUT_SETTINGS,
-    ...((data as Partial<CheckoutStoreSettings>) || {}),
+    ...((data as Partial<CheckoutConfig>) || {}),
+    cod_surcharge: (data as any)?.cod_surcharge ?? (data as any)?.cod_fee ?? DEFAULT_CHECKOUT_CONFIG.cod_fee,
   };
 
   return {

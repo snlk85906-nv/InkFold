@@ -91,6 +91,7 @@ export default function AdminOrderDetail() {
   const [refundModalOpen, setRefundModalOpen] = useState(false);
   const [refundAmount, setRefundAmount] = useState<number>(0);
   const [refundReason, setRefundReason] = useState("");
+  const [gatewayRefund, setGatewayRefund] = useState(true);
 
   // Delete Modal State
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -211,12 +212,18 @@ export default function AdminOrderDetail() {
     }
 
     try {
-      await processRefundMutation.mutateAsync({
+      const res = await processRefundMutation.mutateAsync({
         orderId: order.id,
         refundAmount,
         reason: refundReason.trim() || "Admin initiated refund",
+        paymentId: order.payment_id,
+        gatewayRefund: gatewayRefund && Boolean(order.payment_id),
       });
-      toast.success(`Refund of ₹${refundAmount} recorded successfully.`);
+      toast.success(
+        `Refund of ₹${refundAmount} recorded successfully.${
+          res?.gatewayRefundRef ? ` (${res.gatewayRefundRef})` : ""
+        }`
+      );
       setRefundModalOpen(false);
     } catch (err: any) {
       toast.error(err.message || "Refund failed.");
@@ -1167,6 +1174,28 @@ export default function AdminOrderDetail() {
                   required
                 />
               </div>
+
+              {order.payment_id && (
+                <div className="rounded-xl border border-purple-200 bg-purple-50/70 p-3 space-y-1.5">
+                  <label className="flex items-start gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={gatewayRefund}
+                      onChange={(e) => setGatewayRefund(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
+                    />
+                    <div>
+                      <span className="text-xs font-bold text-purple-950 block">
+                        Trigger Instant Gateway Refund via Razorpay
+                      </span>
+                      <span className="text-[11px] text-purple-700 block">
+                        Reverses ₹{refundAmount} back to source method for Payment ID:{" "}
+                        <code className="font-mono font-bold">{order.payment_id}</code>
+                      </span>
+                    </div>
+                  </label>
+                </div>
+              )}
 
               <div className="flex items-center justify-end gap-2.5 pt-2">
                 <button

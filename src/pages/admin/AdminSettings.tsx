@@ -9,6 +9,7 @@ import {
   Zap,
   Truck,
   ShoppingCart,
+  CreditCard,
   Languages,
   Mail,
   Loader2,
@@ -54,7 +55,7 @@ export default function AdminSettings() {
     { id: "integrations", label: "Integrations & APIs", icon: Plug },
     { id: "cro", label: "CRO & Urgency", icon: Zap },
     { id: "shipping_tax", label: "Shipping & Tax", icon: Truck },
-    { id: "checkout", label: "Checkout & Payment", icon: ShoppingCart },
+    { id: "checkout", label: "Payments, Security & Checkout", icon: CreditCard },
     { id: "localization", label: "Labels & Localization", icon: Languages },
     { id: "email_templates", label: "Email Templates", icon: Mail },
   ];

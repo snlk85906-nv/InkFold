@@ -23,6 +23,7 @@ serve(async (req: Request) => {
 
     // 1. Fetch Store Settings for webhook secrets
     let paymentConfig: any = null;
+    let razorpayDirect: any = null;
     try {
       const { data: settingsRow } = await supabase
         .from("store_settings")
@@ -31,9 +32,12 @@ serve(async (req: Request) => {
         .maybeSingle();
 
       paymentConfig = settingsRow?.value?.payment;
+      razorpayDirect = settingsRow?.value?.razorpay;
     } catch (err) {
       console.warn("Store settings fetch notice:", err);
     }
+
+    const rzpSettings = razorpayDirect || paymentConfig?.razorpay;
 
     // 2. Client verification call from frontend (e.g. event: 'payment.verify')
     if (body.event === "payment.verify" && body.payload) {
@@ -44,8 +48,8 @@ serve(async (req: Request) => {
       }
 
       const secret =
-        paymentConfig?.razorpay?.key_secret ||
-        paymentConfig?.razorpay?.key_secret_ref ||
+        rzpSettings?.key_secret ||
+        rzpSettings?.key_secret_ref ||
         Deno.env.get("RAZORPAY_KEY_SECRET") ||
         "";
 
@@ -91,6 +95,8 @@ serve(async (req: Request) => {
     // 3. Webhook from Razorpay Server
     if (rzpSignature) {
       const webhookSecret =
+        rzpSettings?.webhook_secret ||
+        rzpSettings?.webhook_secret_ref ||
         paymentConfig?.razorpay?.webhook_secret ||
         paymentConfig?.razorpay?.webhook_secret_ref ||
         Deno.env.get("RAZORPAY_WEBHOOK_SECRET") ||

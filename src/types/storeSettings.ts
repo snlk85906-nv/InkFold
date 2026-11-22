@@ -688,6 +688,28 @@ export interface CheckoutConfig {
     show_order_tracking: boolean;
     cross_sell_enabled: boolean;
   };
+
+  security?: {
+    enforce_signature_verification?: boolean;
+    idempotency_protection?: boolean;
+    session_timeout_minutes?: number;
+    max_cod_order_limit?: number;
+    require_otp_for_cod?: boolean;
+  };
+
+  flows?: {
+    upi_fast_intent?: boolean;
+    partial_deposit_enabled?: boolean;
+    partial_deposit_amount?: number;
+    abandoned_payment_recovery?: boolean;
+    allow_payment_retry?: boolean;
+    discount_type?: 'flat' | 'percentage';
+  };
+
+  gateways?: {
+    active_provider?: 'razorpay' | 'cod' | 'stripe';
+    auto_capture?: boolean;
+  };
 }
 
 // ─── 12. Shipping Configuration (shipping_config) ───────────────────────────

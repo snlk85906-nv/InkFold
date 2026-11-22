@@ -150,7 +150,7 @@ export default function ProductDetailPage() {
     );
   }
 
-  if (!product && !isLoading && !isPending) {
+  if (!product) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center bg-[var(--color-bg-secondary)]/50 py-16">
         <Container size="narrow">

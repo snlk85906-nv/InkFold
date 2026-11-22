@@ -105,9 +105,9 @@ export function useCreateGstView() {
       filters?: GstViewFilters | null;
       sorts?: { field: string; direction: "asc" | "desc" } | null;
       custom_columns?: CustomFormulaColumn[] | null;
-    }) => {
-      const { data, error } = await supabase
-        .from("gst_report_views")
+    }): Promise<GstReportView> => {
+      const { data, error } = await (supabase
+        .from("gst_report_views") as any)
         .insert({
           name: newView.name,
           owner_id: newView.owner_id || null,
@@ -121,11 +121,11 @@ export function useCreateGstView() {
         .single();
 
       if (error) throw new Error(error.message);
-      return data;
+      return data as GstReportView;
     },
-    onSuccess: (data) => {
+    onSuccess: (data: GstReportView) => {
       queryClient.invalidateQueries({ queryKey: ["gst_report_views"] });
-      toast.success(`View "${data.name}" saved successfully`);
+      toast.success(`View "${data?.name || "View"}" saved successfully`);
     },
     onError: (err: any) => {
       toast.error(`Failed to save view: ${err.message}`);
@@ -148,7 +148,7 @@ export function useUpdateGstView() {
       filters?: GstViewFilters | null;
       sorts?: { field: string; direction: "asc" | "desc" } | null;
       custom_columns?: CustomFormulaColumn[] | null;
-    }) => {
+    }): Promise<GstReportView> => {
       const payload: Record<string, any> = {};
       if (view.name !== undefined) payload.name = view.name;
       if (view.is_store_default !== undefined) payload.is_store_default = view.is_store_default;
@@ -157,19 +157,19 @@ export function useUpdateGstView() {
       if (view.sorts !== undefined) payload.sorts = view.sorts;
       if (view.custom_columns !== undefined) payload.custom_columns = view.custom_columns;
 
-      const { data, error } = await supabase
-        .from("gst_report_views")
+      const { data, error } = await (supabase
+        .from("gst_report_views") as any)
         .update(payload)
         .eq("id", view.id)
         .select()
         .single();
 
       if (error) throw new Error(error.message);
-      return data;
+      return data as GstReportView;
     },
-    onSuccess: (data) => {
+    onSuccess: (data: GstReportView) => {
       queryClient.invalidateQueries({ queryKey: ["gst_report_views"] });
-      toast.success(`View "${data.name}" updated`);
+      toast.success(`View "${data?.name || "View"}" updated`);
     },
     onError: (err: any) => {
       toast.error(`Failed to update view: ${err.message}`);

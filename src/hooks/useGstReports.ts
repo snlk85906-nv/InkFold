@@ -176,7 +176,7 @@ export function useGstReportSummary({ startDate, endDate }: UseGstReportsParams)
   return useQuery({
     queryKey: ["gst", "reports", "summary", startDate, endDate],
     queryFn: async (): Promise<Gstr1SummaryData> => {
-      const { data, error } = await supabase.rpc("fn_gstr1_summary", {
+      const { data, error } = await (supabase as any).rpc("fn_gstr1_summary", {
         p_from_date: startDate,
         p_to_date: endDate,
       });
@@ -234,7 +234,7 @@ export function useGstReportB2b({ startDate, endDate }: UseGstReportsParams) {
   return useQuery({
     queryKey: ["gst", "reports", "b2b", startDate, endDate],
     queryFn: async (): Promise<Gstr1B2bRow[]> => {
-      const { data, error } = await supabase.rpc("fn_gstr1_b2b", {
+      const { data, error } = await (supabase as any).rpc("fn_gstr1_b2b", {
         p_from_date: startDate,
         p_to_date: endDate,
       });
@@ -256,7 +256,7 @@ export function useGstReportB2cl({ startDate, endDate }: UseGstReportsParams) {
   return useQuery({
     queryKey: ["gst", "reports", "b2cl", startDate, endDate],
     queryFn: async (): Promise<Gstr1B2clRow[]> => {
-      const { data, error } = await supabase.rpc("fn_gstr1_b2cl", {
+      const { data, error } = await (supabase as any).rpc("fn_gstr1_b2cl", {
         p_from_date: startDate,
         p_to_date: endDate,
       });
@@ -278,7 +278,7 @@ export function useGstReportB2cs({ startDate, endDate }: UseGstReportsParams) {
   return useQuery({
     queryKey: ["gst", "reports", "b2cs", startDate, endDate],
     queryFn: async (): Promise<Gstr1B2csRow[]> => {
-      const { data, error } = await supabase.rpc("fn_gstr1_b2cs", {
+      const { data, error } = await (supabase as any).rpc("fn_gstr1_b2cs", {
         p_from_date: startDate,
         p_to_date: endDate,
       });
@@ -300,7 +300,7 @@ export function useGstReportCdn({ startDate, endDate }: UseGstReportsParams) {
   return useQuery({
     queryKey: ["gst", "reports", "cdn", startDate, endDate],
     queryFn: async (): Promise<Gstr1CdnRow[]> => {
-      const { data, error } = await supabase.rpc("fn_gstr1_cdn", {
+      const { data, error } = await (supabase as any).rpc("fn_gstr1_cdn", {
         p_from_date: startDate,
         p_to_date: endDate,
       });
@@ -322,7 +322,7 @@ export function useGstReportHsn({ startDate, endDate }: UseGstReportsParams) {
   return useQuery({
     queryKey: ["gst", "reports", "hsn", startDate, endDate],
     queryFn: async (): Promise<Gstr1HsnRow[]> => {
-      const { data, error } = await supabase.rpc("fn_gstr1_hsn", {
+      const { data, error } = await (supabase as any).rpc("fn_gstr1_hsn", {
         p_from_date: startDate,
         p_to_date: endDate,
       });
@@ -344,7 +344,7 @@ export function useGstReportGstr3b({ startDate, endDate }: UseGstReportsParams) 
   return useQuery({
     queryKey: ["gst", "reports", "gstr3b", startDate, endDate],
     queryFn: async (): Promise<Gstr3bData> => {
-      const { data, error } = await supabase.rpc("fn_gstr3b_summary", {
+      const { data, error } = await (supabase as any).rpc("fn_gstr3b_summary", {
         p_from_date: startDate,
         p_to_date: endDate,
       });
