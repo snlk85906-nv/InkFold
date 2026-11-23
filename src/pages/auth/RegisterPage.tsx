@@ -20,6 +20,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { BrandLogo } from "@/components/common/BrandLogo";
 
 // Form validation schema
 const registerSchema = z
@@ -231,10 +232,10 @@ export default function RegisterPage() {
   return (
     <div className="relative min-h-[calc(100vh-140px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-slate-50 via-white to-emerald-50/20">
       <Helmet>
-        <title>Create an Account | Cervical Pro — Orthopedic Wellness</title>
+        <title>Create an Account | NETRAVA — The Tech of Buying</title>
         <meta
           name="description"
-          content="Create your Cervical Pro account to unlock fast checkout, order tracking, exclusive discounts, and personalized orthopedic wellness support."
+          content="Create your NETRAVA account to unlock fast checkout, order tracking, exclusive discounts, and personalized support."
         />
       </Helmet>
 
@@ -245,27 +246,13 @@ export default function RegisterPage() {
         {/* Main Card */}
         <div className="rounded-3xl border border-slate-200/80 bg-white/95 p-6 sm:p-9 shadow-xl shadow-slate-200/50 backdrop-blur-xl">
           {/* Brand Emblem & Headline */}
-          <div className="text-center mb-8">
+          <div className="text-center mb-8 flex flex-col items-center">
             <Link
               to="/"
               className="inline-flex items-center gap-2.5 font-heading tracking-tight group"
-              aria-label="Cervical Pro Home"
+              aria-label="Home"
             >
-              <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-md shadow-emerald-600/25 group-hover:scale-105 transition-transform duration-200">
-                <Plus className="h-6 w-6 stroke-[3]" />
-                <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-                </span>
-              </span>
-              <div className="flex flex-col text-left">
-                <span className="font-heading text-xl sm:text-2xl font-black tracking-tight text-slate-900 leading-none">
-                  Cervical<span className="text-emerald-600">Pro</span>
-                </span>
-                <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400 leading-none mt-1">
-                  Orthopedic Tech
-                </span>
-              </div>
+              <BrandLogo variant="full" />
             </Link>
 
             <h1 className="text-2xl sm:text-3xl font-extrabold font-heading text-slate-900 tracking-tight mt-6">

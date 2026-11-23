@@ -69,16 +69,24 @@ export function CheckoutPaymentTab() {
     },
   }));
 
+  // Helper to extract Razorpay config across both schema conventions
+  const getRazorpayFromIntegrations = (integrations: any) => {
+    if (!integrations) return null;
+    return integrations.razorpay || integrations.payment?.razorpay || null;
+  };
+
   // Local State: Integrations Razorpay Config
-  const [razorpayConfig, setRazorpayConfig] = useState(() => ({
-    enabled: true,
-    key_id: "",
-    key_secret_ref: "",
-    webhook_secret_ref: "",
-    test_mode: true,
-    auto_capture: true,
-    ...(dbIntegrations?.razorpay || {}),
-  }));
+  const [razorpayConfig, setRazorpayConfig] = useState(() => {
+    const fromDb = getRazorpayFromIntegrations(dbIntegrations);
+    return {
+      enabled: fromDb?.enabled !== undefined ? Boolean(fromDb.enabled) : true,
+      key_id: fromDb?.key_id || "",
+      key_secret_ref: fromDb?.key_secret_ref || fromDb?.key_secret || "",
+      webhook_secret_ref: fromDb?.webhook_secret_ref || fromDb?.webhook_secret || "",
+      test_mode: fromDb?.test_mode !== undefined ? Boolean(fromDb.test_mode) : true,
+      auto_capture: fromDb?.auto_capture !== undefined ? Boolean(fromDb.auto_capture) : true,
+    };
+  });
 
   // Active Sub-Tab
   const [activeSubTab, setActiveSubTab] = useState<
@@ -123,14 +131,19 @@ export function CheckoutPaymentTab() {
 
   const prevSerializedIntegrations = useRef<string | null>(null);
   useEffect(() => {
-    if (dbIntegrations?.razorpay) {
-      const serialized = JSON.stringify(dbIntegrations.razorpay);
+    const fromDb = getRazorpayFromIntegrations(dbIntegrations);
+    if (fromDb) {
+      const serialized = JSON.stringify(fromDb);
       if (prevSerializedIntegrations.current !== serialized) {
         prevSerializedIntegrations.current = serialized;
-        setRazorpayConfig((prev) => ({
-          ...prev,
-          ...dbIntegrations.razorpay,
-        }));
+        setRazorpayConfig({
+          enabled: Boolean(fromDb.enabled),
+          key_id: fromDb.key_id || "",
+          key_secret_ref: fromDb.key_secret_ref || fromDb.key_secret || "",
+          webhook_secret_ref: fromDb.webhook_secret_ref || fromDb.webhook_secret || "",
+          test_mode: fromDb.test_mode !== undefined ? Boolean(fromDb.test_mode) : true,
+          auto_capture: fromDb.auto_capture !== undefined ? Boolean(fromDb.auto_capture) : true,
+        });
       }
     }
   }, [dbIntegrations]);
@@ -149,29 +162,63 @@ export function CheckoutPaymentTab() {
     setTimeout(() => setCopiedWebhook(false), 2000);
   };
 
+  const handleToggleRazorpay = () => {
+    const nextEnabled = !razorpayConfig.enabled;
+    setRazorpayConfig((prev) => ({ ...prev, enabled: nextEnabled }));
+    setCheckout((prev) => ({
+      ...prev,
+      gateways: {
+        ...prev.gateways,
+        active_provider: nextEnabled ? "razorpay" : "cod",
+      },
+    }));
+  };
+
+  const handleToggleTestMode = () => {
+    setRazorpayConfig((prev) => ({ ...prev, test_mode: !prev.test_mode }));
+  };
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      // 1. Save Checkout Config
-      await updateCheckoutMutation.mutateAsync(checkout);
+      // 1. Save Checkout Config with synchronized active gateway provider
+      const updatedCheckout: CheckoutConfig = {
+        ...checkout,
+        gateways: {
+          ...checkout.gateways,
+          active_provider: razorpayConfig.enabled ? "razorpay" : "cod",
+          auto_capture: razorpayConfig.auto_capture,
+        },
+      };
+      await updateCheckoutMutation.mutateAsync(updatedCheckout);
 
-      // 2. Save Integrations (Razorpay credentials) in parallel
-      if (dbIntegrations) {
-        const updatedIntegrations: IntegrationsConfig = {
-          ...DEFAULT_INTEGRATIONS_CONFIG,
-          ...dbIntegrations,
+      // 2. Save Integrations across both schemas (direct razorpay & nested payment.razorpay)
+      const currentRaw = (dbIntegrations || {}) as any;
+      const updatedIntegrations = {
+        ...DEFAULT_INTEGRATIONS_CONFIG,
+        ...currentRaw,
+        razorpay: {
+          ...(currentRaw.razorpay || {}),
+          enabled: razorpayConfig.enabled,
+          key_id: razorpayConfig.key_id.trim(),
+          key_secret_ref: razorpayConfig.key_secret_ref.trim(),
+          webhook_secret_ref: razorpayConfig.webhook_secret_ref.trim(),
+          test_mode: razorpayConfig.test_mode,
+        },
+        payment: {
+          ...(currentRaw.payment || {}),
+          active_provider: razorpayConfig.enabled ? "razorpay" : "cod",
           razorpay: {
-            ...DEFAULT_INTEGRATIONS_CONFIG.razorpay,
-            ...(dbIntegrations.razorpay || {}),
+            ...(currentRaw.payment?.razorpay || {}),
             enabled: razorpayConfig.enabled,
             key_id: razorpayConfig.key_id.trim(),
-            key_secret_ref: razorpayConfig.key_secret_ref.trim(),
-            webhook_secret_ref: razorpayConfig.webhook_secret_ref.trim(),
+            key_secret: razorpayConfig.key_secret_ref.trim(),
+            webhook_secret: razorpayConfig.webhook_secret_ref.trim(),
             test_mode: razorpayConfig.test_mode,
           },
-        };
-        await updateIntegrationsMutation.mutateAsync(updatedIntegrations);
-      }
+        },
+      };
+      await updateIntegrationsMutation.mutateAsync(updatedIntegrations);
 
       toast.success("Payment settings & security configuration saved successfully!");
     } catch (err: any) {
@@ -329,17 +376,23 @@ export function CheckoutPaymentTab() {
                 </div>
               </div>
 
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={razorpayConfig.enabled}
-                  onChange={(e) =>
-                    setRazorpayConfig((prev) => ({ ...prev, enabled: e.target.checked }))
-                  }
-                  className="sr-only peer"
+              <button
+                type="button"
+                role="switch"
+                aria-checked={razorpayConfig.enabled}
+                onClick={handleToggleRazorpay}
+                className={cn(
+                  "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
+                  razorpayConfig.enabled ? "bg-emerald-600" : "bg-slate-300"
+                )}
+              >
+                <span
+                  className={cn(
+                    "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
+                    razorpayConfig.enabled ? "translate-x-5" : "translate-x-0"
+                  )}
                 />
-                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
-              </label>
+              </button>
             </div>
 
             {/* Test Mode Switch */}
@@ -353,17 +406,23 @@ export function CheckoutPaymentTab() {
                   When enabled, uses Razorpay test keys (<code className="font-mono">rzp_test_...</code>) for risk-free transactions without charging actual accounts.
                 </span>
               </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={razorpayConfig.test_mode}
-                  onChange={(e) =>
-                    setRazorpayConfig((prev) => ({ ...prev, test_mode: e.target.checked }))
-                  }
-                  className="sr-only peer"
+              <button
+                type="button"
+                role="switch"
+                aria-checked={razorpayConfig.test_mode}
+                onClick={handleToggleTestMode}
+                className={cn(
+                  "relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
+                  razorpayConfig.test_mode ? "bg-amber-600" : "bg-slate-300"
+                )}
+              >
+                <span
+                  className={cn(
+                    "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out",
+                    razorpayConfig.test_mode ? "translate-x-5" : "translate-x-0"
+                  )}
                 />
-                <div className="w-10 h-5 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-600"></div>
-              </label>
+              </button>
             </div>
 
             {/* Key ID & Key Secret Fields */}

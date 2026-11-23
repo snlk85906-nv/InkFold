@@ -45,7 +45,8 @@ import {
   CodRestrictionNotice,
   CheckoutAuthGate,
 } from "@/components/checkout";
-import { useCheckoutSettings } from "@/hooks/useStoreSettings";
+import { useCheckoutSettings, useStoreSettings } from "@/hooks/useStoreSettings";
+import type { IntegrationsConfig } from "@/types/storeSettings";
 import { supabase } from "@/lib/supabase";
 import { integrationManager, getPaymentProvider, resendProvider } from "@/integrations";
 import { formatPrice, cn, generateId } from "@/lib/utils";
@@ -118,10 +119,27 @@ export const CheckoutPage: React.FC = () => {
     useCart();
   const { user, profile, isAuthenticated, isAuthInitializing } = useAuth();
   const { checkoutSettings, isLoading: isSettingsLoading } = useCheckoutSettings();
+  const { data: dbIntegrations } = useStoreSettings<IntegrationsConfig>("integrations");
+
+  const isRazorpayEnabled = useMemo(() => {
+    const rzp = (dbIntegrations as any)?.razorpay || (dbIntegrations as any)?.payment?.razorpay;
+    if (rzp?.enabled !== undefined) return Boolean(rzp.enabled);
+    if (checkoutSettings?.gateways?.active_provider) {
+      return checkoutSettings.gateways.active_provider === "razorpay";
+    }
+    return true;
+  }, [dbIntegrations, checkoutSettings]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [showAuthGateModal, setShowAuthGateModal] = useState(false);
+
+  // Switch to COD automatically if Razorpay is disabled in admin
+  useEffect(() => {
+    if (!isRazorpayEnabled && watch("paymentMethod") === "razorpay") {
+      setValue("paymentMethod", "cod");
+    }
+  }, [isRazorpayEnabled, setValue, watch]);
 
   // Prepaid Incentive State
   const [isPrepaidDiscountApplied, setIsPrepaidDiscountApplied] = useState(false);
@@ -827,99 +845,101 @@ export const CheckoutPage: React.FC = () => {
 
                 {/* Radio Options Grid */}
                 <div className="space-y-3">
-                  {/* Option 1: Razorpay / Online Payment */}
-                  <label
-                    className={cn(
-                      "flex cursor-pointer flex-col gap-2.5 sm:gap-3 rounded-2xl border p-3.5 sm:p-4.5 transition-all relative overflow-hidden",
-                      selectedPaymentMethod === "razorpay"
-                        ? "border-[var(--color-primary)] bg-[var(--color-primary)]/5 ring-2 ring-[var(--color-primary)]/20 shadow-xs"
-                        : "border-slate-200 bg-white hover:border-slate-300"
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-2.5">
-                      <div className="flex items-start gap-2.5 sm:gap-3 flex-1 min-w-0">
-                        {/* Custom Radio Button */}
-                        <div className="relative flex items-center justify-center mt-0.5 shrink-0">
-                          <input
-                            type="radio"
-                            value="razorpay"
-                            className="sr-only peer"
-                            {...register("paymentMethod")}
-                          />
-                          <div
-                            className={cn(
-                              "h-4.5 w-4.5 rounded-full border-2 transition-all duration-200 flex items-center justify-center bg-white shadow-2xs",
-                              selectedPaymentMethod === "razorpay"
-                                ? "border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/20"
-                                : "border-slate-300 peer-hover:border-slate-400"
-                            )}
-                          >
+                  {/* Option 1: Razorpay / Online Payment (Shown only when enabled in Admin Settings) */}
+                  {isRazorpayEnabled && (
+                    <label
+                      className={cn(
+                        "flex cursor-pointer flex-col gap-2.5 sm:gap-3 rounded-2xl border p-3.5 sm:p-4.5 transition-all relative overflow-hidden",
+                        selectedPaymentMethod === "razorpay"
+                          ? "border-[var(--color-primary)] bg-[var(--color-primary)]/5 ring-2 ring-[var(--color-primary)]/20 shadow-xs"
+                          : "border-slate-200 bg-white hover:border-slate-300"
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="flex items-start gap-2.5 sm:gap-3 flex-1 min-w-0">
+                          {/* Custom Radio Button */}
+                          <div className="relative flex items-center justify-center mt-0.5 shrink-0">
+                            <input
+                              type="radio"
+                              value="razorpay"
+                              className="sr-only peer"
+                              {...register("paymentMethod")}
+                            />
                             <div
                               className={cn(
-                                "h-2 w-2 rounded-full bg-[var(--color-primary)] transition-transform duration-200",
-                                selectedPaymentMethod === "razorpay" ? "scale-100" : "scale-0"
+                                "h-4.5 w-4.5 rounded-full border-2 transition-all duration-200 flex items-center justify-center bg-white shadow-2xs",
+                                selectedPaymentMethod === "razorpay"
+                                  ? "border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/20"
+                                  : "border-slate-300 peer-hover:border-slate-400"
                               )}
-                            />
-                          </div>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-1.5 flex-nowrap">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <img
-                                src="/Payment Option/Razorpay_logo.svg"
-                                alt="Razorpay"
-                                className="h-4 sm:h-5 w-auto max-w-[95px] sm:max-w-[120px] object-contain shrink-0"
+                            >
+                              <div
+                                className={cn(
+                                  "h-2 w-2 rounded-full bg-[var(--color-primary)] transition-transform duration-200",
+                                  selectedPaymentMethod === "razorpay" ? "scale-100" : "scale-0"
+                                )}
                               />
                             </div>
-                            <div className="flex items-center gap-1 shrink-0">
-                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 shrink-0">
-                                Recommended
-                              </span>
-                              {isPrepaidDiscountApplied && (
-                                <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-amber-800 shrink-0">
-                                  Save ₹{prepaidDiscountValue}
-                                </span>
-                              )}
-                            </div>
                           </div>
-                          <p className="text-[11px] sm:text-xs text-[var(--color-text-secondary)] mt-1 leading-snug">
-                            Google Pay, PhonePe, Paytm, UPI, Cards &amp; NetBanking
-                          </p>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-1.5 flex-nowrap">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <img
+                                  src="/Payment Option/Razorpay_logo.svg"
+                                  alt="Razorpay"
+                                  className="h-4 sm:h-5 w-auto max-w-[95px] sm:max-w-[120px] object-contain shrink-0"
+                                />
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 shrink-0">
+                                  Recommended
+                                </span>
+                                {isPrepaidDiscountApplied && (
+                                  <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-amber-800 shrink-0">
+                                    Save ₹{prepaidDiscountValue}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <p className="text-[11px] sm:text-xs text-[var(--color-text-secondary)] mt-1 leading-snug">
+                              Google Pay, PhonePe, Paytm, UPI, Cards &amp; NetBanking
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="hidden sm:flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-1 rounded-lg shadow-2xs mt-0.5 shrink-0">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                          <span>100% Secure</span>
                         </div>
                       </div>
 
-                      <div className="hidden sm:flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-1 rounded-lg shadow-2xs mt-0.5 shrink-0">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                        <span>100% Secure</span>
-                      </div>
-                    </div>
+                      {selectedPaymentMethod === "razorpay" && (
+                        <div className="mt-1 rounded-xl bg-emerald-50/80 border border-emerald-200/70 p-2.5 sm:p-3 text-[11px] sm:text-xs text-slate-700 space-y-2">
+                          {/* 4 Brand Logos Grid: 100% responsive 4-column layout */}
+                          <div className="grid grid-cols-4 gap-1.5 w-full">
+                            <span className="bg-white border border-slate-200/90 py-1 px-1 rounded-lg shadow-2xs flex items-center justify-center h-7 sm:h-8 transition-transform hover:scale-105" title="UPI">
+                              <img src="/Payment Option/UPI-Logo.svg" alt="UPI" className="h-3.5 sm:h-4 w-auto max-h-3.5 sm:max-h-4 max-w-[40px] sm:max-w-[46px] object-contain" />
+                            </span>
+                            <span className="bg-white border border-slate-200/90 py-1 px-1 rounded-lg shadow-2xs flex items-center justify-center h-7 sm:h-8 transition-transform hover:scale-105" title="Google Pay">
+                              <img src="/Payment Option/Google_PayLogo.svg" alt="Google Pay" className="h-3 sm:h-3.5 w-auto max-h-3 sm:max-h-3.5 max-w-[42px] sm:max-w-[48px] object-contain" />
+                            </span>
+                            <span className="bg-white border border-slate-200/90 py-1 px-1 rounded-lg shadow-2xs flex items-center justify-center h-7 sm:h-8 transition-transform hover:scale-105" title="PhonePe">
+                              <img src="/Payment Option/PhonePe_Logo.svg" alt="PhonePe" className="h-3.5 sm:h-4 w-auto max-h-3.5 sm:max-h-4 max-w-[40px] sm:max-w-[46px] object-contain" />
+                            </span>
+                            <span className="bg-white border border-slate-200/90 py-1 px-1 rounded-lg shadow-2xs flex items-center justify-center h-7 sm:h-8 transition-transform hover:scale-105" title="Paytm">
+                              <img src="/Payment Option/Paytm_Logo.svg" alt="Paytm" className="h-3 sm:h-3.5 w-auto max-h-3 sm:max-h-3.5 max-w-[38px] sm:max-w-[44px] object-contain" />
+                            </span>
+                          </div>
 
-                    {selectedPaymentMethod === "razorpay" && (
-                      <div className="mt-1 rounded-xl bg-emerald-50/80 border border-emerald-200/70 p-2.5 sm:p-3 text-[11px] sm:text-xs text-slate-700 space-y-2">
-                        {/* 4 Brand Logos Grid: 100% responsive 4-column layout */}
-                        <div className="grid grid-cols-4 gap-1.5 w-full">
-                          <span className="bg-white border border-slate-200/90 py-1 px-1 rounded-lg shadow-2xs flex items-center justify-center h-7 sm:h-8 transition-transform hover:scale-105" title="UPI">
-                            <img src="/Payment Option/UPI-Logo.svg" alt="UPI" className="h-3.5 sm:h-4 w-auto max-h-3.5 sm:max-h-4 max-w-[40px] sm:max-w-[46px] object-contain" />
-                          </span>
-                          <span className="bg-white border border-slate-200/90 py-1 px-1 rounded-lg shadow-2xs flex items-center justify-center h-7 sm:h-8 transition-transform hover:scale-105" title="Google Pay">
-                            <img src="/Payment Option/Google_PayLogo.svg" alt="Google Pay" className="h-3 sm:h-3.5 w-auto max-h-3 sm:max-h-3.5 max-w-[42px] sm:max-w-[48px] object-contain" />
-                          </span>
-                          <span className="bg-white border border-slate-200/90 py-1 px-1 rounded-lg shadow-2xs flex items-center justify-center h-7 sm:h-8 transition-transform hover:scale-105" title="PhonePe">
-                            <img src="/Payment Option/PhonePe_Logo.svg" alt="PhonePe" className="h-3.5 sm:h-4 w-auto max-h-3.5 sm:max-h-4 max-w-[40px] sm:max-w-[46px] object-contain" />
-                          </span>
-                          <span className="bg-white border border-slate-200/90 py-1 px-1 rounded-lg shadow-2xs flex items-center justify-center h-7 sm:h-8 transition-transform hover:scale-105" title="Paytm">
-                            <img src="/Payment Option/Paytm_Logo.svg" alt="Paytm" className="h-3 sm:h-3.5 w-auto max-h-3 sm:max-h-3.5 max-w-[38px] sm:max-w-[44px] object-contain" />
-                          </span>
+                          {/* Security Micro-Footer */}
+                          <div className="flex items-center gap-1 border-t border-emerald-200/50 pt-1.5 text-[10px] sm:text-[11px] text-emerald-800 font-medium">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                            <span>Instant order dispatch &amp; 100% secure payment</span>
+                          </div>
                         </div>
-
-                        {/* Security Micro-Footer */}
-                        <div className="flex items-center gap-1 border-t border-emerald-200/50 pt-1.5 text-[10px] sm:text-[11px] text-emerald-800 font-medium">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                          <span>Instant order dispatch &amp; 100% secure payment</span>
-                        </div>
-                      </div>
-                    )}
-                  </label>
+                      )}
+                    </label>
+                  )}
 
                   {/* Option 2: Cash on Delivery (COD) - RTO Controlled */}
                   <div className="space-y-2.5">

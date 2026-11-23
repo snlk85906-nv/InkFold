@@ -148,7 +148,9 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
         <link rel="icon" type="image/svg+xml" href={brandAssets.favicon.svg_url} />
       ) : brandAssets?.logo?.icon_only_url ? (
         <link rel="icon" href={brandAssets.logo.icon_only_url} />
-      ) : null}
+      ) : (
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+      )}
       {brandAssets?.favicon?.ico_url && (
         <link rel="alternate icon" href={brandAssets.favicon.ico_url} />
       )}
