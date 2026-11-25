@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { Lock, X, Clock, RefreshCw, CheckCircle2, ShieldCheck, Zap, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useOtpVerification } from "@/hooks/useOtpVerification";
@@ -8,6 +9,8 @@ export interface OtpVerificationModalProps {
   isOpen: boolean;
   phone: string;
   orderId?: string;
+  subtitle?: string;
+  submitLabel?: string;
   onClose: () => void;
   onSuccess: (verificationData?: any) => void;
   onSwitchToPrepaid?: () => void;
@@ -18,6 +21,8 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
   isOpen,
   phone,
   orderId,
+  subtitle = "Verify your mobile number to confirm your order",
+  submitLabel = "Verify & Place Order",
   onClose,
   onSuccess,
   onSwitchToPrepaid,
@@ -69,7 +74,27 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
     }
   }, [isOpen, phone]);
 
-  if (!isOpen) return null;
+  // Lock body scroll and handle Escape key while modal is open
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    document.addEventListener("keydown", handleEsc);
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen || typeof document === "undefined") return null;
 
   const handleInputChange = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
     const rawVal = e.target.value;
@@ -127,14 +152,16 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
 
   const cleanDisplayPhone = phone ? phone.replace(/\D/g, "").slice(-10) : "XXXXXXXXXX";
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="otp-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-bg-dark-secondary)]/60 p-4 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-[9990] flex items-end sm:items-center justify-center bg-[var(--color-bg-dark-secondary)]/60 p-0 sm:p-4 backdrop-blur-xs animate-fade-in overflow-y-auto"
     >
-      <div className="relative w-full max-w-md rounded-[var(--radius-card)] bg-white p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
+      <div className="relative w-full max-w-md rounded-t-3xl sm:rounded-[var(--radius-card)] bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom,1.5rem))] sm:p-8 shadow-2xl border border-slate-100 space-y-5 sm:space-y-6 sm:my-auto max-h-[92vh] overflow-y-auto">
+        {/* Mobile bottom-drawer drag handle */}
+        <div className="mx-auto h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" aria-hidden="true" />
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <div className="flex items-center gap-3">
@@ -145,7 +172,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
               <h3 id="otp-modal-title" className="font-heading text-lg font-bold text-[var(--color-text-primary)]">
                 Verify Mobile Number
               </h3>
-              <p className="text-xs text-[var(--color-text-secondary)]">Required for Cash on Delivery confirmation</p>
+              <p className="text-xs text-[var(--color-text-secondary)]">{subtitle}</p>
             </div>
           </div>
 
@@ -267,7 +294,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
                 onClick={handleManualSubmit}
                 className="py-3.5 font-bold shadow-md shadow-[var(--color-primary)]/20 rounded-[var(--radius-button)]"
               >
-                Verify & Place Order
+                {submitLabel}
               </Button>
 
               {onSwitchToPrepaid && (
@@ -289,6 +316,8 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
       </div>
     </div>
   );
+
+  return createPortal(modalContent, document.body);
 };
 
 export default OtpVerificationModal;

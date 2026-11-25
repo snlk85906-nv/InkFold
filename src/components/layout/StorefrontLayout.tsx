@@ -10,6 +10,7 @@ import { WhatsAppFloat } from "@/components/common/WhatsAppFloat";
 import { ExitIntentPopup } from "@/components/common/ExitIntentPopup";
 import { SocialProofToast } from "@/components/common/SocialProofToast";
 import { FreeShippingBar } from "@/components/common/FreeShippingBar";
+import { Container } from "@/components/ui/Container";
 import { ScrollToTop } from "@/components/common/ScrollToTop";
 import { PageTransition } from "@/components/common/PageTransition";
 import { CustomScriptInjector } from "@/components/common/CustomScriptInjector";
@@ -90,10 +91,10 @@ export function StorefrontLayout({ children }: StorefrontLayoutProps = {}) {
       <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col focus:outline-hidden pb-16 lg:pb-0">
         {/* Dynamic Free Shipping Bar on cart-related pages */}
         {isCartRelatedPage && (
-          <div className="border-b border-[var(--color-bg-tertiary)] bg-[var(--color-bg-secondary)]/70 px-4 py-2.5 backdrop-blur-xs shrink-0">
-            <div className="mx-auto max-w-7xl">
+          <div className="border-b border-[var(--color-bg-tertiary)] bg-[var(--color-bg-secondary)]/70 py-2.5 backdrop-blur-xs shrink-0">
+            <Container>
               <FreeShippingBar cartTotal={total} />
-            </div>
+            </Container>
           </div>
         )}
 

@@ -10,8 +10,9 @@ import { toast } from "sonner";
 import { DEFAULT_STORAGE_KEYS, DEFAULT_CRO_CONFIG } from "@/config/constants";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { integrationManager } from "@/integrations";
+import { supabase } from "@/lib/supabase";
 import type { CartItem, CartSummary, AppliedCoupon } from "@/types/cart";
-import type { Product, ProductVariant, BundleConfig } from "@/types/database";
+import type { Product, ProductVariant, BundleConfig, Coupon } from "@/types/database";
 
 export interface AddItemOptions {
   product: Pick<Product, "id" | "name" | "slug" | "base_price" | "compare_at_price"> & {
@@ -94,6 +95,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error("Failed to save cart to localStorage", e);
     }
   }, [items]);
+
+  // Clear applied coupon if cart becomes empty
+  useEffect(() => {
+    if (items.length === 0 && appliedCoupon) {
+      setAppliedCoupon(null);
+    }
+  }, [items.length, appliedCoupon]);
 
   // Compute totalItems / itemCount
   const totalItems = useMemo(
@@ -367,39 +375,141 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return { success: false, message: "Please enter a valid coupon code." };
         }
 
-        // Built-in standard coupon codes
-        if (cleanCode === "WELCOME10" || cleanCode === "SAVE10") {
-          const disc = Math.round(subtotal * 0.1);
-          const coupon: AppliedCoupon = {
-            code: cleanCode,
-            type: "percentage",
-            value: 10,
-            discountAmount: disc,
-          };
-          setAppliedCoupon(coupon);
-          toast.success(`Coupon ${cleanCode} applied! Saved ₹${disc}`);
-          return { success: true, message: `10% discount applied.` };
+        const { data, error } = await supabase
+          .from("coupons")
+          .select("*")
+          .eq("code", cleanCode)
+          .maybeSingle();
+
+        if (error) {
+          console.error("[CartContext] Failed to validate coupon:", error.message);
+          toast.error("Unable to verify coupon right now. Please try again.");
+          return { success: false, message: "Unable to verify coupon right now. Please try again." };
         }
 
-        if (cleanCode === "FREESHIP") {
-          const coupon: AppliedCoupon = {
-            code: cleanCode,
-            type: "fixed_amount",
-            value: 99,
-            discountAmount: 99,
-          };
-          setAppliedCoupon(coupon);
-          toast.success(`Coupon ${cleanCode} applied for Free Shipping!`);
-          return { success: true, message: `Free delivery unlocked.` };
+        const dbCoupon = data as unknown as Coupon | null;
+
+        if (!dbCoupon) {
+          toast.error(`Invalid coupon code "${cleanCode}"`);
+          return { success: false, message: `Coupon code "${cleanCode}" is not valid.` };
         }
 
-        toast.error(`Invalid coupon code "${cleanCode}"`);
-        return { success: false, message: `Coupon code "${cleanCode}" is not valid.` };
+        if (!dbCoupon.is_active) {
+          const msg = `Coupon "${cleanCode}" is currently inactive.`;
+          toast.error(msg);
+          return { success: false, message: msg };
+        }
+
+        const now = Date.now();
+        if (dbCoupon.starts_at && new Date(dbCoupon.starts_at).getTime() > now) {
+          const msg = `Coupon "${cleanCode}" is not active yet.`;
+          toast.error(msg);
+          return { success: false, message: msg };
+        }
+
+        if (dbCoupon.expires_at && new Date(dbCoupon.expires_at).getTime() < now) {
+          const msg = `Coupon "${cleanCode}" has expired.`;
+          toast.error(msg);
+          return { success: false, message: msg };
+        }
+
+        if (
+          dbCoupon.max_uses !== null &&
+          dbCoupon.max_uses !== undefined &&
+          dbCoupon.used_count >= dbCoupon.max_uses
+        ) {
+          const msg = `Coupon "${cleanCode}" has reached its usage limit.`;
+          toast.error(msg);
+          return { success: false, message: msg };
+        }
+
+        const minOrder = Number(dbCoupon.min_order_amount) || 0;
+        if (subtotal < minOrder) {
+          const msg = `Minimum order of ₹${minOrder} required to use "${cleanCode}".`;
+          toast.error(msg);
+          return { success: false, message: msg };
+        }
+
+        // Determine applicable subtotal based on coupon scope
+        let applicableSubtotal = subtotal;
+        if (dbCoupon.applies_to === "product" && dbCoupon.target_ids?.length > 0) {
+          applicableSubtotal = items
+            .filter((item) => dbCoupon.target_ids.includes(item.productId))
+            .reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+
+          if (applicableSubtotal <= 0) {
+            const msg = `Coupon "${cleanCode}" does not apply to the items in your cart.`;
+            toast.error(msg);
+            return { success: false, message: msg };
+          }
+        } else if (dbCoupon.applies_to === "category" && dbCoupon.target_ids?.length > 0) {
+          const productIds = items
+            .map((i) => i.productId)
+            .filter((id): id is string => Boolean(id && id.length === 36));
+
+          if (productIds.length > 0) {
+            const { data: prodRows } = await supabase
+              .from("products")
+              .select("id, category_id")
+              .in("id", productIds);
+
+            const matchingProductIds = new Set(
+              ((prodRows as Array<{ id: string; category_id: string | null }> | null) || [])
+                .filter((p) => p.category_id && dbCoupon.target_ids.includes(p.category_id))
+                .map((p) => p.id)
+            );
+
+            applicableSubtotal = items
+              .filter((item) => matchingProductIds.has(item.productId))
+              .reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+          } else {
+            applicableSubtotal = 0;
+          }
+
+          if (applicableSubtotal <= 0) {
+            const msg = `Coupon "${cleanCode}" is not valid for the categories in your cart.`;
+            toast.error(msg);
+            return { success: false, message: msg };
+          }
+        }
+
+        const couponValue = Number(dbCoupon.value) || 0;
+        let discountAmount = 0;
+        let successMessage = "";
+
+        if (dbCoupon.type === "percentage") {
+          discountAmount = Math.min(
+            applicableSubtotal,
+            Math.round((applicableSubtotal * couponValue) / 100)
+          );
+          successMessage = `${couponValue}% discount applied.`;
+        } else if (dbCoupon.type === "fixed_amount") {
+          discountAmount = Math.min(applicableSubtotal, Math.round(couponValue));
+          successMessage = `₹${discountAmount} discount applied.`;
+        } else if (dbCoupon.type === "free_shipping") {
+          discountAmount = estimatedShipping;
+          successMessage = `Free delivery unlocked.`;
+        }
+
+        const applied: AppliedCoupon = {
+          code: dbCoupon.code,
+          type: dbCoupon.type,
+          value: couponValue,
+          discountAmount,
+        };
+
+        setAppliedCoupon(applied);
+        toast.success(
+          discountAmount > 0
+            ? `Coupon ${dbCoupon.code} applied! Saved ₹${discountAmount}`
+            : `Coupon ${dbCoupon.code} applied!`
+        );
+        return { success: true, message: successMessage };
       } finally {
         setIsLoading(false);
       }
     },
-    [subtotal]
+    [subtotal, items, estimatedShipping]
   );
 
   const removeCoupon = useCallback(() => {

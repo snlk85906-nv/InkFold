@@ -15,9 +15,7 @@ import {
   Percent,
 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
-import { CheckoutAuthGate } from "@/components/checkout";
 import { useCart } from "@/hooks/useCart";
-import { useAuth } from "@/hooks/useAuth";
 import { useIntegrationsSettings } from "@/hooks/useStoreSettings";
 import { shopifyCheckout } from "@/integrations";
 import { PriceDisplay } from "@/components/common/PriceDisplay";
@@ -50,10 +48,8 @@ export const CartDrawer: React.FC = () => {
   } = useCart();
 
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
   const { integrations } = useIntegrationsSettings();
   const [isRedirecting, setIsRedirecting] = React.useState(false);
-  const [showAuthGate, setShowAuthGate] = React.useState(false);
 
   const [couponInput, setCouponInput] = useState("");
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
@@ -103,12 +99,6 @@ export const CartDrawer: React.FC = () => {
       } finally {
         setIsRedirecting(false);
       }
-    }
-
-    if (!isAuthenticated) {
-      closeCart();
-      setShowAuthGate(true);
-      return;
     }
 
     closeCart();
@@ -402,21 +392,6 @@ export const CartDrawer: React.FC = () => {
         )}
       </div>
     </Sheet>
-
-    {/* Checkout Authentication Gate Modal */}
-    <CheckoutAuthGate
-      isOpen={showAuthGate}
-      onClose={() => setShowAuthGate(false)}
-      onAuthSuccess={() => {
-        setShowAuthGate(false);
-        navigate("/checkout");
-      }}
-      onGuestContinue={() => {
-        setShowAuthGate(false);
-        navigate("/checkout");
-      }}
-      redirectUrl="/checkout"
-    />
   </>
   );
 };

@@ -25,9 +25,7 @@ import { VariantSelector } from "./VariantSelector";
 import { BundlePicker } from "./BundlePicker";
 import { QuantitySelector } from "./QuantitySelector";
 import { CodAvailabilityBadge } from "./CodAvailabilityBadge";
-import { CheckoutAuthGate } from "@/components/checkout";
 import { useCart } from "@/context/CartContext";
-import { useAuth } from "@/hooks/useAuth";
 import { cn, formatPrice } from "@/lib/utils";
 import type { ProductDetail, SelectedVariantState, SelectedBundleState } from "@/types/product";
 import type { ProductVariant, BundleConfig } from "@/types/database";
@@ -53,8 +51,6 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
 }) => {
   const navigate = useNavigate();
   const { addItem, openCart } = useCart();
-  const { isAuthenticated } = useAuth();
-  const [showAuthGate, setShowAuthGate] = useState(false);
 
   const [isWishlisted, setIsWishlisted] = useState(() => {
     try {
@@ -238,11 +234,6 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
   // Buy Now Handler
   const handleBuyNow = () => {
     if (isOutOfStock || isBuyingNow) return;
-
-    if (!isAuthenticated) {
-      setShowAuthGate(true);
-      return;
-    }
 
     executeBuyNow();
   };
@@ -478,21 +469,6 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
 
       {/* ─── TRUST BADGES FROM CRO CONFIG ─────────────────────────── */}
       <TrustBadges position="below_atc" columns={2} className="pt-4 border-t border-slate-200/80" />
-
-      {/* Checkout Authentication Gate Modal */}
-      <CheckoutAuthGate
-        isOpen={showAuthGate}
-        onClose={() => setShowAuthGate(false)}
-        onAuthSuccess={() => {
-          setShowAuthGate(false);
-          executeBuyNow();
-        }}
-        onGuestContinue={() => {
-          setShowAuthGate(false);
-          executeBuyNow();
-        }}
-        redirectUrl="/checkout"
-      />
     </div>
   );
 };

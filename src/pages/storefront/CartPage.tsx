@@ -28,9 +28,7 @@ import { PriceDisplay } from "@/components/common/PriceDisplay";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { ProductCard } from "@/components/product/ProductCard";
 import { CartUpsell } from "@/components/cro/CartUpsell";
-import { CheckoutAuthGate } from "@/components/checkout";
 import { useCart } from "@/hooks/useCart";
-import { useAuth } from "@/hooks/useAuth";
 import { useIntegrationsSettings } from "@/hooks/useStoreSettings";
 import { useFeaturedProducts } from "@/hooks/useProducts";
 import { shopifyCheckout } from "@/integrations";
@@ -38,10 +36,8 @@ import { formatPrice, cn } from "@/lib/utils";
 
 export const CartPage: React.FC = () => {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
   const { integrations } = useIntegrationsSettings();
   const [isRedirectingShopify, setIsRedirectingShopify] = useState(false);
-  const [showAuthGate, setShowAuthGate] = useState(false);
   const {
     items,
     itemCount,
@@ -115,11 +111,6 @@ export const CartPage: React.FC = () => {
       } finally {
         setIsRedirectingShopify(false);
       }
-    }
-
-    if (!isAuthenticated) {
-      setShowAuthGate(true);
-      return;
     }
 
     navigate("/checkout");
@@ -511,7 +502,7 @@ export const CartPage: React.FC = () => {
                       )}
 
                       <div className="flex items-center justify-between text-[11px] text-[var(--color-text-muted)] pt-0.5">
-                        <span>Hint: Use code <strong className="text-[var(--color-primary)] font-mono">WELCOME10</strong> for 10% off</span>
+                        <span>Enter your promo code above to unlock instant savings</span>
                       </div>
                     </form>
                   )}
@@ -618,21 +609,6 @@ export const CartPage: React.FC = () => {
           </div>
         )}
       </Container>
-      
-      {/* Checkout Authentication Gate Modal */}
-      <CheckoutAuthGate
-        isOpen={showAuthGate}
-        onClose={() => setShowAuthGate(false)}
-        onAuthSuccess={() => {
-          setShowAuthGate(false);
-          navigate("/checkout");
-        }}
-        onGuestContinue={() => {
-          setShowAuthGate(false);
-          navigate("/checkout");
-        }}
-        redirectUrl="/checkout"
-      />
     </div>
   );
 };

@@ -43,7 +43,6 @@ import {
   PrepaidIncentiveBanner,
   PartialDepositFlow,
   CodRestrictionNotice,
-  CheckoutAuthGate,
 } from "@/components/checkout";
 import { useCheckoutSettings, useStoreSettings } from "@/hooks/useStoreSettings";
 import type { IntegrationsConfig } from "@/types/storeSettings";
@@ -117,8 +116,8 @@ export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
   const { items, itemCount, subtotal, savings, total, summary, appliedCoupon, clearCart } =
     useCart();
-  const { user, profile, isAuthenticated, isAuthInitializing } = useAuth();
-  const { checkoutSettings, isLoading: isSettingsLoading } = useCheckoutSettings();
+  const { user, profile, isAuthenticated } = useAuth();
+  const { checkoutSettings } = useCheckoutSettings();
   const { data: dbIntegrations } = useStoreSettings<IntegrationsConfig>("integrations");
 
   const isRazorpayEnabled = useMemo(() => {
@@ -155,7 +154,7 @@ export const CheckoutPage: React.FC = () => {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
-  const [showAuthGateModal, setShowAuthGateModal] = useState(false);
+  const [verifiedPhone, setVerifiedPhone] = useState<string>("");
 
   // Switch to COD automatically if Razorpay is disabled in admin
   useEffect(() => {
@@ -167,17 +166,10 @@ export const CheckoutPage: React.FC = () => {
   // Prepaid Incentive State
   const [isPrepaidDiscountApplied, setIsPrepaidDiscountApplied] = useState(false);
 
-  // RTO Modal States (for Medium/High Risk COD)
+  // Phone OTP & RTO Deposit Modal States
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [showDepositModal, setShowDepositModal] = useState(false);
   const [pendingFormData, setPendingFormData] = useState<CheckoutFormData | null>(null);
-
-  // Checkout Gating: If not authenticated and guest checkout is disabled, open CheckoutAuthGate
-  useEffect(() => {
-    if (!isAuthInitializing && !isSettingsLoading && !isAuthenticated && !checkoutSettings.guest_checkout_enabled) {
-      setShowAuthGateModal(true);
-    }
-  }, [isAuthInitializing, isSettingsLoading, isAuthenticated, checkoutSettings.guest_checkout_enabled]);
 
   // Redirect if cart is empty
   useEffect(() => {
@@ -214,6 +206,9 @@ export const CheckoutPage: React.FC = () => {
   const watchPhone = watch("phone");
   const watchPinCode = watch("pinCode");
   const watchState = watch("state");
+
+  const cleanWatchPhone = (watchPhone || "").replace(/\D/g, "").slice(-10);
+  const isPhoneVerified = cleanWatchPhone.length === 10 && verifiedPhone === cleanWatchPhone;
 
   // RTO Validation Hook (PRD Section 18.5)
   const rtoValidation = useCartRtoValidation({
@@ -344,6 +339,14 @@ export const CheckoutPage: React.FC = () => {
       return;
     }
 
+    // Verify customer's phone number via OTP after filling checkout details
+    const cleanSubmittedPhone = data.phone.replace(/\D/g, "").slice(-10);
+    if (verifiedPhone !== cleanSubmittedPhone) {
+      setPendingFormData(data);
+      setShowOtpModal(true);
+      return;
+    }
+
     // If COD requires Partial Deposit (Score 51-70 or SKU deposit)
     if (data.paymentMethod === "cod" && rtoValidation.requiresDeposit) {
       setPendingFormData(data);
@@ -351,17 +354,11 @@ export const CheckoutPage: React.FC = () => {
       return;
     }
 
-    // If COD requires OTP Verification (Score 31-50)
-    if (data.paymentMethod === "cod" && rtoValidation.requiresOtp) {
-      setPendingFormData(data);
-      setShowOtpModal(true);
-      return;
-    }
-
-    // Standard Order Execution (Prepaid or Auto-Approved Low-Risk COD)
+    // Standard Order Execution (Prepaid or Verified COD)
     await processOrderExecution(data, {
       isVerifiedCod: data.paymentMethod === "cod",
       isPartialDeposit: false,
+      verificationType: data.paymentMethod === "cod" ? "otp_whatsapp" : undefined,
     });
   };
 
@@ -731,16 +728,6 @@ export const CheckoutPage: React.FC = () => {
                       <p className="text-[10px] sm:text-xs text-[var(--color-text-secondary)]">Where should we deliver your order?</p>
                     </div>
                   </div>
-
-                  {!isAuthenticated && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAuthGateModal(true)}
-                      className="text-xs font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] cursor-pointer"
-                    >
-                      Log In
-                    </button>
-                  )}
                 </div>
 
                 {/* Contact Information Fields */}
@@ -761,8 +748,17 @@ export const CheckoutPage: React.FC = () => {
                     placeholder="10-digit mobile number"
                     required
                     leftIcon={<Phone className="h-4 w-4" />}
+                    rightIcon={
+                      isPhoneVerified ? (
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      ) : undefined
+                    }
                     error={errors.phone?.message}
-                    helperText="For order updates, dispatch & delivery SMS"
+                    helperText={
+                      isPhoneVerified
+                        ? "Phone number verified ✓"
+                        : "We will verify this number via OTP before placing your order"
+                    }
                     {...register("phone")}
                   />
                 </div>
@@ -1184,10 +1180,10 @@ export const CheckoutPage: React.FC = () => {
                     rightIcon={<Check className="h-5 w-5" />}
                     className="py-4 text-base font-bold shadow-[var(--shadow-card)] rounded-[var(--radius-button)]"
                   >
-                    {selectedPaymentMethod === "cod" && rtoValidation.requiresDeposit
+                    {!isPhoneVerified
+                      ? `Verify Phone & Order — ${formatPrice(finalPayableTotal)}`
+                      : selectedPaymentMethod === "cod" && rtoValidation.requiresDeposit
                       ? `Pay ₹${rtoValidation.depositAmount} Deposit & Order`
-                      : selectedPaymentMethod === "cod" && rtoValidation.requiresOtp
-                      ? `Verify & Place COD Order`
                       : `Place Order — ${formatPrice(finalPayableTotal)}`}
                   </Button>
 
@@ -1217,17 +1213,41 @@ export const CheckoutPage: React.FC = () => {
       <OtpVerificationModal
         isOpen={showOtpModal}
         phone={pendingFormData?.phone || watchPhone}
+        subtitle={
+          selectedPaymentMethod === "cod" && rtoValidation.requiresDeposit
+            ? "Verify your mobile number before advance payment"
+            : selectedPaymentMethod === "cod"
+            ? "Verify your mobile number to confirm your COD order"
+            : "Verify your mobile number to proceed to payment"
+        }
+        submitLabel={
+          selectedPaymentMethod === "cod" && rtoValidation.requiresDeposit
+            ? "Verify & Continue"
+            : selectedPaymentMethod === "razorpay"
+            ? "Verify & Continue to Payment"
+            : "Verify & Place Order"
+        }
         onClose={() => setShowOtpModal(false)}
         onSuccess={async () => {
           setShowOtpModal(false);
-          if (pendingFormData) {
-            await processOrderExecution(pendingFormData, {
-              isVerifiedCod: true,
-              verificationType: "otp_whatsapp",
+          const activeData = pendingFormData;
+          if (activeData) {
+            const cleanPhone = activeData.phone.replace(/\D/g, "").slice(-10);
+            setVerifiedPhone(cleanPhone);
+
+            if (activeData.paymentMethod === "cod" && rtoValidation.requiresDeposit) {
+              setShowDepositModal(true);
+              return;
+            }
+
+            await processOrderExecution(activeData, {
+              isVerifiedCod: activeData.paymentMethod === "cod",
+              isPartialDeposit: false,
+              verificationType: activeData.paymentMethod === "cod" ? "otp_whatsapp" : undefined,
             });
           }
         }}
-        onSwitchToPrepaid={handleSwitchToPrepaid}
+        onSwitchToPrepaid={selectedPaymentMethod === "cod" ? handleSwitchToPrepaid : undefined}
         prepaidDiscount={prepaidDiscountValue}
       />
 
@@ -1254,20 +1274,6 @@ export const CheckoutPage: React.FC = () => {
         }}
         onSwitchToFullPrepaid={handleSwitchToPrepaid}
         prepaidDiscount={prepaidDiscountValue}
-      />
-
-      {/* ─── CHECKOUT AUTHENTICATION GATE MODAL ─── */}
-      <CheckoutAuthGate
-        isOpen={showAuthGateModal}
-        onClose={() => setShowAuthGateModal(false)}
-        onAuthSuccess={() => {
-          setShowAuthGateModal(false);
-          toast.success("Successfully logged in!");
-        }}
-        allowGuest={checkoutSettings.guest_checkout_enabled}
-        onGuestContinue={() => {
-          setShowAuthGateModal(false);
-        }}
       />
     </div>
   );

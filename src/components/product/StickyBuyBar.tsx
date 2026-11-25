@@ -11,9 +11,7 @@ import {
 } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
-import { CheckoutAuthGate } from "@/components/checkout";
 import { useCart } from "@/context/CartContext";
-import { useAuth } from "@/hooks/useAuth";
 import { notifyStickyBuyBar } from "@/hooks/useStickyBuyBar";
 import { useCROSettings } from "@/hooks/useCROSettings";
 import { cn, formatPrice } from "@/lib/utils";
@@ -42,13 +40,11 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
   const navigate = useNavigate();
   const { cro, isLoading: isCroLoading } = useCROSettings();
   const { addItem, openCart } = useCart();
-  const { isAuthenticated } = useAuth();
   const barRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
   const [isBuyingNow, setIsBuyingNow] = useState(false);
-  const [showAuthGate, setShowAuthGate] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -226,11 +222,6 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
   const handleBuyNow = () => {
     if (isOutOfStock || isBuyingNow) return;
 
-    if (!isAuthenticated) {
-      setShowAuthGate(true);
-      return;
-    }
-
     executeBuyNow();
   };
 
@@ -364,21 +355,6 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
           </div>
         </div>
       </Container>
-
-      {/* Checkout Authentication Gate Modal */}
-      <CheckoutAuthGate
-        isOpen={showAuthGate}
-        onClose={() => setShowAuthGate(false)}
-        onAuthSuccess={() => {
-          setShowAuthGate(false);
-          executeBuyNow();
-        }}
-        onGuestContinue={() => {
-          setShowAuthGate(false);
-          executeBuyNow();
-        }}
-        redirectUrl="/checkout"
-      />
     </div>
   );
 
