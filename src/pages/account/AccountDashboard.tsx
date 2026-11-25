@@ -122,7 +122,7 @@ export default function AccountDashboard() {
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Total Orders
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
                   <ShoppingBag className="h-5 w-5" />
                 </span>
               </div>
@@ -146,7 +146,7 @@ export default function AccountDashboard() {
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Total Spent
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
                   <IndianRupee className="h-5 w-5" />
                 </span>
               </div>
@@ -226,7 +226,7 @@ export default function AccountDashboard() {
               {orders.length > 0 && (
                 <Link
                   to="/account/orders"
-                  className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-emerald-700 hover:text-emerald-800 transition-colors"
+                  className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] transition-colors"
                 >
                   <span>View All ({orders.length})</span>
                   <ArrowRight className="h-4 w-4" />
@@ -236,24 +236,24 @@ export default function AccountDashboard() {
 
             {isOrdersLoading || (isOrdersPending && orders.length === 0) ? (
               <div className="py-12 flex flex-col items-center justify-center gap-3">
-                <div className="h-8 w-8 animate-spin rounded-full border-4 border-emerald-500/20 border-t-emerald-600" />
+                <div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--color-primary)]/20 border-t-[var(--color-primary)]" />
                 <span className="text-xs font-medium text-slate-400">Loading orders...</span>
               </div>
             ) : recentOrders.length === 0 ? (
               /* Empty State */
               <div className="py-12 px-4 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 mb-3.5">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-primary)]/10 text-[var(--color-primary)] mb-3.5">
                   <Package className="h-7 w-7" />
                 </div>
                 <h4 className="font-heading text-base font-bold text-slate-900">
                   No orders placed yet
                 </h4>
                 <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto mt-1 mb-5 leading-relaxed">
-                  Explore our doctor-recommended cervical traction devices and posture correctors.
+                  Explore our collection of 160 GSM notebooks, gel pens, and desk essentials.
                 </p>
                 <Link
                   to="/products"
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md shadow-emerald-600/25 hover:shadow-lg hover:shadow-emerald-600/35 hover:-translate-y-0.5 active:translate-y-0 transition-all"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 transition-all"
                 >
                   <Sparkles className="h-4 w-4" />
                   <span>Shop Best Sellers</span>
@@ -291,7 +291,7 @@ export default function AccountDashboard() {
                           <td className="py-3.5 pl-2 font-mono font-bold text-slate-900">
                             <Link
                               to={`/account/orders/${order.id}`}
-                              className="hover:text-emerald-600 transition-colors"
+                              className="hover:text-[var(--color-primary)] transition-colors"
                             >
                               {order.order_number}
                             </Link>
@@ -317,7 +317,7 @@ export default function AccountDashboard() {
                           <td className="py-3.5 pr-2 text-right">
                             <Link
                               to={`/account/orders/${order.id}`}
-                              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 transition-colors"
+                              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10 hover:text-[var(--color-primary-dark)] transition-colors"
                             >
                               <span>Details</span>
                               <ChevronRight className="h-3.5 w-3.5" />
@@ -339,20 +339,20 @@ export default function AccountDashboard() {
             {/* My Orders */}
             <Link
               to="/account/orders"
-              className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs hover:border-emerald-500 hover:shadow-md transition-all flex flex-col justify-between"
+              className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs hover:border-[var(--color-primary)] hover:shadow-md transition-all flex flex-col justify-between"
             >
               <div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 group-hover:scale-105 transition-transform">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-primary)]/10 text-[var(--color-primary)] group-hover:scale-105 transition-transform">
                   <ShoppingBag className="h-5 w-5" />
                 </div>
-                <h4 className="font-heading text-base font-bold text-slate-900 mt-3 group-hover:text-emerald-700 transition-colors">
+                <h4 className="font-heading text-base font-bold text-slate-900 mt-3 group-hover:text-[var(--color-primary)] transition-colors">
                   My Orders
                 </h4>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                   View past invoices, order breakdowns, and reorder.
                 </p>
               </div>
-              <div className="mt-4 flex items-center text-xs font-bold text-emerald-600">
+              <div className="mt-4 flex items-center text-xs font-bold text-[var(--color-primary)]">
                 <span>View Orders</span>
                 <ChevronRight className="h-3.5 w-3.5 ml-1 group-hover:translate-x-1 transition-transform" />
               </div>
@@ -361,20 +361,20 @@ export default function AccountDashboard() {
             {/* Saved Addresses */}
             <Link
               to="/account/addresses"
-              className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs hover:border-emerald-500 hover:shadow-md transition-all flex flex-col justify-between"
+              className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs hover:border-[var(--color-primary)] hover:shadow-md transition-all flex flex-col justify-between"
             >
               <div>
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 group-hover:scale-105 transition-transform">
                   <MapPin className="h-5 w-5" />
                 </div>
-                <h4 className="font-heading text-base font-bold text-slate-900 mt-3 group-hover:text-emerald-700 transition-colors">
+                <h4 className="font-heading text-base font-bold text-slate-900 mt-3 group-hover:text-[var(--color-primary)] transition-colors">
                   Saved Addresses
                 </h4>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                   Manage home and office shipping locations for faster checkout.
                 </p>
               </div>
-              <div className="mt-4 flex items-center text-xs font-bold text-emerald-600">
+              <div className="mt-4 flex items-center text-xs font-bold text-[var(--color-primary)]">
                 <span>Manage Addresses</span>
                 <ChevronRight className="h-3.5 w-3.5 ml-1 group-hover:translate-x-1 transition-transform" />
               </div>
@@ -383,20 +383,20 @@ export default function AccountDashboard() {
             {/* Profile Settings */}
             <Link
               to="/account/profile"
-              className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs hover:border-emerald-500 hover:shadow-md transition-all flex flex-col justify-between"
+              className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs hover:border-[var(--color-primary)] hover:shadow-md transition-all flex flex-col justify-between"
             >
               <div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600 group-hover:scale-105 transition-transform">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-primary)]/10 text-[var(--color-primary)] group-hover:scale-105 transition-transform">
                   <User className="h-5 w-5" />
                 </div>
-                <h4 className="font-heading text-base font-bold text-slate-900 mt-3 group-hover:text-emerald-700 transition-colors">
+                <h4 className="font-heading text-base font-bold text-slate-900 mt-3 group-hover:text-[var(--color-primary)] transition-colors">
                   Profile & Security
                 </h4>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                   Update contact information, change password & credentials.
                 </p>
               </div>
-              <div className="mt-4 flex items-center text-xs font-bold text-emerald-600">
+              <div className="mt-4 flex items-center text-xs font-bold text-[var(--color-primary)]">
                 <span>Edit Profile</span>
                 <ChevronRight className="h-3.5 w-3.5 ml-1 group-hover:translate-x-1 transition-transform" />
               </div>
@@ -405,20 +405,20 @@ export default function AccountDashboard() {
             {/* Track Order */}
             <Link
               to="/track"
-              className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs hover:border-emerald-500 hover:shadow-md transition-all flex flex-col justify-between"
+              className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs hover:border-[var(--color-primary)] hover:shadow-md transition-all flex flex-col justify-between"
             >
               <div>
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-purple-600 group-hover:scale-105 transition-transform">
                   <Truck className="h-5 w-5" />
                 </div>
-                <h4 className="font-heading text-base font-bold text-slate-900 mt-3 group-hover:text-emerald-700 transition-colors">
+                <h4 className="font-heading text-base font-bold text-slate-900 mt-3 group-hover:text-[var(--color-primary)] transition-colors">
                   Track Shipments
                 </h4>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                   Realtime BlueDart / Delhivery courier live parcel updates.
                 </p>
               </div>
-              <div className="mt-4 flex items-center text-xs font-bold text-emerald-600">
+              <div className="mt-4 flex items-center text-xs font-bold text-[var(--color-primary)]">
                 <span>Track Now</span>
                 <ChevronRight className="h-3.5 w-3.5 ml-1 group-hover:translate-x-1 transition-transform" />
               </div>

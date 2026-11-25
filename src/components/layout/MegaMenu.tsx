@@ -1,9 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, Sparkles, Layers, ArrowRight, Loader2 } from "lucide-react";
-import { useCategoryTree } from "@/hooks/useCategories";
-import { ImageWithFallback } from "@/components/common/ImageWithFallback";
-import { DEFAULT_CATEGORIES } from "@/config/constants";
+import { ChevronRight, ArrowRight, Sparkles } from "lucide-react";
+import { useCategories } from "@/hooks/useCategories";
 import { cn } from "@/lib/utils";
 
 interface MegaMenuProps {
@@ -12,11 +10,124 @@ interface MegaMenuProps {
   className?: string;
 }
 
+export interface StationeryCategoryNav {
+  slug: string;
+  name: string;
+  accent: string;
+  subcategories: { name: string; slug: string }[];
+}
+
+export const STATIONERY_CATEGORIES: StationeryCategoryNav[] = [
+  {
+    slug: "pens-writing",
+    name: "Pens & Writing",
+    accent: "#4F46E5",
+    subcategories: [
+      { name: "Gel Pens", slug: "gel-pens" },
+      { name: "Ballpoint", slug: "ballpoint" },
+      { name: "Fountain Pens", slug: "fountain-pens" },
+      { name: "Markers", slug: "markers" },
+      { name: "Refills & Ink", slug: "refills-ink" },
+    ],
+  },
+  {
+    slug: "notebooks-journals",
+    name: "Notebooks & Journals",
+    accent: "#F97066",
+    subcategories: [
+      { name: "Dotted / Bullet", slug: "dotted-bullet" },
+      { name: "Ruled Notebooks", slug: "ruled-notebooks" },
+      { name: "Planners & Diaries", slug: "planners-diaries" },
+      { name: "Hardcover Journals", slug: "hardcover-journals" },
+      { name: "Pocket Notebooks", slug: "pocket-notebooks" },
+    ],
+  },
+  {
+    slug: "art-craft",
+    name: "Art & Craft",
+    accent: "#A78BFA",
+    subcategories: [
+      { name: "Sketchbooks", slug: "sketchbooks" },
+      { name: "Watercolors", slug: "watercolors" },
+      { name: "Brush Pens", slug: "brush-pens" },
+      { name: "Craft Paper", slug: "craft-paper" },
+      { name: "Kids' Art", slug: "kids-art" },
+    ],
+  },
+  {
+    slug: "paper-pads",
+    name: "Paper & Pads",
+    accent: "#FDE68A",
+    subcategories: [
+      { name: "Sticky Notes", slug: "sticky-notes" },
+      { name: "Notepads", slug: "notepads" },
+      { name: "Loose Leaf", slug: "loose-leaf" },
+      { name: "Index Cards", slug: "index-cards" },
+      { name: "Printing Paper", slug: "printing-paper" },
+    ],
+  },
+  {
+    slug: "office-essentials",
+    name: "Office Essentials",
+    accent: "#12B76A",
+    subcategories: [
+      { name: "Staplers & Clips", slug: "staplers-clips" },
+      { name: "Desk Folders", slug: "desk-folders" },
+      { name: "Calculators", slug: "calculators" },
+      { name: "Correction Tape", slug: "correction-tape" },
+    ],
+  },
+  {
+    slug: "school-supplies",
+    name: "School Supplies",
+    accent: "#38BDF8",
+    subcategories: [
+      { name: "Geometry Boxes", slug: "geometry-boxes" },
+      { name: "Pencil Cases", slug: "pencil-cases" },
+      { name: "Rulers & Erasers", slug: "rulers-erasers" },
+      { name: "Color Pencils", slug: "color-pencils" },
+    ],
+  },
+  {
+    slug: "desk-organization",
+    name: "Desk Organization",
+    accent: "#FB7185",
+    subcategories: [
+      { name: "Pen Stands", slug: "pen-stands" },
+      { name: "Document Trays", slug: "document-trays" },
+      { name: "Cable Tidies", slug: "cable-tidies" },
+      { name: "Desk Mats", slug: "desk-mats" },
+    ],
+  },
+  {
+    slug: "gift-sets",
+    name: "Gift Sets",
+    accent: "#F59E0B",
+    subcategories: [
+      { name: "Study Kits", slug: "study-kits" },
+      { name: "Executive Pen Sets", slug: "executive-pens" },
+      { name: "Journal Hampers", slug: "journal-hampers" },
+      { name: "Calligraphy Kits", slug: "calligraphy-kits" },
+    ],
+  },
+];
+
+export const CATEGORY_ACCENT_MAP: Record<string, string> = {
+  "pens-writing": "#4F46E5",
+  "notebooks-journals": "#F97066",
+  "art-craft": "#A78BFA",
+  "paper-pads": "#FDE68A",
+  "office-essentials": "#12B76A",
+  "school-supplies": "#38BDF8",
+  "desk-organization": "#FB7185",
+  "gift-sets": "#F59E0B",
+};
+
 export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, className }) => {
   const menuRef = useRef<HTMLDivElement>(null);
-  const { categoriesTree, isLoading } = useCategoryTree();
+  const { data: dbCategories = [] } = useCategories();
 
-  // Close on outside click
+  // Close on outside click or Escape key
   useEffect(() => {
     if (!isOpen) return;
 
@@ -43,138 +154,141 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ isOpen, onClose, className }
 
   if (!isOpen) return null;
 
-  // Use live categories if available; fallback to preview categories if empty (Tier 2 fallback)
-  const displayCategories = categoriesTree.length > 0 ? categoriesTree : (DEFAULT_CATEGORIES as any);
+  // Merge database categories with PRD §6.1 stationery categories
+  const categoriesToDisplay: StationeryCategoryNav[] = STATIONERY_CATEGORIES.map((statCat) => {
+    const dbCat = dbCategories.find(
+      (c) => c.slug === statCat.slug || c.name.toLowerCase() === statCat.name.toLowerCase()
+    );
+    return {
+      ...statCat,
+      name: dbCat?.name || statCat.name,
+      slug: dbCat?.slug || statCat.slug,
+      accent: CATEGORY_ACCENT_MAP[statCat.slug] || statCat.accent,
+    };
+  });
+
+  // Split into 4 main columns for the first 4, and next 4
+  const primaryCols = categoriesToDisplay.slice(0, 4);
+  const secondaryCols = categoriesToDisplay.slice(4, 8);
 
   return (
     <div
       ref={menuRef}
       role="region"
-      aria-label="Category Navigation Mega Menu"
+      aria-label="Stationery Category Navigation"
       className={cn(
-        "absolute left-1/2 top-full mt-1.5 w-[800px] xl:w-[860px] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200/80 bg-white/98 backdrop-blur-xl shadow-2xl shadow-slate-900/10 z-50 overflow-hidden",
+        "absolute left-0 top-full mt-2 w-[900px] xl:w-[960px] max-w-[calc(100vw-4rem)] rounded-[var(--radius-card,16px)] border border-[var(--color-border,#E8E6DD)] bg-white/98 backdrop-blur-xl shadow-[var(--shadow-card)] z-50 overflow-hidden",
         "before:absolute before:-top-3 before:left-0 before:right-0 before:h-3 before:content-['']",
-        "animate-megamenu-enter",
+        "animate-in fade-in zoom-in-95 duration-150",
         className
       )}
     >
       {/* Top Header Bar */}
-      <div className="flex items-center justify-between border-b border-slate-100 bg-[var(--color-bg-secondary)]/70 px-6 py-3">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
-          <Layers className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-          <span>Shop by Medical & Wellness Category</span>
+      <div className="flex items-center justify-between border-b border-[var(--color-border,#E8E6DD)] bg-[var(--color-paper,#FAF9F5)] px-6 py-2.5">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary,#5C5C75)]">
+          <Sparkles className="h-3.5 w-3.5 text-[var(--color-primary,#4F46E5)]" />
+          <span>Shop Stationery by Category</span>
         </div>
         <Link
           to="/products"
           onClick={onClose}
-          className="group inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] transition"
+          className="group inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-primary,#4F46E5)] hover:text-[var(--color-primary-dark,#3730A3)] transition"
         >
-          <span>View All Products</span>
-          <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+          <span>All Products ({dbCategories.length > 0 ? "8 Collections" : "Catalog"})</span>
+          <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform motion-reduce:group-hover:translate-x-0" />
         </Link>
       </div>
 
-      {/* Categories 2-Column Grid */}
-      <div className="p-6">
-        {isLoading && categoriesTree.length === 0 ? (
-          <div className="flex h-48 items-center justify-center gap-2 text-sm text-[var(--color-text-muted)]">
-            <Loader2 className="h-5 w-5 animate-spin text-[var(--color-primary)]" />
-            <span>Loading categories...</span>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-4">
-            {displayCategories.map((category: any) => (
-              <div
-                key={category.id}
-                className="group relative flex gap-4 rounded-[var(--radius-card)] border border-transparent p-3 transition-all duration-200 hover:border-slate-200/70 hover:bg-[var(--color-bg-secondary)]/90 hover:shadow-xs"
+      {/* Main Grid: 4 columns + right Promo Card (PRD §6.1 & §7.2) */}
+      <div className="grid grid-cols-12 gap-6 p-6">
+        {/* Category Columns (8 or 9 cols total) */}
+        <div className="col-span-8 xl:col-span-9 grid grid-cols-4 gap-4">
+          {primaryCols.map((cat) => (
+            <div key={cat.slug} className="flex flex-col space-y-2">
+              <Link
+                to={`/category/${cat.slug}`}
+                onClick={onClose}
+                className="group flex items-center gap-1.5 font-heading text-sm font-semibold text-[var(--color-text,#1B1B33)] hover:text-[var(--color-primary,#4F46E5)] transition focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]"
               >
-                {/* Category Thumbnail Image */}
-                <Link
-                  to={`/category/${category.slug}`}
-                  onClick={onClose}
-                  className="relative h-20 w-20 shrink-0 overflow-hidden rounded-[var(--radius-button)] bg-[var(--color-bg-secondary)] shadow-inner"
-                >
-                  <ImageWithFallback
-                    src={category.image_url || undefined}
-                    alt={category.name}
-                    aspectRatio="square"
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-bg-dark)]/40 via-transparent to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
-                </Link>
-
-                {/* Category Details & Sub-Links */}
-                <div className="flex flex-1 flex-col justify-between min-w-0">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <Link
-                        to={`/category/${category.slug}`}
-                        onClick={onClose}
-                        className="font-heading text-sm font-bold text-[var(--color-text-primary)] transition hover:text-[var(--color-primary)] truncate"
-                      >
-                        {category.name}
-                      </Link>
-                      {category.product_count !== undefined && category.product_count > 0 && (
-                        <span className="shrink-0 rounded-[var(--radius-badge)] bg-[var(--color-bg-tertiary)] px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                          {category.product_count}
-                        </span>
-                      )}
-                    </div>
-
-                    {category.description && (
-                      <p className="mt-0.5 text-xs text-[var(--color-text-secondary)] line-clamp-1 leading-relaxed">
-                        {category.description}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Sub-Category Links */}
-                  {category.children && category.children.length > 0 ? (
-                    <div className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1 text-xs text-slate-600">
-                      {category.children.slice(0, 3).map((child: any) => (
-                        <Link
-                          key={child.id}
-                          to={`/category/${child.slug}`}
-                          onClick={onClose}
-                          className="hover:text-[var(--color-primary)] transition flex items-center gap-0.5 text-[11px] font-medium"
-                        >
-                          <ChevronRight className="h-2.5 w-2.5 text-[var(--color-text-muted)]" />
-                          <span>{child.name}</span>
-                        </Link>
-                      ))}
-                    </div>
-                  ) : (
+                <span
+                  className="h-2 w-2 rounded-full shrink-0 transition-transform group-hover:scale-125 motion-reduce:group-hover:scale-100"
+                  style={{ backgroundColor: cat.accent }}
+                  aria-hidden="true"
+                />
+                <span className="truncate">{cat.name}</span>
+              </Link>
+              <ul className="space-y-1.5 pl-3.5 border-l border-[var(--color-border,#E8E6DD)]">
+                {cat.subcategories.map((sub) => (
+                  <li key={sub.slug}>
                     <Link
-                      to={`/category/${category.slug}`}
+                      to={`/category/${cat.slug}?sub=${sub.slug}`}
                       onClick={onClose}
-                      className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)]"
+                      className="block text-xs text-[var(--color-text-secondary,#5C5C75)] hover:text-[var(--color-primary,#4F46E5)] transition truncate focus:outline-none focus-visible:underline"
                     >
-                      <span>Explore items</span>
-                      <ChevronRight className="h-3 w-3" />
+                      {sub.name}
                     </Link>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
 
-      {/* Featured Banner at Bottom */}
-      <div className="border-t border-slate-100 bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-dark)] px-6 py-3 text-white">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-semibold">
-            <Sparkles className="h-4 w-4 text-[var(--color-accent)] animate-pulse" />
-            <span>Discover our newest spine & orthopedic innovations with clinical 30-day trials.</span>
+          {/* Second Row of 4 Columns */}
+          {secondaryCols.map((cat) => (
+            <div key={cat.slug} className="flex flex-col space-y-2 pt-3 border-t border-[var(--color-border,#E8E6DD)]">
+              <Link
+                to={`/category/${cat.slug}`}
+                onClick={onClose}
+                className="group flex items-center gap-1.5 font-heading text-sm font-semibold text-[var(--color-text,#1B1B33)] hover:text-[var(--color-primary,#4F46E5)] transition focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]"
+              >
+                <span
+                  className="h-2 w-2 rounded-full shrink-0 transition-transform group-hover:scale-125 motion-reduce:group-hover:scale-100"
+                  style={{ backgroundColor: cat.accent }}
+                  aria-hidden="true"
+                />
+                <span className="truncate">{cat.name}</span>
+              </Link>
+              <ul className="space-y-1.5 pl-3.5 border-l border-[var(--color-border,#E8E6DD)]">
+                {cat.subcategories.map((sub) => (
+                  <li key={sub.slug}>
+                    <Link
+                      to={`/category/${cat.slug}?sub=${sub.slug}`}
+                      onClick={onClose}
+                      className="block text-xs text-[var(--color-text-secondary,#5C5C75)] hover:text-[var(--color-primary,#4F46E5)] transition truncate focus:outline-none focus-visible:underline"
+                    >
+                      {sub.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        {/* Right Promo Card Slot (PRD §6.1) */}
+        <div className="col-span-4 xl:col-span-3 flex flex-col justify-between rounded-[var(--radius-card,16px)] border border-[var(--color-border,#E8E6DD)] bg-[var(--color-paper,#FAF9F5)] p-4 relative washi shadow-xs">
+          <div>
+            <div className="inline-block px-2.5 py-0.5 rounded-full bg-[var(--color-accent,#FDE047)] text-[var(--color-text,#1B1B33)] text-[10px] font-bold uppercase tracking-wider mb-2">
+              Featured Bundle
+            </div>
+            <h3 className="font-heading text-base font-bold text-[var(--color-text,#1B1B33)] leading-snug">
+              Study Kits from ₹499
+            </h3>
+            <p className="text-xs text-[var(--color-text-secondary,#5C5C75)] mt-1 leading-relaxed">
+              Dotted journal, pastel highlighters & smooth gel pens bundle.
+            </p>
           </div>
-          <Link
-            to="/products?sort=newest"
-            onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur-xs transition hover:bg-white hover:text-[var(--color-primary-dark)]"
-          >
-            <span>New Arrivals</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+
+          <div className="pt-4">
+            <Link
+              to="/products?tag=bundle"
+              onClick={onClose}
+              className="inline-flex items-center justify-center w-full rounded-[var(--radius-button,10px)] bg-[var(--color-primary,#4F46E5)] px-3 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[var(--color-primary-hover,#4338CA)] transition active:scale-98 motion-reduce:active:scale-100"
+            >
+              <span>Explore Study Kits</span>
+              <ChevronRight className="h-3.5 w-3.5 ml-1" />
+            </Link>
+          </div>
         </div>
       </div>
     </div>

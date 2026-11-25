@@ -174,6 +174,8 @@ export const router = createBrowserRouter([
       // Auth Routes within Storefront Frame
       { path: "login", element: withSuspense(AuthPage) },
       { path: "register", element: withSuspense(AuthPage) },
+      { path: "auth/login", element: <Navigate to="/login" replace /> },
+      { path: "auth/register", element: <Navigate to="/register" replace /> },
       { path: "verify-otp", element: withSuspense(AuthPage) },
       { path: "complete-profile", element: withSuspense(AuthPage) },
       { path: "link-phone", element: withSuspense(AuthPage) },

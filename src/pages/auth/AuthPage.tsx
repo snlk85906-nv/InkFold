@@ -61,10 +61,16 @@ export function AuthPage({ initialStep }: AuthPageProps) {
     if (isAuthInitializing) return;
     if (initialStep) {
       setStep(initialStep);
+    } else if (location.pathname === "/link-phone") {
+      setStep("linking_phone");
+    } else if (location.pathname === "/verify-otp") {
+      setStep("verifying_otp");
+    } else if (location.pathname === "/complete-profile") {
+      setStep("completing_profile");
     } else if (step === "idle") {
       setStep("choosing");
     }
-  }, [initialStep, step, setStep, isAuthInitializing]);
+  }, [initialStep, step, setStep, isAuthInitializing, location.pathname]);
 
   // If already authenticated with verified phone, redirect to target immediately
   useEffect(() => {
@@ -124,13 +130,18 @@ export function AuthPage({ initialStep }: AuthPageProps) {
   };
 
   // Determine current active step
-  const currentStep = initialStep || step;
+  const currentStep =
+    initialStep ||
+    (location.pathname === "/link-phone" ? "linking_phone" : null) ||
+    (location.pathname === "/verify-otp" ? "verifying_otp" : null) ||
+    (location.pathname === "/complete-profile" ? "completing_profile" : null) ||
+    (step !== "idle" ? step : "choosing");
 
   if (isAuthInitializing) {
     return (
-      <div className="min-h-[85vh] bg-gradient-to-b from-slate-50 via-slate-50/50 to-white flex items-center justify-center px-3 sm:px-6 lg:px-8 py-4 sm:py-12">
+      <div className="min-h-[85vh] bg-graph-paper bg-[var(--color-bg-secondary)] flex items-center justify-center px-3 sm:px-6 lg:px-8 py-4 sm:py-12">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-9 w-9 animate-spin rounded-full border-4 border-emerald-500/20 border-t-emerald-600" />
+          <div className="h-9 w-9 animate-spin rounded-full border-4 border-[var(--color-primary)]/20 border-t-[var(--color-primary)]" />
           <span className="text-xs font-semibold text-slate-500">Verifying session...</span>
         </div>
       </div>
@@ -138,7 +149,7 @@ export function AuthPage({ initialStep }: AuthPageProps) {
   }
 
   return (
-    <div className="min-h-[85vh] bg-gradient-to-b from-slate-50 via-slate-50/50 to-white flex items-center justify-center px-3 sm:px-6 lg:px-8 py-4 sm:py-12">
+    <div className="min-h-[85vh] bg-graph-paper bg-[var(--color-bg-secondary)] flex items-center justify-center px-3 sm:px-6 lg:px-8 py-4 sm:py-12">
       <SEOHead
         title={
           currentStep === "linking_phone" || currentStep === "linking_otp"
@@ -149,7 +160,7 @@ export function AuthPage({ initialStep }: AuthPageProps) {
             ? "Verify OTP"
             : "Sign In or Register"
         }
-        description="Fast & secure mobile OTP authentication for your CervicalPro account and orders."
+        description="Fast & secure mobile OTP authentication for your account and stationery orders."
         canonicalPath="/login"
         noIndex={true}
       />

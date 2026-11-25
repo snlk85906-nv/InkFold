@@ -6,6 +6,8 @@ export interface SectionHeaderProps extends Omit<React.HTMLAttributes<HTMLDivEle
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   label?: string;
+  eyebrow?: string;
+  ruled?: boolean;
   align?: 'left' | 'center' | 'right';
   viewAllLink?: {
     href: string;
@@ -22,6 +24,8 @@ export const SectionHeader = React.forwardRef<HTMLDivElement, SectionHeaderProps
       title,
       subtitle,
       label,
+      eyebrow,
+      ruled = false,
       align = 'center',
       viewAllLink,
       className,
@@ -32,6 +36,7 @@ export const SectionHeader = React.forwardRef<HTMLDivElement, SectionHeaderProps
     },
     ref
   ) => {
+    const displayLabel = eyebrow || label;
     const isLeft = align === 'left';
     const isRight = align === 'right';
     const isCenter = align === 'center';
@@ -50,30 +55,34 @@ export const SectionHeader = React.forwardRef<HTMLDivElement, SectionHeaderProps
         {...props}
       >
         <div className={cn(viewAllLink && 'flex-1')}>
-          {label && (
+          {displayLabel && (
             <span
               className={cn(
-                'inline-flex items-center px-3 py-1 mb-2.5 sm:mb-3 text-xs sm:text-sm font-semibold text-[var(--color-primary,#00b67a)] bg-emerald-50 rounded-full border border-emerald-100/80',
+                'block font-hand text-lg sm:text-xl text-[var(--color-primary,#4F46E5)] mb-1 tracking-wide',
                 labelClassName
               )}
             >
-              {label}
+              {displayLabel}
             </span>
           )}
 
           <h2
             className={cn(
-              'font-heading text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-slate-900 leading-tight',
+              'block font-heading text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-[var(--color-text,#1B1B33)] leading-tight',
               titleClassName
             )}
           >
-            {title}
+            {ruled ? (
+              <span className="inline-block ruled-heading">{title}</span>
+            ) : (
+              title
+            )}
           </h2>
 
           {subtitle && (
             <p
               className={cn(
-                'text-sm sm:text-base md:text-lg text-slate-600 mt-2 sm:mt-3 max-w-2xl leading-relaxed',
+                'text-sm sm:text-base md:text-lg text-[var(--color-text-secondary,#5C5C75)] mt-2 sm:mt-3 max-w-2xl leading-relaxed',
                 isCenter && 'mx-auto',
                 subtitleClassName
               )}
@@ -86,10 +95,10 @@ export const SectionHeader = React.forwardRef<HTMLDivElement, SectionHeaderProps
         {viewAllLink && (
           <a
             href={viewAllLink.href}
-            className="inline-flex items-center gap-1 text-sm sm:text-base font-semibold text-[var(--color-primary,#00b67a)] hover:text-[var(--color-primary-dark,#008a5c)] transition-colors group mt-2 md:mt-0 shrink-0"
+            className="inline-flex items-center gap-1 text-sm sm:text-base font-semibold text-[var(--color-primary,#4F46E5)] hover:text-[var(--color-primary-dark,#3730A3)] transition-colors group mt-2 md:mt-0 shrink-0"
           >
-            <span>{viewAllLink.text || 'View All'}</span>
-            <ChevronRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+            <span>{viewAllLink.text || 'View all →'}</span>
+            <ChevronRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0" />
           </a>
         )}
       </div>

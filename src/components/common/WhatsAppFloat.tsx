@@ -39,7 +39,7 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
   const pulseAnimation = config?.pulse_animation !== false;
   const tooltipText =
     config?.tooltip_text ||
-    "Got neck pain questions? Chat directly with our clinic specialists on WhatsApp!";
+    "Got questions about stationery? Chat directly with our desk specialists on WhatsApp!";
   const scrollThresholdPercent = config?.show_after_scroll_percent ?? 0;
 
   // Track scroll percentage

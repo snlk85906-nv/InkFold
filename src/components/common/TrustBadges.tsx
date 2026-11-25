@@ -54,18 +54,18 @@ const DEFAULT_ITEMS = [
   },
   {
     icon: "shield-check",
-    title: "Physician Approved",
-    subtitle: "100% certified orthopedic grade",
+    title: "Archival Grade Quality",
+    subtitle: "100% acid-free & bleed-tested",
   },
   {
     icon: "rotate-ccw",
-    title: "30-Day Risk-Free Trial",
-    subtitle: "Hassle-free money-back guarantee",
+    title: "7-Day Return Guarantee",
+    subtitle: "Hassle-free stationery exchange",
   },
   {
     icon: "headphones",
-    title: "24/7 Clinic Support",
-    subtitle: "Direct assistance via WhatsApp & phone",
+    title: "Dedicated Desk Support",
+    subtitle: "Direct assistance via WhatsApp & email",
   },
 ];
 

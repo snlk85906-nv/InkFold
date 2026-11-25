@@ -49,10 +49,10 @@ export function AuthErrorScreen({
 
       <div className="mt-6 pt-4 border-t border-slate-100">
         <a
-          href="https://wa.me/919876543210?text=Hi%2C%20I%20am%20having%20trouble%20logging%20in%20to%20CervicalPro"
+          href="https://wa.me/919876543210?text=Hi%2C%20I%20am%20having%20trouble%20logging%20in"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] hover:underline"
         >
           <MessageCircle className="h-3.5 w-3.5" />
           <span>Need help? Chat with Support on WhatsApp</span>

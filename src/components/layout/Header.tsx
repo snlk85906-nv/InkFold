@@ -7,8 +7,10 @@ import {
   ShoppingBag,
   User,
   Heart,
+  Layers,
+  Sparkles,
 } from "lucide-react";
-import { MegaMenu } from "./MegaMenu";
+import { MegaMenu, STATIONERY_CATEGORIES } from "./MegaMenu";
 import { MobileDrawerMenu } from "./MobileDrawerMenu";
 import { SearchBar } from "./SearchBar";
 import { useCart } from "@/context/CartContext";
@@ -63,7 +65,7 @@ export const Header: React.FC = () => {
   // Scroll listener to toggle sticky shrink & transparent-on-hero transition
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      setIsScrolled(window.scrollY > 8);
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -276,7 +278,7 @@ export const Header: React.FC = () => {
               <div
                 role="region"
                 aria-label={`${item.label} Mega Menu`}
-                className="absolute left-1/2 top-full mt-1.5 w-[800px] xl:w-[860px] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200/80 bg-white/98 backdrop-blur-xl shadow-2xl z-50 overflow-hidden before:absolute before:-top-3 before:left-0 before:right-0 before:h-3 before:content-[''] animate-megamenu-enter"
+                className="absolute left-0 top-full mt-1.5 w-[800px] xl:w-[860px] max-w-[calc(100vw-4rem)] rounded-2xl border border-slate-200/80 bg-white/98 backdrop-blur-xl shadow-2xl z-50 overflow-hidden before:absolute before:-top-3 before:left-0 before:right-0 before:h-3 before:content-[''] animate-megamenu-enter"
               >
                 <div className="flex items-center justify-between border-b border-[var(--color-border-light)] bg-[var(--color-bg-secondary)]/70 px-6 py-3">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
@@ -376,27 +378,27 @@ export const Header: React.FC = () => {
         <SearchBar onExpandedChange={setIsSearchExpanded} placeholder={searchPlaceholder} />
       )}
 
-      {/* Wishlist Action Icon */}
+      {/* Wishlist Action Icon (Desktop/Tablet only) */}
       {showWishlist && (
         <Link
           to="/account"
           title="Wishlist"
           aria-label="Wishlist"
           className={cn(
-            "flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full transition-colors",
+            "hidden sm:flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full transition-colors",
             isTransparent
               ? "text-white/90 hover:bg-white/10 hover:text-white"
-              : "text-slate-700 hover:bg-[var(--color-bg-tertiary)] hover:text-[var(--color-primary)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              : "text-[var(--color-text,#1B1B33)] hover:bg-[var(--color-paper,#FAF9F5)] hover:text-[var(--color-primary,#4F46E5)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]"
           )}
         >
-          <Heart className="h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5" />
+          <Heart className="h-5 w-5" />
         </Link>
       )}
 
-      {/* User / Account Icon or Google Profile Picture (Gated by isAuthInitializing to prevent FOUC) */}
+      {/* User / Account Icon */}
       {isAuthInitializing ? (
         <div
-          className="h-8 w-8 xs:h-9 xs:w-9 rounded-full bg-slate-200/60 animate-pulse shrink-0"
+          className="h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-slate-200/60 animate-pulse shrink-0"
           aria-hidden="true"
         />
       ) : isAuthenticated ? (
@@ -404,15 +406,15 @@ export const Header: React.FC = () => {
           to="/account"
           title={`Account: ${displayName}`}
           className={cn(
-            "group relative flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full transition-colors",
+            "group relative flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full transition-colors",
             isTransparent
               ? "text-white/90 hover:bg-white/10 hover:text-white"
-              : "text-slate-700 hover:bg-[var(--color-bg-tertiary)] hover:text-[var(--color-primary)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              : "text-[var(--color-text,#1B1B33)] hover:bg-[var(--color-paper,#FAF9F5)] hover:text-[var(--color-primary,#4F46E5)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]"
           )}
           aria-label="My Account"
         >
           {avatarUrl ? (
-            <div className="relative h-7 w-7 xs:h-8 xs:w-8 shrink-0">
+            <div className="relative h-7 w-7 sm:h-8 sm:w-8 shrink-0">
               <img
                 src={avatarUrl}
                 alt={displayName}
@@ -424,15 +426,15 @@ export const Header: React.FC = () => {
                   if (fallback) (fallback as HTMLElement).classList.remove("hidden");
                 }}
               />
-              <div className="header-avatar-fallback hidden absolute inset-0 flex items-center justify-center rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary-dark)] font-bold text-[11px]">
+              <div className="header-avatar-fallback hidden absolute inset-0 flex items-center justify-center rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary-dark)] font-bold text-[10px] sm:text-[11px]">
                 {getUserInitials(displayName)}
               </div>
               <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-[var(--color-primary)] ring-2 ring-white" />
             </div>
           ) : (
             <div className="relative">
-              <User className={cn("h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5", isTransparent ? "text-white" : "text-[var(--color-primary)]")} />
-              <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-[var(--color-primary)] ring-2 ring-white" />
+              <User className={cn("h-4.5 w-4.5 sm:h-5 sm:w-5", isTransparent ? "text-white" : "text-[var(--color-text,#1B1B33)]")} />
+              <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[var(--color-primary)] ring-2 ring-white" />
             </div>
           )}
         </Link>
@@ -441,10 +443,10 @@ export const Header: React.FC = () => {
           <Link
             to="/login"
             className={cn(
-              "hidden sm:inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition whitespace-nowrap focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]",
+              "hidden md:inline-flex items-center gap-1 rounded-[var(--radius-button,10px)] px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]",
               isTransparent
                 ? "text-white hover:bg-white/15"
-                : "text-slate-700 hover:bg-[var(--color-bg-tertiary)] hover:text-slate-900"
+                : "text-[var(--color-text,#1B1B33)] hover:bg-[var(--color-paper,#FAF9F5)] hover:text-[var(--color-primary,#4F46E5)] border border-[var(--color-border,#E8E6DD)]"
             )}
           >
             <User className="h-3.5 w-3.5" />
@@ -454,13 +456,13 @@ export const Header: React.FC = () => {
             to="/login"
             aria-label="Sign In to your account"
             className={cn(
-              "sm:hidden flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]",
+              "md:hidden flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]",
               isTransparent
                 ? "text-white hover:bg-white/10"
-                : "text-slate-600 hover:bg-[var(--color-bg-tertiary)]"
+                : "text-[var(--color-text,#1B1B33)] hover:bg-[var(--color-paper,#FAF9F5)]"
             )}
           >
-            <User className="h-4 w-4" />
+            <User className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
           </Link>
         </div>
       )}
@@ -471,15 +473,15 @@ export const Header: React.FC = () => {
         onClick={openCart}
         aria-label={`Shopping Cart with ${itemCount} items`}
         className={cn(
-          "relative flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full transition-colors cursor-pointer",
+          "relative flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full transition-colors cursor-pointer",
           isTransparent
             ? "text-white/90 hover:bg-white/10 hover:text-white"
-            : "text-slate-700 hover:bg-[var(--color-bg-tertiary)] hover:text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+            : "text-[var(--color-text,#1B1B33)] hover:bg-[var(--color-paper,#FAF9F5)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]"
         )}
       >
-        <ShoppingBag className="h-4 w-4 xs:h-4.5 xs:w-4.5 sm:h-5 sm:w-5" />
+        <ShoppingBag className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
         {showCartCount && itemCount > 0 && (
-          <span className="absolute top-0.5 right-0.5 sm:top-0 sm:right-0 flex h-3.5 min-w-3.5 sm:h-4 sm:min-w-4 items-center justify-center rounded-[var(--radius-badge)] bg-[var(--color-primary)] px-0.5 sm:px-1 text-[8px] sm:text-[10px] font-black text-white shadow-xs animate-in zoom-in-50 duration-150">
+          <span className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-[var(--radius-pill,999px)] bg-[var(--color-primary,#4F46E5)] px-1 text-[9px] sm:text-[10px] font-bold text-white shadow-xs animate-in zoom-in-50 duration-150">
             {itemCount > 99 ? "99+" : itemCount}
           </span>
         )}
@@ -539,164 +541,119 @@ export const Header: React.FC = () => {
           isSticky ? "sticky top-0 z-50" : "z-40",
           isTransparent
             ? "bg-transparent border-b border-transparent text-white"
-            : "border-b border-[var(--color-border-light)]/90 bg-white/95 backdrop-blur-md text-[var(--color-text-primary)]",
+            : "border-b border-[var(--color-border,#E8E6DD)] bg-white/95 backdrop-blur-md text-[var(--color-text,#1B1B33)]",
           isScrolled
-            ? "py-2 shadow-sm"
-            : layout === "minimal"
-            ? "py-2 shadow-2xs"
-            : "py-3.5 shadow-2xs"
+            ? "py-2 shadow-[var(--shadow-card)]"
+            : "py-3 shadow-xs"
         )}
       >
-        {/* ─── 1. STANDARD LAYOUT ─── */}
-        {layout === "standard" && (
-          <div className="container-custom px-2 xs:px-3 sm:px-4 md:px-6 flex items-center justify-between gap-1 sm:gap-4">
-            {/* LEFT: Mobile Menu Toggle & Brand Logo */}
-            <div className="flex items-center gap-1 xs:gap-2 sm:gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsMobileMenuOpen(true)}
-                aria-label="Open mobile navigation menu"
-                className={cn(
-                  "lg:hidden flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-lg xs:rounded-xl transition-colors",
-                  isTransparent
-                    ? "text-white hover:bg-white/10"
-                    : "text-slate-700 hover:bg-[var(--color-bg-tertiary)] hover:text-slate-900"
-                )}
-              >
-                <Menu className="h-4 w-4 xs:h-5 xs:w-5" />
-              </button>
-
-              <Link
-                to="/"
-                className="shrink-0 group hover:opacity-95 transition-opacity"
-                aria-label="Home"
-              >
-                <BrandLogo variant={isTransparent ? "white" : "full"} />
-              </Link>
-            </div>
-
-            {/* CENTER: Main Desktop Navigation */}
-            <nav
-              aria-label="Main Navigation"
-              className="relative hidden lg:flex items-center gap-1 xl:gap-2 text-sm font-semibold"
+        {/* ─── 1. TOP ROW: LOGO → PILL SEARCH → ACTIONS (PRD §7.2) ─── */}
+        <div className="container-custom px-2 xs:px-3 sm:px-4 md:px-6 flex items-center justify-between gap-1 sm:gap-4">
+          {/* LEFT: Mobile Menu Toggle & Brand Logo */}
+          <div className="flex items-center gap-1 sm:gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Open mobile navigation menu"
+              className={cn(
+                "lg:hidden flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg sm:rounded-xl transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]",
+                isTransparent
+                  ? "text-white hover:bg-white/10"
+                  : "text-[var(--color-text,#1B1B33)] hover:bg-[var(--color-paper,#FAF9F5)]"
+              )}
             >
-              {!isSearchExpanded &&
-                (isNavLoading && !navConfig ? (
-                  <div className="flex items-center gap-2">
-                    <div className="h-7 w-16 bg-slate-200/70 rounded-lg animate-pulse" />
-                    <div className="h-7 w-20 bg-slate-200/70 rounded-lg animate-pulse" />
-                    <div className="h-7 w-24 bg-slate-200/70 rounded-lg animate-pulse" />
-                    <div className="h-7 w-16 bg-slate-200/70 rounded-lg animate-pulse" />
-                  </div>
-                ) : (
-                  mainNavItems.map(renderNavItem)
-                ))}
-            </nav>
+              <Menu className="h-5 w-5" />
+            </button>
 
-            {/* RIGHT: Actions */}
-            <div className="flex items-center gap-0.5 xs:gap-1 sm:gap-2 shrink-0">
-              {renderActions()}
-            </div>
+            <Link
+              to="/"
+              className="shrink-0 group hover:opacity-95 transition-opacity focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)] rounded-lg p-0.5"
+              aria-label="Home"
+            >
+              <BrandLogo variant={isTransparent ? "white" : "full"} />
+            </Link>
           </div>
-        )}
 
-        {/* ─── 2. CENTERED LAYOUT (LOGO CENTERED, NAV BELOW) ─── */}
-        {layout === "centered" && (
-          <div className="container-custom px-2 xs:px-3 sm:px-4 md:px-6">
-            {/* Top Row: Utilities, Center Logo, Actions */}
-            <div className="flex items-center justify-between gap-2 sm:gap-4 pb-2">
-              <div className="flex items-center gap-2 shrink-0 flex-1 lg:flex-initial">
+          {/* RIGHT: Actions (Search trigger, Account, Cart) */}
+          <div className="flex items-center gap-0.5 xs:gap-1 sm:gap-2 shrink-0">
+            {renderActions()}
+          </div>
+        </div>
+
+        {/* ─── 2. CATEGORY NAV ROW WITH MEGA MENU (PRD §6.1 & §7.2) ─── */}
+        <div
+          className={cn(
+            "hidden lg:block border-t border-[var(--color-border,#E8E6DD)] transition-all duration-300 ease-in-out overflow-visible",
+            isScrolled
+              ? "max-h-0 opacity-0 pointer-events-none py-0 border-t-0"
+              : "max-h-16 opacity-100 mt-2.5 pt-2 pb-0.5"
+          )}
+        >
+          <div className="container-custom px-4 flex items-center justify-between">
+            <div className="flex items-center gap-1.5 xl:gap-2">
+              {/* MegaMenu Trigger */}
+              <div
+                className="relative"
+                onMouseEnter={() => handleMenuMouseEnter("all-categories")}
+                onMouseLeave={handleMenuMouseLeave}
+              >
                 <button
                   type="button"
-                  onClick={() => setIsMobileMenuOpen(true)}
-                  aria-label="Open mobile navigation menu"
+                  onClick={() =>
+                    setActiveMenuId((prev) => (prev === "all-categories" ? null : "all-categories"))
+                  }
+                  aria-expanded={activeMenuId === "all-categories"}
+                  aria-haspopup="true"
                   className={cn(
-                    "lg:hidden flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-lg transition-colors",
-                    isTransparent ? "text-white hover:bg-white/10" : "text-slate-700 hover:bg-[var(--color-bg-tertiary)]"
+                    "flex items-center gap-1.5 rounded-[var(--radius-button,10px)] px-3 py-1.5 text-xs font-bold transition whitespace-nowrap cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]",
+                    activeMenuId === "all-categories"
+                      ? "bg-[var(--color-primary,#4F46E5)] text-white shadow-xs"
+                      : "bg-[var(--color-paper,#FAF9F5)] text-[var(--color-text,#1B1B33)] hover:bg-[var(--color-primary-light,#EEF2FF)] hover:text-[var(--color-primary,#4F46E5)] border border-[var(--color-border,#E8E6DD)]"
                   )}
                 >
-                  <Menu className="h-4 w-4 xs:h-5 xs:w-5" />
+                  <Layers className="h-3.5 w-3.5" />
+                  <span>All Categories</span>
+                  <ChevronDown
+                    className={cn(
+                      "h-3 w-3 transition-transform duration-200",
+                      activeMenuId === "all-categories" && "rotate-180"
+                    )}
+                  />
                 </button>
 
-                <div className="hidden lg:block w-48">
-                  {showSearch && (
-                    <SearchBar onExpandedChange={setIsSearchExpanded} placeholder={searchPlaceholder} />
-                  )}
-                </div>
+                <MegaMenu
+                  isOpen={activeMenuId === "all-categories"}
+                  onClose={() => setActiveMenuId(null)}
+                />
               </div>
 
-              {/* Centered Logo */}
-              <div className="flex justify-center flex-1 shrink-0 py-0.5">
+              {/* Direct Stationery Category Links with Accent Dots */}
+              {STATIONERY_CATEGORIES.map((cat) => (
                 <Link
-                  to="/"
-                  className="shrink-0 group hover:opacity-95 transition-opacity"
-                  aria-label="Home"
+                  key={cat.slug}
+                  to={`/category/${cat.slug}`}
+                  className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-[var(--color-text,#1B1B33)] hover:text-[var(--color-primary,#4F46E5)] hover:bg-[var(--color-paper,#FAF9F5)] transition whitespace-nowrap focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]"
                 >
-                  <BrandLogo variant={isTransparent ? "white" : "full"} />
+                  <span
+                    className="h-1.5 w-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: cat.accent }}
+                    aria-hidden="true"
+                  />
+                  <span>{cat.name}</span>
                 </Link>
-              </div>
-
-              {/* Right Actions */}
-              <div className="flex items-center justify-end gap-0.5 xs:gap-1 sm:gap-2 shrink-0 flex-1 lg:flex-initial">
-                <div className="lg:hidden">
-                  {showSearch && (
-                    <SearchBar onExpandedChange={setIsSearchExpanded} placeholder={searchPlaceholder} />
-                  )}
-                </div>
-                {renderActions({ hideSearch: true })}
-              </div>
+              ))}
             </div>
 
-            {/* Bottom Row (Desktop): Centered Nav Items */}
-            <nav
-              aria-label="Main Navigation"
-              className="relative hidden lg:flex items-center justify-center gap-1 xl:gap-2 text-sm font-semibold pt-2 border-t border-slate-100/70"
+            {/* Right Bestsellers Quick Link */}
+            <Link
+              to="/products?sort=best_selling"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[var(--color-primary,#4F46E5)] hover:underline whitespace-nowrap ml-2"
             >
-              {mainNavItems.map(renderNavItem)}
-            </nav>
+              <span>Bestsellers</span>
+              <Sparkles className="h-3.5 w-3.5 text-[var(--color-accent,#FDE047)]" />
+            </Link>
           </div>
-        )}
-
-        {/* ─── 3. MINIMAL LAYOUT (SIMPLIFIED & COMPACT) ─── */}
-        {layout === "minimal" && (
-          <div className="container-custom px-2 xs:px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 sm:gap-4">
-            {/* Left: Mobile Toggle & Logo */}
-            <div className="flex items-center gap-1 xs:gap-2 sm:gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsMobileMenuOpen(true)}
-                aria-label="Open mobile navigation menu"
-                className={cn(
-                  "lg:hidden flex h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-lg transition-colors",
-                  isTransparent ? "text-white hover:bg-white/10" : "text-slate-700 hover:bg-[var(--color-bg-tertiary)]"
-                )}
-              >
-                <Menu className="h-4 w-4 xs:h-5 xs:w-5" />
-              </button>
-
-              <Link
-                to="/"
-                className="shrink-0 group hover:opacity-95 transition-opacity"
-                aria-label="Home"
-              >
-                <BrandLogo variant={isTransparent ? "white" : "full"} />
-              </Link>
-            </div>
-
-            {/* Center: Simplified Nav */}
-            <nav
-              aria-label="Main Navigation"
-              className="relative hidden lg:flex items-center gap-1 text-sm font-semibold"
-            >
-              {!isSearchExpanded && mainNavItems.slice(0, 4).map(renderNavItem)}
-            </nav>
-
-            {/* Right: Actions */}
-            <div className="flex items-center gap-0.5 xs:gap-1 sm:gap-2 shrink-0">
-              {renderActions()}
-            </div>
-          </div>
-        )}
+        </div>
       </header>
 
       {/* Mobile Drawer Menu Slide-Over */}

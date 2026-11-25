@@ -39,6 +39,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getUserInitials } from "@/lib/avatar";
 import { BrandLogo } from "@/components/common/BrandLogo";
+import { STATIONERY_CATEGORIES, CATEGORY_ACCENT_MAP } from "./MegaMenu";
 
 interface MobileDrawerMenuProps {
   isOpen: boolean;
@@ -257,7 +258,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                         className="border-none divide-none"
                       >
                         <AccordionItem value="categories-accordion" className="border-none py-0">
-                          <AccordionTrigger className="flex items-center justify-between rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary)] transition-colors cursor-pointer group">
+                          <AccordionTrigger className="flex items-center justify-between rounded-xl px-3 py-2.5 min-h-[44px] text-xs sm:text-sm font-bold text-slate-800 hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary)] transition-colors cursor-pointer group focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]">
                             <div className="flex items-center gap-2.5">
                               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--color-primary-light)] text-[var(--color-primary)] transition-transform duration-200 group-hover:scale-105">
                                 {renderNavIcon(item.id, "h-3.5 w-3.5")}
@@ -266,65 +267,87 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                             </div>
                           </AccordionTrigger>
                           <AccordionContent className="pt-1 pb-1.5 pl-6 pr-2">
-                            <div className="space-y-0.5 border-l-2 border-[var(--color-primary-100,#ccefe1)] pl-3">
+                            <div className="space-y-1 border-l-2 border-[var(--color-border,#E8E6DD)] pl-3">
                               {categoriesTree.length > 0 ? (
-                                categoriesTree.map((cat) => (
-                                  <div key={cat.id} className="space-y-0.5 py-0.5">
+                                categoriesTree.map((cat) => {
+                                  const accent = CATEGORY_ACCENT_MAP[cat.slug] || "var(--color-primary)";
+                                  return (
+                                    <div key={cat.id} className="space-y-0.5 py-0.5">
+                                      <Link
+                                        to={`/category/${cat.slug}`}
+                                        onClick={onClose}
+                                        className="flex items-center justify-between rounded-lg px-2 py-1.5 min-h-[38px] text-xs font-semibold text-slate-700 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/50 transition-colors"
+                                      >
+                                        <div className="flex items-center gap-2 min-w-0">
+                                          <span
+                                            className="h-2 w-2 rounded-full shrink-0"
+                                            style={{ backgroundColor: accent }}
+                                            aria-hidden="true"
+                                          />
+                                          <span className="truncate">{cat.name}</span>
+                                        </div>
+                                        {cat.product_count !== undefined && cat.product_count > 0 && (
+                                          <span className="rounded-full bg-[var(--color-bg-tertiary,#F3F2EC)] px-1.5 py-0.5 text-[10px] text-slate-500 font-bold shrink-0 ml-2">
+                                            {cat.product_count}
+                                          </span>
+                                        )}
+                                      </Link>
+
+                                      {/* Subcategories */}
+                                      {cat.children && cat.children.length > 0 && (
+                                        <div className="pl-4 space-y-0.5">
+                                          {cat.children.map((child) => (
+                                            <Link
+                                              key={child.id}
+                                              to={`/category/${child.slug}`}
+                                              onClick={onClose}
+                                              className="flex items-center gap-1.5 rounded-md px-2 py-1 min-h-[34px] text-[11px] font-medium text-slate-500 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/40 transition-colors"
+                                            >
+                                              <ChevronRight className="h-2.5 w-2.5 text-slate-400 shrink-0" />
+                                              <span className="truncate">{child.name}</span>
+                                            </Link>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })
+                              ) : (
+                                STATIONERY_CATEGORIES.map((cat) => (
+                                  <div key={cat.slug} className="space-y-0.5 py-0.5">
                                     <Link
                                       to={`/category/${cat.slug}`}
                                       onClick={onClose}
-                                      className="flex items-center justify-between rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/50 transition-colors"
+                                      className="flex items-center justify-between rounded-lg px-2 py-1.5 min-h-[38px] text-xs font-semibold text-slate-700 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/50 transition-colors"
                                     >
-                                      <span className="truncate">{cat.name}</span>
-                                      {cat.product_count !== undefined && cat.product_count > 0 && (
-                                        <span className="rounded-full bg-[var(--color-bg-tertiary)] px-1.5 py-0.5 text-[10px] text-slate-500 font-bold shrink-0 ml-2">
-                                          {cat.product_count}
-                                        </span>
-                                      )}
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        <span
+                                          className="h-2 w-2 rounded-full shrink-0"
+                                          style={{ backgroundColor: cat.accent }}
+                                          aria-hidden="true"
+                                        />
+                                        <span className="truncate">{cat.name}</span>
+                                      </div>
                                     </Link>
 
                                     {/* Subcategories */}
-                                    {cat.children && cat.children.length > 0 && (
-                                      <div className="pl-2 space-y-0.5">
-                                        {cat.children.map((child) => (
+                                    {cat.subcategories && cat.subcategories.length > 0 && (
+                                      <div className="pl-4 space-y-0.5">
+                                        {cat.subcategories.map((sub) => (
                                           <Link
-                                            key={child.id}
-                                            to={`/category/${child.slug}`}
+                                            key={sub.slug}
+                                            to={`/category/${cat.slug}?type=${sub.slug}`}
                                             onClick={onClose}
-                                            className="flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-medium text-slate-500 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/40 transition-colors"
+                                            className="flex items-center gap-1.5 rounded-md px-2 py-1 min-h-[34px] text-[11px] font-medium text-slate-500 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/40 transition-colors"
                                           >
                                             <ChevronRight className="h-2.5 w-2.5 text-slate-400 shrink-0" />
-                                            <span className="truncate">{child.name}</span>
+                                            <span className="truncate">{sub.name}</span>
                                           </Link>
                                         ))}
                                       </div>
                                     )}
                                   </div>
                                 ))
-                              ) : (
-                                <div className="space-y-1 py-0.5">
-                                  <Link
-                                    to="/category/cervical-devices"
-                                    onClick={onClose}
-                                    className="block rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/50 transition-colors"
-                                  >
-                                    Cervical Devices
-                                  </Link>
-                                  <Link
-                                    to="/category/posture-correctors"
-                                    onClick={onClose}
-                                    className="block rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/50 transition-colors"
-                                  >
-                                    Posture Correctors
-                                  </Link>
-                                  <Link
-                                    to="/category/massage-tools"
-                                    onClick={onClose}
-                                    className="block rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/50 transition-colors"
-                                  >
-                                    Massage & Recovery
-                                  </Link>
-                                </div>
                               )}
                             </div>
                           </AccordionContent>
@@ -340,7 +363,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                     <div key={item.id} className="pt-0.5 pb-0.5">
                       <Accordion type="single" className="border-none divide-none">
                         <AccordionItem value={`nav-${item.id}`} className="border-none py-0">
-                          <AccordionTrigger className="flex items-center justify-between rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary)] transition-colors cursor-pointer group">
+                          <AccordionTrigger className="flex items-center justify-between rounded-xl px-3 py-2.5 min-h-[44px] text-xs sm:text-sm font-bold text-slate-800 hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary)] transition-colors cursor-pointer group focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]">
                             <div className="flex items-center gap-2.5">
                               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--color-primary-light)] text-[var(--color-primary)] transition-transform duration-200 group-hover:scale-105">
                                 {renderNavIcon(item.id, "h-3.5 w-3.5")}
@@ -408,7 +431,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                     key={item.id}
                     {...(linkProps as any)}
                     onClick={onClose}
-                    className="flex items-center justify-between rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary)] transition-colors group"
+                    className="flex items-center justify-between rounded-xl px-3 py-2.5 min-h-[44px] text-xs sm:text-sm font-bold text-slate-800 hover:bg-[var(--color-primary-light)] hover:text-[var(--color-primary)] transition-colors group focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]"
                   >
                     <div className="flex items-center gap-2.5">
                       <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--color-primary-light)] text-[var(--color-primary)] transition-transform duration-200 group-hover:scale-105">
@@ -580,7 +603,7 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
                 </a>
               </div>
               <span className="text-[10px] text-slate-400 font-semibold">
-                {storeInfo?.store_name || "CervicalPro"} v2.0
+                {storeInfo?.store_name || "Inkfold"}
               </span>
             </div>
           </div>

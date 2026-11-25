@@ -83,7 +83,8 @@ export interface AuthContextType extends AuthState {
   resetPassword: (email: string) => Promise<{ error: Error | null }>;
   updatePassword: (newPassword: string) => Promise<{ error: Error | null }>;
   updateProfile: (updates: Partial<Omit<Profile, "id">>) => Promise<{ error: Error | null }>;
-  refreshProfile: () => Promise<void>;
+  refreshProfile?: () => Promise<void>;
+  setAuthSession: (session: Session) => Promise<void>;
 }
 
 /**

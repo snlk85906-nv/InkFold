@@ -188,8 +188,8 @@ export function AllProductsPage() {
     <div className="min-h-screen bg-[var(--color-bg-secondary)]/50 pb-16 sm:pb-24">
       {/* SEO Head */}
       <SEOHead
-        title="All Products"
-        description="Browse our complete range of physician-recommended cervical traction devices, posture correctors, memory foam pillows, and deep tissue recovery tools."
+        title="All Stationery & Desk Essentials"
+        description="Explore our curated collection of 160 GSM dotted journals, Japanese archival gel pens, brass desk accessories, and creative art supplies."
         canonicalPath="/products"
       />
 
@@ -205,15 +205,15 @@ export function AllProductsPage() {
           <div className="mt-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <div className="flex items-center gap-3 sm:gap-3.5">
-                <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-primary)]/15 text-[var(--color-primary-dark)] shadow-2xs">
+                <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-primary-light,#EEF2FF)] text-[var(--color-primary,#4F46E5)] shadow-2xs">
                   <Package className="h-5 w-5" />
                 </div>
-                <h1 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-[var(--color-text-primary)] tracking-tight leading-tight">
-                  All Orthopedic Products
+                <h1 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-[var(--color-text,#1B1B33)] tracking-tight leading-tight">
+                  All Stationery Essentials
                 </h1>
               </div>
-              <p className="mt-1 text-sm sm:text-base text-slate-600 max-w-2xl font-normal">
-                Physician-engineered cervical decompression, posture correction, and spinal recovery essentials.
+              <p className="mt-1 text-sm sm:text-base text-[var(--color-text-secondary,#5C5C75)] max-w-2xl font-normal">
+                Thoughtful tools for minds that write, plan, organize, and sketch.
               </p>
             </div>
             <div className="text-xs font-semibold text-[var(--color-text-secondary)]">

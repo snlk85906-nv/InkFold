@@ -31,13 +31,14 @@ export interface FilterSidebarProps {
 const COMMON_TAGS = [
   { id: "bestseller", label: "Best Seller" },
   { id: "new", label: "New Arrival" },
-  { id: "traction", label: "Cervical Traction" },
-  { id: "posture", label: "Posture Aid" },
-  { id: "massage", label: "Deep Massage" },
-  { id: "lumbar", label: "Lumbar Support" },
-  { id: "ergonomic", label: "Ergonomic Office" },
-  { id: "sleep", label: "Sleep Recovery" },
-  { id: "doctor-choice", label: "Doctor's Choice" },
+  { id: "160gsm", label: "160 GSM Bamboo" },
+  { id: "dotted", label: "Dot Grid" },
+  { id: "ruled", label: "Lined / Ruled" },
+  { id: "pastel", label: "Pastel Palette" },
+  { id: "archival", label: "Archival Ink" },
+  { id: "brass", label: "Solid Brass" },
+  { id: "gift-set", label: "Gift Hampers" },
+  { id: "waterproof", label: "Waterproof" },
 ];
 
 const RATING_OPTIONS = [
@@ -47,10 +48,10 @@ const RATING_OPTIONS = [
 ];
 
 const PRICE_PRESETS = [
-  { label: "Under ₹1,000", min: 0, max: 1000 },
-  { label: "₹1,000 - ₹2,000", min: 1000, max: 2000 },
-  { label: "₹2,000 - ₹3,500", min: 2000, max: 3500 },
-  { label: "Above ₹3,500", min: 3500, max: undefined },
+  { label: "Under ₹99", min: 0, max: 99 },
+  { label: "Under ₹199", min: 0, max: 199 },
+  { label: "Under ₹499", min: 0, max: 499 },
+  { label: "Above ₹500", min: 500, max: undefined },
 ];
 
 export const FilterSidebar: React.FC<FilterSidebarProps> = ({

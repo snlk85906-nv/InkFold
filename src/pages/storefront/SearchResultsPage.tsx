@@ -33,16 +33,18 @@ import { cn } from "@/lib/utils";
 import type { ProductFilterState, ProductSortOption } from "@/types/product";
 
 // ============================================================================
-// POPULAR SEARCH SUGGESTIONS & CATEGORY PILLS
+// POPULAR SEARCH SUGGESTIONS & CATEGORY PILLS (PRD §8.2)
 // ============================================================================
 
 const SUGGESTED_SEARCH_TERMS = [
-  "Cervical Traction",
-  "Neck Pillow",
-  "Posture Corrector",
-  "Massage Gun",
-  "Lumbar Support",
-  "Decompression",
+  "Dotted Journal",
+  "Gel Pens",
+  "160 GSM",
+  "Washi Tape",
+  "Desk Organizer",
+  "Brush Pens",
+  "Sticky Notes",
+  "Brass Pen",
 ];
 
 // ============================================================================
@@ -234,8 +236,8 @@ export function SearchResultsPage() {
     : "Search Products";
 
   const metaDescription = query
-    ? `Browse results for "${query}" across NETRAVA's physician-engineered cervical stretchers, posture correctors, and recovery essentials.`
-    : "Search NETRAVA's medical-grade wellness and lifestyle tech collection.";
+    ? `Browse results for "${query}" across our premium stationery, journals, fine pens, and desk essentials.`
+    : "Search our collection of 160 GSM notebooks, gel pens, and desk accessories.";
 
   return (
     <div className="min-h-screen bg-[var(--color-bg-secondary)]/50 pb-16 sm:pb-24">
@@ -283,12 +285,12 @@ export function SearchResultsPage() {
               <p className="mt-1 text-sm sm:text-base text-slate-600 font-normal">
                 {query ? (
                   isLoading ? (
-                    "Searching our medical-grade orthopedic catalog..."
+                    "Searching our stationery catalog..."
                   ) : (
                     `Found ${totalCount} ${totalCount === 1 ? "product" : "products"} matching your query.`
                   )
                 ) : (
-                  "Enter a keyword or condition above to discover targeted orthopedic decompression and recovery tools."
+                  "Enter a keyword or product category above to discover notebooks, writing pens, and desk companions."
                 )}
               </p>
             </div>
@@ -468,12 +470,12 @@ export function SearchResultsPage() {
                 </span>
               </div>
 
-              {/* Header Titles */}
-              <h2 className="mt-6 font-heading text-2xl sm:text-3xl font-extrabold text-[var(--color-text-primary)] tracking-tight">
-                {query ? `No products found for "${query}"` : "No matching products found"}
+              {/* Header Titles (PRD §8.2) */}
+              <h2 className="mt-6 font-heading text-2xl sm:text-3xl font-extrabold text-[var(--color-text,#1B1B33)] tracking-tight">
+                {query ? `Nothing here yet for "${query}"` : "Nothing here yet"}
               </h2>
-              <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-lg mx-auto">
-                We couldn&apos;t find any products matching your specific search query or active filter settings.
+              <p className="mt-2 text-sm sm:text-base text-[var(--color-text-secondary,#5C5C75)] max-w-lg mx-auto">
+                We couldn&apos;t find any stationery matching your search. Try searching for &ldquo;notebooks&rdquo; or &ldquo;gel pens&rdquo;.
               </p>
 
               {/* Suggestions Box */}
@@ -485,11 +487,11 @@ export function SearchResultsPage() {
                 <ul className="space-y-2 text-xs sm:text-sm text-slate-600">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="h-4 w-4 text-[var(--color-primary)] shrink-0 mt-0.5" />
-                    <span>Check your spelling or try different keywords.</span>
+                    <span>Check your spelling or try a single keyword.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="h-4 w-4 text-[var(--color-primary)] shrink-0 mt-0.5" />
-                    <span>Try broader, more general terms (e.g., &ldquo;pillow&rdquo;, &ldquo;traction&rdquo;, &ldquo;posture&rdquo;, &ldquo;massage&rdquo;).</span>
+                    <span>Try broader categories (e.g., &ldquo;notebooks&rdquo;, &ldquo;gel pens&rdquo;, &ldquo;washi tape&rdquo;, &ldquo;sketchbook&rdquo;).</span>
                   </li>
                   {activeFiltersCount > 0 && (
                     <li className="flex items-start gap-2">
@@ -500,10 +502,10 @@ export function SearchResultsPage() {
                 </ul>
               </div>
 
-              {/* Popular Searches Pills */}
+              {/* Popular Searches Pills (PRD §8.2) */}
               <div className="mt-8">
                 <span className="block text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-3">
-                  Popular Orthopedic Searches
+                  Popular Stationery Searches
                 </span>
                 <div className="flex flex-wrap items-center justify-center gap-2 max-w-2xl mx-auto">
                   {SUGGESTED_SEARCH_TERMS.map((term) => (
@@ -533,11 +535,11 @@ export function SearchResultsPage() {
                   {(categories.length > 0
                     ? categories
                     : [
-                        { id: "1", name: "Cervical Devices", slug: "cervical-devices" },
-                        { id: "2", name: "Posture Correctors", slug: "posture-correctors" },
-                        { id: "3", name: "Massage & Recovery", slug: "massage-tools" },
-                        { id: "4", name: "Lumbar Support", slug: "lumbar-support" },
-                        { id: "5", name: "Ergonomic Pillows", slug: "ergonomic-pillows" },
+                        { id: "1", name: "Notebooks & Journals", slug: "notebooks" },
+                        { id: "2", name: "Pens & Writing", slug: "pens" },
+                        { id: "3", name: "Art & Craft", slug: "art" },
+                        { id: "4", name: "Paper & Notes", slug: "paper" },
+                        { id: "5", name: "Desk Accessories", slug: "desk-accessories" },
                       ]
                   ).map((cat) => (
                     <Link

@@ -13,3 +13,4 @@ export * from './Tooltip';
 export * from './Container';
 export * from './SectionHeader';
 export * from './SkeletonLoader';
+export * from './Chip';

@@ -3,10 +3,24 @@ import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  variant?: 'default' | 'success' | 'warning' | 'error' | 'info' | 'primary' | 'secondary' | 'outline';
+  variant?:
+    | 'default'
+    | 'success'
+    | 'warning'
+    | 'error'
+    | 'info'
+    | 'primary'
+    | 'secondary'
+    | 'outline'
+    | 'new'
+    | 'sale'
+    | 'bestseller'
+    | 'bundle'
+    | 'stock';
   size?: 'sm' | 'md';
   icon?: React.ReactNode;
   dot?: boolean;
+  sticker?: boolean;
   removable?: boolean;
   onRemove?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   children: React.ReactNode;
@@ -19,6 +33,7 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
       size = 'sm',
       icon,
       dot = false,
+      sticker = false,
       removable = false,
       onRemove,
       children,
@@ -27,38 +42,70 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
     },
     ref
   ) => {
+    // Determine if this badge is inherently a sticker variant
+    const isStickerVariant =
+      sticker ||
+      variant === 'new' ||
+      variant === 'sale' ||
+      variant === 'bestseller' ||
+      variant === 'bundle' ||
+      variant === 'stock';
+
     const variantStyles: Record<string, { badge: string; dot: string }> = {
+      // ─── Stationery Sticker Variants (PRD §4.4, §4.7 & §9) ─────
+      bestseller: {
+        badge: 'bg-[var(--color-accent,#FDE047)] text-[var(--color-text,#1B1B33)] border-2 border-[var(--color-text,#1B1B33)] font-bold shadow-[var(--shadow-sticker)]',
+        dot: 'bg-[var(--color-text,#1B1B33)]',
+      },
+      new: {
+        badge: 'bg-[#E0F2FE] text-[var(--color-text,#1B1B33)] border-2 border-[var(--color-text,#1B1B33)] font-bold shadow-[var(--shadow-sticker)]',
+        dot: 'bg-[#0284C7]',
+      },
+      sale: {
+        badge: 'bg-[var(--color-sale,#E11D48)] text-white border-2 border-[var(--color-text,#1B1B33)] font-bold shadow-[var(--shadow-sticker)]',
+        dot: 'bg-white',
+      },
+      bundle: {
+        badge: 'bg-[#EDE9FE] text-[var(--color-text,#1B1B33)] border-2 border-[var(--color-text,#1B1B33)] font-bold shadow-[var(--shadow-sticker)]',
+        dot: 'bg-[#7C3AED]',
+      },
+      stock: {
+        badge: 'bg-[var(--color-paper,#FAF9F5)] text-[var(--color-success,#12805C)] border-2 border-[var(--color-text,#1B1B33)] font-bold shadow-[var(--shadow-sticker)]',
+        dot: 'bg-[var(--color-success,#12805C)]',
+      },
+
+      // ─── Standard Badge Variants ──────────────────────────────
       default: {
-        badge: 'bg-slate-100 text-slate-700 border-slate-200/80 hover:bg-slate-200/80',
-        dot: 'bg-slate-500',
+        badge: 'bg-[var(--color-surface-muted,#F3F2EC)] text-[var(--color-text,#1B1B33)] border-[var(--color-border-strong,#CFCBBE)] hover:bg-[#EAE8DF]',
+        dot: 'bg-[var(--color-text-secondary,#5C5C75)]',
       },
       primary: {
-        badge: 'bg-[var(--color-primary)]/10 text-[var(--color-primary-dark)] border-[var(--color-primary)]/20 hover:bg-[var(--color-primary)]/15',
-        dot: 'bg-[var(--color-primary)]',
+        badge: 'bg-[var(--color-primary-light,#EEF2FF)] text-[var(--color-primary-dark,#3730A3)] border-[var(--color-primary)]/20 hover:bg-[var(--color-primary-light)]/80',
+        dot: 'bg-[var(--color-primary,#4F46E5)]',
       },
       secondary: {
-        badge: 'bg-slate-800 text-slate-100 border-slate-700 hover:bg-slate-900',
+        badge: 'bg-[var(--color-dark,#1B1B33)] text-white border-[var(--color-dark,#1B1B33)]',
         dot: 'bg-slate-400',
       },
       success: {
-        badge: 'bg-[var(--color-success)]/10 text-emerald-700 border-[var(--color-success)]/20 hover:bg-[var(--color-success)]/15',
-        dot: 'bg-[var(--color-success)]',
+        badge: 'bg-[#ECFDF5] text-[var(--color-success,#12805C)] border-[#A7F3D0]',
+        dot: 'bg-[var(--color-success,#12805C)]',
       },
       warning: {
-        badge: 'bg-amber-50 text-amber-800 border-amber-200/80 hover:bg-amber-100/80',
+        badge: 'bg-amber-50 text-amber-900 border-amber-300',
         dot: 'bg-amber-500',
       },
       error: {
-        badge: 'bg-red-50 text-red-700 border-red-200/80 hover:bg-red-100/80',
-        dot: 'bg-red-500',
+        badge: 'bg-rose-50 text-[var(--color-sale,#E11D48)] border-rose-200',
+        dot: 'bg-[var(--color-sale,#E11D48)]',
       },
       info: {
-        badge: 'bg-blue-50 text-blue-700 border-blue-200/80 hover:bg-blue-100/80',
-        dot: 'bg-blue-500',
+        badge: 'bg-sky-50 text-sky-900 border-sky-200',
+        dot: 'bg-sky-500',
       },
       outline: {
-        badge: 'bg-transparent text-slate-700 border-slate-300 hover:bg-slate-50',
-        dot: 'bg-slate-400',
+        badge: 'bg-transparent text-[var(--color-text,#1B1B33)] border-[var(--color-border-strong,#CFCBBE)] hover:bg-[var(--color-surface-muted,#F3F2EC)]',
+        dot: 'bg-[var(--color-text-secondary,#5C5C75)]',
       },
     };
 
@@ -73,7 +120,8 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
       <span
         ref={ref}
         className={cn(
-          'inline-flex items-center rounded-[var(--radius-badge)] border transition-colors select-none leading-none',
+          'inline-flex items-center rounded-[var(--radius-pill,999px)] border transition-colors select-none leading-none',
+          isStickerVariant && 'rotate-[-2deg] motion-reduce:rotate-0 tracking-tight',
           selectedVariant.badge,
           sizeStyles[size],
           className

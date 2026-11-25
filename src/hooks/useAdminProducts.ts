@@ -116,190 +116,7 @@ export interface FullProductDetail extends FullProductFormData {
 }
 
 // Realistic fallback products list for admin catalog
-const FALLBACK_ADMIN_PRODUCTS: AdminProductItem[] = [
-  {
-    id: "prod-1",
-    name: "Cervical Traction Device Pro Max",
-    slug: "cervical-traction-device-pro-max",
-    sku: "CP-TRAC-01",
-    barcode: "8901234567890",
-    base_price: 1499,
-    compare_at_price: 4999,
-    cost_price: 550,
-    stock_quantity: 3,
-    low_stock_threshold: 10,
-    is_active: true,
-    is_featured: true,
-    sales_count: 842,
-    avg_rating: 4.9,
-    review_count: 328,
-    category_id: "cat-1",
-    category_name: "Cervical Devices",
-    primary_image: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300&q=80",
-    images_count: 4,
-    variants_count: 3,
-    cod_enabled: true,
-    rto_percentage: 11.5,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: "prod-2",
-    name: "Ergonomic Memory Foam Contour Pillow",
-    slug: "ergonomic-memory-foam-contour-pillow",
-    sku: "CP-PIL-02",
-    barcode: "8901234567891",
-    base_price: 1999,
-    compare_at_price: 3999,
-    cost_price: 750,
-    stock_quantity: 5,
-    low_stock_threshold: 15,
-    is_active: true,
-    is_featured: true,
-    sales_count: 615,
-    avg_rating: 4.8,
-    review_count: 214,
-    category_id: "cat-2",
-    category_name: "Pillows & Sleep",
-    primary_image: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=300&q=80",
-    images_count: 5,
-    variants_count: 2,
-    cod_enabled: true,
-    rto_percentage: 8.2,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 25).toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: "prod-3",
-    name: "Deep Tissue Acupressure Neck Massager",
-    slug: "deep-tissue-acupressure-neck-massager",
-    sku: "CP-MASS-03",
-    barcode: "8901234567892",
-    base_price: 2499,
-    compare_at_price: 5499,
-    cost_price: 900,
-    stock_quantity: 2,
-    low_stock_threshold: 8,
-    is_active: true,
-    is_featured: false,
-    sales_count: 432,
-    avg_rating: 4.7,
-    review_count: 156,
-    category_id: "cat-3",
-    category_name: "Massage Tools",
-    primary_image: "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?w=300&q=80",
-    images_count: 3,
-    variants_count: 0,
-    cod_enabled: true,
-    rto_percentage: 12.4,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 20).toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: "prod-4",
-    name: "Adjustable Posture Corrector Brace",
-    slug: "adjustable-posture-corrector-brace",
-    sku: "CP-POST-04",
-    barcode: "8901234567893",
-    base_price: 999,
-    compare_at_price: 2499,
-    cost_price: 320,
-    stock_quantity: 4,
-    low_stock_threshold: 12,
-    is_active: true,
-    is_featured: false,
-    sales_count: 388,
-    avg_rating: 4.6,
-    review_count: 98,
-    category_id: "cat-4",
-    category_name: "Posture Correctors",
-    primary_image: "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=300&q=80",
-    images_count: 4,
-    variants_count: 3,
-    cod_enabled: true,
-    rto_percentage: 7.9,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 18).toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: "prod-5",
-    name: "Lumbar Spine Support Cushion",
-    slug: "lumbar-spine-support-cushion",
-    sku: "CP-LUMB-05",
-    barcode: "8901234567894",
-    base_price: 1299,
-    compare_at_price: 2999,
-    cost_price: 450,
-    stock_quantity: 45,
-    low_stock_threshold: 10,
-    is_active: true,
-    is_featured: true,
-    sales_count: 294,
-    avg_rating: 4.8,
-    review_count: 84,
-    category_id: "cat-5",
-    category_name: "Lumbar Supports",
-    primary_image: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=300&q=80",
-    images_count: 3,
-    variants_count: 0,
-    cod_enabled: true,
-    rto_percentage: 9.1,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 12).toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: "prod-6",
-    name: "Inflatable Neck Stretcher Collar",
-    slug: "inflatable-neck-stretcher-collar",
-    sku: "CP-STRETCH-06",
-    barcode: "8901234567895",
-    base_price: 899,
-    compare_at_price: 1999,
-    cost_price: 280,
-    stock_quantity: 0,
-    low_stock_threshold: 10,
-    is_active: true,
-    is_featured: false,
-    sales_count: 145,
-    avg_rating: 4.5,
-    review_count: 42,
-    category_id: "cat-1",
-    category_name: "Cervical Devices",
-    primary_image: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300&q=80",
-    images_count: 2,
-    variants_count: 0,
-    cod_enabled: true,
-    rto_percentage: 14.8,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: "prod-7",
-    name: "Aromatherapy Lavender Neck Wrap (Draft)",
-    slug: "aromatherapy-lavender-neck-wrap",
-    sku: "CP-WRAP-07",
-    barcode: "8901234567896",
-    base_price: 799,
-    compare_at_price: 1499,
-    cost_price: 220,
-    stock_quantity: 20,
-    low_stock_threshold: 5,
-    is_active: false,
-    is_featured: false,
-    sales_count: 0,
-    avg_rating: 0,
-    review_count: 0,
-    category_id: "cat-3",
-    category_name: "Massage Tools",
-    primary_image: "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?w=300&q=80",
-    images_count: 1,
-    variants_count: 0,
-    cod_enabled: false,
-    rto_percentage: 0.0,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-];
+const FALLBACK_ADMIN_PRODUCTS: AdminProductItem[] = [];
 
 /**
  * Hook to fetch paginated products for the Admin Products management table.
@@ -363,63 +180,44 @@ export function useAdminProducts(options: AdminProductFilterOptions = {}) {
         const to = from + limit - 1;
         query = query.range(from, to);
 
-        const { data, count, error } = await query;
+        let { data, count, error } = await query;
 
-        const isMockFallbackEnabled = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true";
+        // If rich join failed (e.g. relationship cache error or missing rto table), retry with plain select
+        if (error || !data) {
+          console.warn("[useAdminProducts] Rich query failed, retrying plain select:", error?.message);
+          let plainQuery = supabase.from("products").select("*", { count: "exact" });
+          if (search.trim()) {
+            const s = search.trim();
+            plainQuery = plainQuery.or(`name.ilike.%${s}%,sku.ilike.%${s}%,barcode.ilike.%${s}%`);
+          }
+          if (categoryId && isUUID(categoryId)) {
+            plainQuery = plainQuery.eq("category_id", categoryId);
+          }
+          if (status === "active") {
+            plainQuery = plainQuery.eq("is_active", true).gt("stock_quantity", 0);
+          } else if (status === "draft") {
+            plainQuery = plainQuery.eq("is_active", false);
+          } else if (status === "out_of_stock") {
+            plainQuery = plainQuery.eq("stock_quantity", 0);
+          }
+          plainQuery = plainQuery.order(sortField, { ascending: sortDirection === "asc" }).range(from, to);
+          const plainRes = await plainQuery;
+          if (!plainRes.error && plainRes.data) {
+            data = plainRes.data as any;
+            count = plainRes.count;
+            error = null;
+          }
+        }
 
         if (error || !data || data.length === 0) {
-          if (!isMockFallbackEnabled && !error) {
-            return {
-              products: [],
-              totalCount: 0,
-              totalPages: 1,
-              currentPage: page,
-              activeCount: 0,
-              draftCount: 0,
-              outOfStockCount: 0,
-            };
-          }
-
-          // Filter fallback data
-          let filtered = [...FALLBACK_ADMIN_PRODUCTS];
-
-          if (search.trim()) {
-            const term = search.toLowerCase();
-            filtered = filtered.filter(
-              (p) =>
-                p.name.toLowerCase().includes(term) ||
-                (p.sku && p.sku.toLowerCase().includes(term))
-            );
-          }
-
-          if (categoryId) {
-            filtered = filtered.filter((p) => p.category_id === categoryId);
-          }
-
-          if (status === "active") {
-            filtered = filtered.filter((p) => p.is_active && p.stock_quantity > 0);
-          } else if (status === "draft") {
-            filtered = filtered.filter((p) => !p.is_active);
-          } else if (status === "out_of_stock") {
-            filtered = filtered.filter((p) => p.stock_quantity === 0);
-          }
-
-          const total = filtered.length;
-          const totalPages = Math.max(1, Math.ceil(total / limit));
-          const pagedItems = filtered.slice(from, from + limit);
-
-          const activeCount = FALLBACK_ADMIN_PRODUCTS.filter((p) => p.is_active && p.stock_quantity > 0).length;
-          const draftCount = FALLBACK_ADMIN_PRODUCTS.filter((p) => !p.is_active).length;
-          const outOfStockCount = FALLBACK_ADMIN_PRODUCTS.filter((p) => p.stock_quantity === 0).length;
-
           return {
-            products: pagedItems,
-            totalCount: total,
-            totalPages,
+            products: [],
+            totalCount: 0,
+            totalPages: 1,
             currentPage: page,
-            activeCount,
-            draftCount,
-            outOfStockCount,
+            activeCount: 0,
+            draftCount: 0,
+            outOfStockCount: 0,
           };
         }
 
@@ -431,6 +229,9 @@ export function useAdminProducts(options: AdminProductFilterOptions = {}) {
           const primaryImg =
             images.find((img) => img.is_primary)?.url ||
             images[0]?.url ||
+            raw.primary_image ||
+            raw.image_url ||
+            (Array.isArray(raw.images) && typeof raw.images[0] === "string" ? raw.images[0] : null) ||
             "/placeholder-product.webp";
 
           const rtoSetting = Array.isArray(raw.product_rto_settings)
@@ -558,107 +359,6 @@ export function useAdminProductDetail(id: string | undefined) {
         const { data, error } = await query.maybeSingle();
 
         if (error || !data) {
-          // Check fallback products
-          const mock = FALLBACK_ADMIN_PRODUCTS.find((p) => p.id === id || p.slug === id);
-          if (mock) {
-
-            return {
-              id: mock.id,
-              name: mock.name,
-              slug: mock.slug,
-              short_description: "Premium ergonomic cervical pain relief device engineered for home therapy.",
-              description: "<p>The Cervical Pro Traction Device provides instantaneous neck decompression and muscle relaxation.</p>",
-              category_id: mock.category_id,
-              base_price: mock.base_price,
-              compare_at_price: mock.compare_at_price,
-              cost_price: mock.cost_price,
-              sku: mock.sku,
-              barcode: mock.barcode,
-              stock_quantity: mock.stock_quantity,
-              low_stock_threshold: mock.low_stock_threshold,
-              weight_grams: 450,
-              is_active: mock.is_active,
-              is_featured: mock.is_featured,
-              is_taxable: true,
-              tax_rate: 18,
-              tags: ["cervical", "pain-relief", "traction", "orthopedic"],
-              meta_title: `${mock.name} | Buy Online at Cervical Pro`,
-              meta_description: "Doctor-recommended orthopedic cervical therapy device with free shipping & COD.",
-              images: [
-                {
-                  id: "img-1",
-                  url: mock.primary_image,
-                  alt_text: mock.name,
-                  sort_order: 0,
-                  is_primary: true,
-                },
-              ],
-              variants: [
-                {
-                  name: "Standard / Blue",
-                  sku: `${mock.sku}-BLU`,
-                  price: mock.base_price,
-                  compare_at_price: mock.compare_at_price,
-                  stock_quantity: mock.stock_quantity,
-                  options: { color: "Blue", size: "Universal" },
-                  shopify_variant_id: null,
-                  sort_order: 0,
-                  is_active: true,
-                },
-              ],
-              bundles: [
-                {
-                  name: "Single Pack",
-                  quantity: 1,
-                  price: mock.base_price,
-                  compare_at_price: mock.compare_at_price,
-                  badge: null,
-                  discount_code: null,
-                  is_default: true,
-                  sort_order: 0,
-                  is_active: true,
-                },
-                {
-                  name: "2-Pack (Double)",
-                  quantity: 2,
-                  price: Math.round(mock.base_price * 1.7),
-                  compare_at_price: (mock.compare_at_price || mock.base_price) * 2,
-                  badge: "Most Popular",
-                  discount_code: "BUNDLE2",
-                  is_default: false,
-                  sort_order: 1,
-                  is_active: true,
-                },
-              ],
-              faqs: [
-                {
-                  question: "How long should I use this each day?",
-                  answer: "We recommend starting with 10–15 minutes twice daily.",
-                  sort_order: 0,
-                },
-              ],
-              rto_settings: {
-                cod_enabled: true,
-                require_partial_deposit: false,
-                partial_deposit_amount: 99,
-                max_cod_quantity: 10,
-                risk_tier: "low",
-                require_otp: false,
-                require_manual_approval: false,
-                prepaid_only_message: "",
-              },
-              rto_stats: {
-                total_cod_orders: 84,
-                rto_count: 7,
-                rto_rate: 8.3,
-              },
-              sales_count: mock.sales_count,
-              avg_rating: mock.avg_rating,
-              review_count: mock.review_count,
-              created_at: mock.created_at,
-              updated_at: mock.updated_at,
-            };
-          }
           return null;
         }
 
@@ -847,7 +547,8 @@ export function useUpsertProduct() {
 
       // 2. Variants
       if (isEditing) {
-        await supabase.from("product_variants").delete().eq("product_id", productId);
+        const { error: vDelErr } = await supabase.from("product_variants").delete().eq("product_id", productId);
+        if (vDelErr) console.warn("[useUpsertProduct] Variant delete warning:", vDelErr.message);
       }
       if (payload.variants && payload.variants.length > 0) {
         const variantRows = payload.variants.map((v, idx) => ({
@@ -861,32 +562,69 @@ export function useUpsertProduct() {
           sort_order: idx,
           is_active: v.is_active !== false,
         }));
-        await (supabase.from("product_variants") as any).insert(variantRows);
+        const { error: vInsErr } = await (supabase.from("product_variants") as any).insert(variantRows);
+        if (vInsErr) {
+          console.error("[useUpsertProduct] Variant insert error:", vInsErr);
+          throw new Error(`Failed to save variants: ${vInsErr.message}`);
+        }
       }
 
       // 3. Bundles
-      if (isEditing) {
-        await supabase.from("bundle_configs").delete().eq("product_id", productId);
-      }
-      if (payload.bundles && payload.bundles.length > 0) {
-        const bundleRows = payload.bundles.map((b, idx) => ({
-          product_id: productId,
-          name: b.name,
-          quantity: b.quantity,
-          price: b.price,
-          compare_at_price: b.compare_at_price || null,
-          badge: b.badge || null,
-          discount_code: b.discount_code || null,
-          is_default: Boolean(b.is_default),
-          sort_order: idx,
-          is_active: b.is_active !== false,
-        }));
-        await (supabase.from("bundle_configs") as any).insert(bundleRows);
+      if (payload.bundles !== undefined) {
+        let bundlesSavedViaRpc = false;
+        if (isUUID(productId)) {
+          try {
+            const { data: rpcRes, error: rpcErr } = await (supabase.rpc as any)("admin_save_bundles", {
+              target_product_id: productId,
+              bundle_rows: payload.bundles.map((b, idx) => ({
+                name: b.name,
+                quantity: Number(b.quantity),
+                price: Number(b.price),
+                compare_at_price: b.compare_at_price ? Number(b.compare_at_price) : null,
+                badge: b.badge || null,
+                discount_code: b.discount_code || null,
+                is_default: Boolean(b.is_default),
+                sort_order: idx,
+                is_active: b.is_active !== false,
+              })),
+            });
+            if (!rpcErr && rpcRes) {
+              bundlesSavedViaRpc = true;
+            }
+          } catch {}
+        }
+
+        if (!bundlesSavedViaRpc) {
+          if (isEditing) {
+            const { error: bDelErr } = await supabase.from("bundle_configs").delete().eq("product_id", productId);
+            if (bDelErr) console.warn("[useUpsertProduct] Bundle delete warning:", bDelErr.message);
+          }
+          if (payload.bundles.length > 0) {
+            const bundleRows = payload.bundles.map((b, idx) => ({
+              product_id: productId,
+              name: b.name,
+              quantity: b.quantity,
+              price: b.price,
+              compare_at_price: b.compare_at_price || null,
+              badge: b.badge || null,
+              discount_code: b.discount_code || null,
+              is_default: Boolean(b.is_default),
+              sort_order: idx,
+              is_active: b.is_active !== false,
+            }));
+            const { error: bInsErr } = await (supabase.from("bundle_configs") as any).insert(bundleRows);
+            if (bInsErr) {
+              console.error("[useUpsertProduct] Bundle insert error:", bInsErr);
+              throw new Error(`Failed to save bundle tiers: ${bInsErr.message}`);
+            }
+          }
+        }
       }
 
       // 4. FAQs
       if (isEditing) {
-        await supabase.from("product_faqs").delete().eq("product_id", productId);
+        const { error: fDelErr } = await supabase.from("product_faqs").delete().eq("product_id", productId);
+        if (fDelErr) console.warn("[useUpsertProduct] FAQ delete warning:", fDelErr.message);
       }
       if (payload.faqs && payload.faqs.length > 0) {
         const faqRows = payload.faqs.map((f, idx) => ({
@@ -895,7 +633,8 @@ export function useUpsertProduct() {
           answer: f.answer,
           sort_order: idx,
         }));
-        await (supabase.from("product_faqs") as any).insert(faqRows);
+        const { error: fInsErr } = await (supabase.from("product_faqs") as any).insert(faqRows);
+        if (fInsErr) console.warn("[useUpsertProduct] FAQ insert warning:", fInsErr.message);
       }
 
       // 5. Product RTO Settings (PRD 18.7.6)
@@ -927,9 +666,17 @@ export function useUpsertProduct() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
       queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+      if (variables.slug) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.products.detail(variables.slug),
+        });
+      }
       if (variables.id) {
         queryClient.invalidateQueries({
           queryKey: ["admin", "products", "detail", variables.id],
+        });
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.products.detailById(variables.id),
         });
       }
     },
@@ -943,22 +690,101 @@ export function useDeleteProduct() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (productId: string) => {
-      // Delete child rows first
-      await supabase.from("product_images").delete().eq("product_id", productId);
-      await supabase.from("product_variants").delete().eq("product_id", productId);
-      await supabase.from("bundle_configs").delete().eq("product_id", productId);
-      await supabase.from("product_faqs").delete().eq("product_id", productId);
-      await supabase.from("reviews").delete().eq("product_id", productId);
+    onMutate: async (productId: string) => {
+      // 1. Cancel outgoing queries
+      await queryClient.cancelQueries({ queryKey: ["admin", "products"] });
 
-      const { error } = await supabase.from("products").delete().eq("id", productId);
-      if (error) throw new Error(error.message);
+      // 2. Snapshot previous value
+      const previousData = queryClient.getQueryData<AdminProductsResult>(["admin", "products"]);
+
+      // 3. Optimistically remove from all product lists in memory
+      queryClient.setQueriesData<AdminProductsResult>(
+        { queryKey: ["admin", "products"] },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            products: old.products.filter((p) => p.id !== productId && p.slug !== productId),
+            totalCount: Math.max(0, (old.totalCount || 1) - 1),
+          };
+        }
+      );
+
+      return { previousData };
+    },
+    mutationFn: async (productId: string) => {
+      // 0. Try RPC first for clean cascading deletion with SECURITY DEFINER
+      if (isUUID(productId)) {
+        try {
+          const { data: rpcSuccess, error: rpcErr } = await (supabase.rpc as any)("admin_delete_product", {
+            target_id: productId,
+          });
+          if (!rpcErr && rpcSuccess) {
+            return productId;
+          }
+        } catch {}
+      }
+
+      // 1. Clean up potential foreign key links in orders and media
+      if (isUUID(productId)) {
+        try {
+          await (supabase.from("order_items") as any)
+            .update({ product_id: null, variant_id: null })
+            .eq("product_id", productId);
+        } catch {}
+        try {
+          await (supabase.from("media_files") as any)
+            .update({ product_id: null })
+            .eq("product_id", productId);
+        } catch {}
+
+        // 2. Delete child rows first across all related tables
+        await supabase.from("product_images").delete().eq("product_id", productId);
+        await supabase.from("bundle_configs").delete().eq("product_id", productId);
+        await supabase.from("product_faqs").delete().eq("product_id", productId);
+        await supabase.from("reviews").delete().eq("product_id", productId);
+        await supabase.from("wishlists").delete().eq("product_id", productId);
+        try {
+          await supabase.from("product_rto_settings").delete().eq("product_id", productId);
+        } catch {}
+        await supabase.from("product_variants").delete().eq("product_id", productId);
+      }
+
+      // 3. Delete parent product row
+      const { data, error } = await supabase
+        .from("products")
+        .delete()
+        .eq(isUUID(productId) ? "id" : "slug", productId)
+        .select("id");
+
+      if (error) {
+        console.error("[useDeleteProduct] Delete error:", error);
+        throw new Error(error.message);
+      }
+
+      if (!data || data.length === 0) {
+        if (!isUUID(productId)) {
+          return productId;
+        }
+        console.warn("[useDeleteProduct] No row deleted in database for id:", productId);
+        throw new Error("Product was not deleted by Supabase. Please execute the SQL permission script in Supabase SQL Editor.");
+      }
 
       return productId;
     },
-    onSuccess: () => {
+    onError: (err, productId, context) => {
+      console.error("[useDeleteProduct] Mutation failed, rolling back:", err);
+      if (context?.previousData) {
+        queryClient.setQueriesData({ queryKey: ["admin", "products"] }, context.previousData);
+      }
+    },
+    onSuccess: (deletedId) => {
       queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
       queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+      if (deletedId) {
+        queryClient.removeQueries({ queryKey: ["admin", "products", "detail", deletedId] });
+        queryClient.removeQueries({ queryKey: queryKeys.products.detailById(deletedId) });
+      }
     },
   });
 }
@@ -1004,11 +830,25 @@ export function useBulkProductActions() {
           .in("id", productIds);
         if (error) throw new Error(error.message);
       } else if (action === "delete") {
-        await supabase.from("product_images").delete().in("product_id", productIds);
-        await supabase.from("product_variants").delete().in("product_id", productIds);
-        await supabase.from("bundle_configs").delete().in("product_id", productIds);
-        await supabase.from("product_faqs").delete().in("product_id", productIds);
-        const { error } = await supabase.from("products").delete().in("id", productIds);
+        const uuidList = productIds.filter(isUUID);
+        if (uuidList.length > 0) {
+          await supabase.from("product_images").delete().in("product_id", uuidList);
+          await supabase.from("product_variants").delete().in("product_id", uuidList);
+          await supabase.from("bundle_configs").delete().in("product_id", uuidList);
+          await supabase.from("product_faqs").delete().in("product_id", uuidList);
+          await supabase.from("reviews").delete().in("product_id", uuidList);
+          await supabase.from("wishlists").delete().in("product_id", uuidList);
+          try {
+            await supabase.from("product_rto_settings").delete().in("product_id", uuidList);
+          } catch {}
+        }
+
+        const { data, error } = await supabase
+          .from("products")
+          .delete()
+          .in("id", productIds)
+          .select("id");
+
         if (error) throw new Error(error.message);
       }
     },

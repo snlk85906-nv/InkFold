@@ -12,9 +12,10 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
       <div
         ref={ref}
         className={cn(
-          'rounded-xl bg-white text-slate-900 shadow-sm transition-all duration-200',
-          bordered && 'border border-slate-200/80',
-          hoverable && 'hover:shadow-md hover:border-slate-300 hover:-translate-y-0.5',
+          'rounded-[var(--radius-card,16px)] bg-[var(--color-bg,#FFFFFF)] text-[var(--color-text,#1B1B33)] shadow-xs transition-all duration-200',
+          bordered && 'border border-[var(--color-border,#E8E6DD)]',
+          hoverable &&
+            'hover:shadow-[var(--shadow-card)] hover:border-[var(--color-border-strong,#CFCBBE)] hover:-translate-y-1 motion-reduce:hover:translate-y-0',
           className
         )}
         {...props}
@@ -37,7 +38,7 @@ export const CardHeader = React.forwardRef<HTMLDivElement, CardHeaderProps>(
         ref={ref}
         className={cn(
           'flex flex-col space-y-1.5 p-5 sm:p-6',
-          bordered && 'border-b border-slate-100',
+          bordered && 'border-b border-[var(--color-border,#E8E6DD)]',
           className
         )}
         {...props}
@@ -58,7 +59,10 @@ export const CardTitle = React.forwardRef<HTMLHeadingElement, CardTitleProps>(
     return (
       <Tag
         ref={ref}
-        className={cn('font-heading text-lg sm:text-xl font-bold leading-none tracking-tight text-slate-900', className)}
+        className={cn(
+          'font-heading text-lg sm:text-xl font-semibold leading-none tracking-tight text-[var(--color-text,#1B1B33)]',
+          className
+        )}
         {...props}
       >
         {children}
@@ -73,7 +77,7 @@ export const CardDescription = React.forwardRef<
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, children, ...props }, ref) => {
   return (
-    <p ref={ref} className={cn('text-sm text-slate-500 leading-relaxed', className)} {...props}>
+    <p ref={ref} className={cn('text-sm text-[var(--color-text-secondary,#5C5C75)] leading-relaxed', className)} {...props}>
       {children}
     </p>
   );
@@ -102,7 +106,7 @@ export const CardFooter = React.forwardRef<HTMLDivElement, CardFooterProps>(
         ref={ref}
         className={cn(
           'flex items-center p-5 sm:p-6 pt-0',
-          bordered && 'border-t border-slate-100 pt-5 sm:pt-6 mt-4',
+          bordered && 'border-t border-[var(--color-border,#E8E6DD)] pt-5 sm:pt-6 mt-4',
           className
         )}
         {...props}

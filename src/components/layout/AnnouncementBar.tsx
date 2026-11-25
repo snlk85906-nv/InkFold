@@ -29,24 +29,61 @@ interface LegacyAnnouncementConfig {
 
 const DEFAULT_ANNOUNCEMENTS: NormalizedAnnouncementItem[] = [
   {
-    id: "sale",
-    text: "🔥 Flash Sale — 50% Off All Products!",
+    id: "shipping",
+    text: "Free shipping over ₹499 ✏️",
     linkText: "Shop Now",
     linkUrl: "/products",
   },
   {
-    id: "shipping",
-    text: "🚚 Free Shipping on Orders Above ₹999",
-    linkText: "Explore Catalog",
-    linkUrl: "/products",
+    id: "cod",
+    text: "COD available across India",
+    linkText: "Learn More",
+    linkUrl: "/shipping-policy",
   },
   {
-    id: "rating",
-    text: "⭐ Rated 4.9/5 by 5000+ Happy Customers",
-    linkText: "See Reviews",
-    linkUrl: "/products",
+    id: "sale",
+    text: "Back-to-School sale: up to 40% off",
+    linkText: "Shop Sale",
+    linkUrl: "/products?sale=true",
   },
 ];
+
+/**
+ * Highlights key terms in stationery announcements with accent yellow text
+ */
+function renderHighlightedText(text: string) {
+  // Check for explicit markdown bold **text**
+  if (text.includes("**")) {
+    const parts = text.split(/(\*\*.*?\*\*)/g);
+    return parts.map((part, idx) => {
+      if (part.startsWith("**") && part.endsWith("**")) {
+        return (
+          <span key={idx} className="text-[var(--color-accent,#FDE047)] font-bold">
+            {part.slice(2, -2)}
+          </span>
+        );
+      }
+      return <span key={idx}>{part}</span>;
+    });
+  }
+
+  // Highlight standard stationery promo keywords (₹499 ✏️, ₹499, COD available, up to 40% off)
+  const regex = /(₹499\s*✏️|₹\d+|COD available|up to 40% off|40% off|Free shipping)/gi;
+  const parts = text.split(regex);
+
+  if (parts.length === 1) return text;
+
+  return parts.map((part, idx) => {
+    if (regex.test(part)) {
+      return (
+        <span key={idx} className="text-[var(--color-accent,#FDE047)] font-bold">
+          {part}
+        </span>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
 
 export const AnnouncementBar: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -150,8 +187,8 @@ export const AnnouncementBar: React.FC = () => {
       });
     }
 
-    // 3. Fallback: Default hardcoded announcements
-    return DEFAULT_ANNOUNCEMENTS;
+    // 3. Fallback: Default hardcoded announcements (Max 3 items per PRD §7.1)
+    return DEFAULT_ANNOUNCEMENTS.slice(0, 3);
   }, [announcementsConfig, legacySettings]);
 
   // Dynamic rotation interval from config (announcements.rotation_interval_ms)
@@ -258,14 +295,17 @@ export const AnnouncementBar: React.FC = () => {
     <div
       role="banner"
       aria-label="Store Announcement"
+      tabIndex={0}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
+      onFocus={() => setIsPaused(true)}
+      onBlur={() => setIsPaused(false)}
       style={containerStyle}
       className={cn(
-        "relative z-40 shadow-xs select-none overflow-hidden transition-colors duration-300",
+        "relative z-40 select-none overflow-hidden transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent,#FDE047)]",
         !containerStyle.background &&
           !containerStyle.backgroundColor &&
-          "bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-dark)] text-white"
+          "bg-[var(--color-dark,#1B1B33)] text-white"
       )}
     >
       <div
@@ -295,12 +335,11 @@ export const AnnouncementBar: React.FC = () => {
             )}
             style={{ fontSize: barStyle?.font_size || undefined }}
           >
-            <span className="truncate">{currentItem.text}</span>
+            <span className="truncate">{renderHighlightedText(currentItem.text)}</span>
             {currentItem.linkUrl && (
               <LinkComponent
                 {...(linkProps as any)}
-                className="hidden sm:inline-flex items-center text-xs font-bold underline underline-offset-3 opacity-90 hover:opacity-100 hover:underline transition shrink-0 ml-1"
-                style={{ color: currentItem.textColor || barStyle?.text_color || undefined }}
+                className="hidden sm:inline-flex items-center text-xs font-bold underline underline-offset-3 opacity-90 hover:opacity-100 hover:underline transition shrink-0 ml-1 text-[var(--color-accent,#FDE047)]"
               >
                 {currentItem.linkText || "Shop Now"}
               </LinkComponent>

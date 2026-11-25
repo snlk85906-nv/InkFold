@@ -10,6 +10,8 @@ import {
   Headphones,
   Sparkles,
   ChevronRight,
+  Heart,
+  Tag,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PriceDisplay } from "@/components/common/PriceDisplay";
@@ -54,6 +56,34 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
   const { isAuthenticated } = useAuth();
   const [showAuthGate, setShowAuthGate] = useState(false);
 
+  const [isWishlisted, setIsWishlisted] = useState(() => {
+    try {
+      const list = JSON.parse(localStorage.getItem("cervicalpro_wishlist") || "[]");
+      return list.includes(product.id) || list.includes(product.slug);
+    } catch {
+      return false;
+    }
+  });
+
+  const handleWishlistToggle = () => {
+    const next = !isWishlisted;
+    setIsWishlisted(next);
+    try {
+      const list: string[] = JSON.parse(localStorage.getItem("cervicalpro_wishlist") || "[]");
+      const updated = next
+        ? [...list, product.id]
+        : list.filter((id) => id !== product.id && id !== product.slug);
+      localStorage.setItem("cervicalpro_wishlist", JSON.stringify(updated));
+      if (next) {
+        toast.success(`Saved "${product.name}" to your wishlist`);
+      } else {
+        toast.info("Removed from your wishlist");
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   const variants: ProductVariant[] = product.variants || [];
   const bundles: BundleConfig[] = product.bundles || [];
 
@@ -92,21 +122,33 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
   const [isAdded, setIsAdded] = useState(false);
   const [isBuyingNow, setIsBuyingNow] = useState(false);
 
-  // Sync internal state if product changes
+  // Sync internal state if product or bundles change
   useEffect(() => {
     if (variants.length > 0) {
-      setInternalVariant(variants[0]);
+      setInternalVariant((prev) => {
+        if (prev) {
+          const fresh = variants.find((v) => v.id === prev.id || v.name === prev.name);
+          if (fresh) return fresh;
+        }
+        return variants[0];
+      });
     } else {
       setInternalVariant(null);
     }
 
     if (bundles.length > 0) {
-      setInternalBundle(bundles.find((b) => b.is_default) || bundles[0]);
+      setInternalBundle((prev) => {
+        if (prev) {
+          const fresh = bundles.find((b) => b.id === prev.id || b.name === prev.name);
+          if (fresh) return fresh;
+        }
+        return bundles.find((b) => b.is_default) || bundles[0];
+      });
     } else {
       setInternalBundle(null);
     }
     setQuantity(1);
-  }, [product.id]);
+  }, [product.id, bundles, variants]);
 
   // Pricing calculations
   const effectivePrice = useMemo(() => {
@@ -218,60 +260,127 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
 
   return (
     <div className={cn("flex flex-col space-y-5 sm:space-y-6", className)}>
-      {/* ─── HEADER: CATEGORY, RATING & TITLE ──────────────────────── */}
+      {/* ─── HEADER: CATEGORY, WISHLIST, RATING & TITLE ──────────── */}
       <div className="space-y-2">
-        {/* Category Pill & Doctor Badge */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2">
             {product.category?.name && (
-              <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] bg-[var(--color-primary-light)] border border-[var(--color-primary)]/30 px-2.5 py-0.5 font-bold uppercase tracking-wider text-[var(--color-primary-dark)] text-[11px]">
+              <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge,9999px)] bg-[var(--color-primary-light,#EEF2FF)] border border-[var(--color-primary,#4F46E5)]/30 px-2.5 py-0.5 font-bold uppercase tracking-wider text-[var(--color-primary,#4F46E5)] text-[11px]">
                 {product.category.name}
               </span>
             )}
-            <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] bg-[var(--color-bg-tertiary)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-text-primary)]">
-              <ShieldCheck className="h-3 w-3 text-[var(--color-primary)]" />
-              <span>Doctor Approved</span>
+            <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge,9999px)] bg-[var(--color-paper,#FAF9F5)] border border-[var(--color-border,#E8E6DD)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--color-text,#1B1B33)]">
+              <Sparkles className="h-3 w-3 text-[var(--color-primary,#4F46E5)]" />
+              <span>Archival Safe</span>
             </span>
           </div>
 
-          {/* Clickable Rating Badge */}
-          <button
-            type="button"
-            onClick={handleScrollToReviews}
-            className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-[var(--color-primary)] transition-colors focus:outline-none cursor-pointer"
-          >
-            <StarRatingDisplay
-              rating={product.avg_rating > 0 ? product.avg_rating : 4.9}
-              reviewCount={product.review_count > 0 ? product.review_count : 148}
-              size="sm"
-            />
-            <ChevronRight className="h-3 w-3 text-[var(--color-text-muted)]" />
-          </button>
+          <div className="flex items-center gap-3">
+            {/* Clickable Rating Badge */}
+            <button
+              type="button"
+              onClick={handleScrollToReviews}
+              className="flex items-center gap-1.5 text-xs text-[var(--color-text-secondary,#5C5C75)] hover:text-[var(--color-primary,#4F46E5)] transition-colors focus:outline-none cursor-pointer"
+            >
+              <StarRatingDisplay
+                rating={product.avg_rating > 0 ? product.avg_rating : 4.9}
+                reviewCount={product.review_count > 0 ? product.review_count : 148}
+                size="sm"
+              />
+              <ChevronRight className="h-3 w-3 text-[var(--color-text-muted,#8E8E9F)]" />
+            </button>
+
+            {/* Wishlist Heart Toggle (PRD §8.3) */}
+            <button
+              type="button"
+              onClick={handleWishlistToggle}
+              aria-label={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border,#E8E6DD)] bg-white text-slate-500 hover:text-[var(--color-sale,#E11D48)] transition-all hover:scale-105"
+            >
+              <Heart
+                className={cn(
+                  "h-4 w-4 transition-colors",
+                  isWishlisted
+                    ? "fill-[var(--color-sale,#E11D48)] text-[var(--color-sale,#E11D48)]"
+                    : "text-slate-400"
+                )}
+              />
+            </button>
+          </div>
         </div>
 
-        {/* Product Title (h1) */}
-        <h1 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-[var(--color-text-primary)] tracking-tight leading-tight">
+        {/* Product Title (h1, Fraunces font per PRD §8.3) */}
+        <h1 className="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-[var(--color-text,#1B1B33)] tracking-tight leading-tight">
           {product.name}
         </h1>
 
         {/* Short Description */}
         {product.short_description && (
-          <p className="text-sm sm:text-base text-[var(--color-text-secondary)] font-normal leading-relaxed">
+          <p className="text-sm sm:text-base text-[var(--color-text-secondary,#5C5C75)] font-normal leading-relaxed">
             {product.short_description}
           </p>
         )}
       </div>
 
-      {/* ─── PRICE DISPLAY SECTION ─────────────────────────────────── */}
-      <div className="rounded-[var(--radius-card)] border border-slate-200/90 bg-[var(--color-bg-secondary)]/70 p-4 sm:p-5">
-        <PriceDisplay
-          price={effectivePrice}
-          compareAtPrice={effectiveCompareAtPrice}
-          size="lg"
-          showDiscountBadge={true}
-        />
-        <div className="mt-1 text-xs font-semibold text-[var(--color-primary-dark)] flex items-center gap-1">
-          <span>✓ Lowest price guarantee &bull; All taxes included</span>
+      {/* ─── PRICE DISPLAY SECTION (PRD §8.3) ─────────────────────── */}
+      <div className="rounded-[var(--radius-card,16px)] border border-[var(--color-border,#E8E6DD)] bg-[var(--color-paper,#FAF9F5)] p-4 sm:p-5">
+        <div className="flex flex-wrap items-baseline gap-2.5">
+          <span className="font-heading text-2xl sm:text-3xl font-extrabold text-[var(--color-sale,#E11D48)]">
+            {formatPrice(effectivePrice)}
+          </span>
+          {effectiveCompareAtPrice && effectiveCompareAtPrice > effectivePrice && (
+            <>
+              <span className="text-sm sm:text-base text-[var(--color-text-muted,#8E8E9F)] line-through">
+                {formatPrice(effectiveCompareAtPrice)}
+              </span>
+              <span className="sticker text-[11px] font-extrabold bg-[var(--color-sale,#E11D48)] text-white px-2 py-0.5 rounded-md">
+                Save {formatPrice(effectiveCompareAtPrice - effectivePrice)} ({Math.round(((effectiveCompareAtPrice - effectivePrice) / effectiveCompareAtPrice) * 100)}% OFF)
+              </span>
+            </>
+          )}
+        </div>
+        <div className="mt-2 text-xs font-semibold text-[var(--color-primary,#4F46E5)] flex items-center gap-1.5">
+          <span>✓ Free shipping on ₹499+ &bull; Cash on delivery &bull; 7-day easy returns</span>
+        </div>
+      </div>
+
+      {/* ─── SHORT BENEFIT BULLETS (PRD §8.3) ─────────────────────── */}
+      <ul className="space-y-1.5 text-xs sm:text-sm text-[var(--color-text-secondary,#5C5C75)]">
+        <li className="flex items-center gap-2">
+          <Check className="h-4 w-4 text-[var(--color-primary,#4F46E5)] shrink-0" />
+          <span>Ultra-thick 160 GSM bamboo paper — zero bleed-through or ghosting</span>
+        </li>
+        <li className="flex items-center gap-2">
+          <Check className="h-4 w-4 text-[var(--color-primary,#4F46E5)] shrink-0" />
+          <span>Archival quality, fade-proof ink with smooth consistent flow</span>
+        </li>
+        <li className="flex items-center gap-2">
+          <Check className="h-4 w-4 text-[var(--color-primary,#4F46E5)] shrink-0" />
+          <span>100% plastic-free, protective gift packaging with corner guards</span>
+        </li>
+      </ul>
+
+      {/* ─── OFFER BOX: COUPON BORDER (PRD §8.3) ──────────────────── */}
+      <div className="coupon-border rounded-[var(--radius-card,16px)] bg-[var(--color-paper,#FAF9F5)] p-3.5 sm:p-4 text-xs">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="font-mono font-bold tracking-wider px-2 py-0.5 rounded bg-[var(--color-primary-light,#EEF2FF)] text-[var(--color-primary,#4F46E5)] border border-[var(--color-primary,#4F46E5)]/30">
+              INK10
+            </span>
+            <span className="font-semibold text-[var(--color-text,#1B1B33)]">
+              Flat 10% off on orders above ₹499
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              navigator.clipboard?.writeText("INK10");
+              toast.success("Coupon code INK10 copied!");
+            }}
+            className="text-[11px] font-bold text-[var(--color-primary,#4F46E5)] hover:underline shrink-0 cursor-pointer"
+          >
+            Copy Code
+          </button>
         </div>
       </div>
 
@@ -308,7 +417,7 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
             )}
 
             <div className="space-y-2">
-              <label className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--color-text-primary)]">
+              <label className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--color-text,#1B1B33)]">
                 Quantity
               </label>
               <QuantitySelector
@@ -322,7 +431,7 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
         )}
       </div>
 
-      {/* ─── DUAL CTA BUY BUTTONS ──────────────────────────────────── */}
+      {/* ─── DUAL CTA BUY BUTTONS (PRD §8.3) ───────────────────────── */}
       <div className="space-y-2.5 pt-2">
         {/* Primary CTA: Add to Cart */}
         <button
@@ -330,12 +439,12 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
           onClick={handleAddToCart}
           disabled={isOutOfStock || isAdding}
           className={cn(
-            "flex w-full items-center justify-center gap-2.5 rounded-[var(--radius-button)] py-4 sm:py-4.5 text-sm sm:text-base font-extrabold text-white shadow-[var(--shadow-card)] transition-all duration-200 active:scale-[0.98] cursor-pointer",
+            "flex w-full items-center justify-center gap-2.5 rounded-[var(--radius-button,10px)] py-4 sm:py-4.5 text-sm sm:text-base font-extrabold text-white shadow-xs transition-all duration-200 active:scale-[0.98] cursor-pointer",
             isOutOfStock
               ? "bg-slate-300 cursor-not-allowed shadow-none"
               : isAdded
-              ? "bg-[var(--color-primary-dark)] shadow-[var(--color-primary-dark)]/20"
-              : "bg-[var(--color-bg-dark)] hover:bg-[var(--color-primary)] hover:shadow-[var(--color-primary)]/30 hover:shadow-xl"
+              ? "bg-[var(--color-primary-hover,#4338CA)]"
+              : "bg-[var(--color-primary,#4F46E5)] hover:bg-[var(--color-primary-hover,#4338CA)] hover:shadow-lg hover:shadow-[var(--color-primary,#4F46E5)]/25"
           )}
         >
           {isOutOfStock ? (
@@ -353,13 +462,13 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
           )}
         </button>
 
-        {/* Secondary CTA: Buy Now (Instant Checkout) */}
+        {/* Secondary CTA: Buy Now (Ghost per PRD §8.3) */}
         {!isOutOfStock && (
           <button
             type="button"
             onClick={handleBuyNow}
             disabled={isBuyingNow}
-            className="flex w-full items-center justify-center gap-2 rounded-[var(--radius-button)] border-2 border-[var(--color-primary)] bg-[var(--color-primary-light)]/80 py-3.5 sm:py-4 text-sm sm:text-base font-extrabold text-[var(--color-primary-dark)] shadow-xs transition-all duration-200 hover:bg-[var(--color-primary)] hover:text-white active:scale-[0.98] cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-[var(--radius-button,10px)] border-2 border-[var(--color-text,#1B1B33)] bg-white py-3.5 sm:py-4 text-sm sm:text-base font-extrabold text-[var(--color-text,#1B1B33)] shadow-xs transition-all duration-200 hover:bg-[var(--color-text,#1B1B33)] hover:text-white active:scale-[0.98] cursor-pointer"
           >
             <Zap className="h-4.5 w-4.5 fill-current" />
             <span>Buy Now — Instant Checkout</span>

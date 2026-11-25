@@ -137,16 +137,16 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
           className="absolute inset-0 h-full w-full z-10 opacity-0 focus:opacity-100 focus:outline-none cursor-zoom-in"
         />
 
-        {/* Overlay Badges (Top-Left) */}
+        {/* Overlay Badges (Top-Left) (PRD §8.3) */}
         <div className="absolute top-3 left-3 z-20 flex flex-col gap-1.5 pointer-events-none">
           {isBestSeller && (
-            <span className="rounded-[var(--radius-badge)] bg-[var(--color-primary)] px-3 py-1 text-xs font-bold text-white shadow-xs animate-fade-in">
-              Flagship Solution
+            <span className="sticker rounded-md bg-[var(--color-primary,#4F46E5)] px-3 py-1 text-xs font-bold text-white shadow-xs animate-fade-in">
+              Bestseller
             </span>
           )}
           {discountPercentage > 0 && (
-            <span className="rounded-[var(--radius-badge)] bg-red-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-xs animate-fade-in">
-              -{discountPercentage}% OFF TODAY
+            <span className="sticker rounded-md bg-[var(--color-sale,#E11D48)] px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-xs animate-fade-in">
+              -{discountPercentage}% OFF
             </span>
           )}
         </div>

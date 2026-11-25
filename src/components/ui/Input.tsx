@@ -44,19 +44,19 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <label
             htmlFor={inputId}
             className={cn(
-              'text-sm font-medium text-slate-700 select-none flex items-center justify-between',
-              disabled && 'opacity-60 cursor-not-allowed',
+              'text-sm font-medium text-[var(--color-text,#1B1B33)] select-none flex items-center justify-between',
+              disabled && 'opacity-40 cursor-not-allowed',
               labelClassName
             )}
           >
             <span>{label}</span>
-            {props.required && <span className="text-red-500 text-xs font-semibold ml-1">*</span>}
+            {props.required && <span className="text-[var(--color-sale,#E11D48)] text-xs font-semibold ml-1">*</span>}
           </label>
         )}
 
         <div className="relative flex items-center">
           {leftIcon && (
-            <div className="absolute left-3.5 flex items-center justify-center pointer-events-none text-slate-400">
+            <div className="absolute left-3.5 flex items-center justify-center pointer-events-none text-[var(--color-text-secondary,#5C5C75)]">
               {leftIcon}
             </div>
           )}
@@ -68,39 +68,39 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={hasError}
             aria-describedby={hasError ? errorId : helperText ? helperId : undefined}
             className={cn(
-              'w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-all duration-200 outline-none',
-              'border-slate-200 shadow-sm hover:border-slate-300',
-              'focus:border-[var(--color-primary,#00b67a)] focus:ring-3 focus:ring-[var(--color-primary,#00b67a)]/15',
+              'w-full rounded-[var(--radius-input,10px)] border bg-white px-3.5 py-2.5 text-sm text-[var(--color-text,#1B1B33)] placeholder:text-[var(--color-text-secondary,#5C5C75)]/70 transition-all duration-200 outline-none',
+              'border-[var(--color-border-strong,#CFCBBE)] shadow-xs hover:border-[var(--color-text-secondary,#5C5C75)]',
+              'focus:outline-2 focus:outline-[var(--color-focus,#4F46E5)] focus:outline-offset-2 focus:border-transparent',
               leftIcon && 'pl-10',
               (rightIcon || hasError) && 'pr-10',
               hasError &&
-                'border-red-500 text-red-900 focus:border-red-500 focus:ring-red-500/20 bg-red-50/10 placeholder:text-red-300',
+                'border-[var(--color-sale,#E11D48)] text-[var(--color-sale,#E11D48)] focus:outline-[var(--color-sale,#E11D48)] bg-rose-50/20 placeholder:text-rose-300',
               disabled &&
-                'bg-slate-50 text-slate-500 border-slate-200 cursor-not-allowed shadow-none hover:border-slate-200',
+                'bg-[var(--color-surface-muted,#F3F2EC)] text-[var(--color-text-secondary,#5C5C75)] border-[var(--color-border,#E8E6DD)] opacity-40 cursor-not-allowed shadow-none hover:border-[var(--color-border,#E8E6DD)]',
               className
             )}
             {...props}
           />
 
           {hasError ? (
-            <div className="absolute right-3 flex items-center justify-center pointer-events-none text-red-500">
+            <div className="absolute right-3 flex items-center justify-center pointer-events-none text-[var(--color-sale,#E11D48)]">
               <AlertCircle className="w-4 h-4" />
             </div>
           ) : rightIcon ? (
-            <div className="absolute right-3 flex items-center justify-center text-slate-400">
+            <div className="absolute right-3 flex items-center justify-center text-[var(--color-text-secondary,#5C5C75)]">
               {rightIcon}
             </div>
           ) : null}
         </div>
 
         {hasError && (
-          <p id={errorId} className="text-xs text-red-600 font-medium flex items-center gap-1 mt-0.5">
+          <p id={errorId} className="text-xs text-[var(--color-sale,#E11D48)] font-medium flex items-center gap-1 mt-0.5">
             <span>{error}</span>
           </p>
         )}
 
         {!hasError && helperText && (
-          <p id={helperId} className="text-xs text-slate-500 mt-0.5">
+          <p id={helperId} className="text-xs text-[var(--color-text-secondary,#5C5C75)] mt-0.5">
             {helperText}
           </p>
         )}

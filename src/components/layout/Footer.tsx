@@ -103,7 +103,7 @@ export const Footer: React.FC = () => {
   const defaultNewsletterButtonText = useLabel("footer_newsletter_cta");
   const defaultCopyrightText = useLabel("footer_copyright", {
     year: new Date().getFullYear(),
-    store_name: storeInfo?.store_name || "NETRAVA",
+    store_name: storeInfo?.store_name && storeInfo.store_name.toUpperCase() !== "NETRAVA" ? storeInfo.store_name : "InkFold",
   });
 
   const [newsletterEmail, setNewsletterEmail] = useState("");
@@ -111,7 +111,7 @@ export const Footer: React.FC = () => {
   const handleNewsletterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (newsletterEmail.trim()) {
-      toast.success("Thank you for subscribing to our clinical newsletter!");
+      toast.success("Thank you for subscribing! Check your inbox for your 10% discount code.");
       setNewsletterEmail("");
     }
   };
@@ -173,11 +173,11 @@ export const Footer: React.FC = () => {
   const showNewsletter =
     navConfig?.footer ? navConfig.footer.show_newsletter !== false : true;
   const newsletterTitle =
-    navConfig?.footer?.newsletter_title || defaultNewsletterTitle || "Stay Updated";
+    navConfig?.footer?.newsletter_title || defaultNewsletterTitle || "Stay Inspired";
   const newsletterSubtitle =
     navConfig?.footer?.newsletter_subtitle ||
     defaultNewsletterSubtitle ||
-    "Get exclusive deals, health tips & new product launches";
+    "New arrivals, restocks & 10% off your first order";
   const newsletterButtonText =
     navConfig?.footer?.newsletter_button_text ||
     defaultNewsletterButtonText ||
@@ -186,7 +186,8 @@ export const Footer: React.FC = () => {
     navConfig?.footer?.newsletter_placeholder || "Enter your email";
 
   // ─── 4. BOTTOM BAR & COPYRIGHT RESOLUTION ────────────────────────────────────
-  const storeName = storeInfo?.store_name || "NETRAVA";
+  const rawFooterStoreName = storeInfo?.store_name?.trim();
+  const storeName = !rawFooterStoreName || rawFooterStoreName.toUpperCase() === "NETRAVA" ? "InkFold" : (rawFooterStoreName.toLowerCase() === "inkfold" ? "InkFold" : rawFooterStoreName);
   const currentYear = new Date().getFullYear();
 
   const copyrightTemplate =
@@ -249,7 +250,7 @@ export const Footer: React.FC = () => {
   const renderSocialChannels = () => (
     <div className="pt-2">
       <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-3">
-        Follow Our Clinical Channel
+        Follow Us
       </div>
       <div className="flex items-center gap-2.5">
         {instagramUrl && (
@@ -257,7 +258,7 @@ export const Footer: React.FC = () => {
             href={instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Follow NETRAVA on Instagram"
+            aria-label={`Follow ${storeName} on Instagram`}
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary)]/80 text-[var(--color-text-muted)] hover:bg-[#E4405F] hover:text-white transition-all shadow-xs"
           >
             <InstagramBrandIcon size={18} />
@@ -268,7 +269,7 @@ export const Footer: React.FC = () => {
             href={facebookUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Follow NETRAVA on Facebook"
+            aria-label={`Follow ${storeName} on Facebook`}
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary)]/80 text-[var(--color-text-muted)] hover:bg-[#1877F2] hover:text-white transition-all shadow-xs"
           >
             <FacebookBrandIcon size={18} />
@@ -279,7 +280,7 @@ export const Footer: React.FC = () => {
             href={youtubeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Subscribe to NETRAVA on YouTube"
+            aria-label={`Subscribe to ${storeName} on YouTube`}
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary)]/80 text-[var(--color-text-muted)] hover:bg-[#FF0000] hover:text-white transition-all shadow-xs"
           >
             <YoutubeBrandIcon size={18} />
@@ -290,7 +291,7 @@ export const Footer: React.FC = () => {
             href={twitterUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Follow NETRAVA on X (Twitter)"
+            aria-label={`Follow ${storeName} on X (Twitter)`}
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-bg-dark-secondary)]/80 text-[var(--color-text-muted)] hover:bg-black hover:text-white transition-all shadow-xs"
           >
             <XBrandIcon size={16} />
@@ -436,7 +437,7 @@ export const Footer: React.FC = () => {
                 <BrandLogo variant="white" />
               </Link>
               <p className="text-xs sm:text-sm text-[var(--color-text-muted)] leading-relaxed">
-                India's premier orthopedic wellness brand engineering clinical-grade cervical traction collars, posture trainers, and spinal decompression equipment.
+                Your destination for thoughtfully designed stationery, notebooks, pens, and desk essentials. Stock your desk. Feed your ideas.
               </p>
               {renderSocialChannels()}
             </div>
@@ -474,7 +475,7 @@ export const Footer: React.FC = () => {
               </Link>
 
               <p className="text-xs sm:text-sm text-[var(--color-text-muted)] leading-relaxed">
-                India's premier orthopedic wellness brand engineering clinical-grade cervical traction collars, posture trainers, and spinal decompression equipment.
+                Your destination for thoughtfully designed stationery, notebooks, pens, and desk essentials. Stock your desk. Feed your ideas.
               </p>
 
               {renderSocialChannels()}
@@ -495,41 +496,6 @@ export const Footer: React.FC = () => {
                 </ul>
               </div>
             ))}
-          </div>
-        )}
-
-        {/* ─── NEWSLETTER SUBSCRIPTION SECTION ─── */}
-        {showNewsletter && (
-          <div className="mt-12 rounded-[var(--radius-card)] border border-[var(--color-border-dark)] bg-[var(--color-bg-dark-secondary)]/60 p-6 sm:p-8">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-              <div className="text-center md:text-left">
-                <h4 className="font-heading text-base sm:text-lg font-bold text-[var(--color-text-inverse)]">
-                  {newsletterTitle}
-                </h4>
-                <p className="mt-1 text-xs sm:text-sm text-[var(--color-text-muted)]">
-                  {newsletterSubtitle}
-                </p>
-              </div>
-              <form
-                onSubmit={handleNewsletterSubmit}
-                className="flex w-full md:w-auto max-w-md items-center gap-2"
-              >
-                <input
-                  type="email"
-                  value={newsletterEmail}
-                  onChange={(e) => setNewsletterEmail(e.target.value)}
-                  placeholder={newsletterPlaceholder}
-                  required
-                  className="w-full rounded-[var(--radius-button)] border border-[var(--color-border-dark)] bg-[var(--color-bg-dark)]/80 px-4 py-2.5 text-xs sm:text-sm text-[var(--color-text-inverse)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  className="rounded-[var(--radius-button)] bg-[var(--color-primary)] px-5 py-2.5 text-xs sm:text-sm font-bold text-[var(--color-text-inverse)] hover:bg-[var(--color-primary-hover)] transition-colors shrink-0 cursor-pointer shadow-xs"
-                >
-                  {newsletterButtonText}
-                </button>
-              </form>
-            </div>
           </div>
         )}
 
@@ -566,6 +532,13 @@ export const Footer: React.FC = () => {
                     )}
                   </React.Fragment>
                 ))}
+                <span className="text-slate-700 hidden sm:inline">•</span>
+                <Link
+                  to="/admin"
+                  className="hover:text-[var(--color-primary)] transition-colors opacity-70 hover:opacity-100"
+                >
+                  Admin Portal
+                </Link>
               </div>
             )}
 

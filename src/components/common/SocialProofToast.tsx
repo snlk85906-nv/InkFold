@@ -18,68 +18,68 @@ export interface SocialProofMessage {
 
 const DEFAULT_MESSAGES: SocialProofMessage[] = [
   {
-    text: "Rahul from Mumbai just bought",
-    product_name: "CervicalPro™ Smart Neck Traction Device",
+    text: "Ananya from Mumbai just ordered",
+    product_name: "Archival Hardcover Journal (A5, 160 GSM)",
     time_ago: "2 minutes ago",
-    image_url: "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow1.jpg?v=1770526158",
-    product_link: "/products/cervicalpro-traction-pillow",
+    image_url: "https://images.unsplash.com/photo-1544816155-12df9643f363?w=600&q=80",
+    product_link: "/products/archival-hardcover-journal-a5",
   },
   {
-    text: "Ananya from Bengaluru purchased",
-    product_name: "TheraCurve™ Orthopedic Contour Pillow",
+    text: "Rahul from Bangalore purchased",
+    product_name: "Solid Brass Fountain Pen (Fine Nib)",
     time_ago: "7 minutes ago",
-    image_url: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=600&q=80",
-    product_link: "/products/theracurve-orthopedic-pillow",
+    image_url: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=600&q=80",
+    product_link: "/products/solid-brass-fountain-pen",
   },
   {
-    text: "Dr. Vikram from Delhi ordered",
-    product_name: "ThermaHeat™ Infrared Lumbar Belt",
+    text: "Vikram from Delhi ordered",
+    product_name: "Japanese Fineliner Drawing Pens (Set of 6)",
     time_ago: "14 minutes ago",
-    image_url: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600&q=80",
-    product_link: "/products/lumbarcare-traction-belt",
+    image_url: "https://images.unsplash.com/photo-1585336261026-7f415c48b776?w=600&q=80",
+    product_link: "/products/japanese-fineliner-pens-set",
   },
   {
     text: "Pooja from Pune just bought",
-    product_name: "PosturePro™ Clavicle Support & Brace",
+    product_name: "Handmade Leather Pencil Case (Tan)",
     time_ago: "22 minutes ago",
-    image_url: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=600&q=80",
-    product_link: "/products/posturepro-posture-corrector",
+    image_url: "https://images.unsplash.com/photo-1585776245991-cf89dd7fc73a?w=600&q=80",
+    product_link: "/products/handmade-leather-pencil-case",
   },
 ];
 
 // Fallback images map for common products if no direct match or url exists
 const FALLBACK_PRODUCT_IMAGES: Record<string, { image: string; link: string }> = {
-  traction: {
-    image: "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow1.jpg?v=1770526158",
-    link: "/products/cervicalpro-traction-pillow",
+  journal: {
+    image: "https://images.unsplash.com/photo-1544816155-12df9643f363?w=600&q=80",
+    link: "/products/archival-hardcover-journal-a5",
   },
-  pillow: {
-    image: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=600&q=80",
-    link: "/products/theracurve-orthopedic-pillow",
+  notebook: {
+    image: "https://images.unsplash.com/photo-1531346878377-a5be20888e57?w=600&q=80",
+    link: "/products/classic-spiral-notebook-b5",
   },
-  contour: {
-    image: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=600&q=80",
-    link: "/products/theracurve-orthopedic-pillow",
+  pen: {
+    image: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=600&q=80",
+    link: "/products/solid-brass-fountain-pen",
   },
-  lumbar: {
-    image: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600&q=80",
-    link: "/products/lumbarcare-traction-belt",
+  brass: {
+    image: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=600&q=80",
+    link: "/products/solid-brass-fountain-pen",
   },
-  belt: {
-    image: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600&q=80",
-    link: "/products/lumbarcare-traction-belt",
+  case: {
+    image: "https://images.unsplash.com/photo-1585776245991-cf89dd7fc73a?w=600&q=80",
+    link: "/products/handmade-leather-pencil-case",
   },
-  posture: {
-    image: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=600&q=80",
-    link: "/products/posturepro-posture-corrector",
+  pencil: {
+    image: "https://images.unsplash.com/photo-1585776245991-cf89dd7fc73a?w=600&q=80",
+    link: "/products/drafting-mechanical-pencil-05mm",
   },
-  brace: {
-    image: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=600&q=80",
-    link: "/products/posturepro-posture-corrector",
+  fineliner: {
+    image: "https://images.unsplash.com/photo-1585336261026-7f415c48b776?w=600&q=80",
+    link: "/products/japanese-fineliner-pens-set",
   },
-  massage: {
-    image: "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?w=600&q=80",
-    link: "/products/deeprelief-massage-gun",
+  highlighter: {
+    image: "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=600&q=80",
+    link: "/products/pastel-chisel-tip-highlighters",
   },
 };
 

@@ -187,7 +187,7 @@ export default function RegisterPage() {
         return;
       }
 
-      toast.success("Welcome to Cervical Pro! Your account has been created.");
+      toast.success("Welcome! Your account has been created.");
       navigate("/account", { replace: true });
     } catch (err: unknown) {
       const msg =
@@ -230,17 +230,17 @@ export default function RegisterPage() {
 
 
   return (
-    <div className="relative min-h-[calc(100vh-140px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-slate-50 via-white to-emerald-50/20">
+    <div className="relative min-h-[calc(100vh-140px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-graph-paper bg-[var(--color-bg-secondary)]">
       <Helmet>
-        <title>Create an Account | NETRAVA — The Tech of Buying</title>
+        <title>Create an Account | Inkfold</title>
         <meta
           name="description"
-          content="Create your NETRAVA account to unlock fast checkout, order tracking, exclusive discounts, and personalized support."
+          content="Create your account to unlock fast checkout, order tracking, exclusive discounts, and personalized support."
         />
       </Helmet>
 
       {/* Ambient background accents */}
-      <div className="absolute top-12 left-1/2 -translate-x-1/2 w-full max-w-7xl h-64 bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-transparent blur-3xl pointer-events-none -z-10" />
+      <div className="absolute top-12 left-1/2 -translate-x-1/2 w-full max-w-7xl h-64 bg-gradient-to-r from-[var(--color-primary)]/10 via-[var(--color-primary)]/5 to-transparent blur-3xl pointer-events-none -z-10" />
 
       <div className="w-full max-w-md">
         {/* Main Card */}
@@ -259,7 +259,7 @@ export default function RegisterPage() {
               Create Account
             </h1>
             <p className="text-sm text-slate-500 mt-1.5">
-              Join thousands finding daily spine & posture relief
+              Join thousands stocking their desks with our stationery goods
             </p>
           </div>
 

@@ -189,48 +189,41 @@ export function getDefaultProductTabs(
   return [
     {
       id: "description",
-      title: "Description & Benefits",
+      title: "Description & Craft",
       layout_type: "rich_layout",
-      heading: "Why Physicians Recommend This Solution",
+      heading: "Designed for Everyday Making & Writing",
       content:
         product?.description ||
         product?.short_description ||
-        "The ThermaRoll™ Heated Neck Roller combines 42°C constant thermal therapy with bi-directional shiatsu kneading nodes for fast relief of tight trapezius muscles.",
+        "Crafted with archival materials and meticulous attention to detail. Designed to elevate your daily desk ritual with smooth ink delivery and zero bleed-through paper.",
       badge_items: [
-        "Expands Intervertebral Discs",
-        "Alleviates Pinched Nerves",
-        "Restores Natural Spine Curve",
-        "Releases Shoulder Knots",
+        "Zero Bleed-Through Bamboo Paper",
+        "Archival-Grade Fade-Proof Ink",
+        "180° Flat Lay Ergonomic Binding",
+        "100% Recyclable Eco Packaging",
       ],
       side_card: {
-        title: "Physician Quality Tested",
+        title: "Artisan Quality Guaranteed",
         description:
-          "Clinically tested for biocompatibility, cervical safety standards, and progressive spinal decompression efficacy.",
-        icon: "shield",
+          "Tested with a wide spectrum of fountain pen inks, rollerballs, and watercolor washes to guarantee zero feathering or ghosting.",
+        icon: "sparkles",
       },
       is_active: true,
       sort_order: 0,
     },
     {
       id: "specifications",
-      title: "Technical Specs",
+      title: "Specifications",
       layout_type: "specs_table",
       specs_items: [
-        { label: "SKU Model", value: product?.sku || "CP-ROLL-06" },
-        {
-          label: "Material Composition",
-          value: "Hypoallergenic Medical-Grade Velour & Memory Latex",
-        },
-        { label: "Recommended Usage", value: "10–15 minutes, 1–2 times daily" },
-        { label: "Category", value: categoryName || "Massage & Recovery" },
-        {
-          label: "Warranty",
-          value: "1-Year Full Manufacturer Replacement Guarantee",
-        },
-        {
-          label: "In the Box",
-          value: "1x Device, User Manual, Quick-Start Posture Chart",
-        },
+        { label: "Paper Weight (GSM)", value: "160 GSM" },
+        { label: "Paper Size / Format", value: "A5 (148 × 210 mm)" },
+        { label: "Ruling Style", value: "5mm Dot Grid" },
+        { label: "Binding", value: "Thread-bound Lay-Flat" },
+        { label: "Page Count", value: "160 Pages (80 Sheets)" },
+        { label: "Category", value: categoryName || "Notebooks & Journals" },
+        { label: "SKU", value: product?.sku || "INK-NB-A5-01" },
+        { label: "Country of Origin", value: "India" },
       ],
       is_active: true,
       sort_order: 1,
@@ -242,33 +235,33 @@ export function getDefaultProductTabs(
       feature_cards: [
         {
           icon: "truck",
-          title: "Express Transit",
-          description: "2 to 4 business days delivery anywhere across India.",
+          title: "Free Express Shipping",
+          description: "Complimentary shipping across India on all orders above ₹499.",
         },
         {
           icon: "package",
           title: "Same-Day Dispatch",
-          description: "Orders placed before 2 PM IST ship the same day.",
+          description: "Orders placed before 2 PM IST ship the same business day in plastic-free packaging.",
         },
         {
           icon: "shield",
-          title: "Live SMS Tracking",
-          description: "Real-time WhatsApp and SMS tracking updates provided.",
+          title: "Live Order Tracking",
+          description: "Real-time WhatsApp & SMS tracking notifications from dispatch to doorstep.",
         },
       ],
       content:
-        "We partner with Bluedart, Delhivery, and Xpressbees to ensure safe, tamper-proof doorstep delivery. Free shipping is automatically applied on all orders above ₹999.",
+        "We partner with reputable couriers (Bluedart, Delhivery, Xpressbees) to ensure your stationery arrives in pristine condition. Plastic-free protective packaging ensures zero corner bumps.",
       is_active: true,
       sort_order: 2,
     },
     {
       id: "returns",
-      title: "30-Day Risk-Free Trial",
+      title: "7-Day Easy Returns",
       layout_type: "callout_box",
       side_card: {
-        title: "100% Risk-Free 30-Day In-Home Trial",
+        title: "Hassle-Free 7-Day Returns",
         description:
-          "We are confident you will experience profound neck comfort. Try your product for a full 30 days. If you're not completely pain-free and delighted, contact our support team for an effortless return and 100% refund.",
+          "Not entirely in love with your stationery? Return any unused items in their original packaging within 7 days for a full replacement or refund.",
         icon: "rotate-ccw",
       },
       is_active: true,

@@ -16,7 +16,7 @@ export interface BrandLogoProps {
  */
 export function FaviconSvg({
   className = "h-8 w-8",
-  circleFill = "#009a67",
+  circleFill = "var(--color-primary, #4F46E5)",
   eyeFill = "white",
 }: {
   className?: string;
@@ -123,31 +123,56 @@ export function BrandLogo({
 
   // Helper to render store name with primary color highlight
   const renderStoreName = () => {
-    const rawName = storeInfo?.store_name || 'NETRAVA';
+    const rawName = storeInfo?.store_name?.trim();
+    if (!rawName || rawName.toUpperCase() === 'NETRAVA' || rawName.toLowerCase() === 'cervical pro') {
+      return <span>InkFold</span>;
+    }
+    if (rawName.toLowerCase() === 'inkfold') {
+      return <span>InkFold</span>;
+    }
     return <span>{rawName}</span>;
   };
 
-  // 3. Full Logo: Favicon SVG Emblem + Store Name + Tagline
-  return (
-    <div className={cn("flex items-center gap-2.5", className)}>
-      <FaviconSvg className={cn("h-8 w-8 sm:h-9 sm:w-9", iconClassName)} />
+  // Helper to feature Netrava in tagline only
+  const renderTagline = () => {
+    const rawTagline = storeInfo?.tagline?.trim();
+    if (rawTagline && /netrava/i.test(rawTagline)) {
+      return rawTagline;
+    }
+    if (rawTagline && rawTagline !== "Everything your desk dreams of.") {
+      return `by Netrava • ${rawTagline}`;
+    }
+    return "by Netrava • Everything your desk dreams of.";
+  };
 
-      {/* Store Name and Subtitle */}
+  // 3. Full Logo: Favicon SVG Emblem + Store Name in Fraunces + Tagline
+  return (
+    <div className={cn("flex items-center gap-1.5 sm:gap-2.5", className)}>
+      <FaviconSvg className={cn("h-7 w-7 sm:h-8 sm:w-8 md:h-9 md:w-9", iconClassName)} />
+
+      {/* Store Name and Subtitle in Fraunces */}
       <div className="flex flex-col text-left">
         <span
-          className="font-heading text-lg sm:text-xl font-black leading-tight tracking-tight uppercase"
-          style={{ color: variant === 'white' ? '#ffffff' : 'var(--color-text-primary, #0f172a)' }}
+          className="font-heading text-base sm:text-xl font-bold leading-tight tracking-tight text-[var(--color-text,#1B1B33)]"
+          style={{ color: variant === 'white' ? '#ffffff' : undefined }}
         >
           {renderStoreName()}
         </span>
-        {showTagline && (storeInfo?.tagline || "The Tech of Buying") && (
+        {showTagline && (
           <span
-            className="text-[9px] font-bold uppercase tracking-widest leading-none mt-0.5"
+            className="font-sans text-[10px] font-medium tracking-wide leading-none mt-0.5 text-[var(--color-text-secondary,#5C5C75)]"
             style={{
-              color: variant === 'white' ? 'rgb(148 163 184)' : 'var(--color-text-muted, #64748b)',
+              color: variant === 'white' ? 'rgba(255, 255, 255, 0.7)' : undefined,
             }}
           >
-            {storeInfo?.tagline || "The Tech of Buying"}
+            {/* Mobile: show ONLY 'BY NETRAVA' */}
+            <span className="sm:hidden font-bold tracking-wider uppercase text-[8.5px] text-[var(--color-text-secondary,#5C5C75)]">
+              BY NETRAVA
+            </span>
+            {/* Tablet & Desktop: show full stationery tagline */}
+            <span className="hidden sm:inline">
+              {renderTagline()}
+            </span>
           </span>
         )}
       </div>

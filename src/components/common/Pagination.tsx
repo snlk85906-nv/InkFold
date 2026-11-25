@@ -71,7 +71,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   const paginationRange = generatePagination();
 
   const buttonBase =
-    'inline-flex items-center justify-center w-10 h-10 min-w-[40px] min-h-[40px] text-sm font-semibold rounded-xl transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer select-none';
+    'inline-flex items-center justify-center w-10 h-10 min-w-[40px] min-h-[40px] text-xs sm:text-sm font-semibold rounded-full transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary,#4F46E5)] cursor-pointer select-none';
 
   return (
     <nav
@@ -89,7 +89,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           aria-label="Go to previous page"
           className={cn(
             buttonBase,
-            'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs',
+            'border border-[var(--color-border,#E8E6DD)] bg-white text-[var(--color-text,#1B1B33)] hover:bg-[var(--color-paper,#FAF9F5)] shadow-2xs',
             currentPage <= 1 && 'opacity-40 cursor-not-allowed pointer-events-none hover:bg-white'
           )}
         >
@@ -104,7 +104,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             return (
               <span
                 key={`dots-${index}`}
-                className="w-8 h-10 flex items-center justify-center text-slate-400 select-none"
+                className="w-8 h-10 flex items-center justify-center text-[var(--color-text-muted,#8E8E9F)] select-none"
                 aria-hidden="true"
               >
                 <MoreHorizontal className="w-4 h-4" />
@@ -125,8 +125,8 @@ export const Pagination: React.FC<PaginationProps> = ({
               className={cn(
                 buttonBase,
                 isActive
-                  ? 'bg-[var(--color-primary,#00b67a)] text-white shadow-md shadow-emerald-500/25 border border-transparent font-bold'
-                  : 'bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900'
+                  ? 'bg-[var(--color-primary,#4F46E5)] text-white shadow-xs border border-transparent font-bold'
+                  : 'bg-white border border-[var(--color-border,#E8E6DD)] text-[var(--color-text,#1B1B33)] hover:bg-[var(--color-paper,#FAF9F5)] hover:border-slate-300'
               )}
             >
               {page}
@@ -144,7 +144,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           aria-label="Go to next page"
           className={cn(
             buttonBase,
-            'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs',
+            'border border-[var(--color-border,#E8E6DD)] bg-white text-[var(--color-text,#1B1B33)] hover:bg-[var(--color-paper,#FAF9F5)] shadow-2xs',
             currentPage >= totalPages && 'opacity-40 cursor-not-allowed pointer-events-none hover:bg-white'
           )}
         >

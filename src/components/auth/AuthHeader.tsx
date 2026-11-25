@@ -1,13 +1,11 @@
 import React from "react";
-import { Link } from "react-router-dom";
-import { BrandLogo } from "@/components/common/BrandLogo";
 import type { AuthStep } from "@/types/user";
 
 export interface AuthHeaderProps {
-  title: string;
+  title?: string;
   subtitle?: string;
   currentStep?: AuthStep;
-  flow?: "phone" | "google" | "auto";
+  flow?: "auto" | "google" | "phone";
 }
 
 export function AuthHeader({
@@ -48,11 +46,6 @@ export function AuthHeader({
 
   return (
     <div className="flex flex-col items-center text-center">
-      {/* Brand Logo */}
-      <Link to="/" className="group mb-2.5 sm:mb-4 inline-flex items-center gap-2 hover:opacity-95 transition-opacity" aria-label="Home">
-        <BrandLogo variant="full" />
-      </Link>
-
       {/* Step Indicator Dots */}
       <div className="mb-2.5 sm:mb-4 flex items-center gap-1.5 sm:gap-2">
         {activeStepList.map((st, idx) => {
@@ -62,18 +55,18 @@ export function AuthHeader({
               <div
                 className={`flex items-center gap-1 sm:gap-1.5 transition-all ${
                   status === "active"
-                    ? "text-emerald-700 font-bold"
+                    ? "text-[var(--color-primary-dark)] font-bold"
                     : status === "completed"
-                    ? "text-emerald-600 font-medium"
+                    ? "text-[var(--color-primary)] font-medium"
                     : "text-slate-400 font-normal"
                 }`}
               >
                 <div
                   className={`h-2 sm:h-2.5 rounded-full transition-all ${
                     status === "active"
-                      ? "w-5 sm:w-6 bg-emerald-600 shadow-sm shadow-emerald-500/30"
+                      ? "w-5 sm:w-6 bg-[var(--color-primary)] shadow-sm shadow-[var(--color-primary)]/30"
                       : status === "completed"
-                      ? "w-2 sm:w-2.5 bg-emerald-500"
+                      ? "w-2 sm:w-2.5 bg-[var(--color-primary)]/70"
                       : "w-2 sm:w-2.5 bg-slate-200"
                   }`}
                 />
@@ -88,11 +81,11 @@ export function AuthHeader({
       </div>
 
       {/* Title & Subtitle */}
-      <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 leading-tight">
+      <h1 className="font-heading text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-[var(--color-text-primary)] leading-tight">
         {title}
       </h1>
       {subtitle && (
-        <p className="mt-1 sm:mt-2 max-w-sm text-xs sm:text-sm font-medium text-slate-600">
+        <p className="mt-1 sm:mt-2 max-w-sm text-xs sm:text-sm font-medium text-[var(--color-text-secondary)]">
           {subtitle}
         </p>
       )}

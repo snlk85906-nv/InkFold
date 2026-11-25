@@ -56,7 +56,7 @@ export const PAGE_TEMPLATES = [
     id: "policy",
     label: "Legal / Policy",
     badge: "Compliance",
-    description: "Legal & compliance styling with verification badge, summary callouts, and medical disclaimer.",
+    description: "Legal & compliance styling with verification badge, summary callouts, and terms disclaimer.",
   },
   {
     id: "landing",
@@ -77,105 +77,110 @@ export const TEMPLATE_STARTERS: Record<
   { title: string; excerpt: string; body: string }
 > = {
   default: {
-    title: "About Our Clinic & Mission",
-    excerpt: "Why we founded Cervical Pro and our mission to provide doctor-engineered spinal wellness.",
-    body: `<h2>Re-engineering Spinal Decompression for Modern Living</h2>
-<p>Founded by orthopedic biomechanics researchers and physiotherapists, Cervical Pro is dedicated to delivering clinical-grade cervical traction and spinal decompression therapy directly into Indian households.</p>
+    title: "About Our Craft & Story",
+    excerpt: "Why we started and our mission to bring joy back to desk work and journaling.",
+    body: `<h2>Started in a Room Full of Bleeding Notebooks</h2>
+<p>We love putting pen to paper. But we got tired of thin, scratchy paper that bled through every time we used a decent fountain pen or gel marker. So we set out to build the stationery brand we always wished existed.</p>
 
-<h3>Origin Story: The Modern Postural Epidemic</h3>
-<p>In an era dominated by hours of forward-head desk posture and smartphone scrolling, cervical spine compression has reached epidemic levels across India. Traditional physiotherapy clinics offer effective traction machines, but regular clinic visits are time-consuming and expensive.</p>
+<h3>Our Philosophy: Paper That Inspires</h3>
+<p>In an age of endless digital notifications, writing by hand is a quiet superpower. Whether you're planning your week, sketching an idea, or journaling before sleep, tactile tools make work and reflection feel meaningful.</p>
 
-<h3>Clinical Decompression Principles</h3>
-<p>Every Cervical Pro product undergoes rigorous structural stress testing and pressure distribution mapping to ensure it cradles the occiput and restores the natural 20–40 degree lordotic curve safely.</p>
-
-<h3>Our Core Clinical Commitments</h3>
-<ul>
-  <li><strong>Physician-Vetted:</strong> We develop ergonomic angles alongside orthopedic physical therapists to guarantee anatomic safety.</li>
-  <li><strong>Risk-Free Trial:</strong> Test your device for 30 full days at home. If your neck does not feel substantially better, get a 100% refund.</li>
-  <li><strong>Direct Specialist Support:</strong> Reach real ergonomic product specialists anytime via WhatsApp or email for sizing and setup guidance.</li>
-  <li><strong>Medical-Grade Materials:</strong> Breathable bamboo velvet covers, puncture-resistant TPU bladders, and heavy-duty brass inflation valves.</li>
-</ul>`,
+<h3>Three Commitments We Live By</h3>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 my-8">
+  <div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2 shadow-xs">
+    <div class="font-heading text-lg font-bold text-slate-900">Buttery 160 GSM Paper</div>
+    <p class="text-xs text-slate-600">Ultra-thick, archival, acid-free pages designed to handle wet inks, gouache, and brush pens with zero bleed-through.</p>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2 shadow-xs">
+    <div class="font-heading text-lg font-bold text-slate-900">Honest & Fair Prices</div>
+    <p class="text-xs text-slate-600">Direct-to-maker pricing with no luxury markups. Premium stationery accessible to students, artists, and planners.</p>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2 shadow-xs">
+    <div class="font-heading text-lg font-bold text-slate-900">Swift & Careful Shipping</div>
+    <p class="text-xs text-slate-600">Dispatched within 24 hours in reinforced packaging so your journals and fine pens arrive in pristine condition.</p>
+  </div>
+</div>`,
   },
   policy: {
-    title: "Store Policy & Customer Guarantee",
-    excerpt: "Important guidelines and official rules governing purchases, warranty coverage, and customer rights.",
-    body: `<div class="rounded-2xl bg-emerald-50/80 border border-emerald-100 p-6 flex flex-col sm:flex-row items-center gap-4 text-emerald-950 mb-8 shadow-2xs">
+    title: "Store Policy & Customer Promise",
+    excerpt: "Important guidelines and official rules governing purchases, returns, and customer satisfaction.",
+    body: `<div class="rounded-2xl bg-[var(--color-paper)] border border-[var(--color-border)] p-6 flex flex-col sm:flex-row items-center gap-4 text-slate-900 mb-8 shadow-2xs">
   <div>
-    <h3 class="font-heading text-base font-extrabold m-0">Official Verified Store Guarantee</h3>
-    <p class="text-xs text-emerald-800 mt-1 leading-relaxed m-0">
-      We stand firmly behind every Cervical Pro orthopedic device. All purchases are backed by 100% genuine warranty, secure checkout, and certified customer support.
+    <h3 class="font-heading text-base font-extrabold m-0">Stationery Satisfaction Promise</h3>
+    <p class="text-xs text-slate-600 mt-1 leading-relaxed m-0">
+      We want you to love everything on your desk. All purchases are backed by 7-day easy returns, secure payments, and attentive customer support.
     </p>
   </div>
 </div>
 
 <h2>1. Overview & Scope</h2>
-<p>This policy outlines the official terms and conditions applicable to all orders placed through Cervical Pro. Please read these terms carefully before completing your purchase.</p>
+<p>This policy outlines the official terms and conditions applicable to all orders placed through our storefront. Please read these terms before completing your purchase.</p>
 
 <h2>2. Eligibility & Timelines</h2>
 <ul>
-  <li><strong>Applicability:</strong> Valid for all confirmed orders placed on the official website.</li>
-  <li><strong>Window:</strong> Claims must be initiated within the specified statutory return period.</li>
-  <li><strong>Proof of Purchase:</strong> Order ID or registered phone number is required.</li>
+  <li><strong>Applicability:</strong> Valid for all confirmed orders placed on the storefront.</li>
+  <li><strong>Return Window:</strong> Unused items in original packaging can be returned within 7 calendar days of delivery.</li>
+  <li><strong>Proof of Purchase:</strong> Order number or registered phone/email is required.</li>
 </ul>
 
 <h2>3. Customer Support & Inquiries</h2>
-<p>For questions or assistance regarding this policy, contact our clinical care team at <a href="mailto:support@cervicalpro.in">support@cervicalpro.in</a> or via WhatsApp.</p>`,
+<p>For questions or assistance regarding your order, contact our support team via WhatsApp or email.</p>`,
   },
   landing: {
-    title: "Spinal Health Revolution Landing",
-    excerpt: "Discover clinical-grade at-home neck decompression engineered with orthopedic surgeons.",
+    title: "Featured Collection Spotlight",
+    excerpt: "Discover archival notebooks, smooth-flow pens, and desktop essentials.",
     body: `<div class="py-12 px-4 sm:px-8 text-center space-y-4 max-w-3xl mx-auto">
-  <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 text-emerald-800 px-3.5 py-1 text-xs font-bold uppercase tracking-wider">
-    Clinical Breakthrough
+  <span class="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-paper)] text-[var(--color-primary-dark)] px-3.5 py-1 text-xs font-bold uppercase tracking-wider border border-[var(--color-border)]">
+    Archival Edition
   </span>
   <h1 class="font-heading text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
-    Instant Cervical Spine Relief in Just 15 Minutes
+    Your Ideas Deserve Better Paper
   </h1>
   <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
-    Decompress herniated discs, relieve pinched nerves, and restore natural posture with our physician-engineered traction technology.
+    Heavyweight 160 GSM paper, lay-flat thread binding, and smudge-free archival inks built for everyday thinkers.
   </p>
 </div>
 
 <div class="grid grid-cols-1 md:grid-cols-3 gap-6 my-10">
   <div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2 shadow-xs">
-    <div class="font-heading text-3xl font-black text-emerald-600">20°–40°</div>
-    <div class="font-bold text-slate-900 text-sm">Natural Lordotic Restoration</div>
-    <p class="text-xs text-slate-500">Restores healthy cervical spinal curve to relieve muscular tension.</p>
+    <div class="font-heading text-3xl font-black text-[var(--color-primary)]">160 GSM</div>
+    <div class="font-bold text-slate-900 text-sm">Ultra-Thick Paper</div>
+    <p class="text-xs text-slate-500">Zero bleed-through, zero ghosting even with fountain pens.</p>
   </div>
   <div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2 shadow-xs">
-    <div class="font-heading text-3xl font-black text-emerald-600">30 Days</div>
-    <div class="font-bold text-slate-900 text-sm">In-Home Risk-Free Trial</div>
-    <p class="text-xs text-slate-500">Experience true comfort or return with 100% money back.</p>
+    <div class="font-heading text-3xl font-black text-[var(--color-primary)]">180°</div>
+    <div class="font-bold text-slate-900 text-sm">True Lay-Flat Binding</div>
+    <p class="text-xs text-slate-500">Opens completely flat for seamless edge-to-edge sketching and writing.</p>
   </div>
   <div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2 shadow-xs">
-    <div class="font-heading text-3xl font-black text-emerald-600">50,000+</div>
-    <div class="font-bold text-slate-900 text-sm">Relieved Indian Customers</div>
-    <p class="text-xs text-slate-500">Trusted by desk workers, drivers, and orthopedic clinics nationwide.</p>
+    <div class="font-heading text-3xl font-black text-[var(--color-primary)]">100%</div>
+    <div class="font-bold text-slate-900 text-sm">Satisfaction Guarantee</div>
+    <p class="text-xs text-slate-500">7-day hassle-free returns on all desk and paper essentials.</p>
   </div>
 </div>`,
   },
   faq: {
     title: "Frequently Asked Questions (FAQ)",
-    excerpt: "Answers to common customer questions about Cervical Pro devices, clinical traction, and orders.",
-    body: `<h2>General & Clinical Questions</h2>
-<h3>How does Cervical Pro neck traction work?</h3>
-<p>Cervical Pro uses gentle pneumatic and ergonomic decompression to lift the gravitational pressure of the head off the cervical vertebrae (C1–C7). This expands intervertebral disc spaces, relieves pinched nerve roots, and improves restorative blood flow to tight neck muscles.</p>
+    excerpt: "Answers to common customer questions about notebooks, pens, shipping, and returns.",
+    body: `<h2>Products & Paper</h2>
+<h3>Will ink bleed through the 160 GSM pages?</h3>
+<p>No. Our 160 GSM ultra-thick paper is tested with fountain pens, alcohol markers, and watercolor washes. Zero bleed, zero feathering, minimal ghosting.</p>
 
-<h3>How long should I use the device each day?</h3>
-<p>We recommend starting with 10 to 15 minutes once or twice daily. As your cervical spine adapts and neck muscles relax, you may gradually extend sessions up to 20 minutes as comfortable.</p>
-
-<h3>Is it doctor recommended?</h3>
-<p>Yes. Our traction curves and anatomical angles are designed in collaboration with orthopedic physiotherapists and spine rehabilitation specialists.</p>
+<h3>Are your notebooks fountain-pen friendly?</h3>
+<p>Yes! Every journal features smooth, acid-free archival paper that preserves rich ink shading and dries cleanly without feathering.</p>
 
 <h2>Orders, Shipping & Returns</h2>
-<h3>What is the 30-Day Comfort Guarantee?</h3>
-<p>Try your Cervical Pro device at home for 30 full days. If you do not experience noticeable neck decompression and pain relief, return it for a 100% refund with free doorstep reverse pickup.</p>
+<h3>What is your return policy?</h3>
+<p>7-day easy returns on unused items in original packaging. If your notebook arrived damaged, we'll replace it instantly — no return shipping fee.</p>
 
 <h3>How long does delivery take?</h3>
-<p>Delivery takes 2 to 4 business days for metro cities and 3 to 5 business days for other urban areas. Live courier tracking is sent via SMS and WhatsApp.</p>
+<p>Metro cities: 2–3 business days. Rest of India: 4–6 business days. Express same-day dispatch for orders placed before 2 PM.</p>
+
+<h3>Do you offer bulk or corporate gifting?</h3>
+<p>Yes! Custom branding, foil stamping, and bulk discounts available starting from 50 units. Reach out to our team for our catalog.</p>
 
 <h3>Is Cash on Delivery (COD) available?</h3>
-<p>Yes, Cash on Delivery is available across most serviceable PIN codes in India. We also offer an extra discount when you pay online via UPI or Cards.</p>`,
+<p>Yes, Cash on Delivery is available across most serviceable PIN codes in India. We also offer prepaid discounts on UPI and cards.</p>`,
   },
 };
 
@@ -189,18 +194,18 @@ export const DEFAULT_PAGES: Page[] = [
     id: "page-privacy",
     slug: "privacy-policy",
     title: "Privacy Policy",
-    content: `<h1>Privacy Policy</h1><p>Last updated: January 2025</p><p>At <strong>Cervical Pro</strong> (operated by CervicalPro Healthcare Pvt. Ltd.), we take your personal data privacy seriously. This Privacy Policy outlines how we collect, process, and safeguard your personal details when you browse or make purchases on our platform.</p><h2>1. Information We Collect</h2><ul><li><strong>Contact Details:</strong> Full name, email address, mobile phone number, and delivery address provided during checkout or account registration.</li><li><strong>Order Information:</strong> Products purchased, quantities, pricing, invoice records, and shipping tracking updates.</li><li><strong>Payment Security:</strong> Payment information is processed through RBI-compliant, PCI-DSS Level 1 certified gateways (Razorpay). We never store raw debit/credit card numbers or UPI PINs on our servers.</li><li><strong>Device & Browsing Data:</strong> IP addresses, browser types, and anonymized user behavior for site optimization and security monitoring.</li></ul><h2>2. How We Use Your Information</h2><ul><li>To fulfill, pack, and deliver your orthopedic orders via courier partners.</li><li>To send real-time SMS, WhatsApp, and email order tracking notifications.</li><li>To process refunds, warranty replacements, and customer support inquiries.</li><li>To prevent fraud and maintain the technical security of our storefront.</li></ul><h2>3. Data Sharing & Third-Party Partners</h2><p>We do not sell, rent, or trade your personal data with third-party advertisers. We only share required delivery details with trusted logistics partners (e.g. BlueDart, Delhivery) strictly to facilitate doorstep package delivery.</p><h2>4. Data Rights & Grievance Redressal</h2><p>In accordance with the Digital Personal Data Protection (DPDP) Act of India, you hold the right to request access, correction, or deletion of your personal data stored on our servers. To exercise your rights, contact our Data Grievance Officer at <a href="mailto:support@cervicalpro.in">support@cervicalpro.in</a>.</p>`,
-    body: `<h1>Privacy Policy</h1><p>Last updated: January 2025</p><p>At <strong>Cervical Pro</strong> (operated by CervicalPro Healthcare Pvt. Ltd.), we take your personal data privacy seriously. This Privacy Policy outlines how we collect, process, and safeguard your personal details when you browse or make purchases on our platform.</p><h2>1. Information We Collect</h2><ul><li><strong>Contact Details:</strong> Full name, email address, mobile phone number, and delivery address provided during checkout or account registration.</li><li><strong>Order Information:</strong> Products purchased, quantities, pricing, invoice records, and shipping tracking updates.</li><li><strong>Payment Security:</strong> Payment information is processed through RBI-compliant, PCI-DSS Level 1 certified gateways (Razorpay). We never store raw debit/credit card numbers or UPI PINs on our servers.</li><li><strong>Device & Browsing Data:</strong> IP addresses, browser types, and anonymized user behavior for site optimization and security monitoring.</li></ul><h2>2. How We Use Your Information</h2><ul><li>To fulfill, pack, and deliver your orthopedic orders via courier partners.</li><li>To send real-time SMS, WhatsApp, and email order tracking notifications.</li><li>To process refunds, warranty replacements, and customer support inquiries.</li><li>To prevent fraud and maintain the technical security of our storefront.</li></ul><h2>3. Data Sharing & Third-Party Partners</h2><p>We do not sell, rent, or trade your personal data with third-party advertisers. We only share required delivery details with trusted logistics partners (e.g. BlueDart, Delhivery) strictly to facilitate doorstep package delivery.</p><h2>4. Data Rights & Grievance Redressal</h2><p>In accordance with the Digital Personal Data Protection (DPDP) Act of India, you hold the right to request access, correction, or deletion of your personal data stored on our servers. To exercise your rights, contact our Data Grievance Officer at <a href="mailto:support@cervicalpro.in">support@cervicalpro.in</a>.</p>`,
-    excerpt: "Read how Cervical Pro protects your personal information, encrypts checkout transactions, and respects customer privacy.",
+    content: `<h1>Privacy Policy</h1><p>Last updated: January 2025</p><p>We value your privacy and trust. This Privacy Policy outlines how our store collects, handles, and protects your personal details when you browse our storefront or purchase stationery essentials.</p><h2>1. Information We Collect</h2><ul><li><strong>Contact Details:</strong> Full name, email address, mobile phone number, and delivery address provided during checkout or account registration.</li><li><strong>Order Information:</strong> Stationery items purchased, quantities, invoices, and shipping tracking updates.</li><li><strong>Payment Security:</strong> Payment information is processed through RBI-compliant, PCI-DSS Level 1 certified gateways (Razorpay). We never store raw debit/credit card numbers or UPI PINs on our servers.</li><li><strong>Device & Browsing Data:</strong> IP addresses, browser types, and anonymized user behavior for storefront optimization.</li></ul><h2>2. How We Use Your Information</h2><ul><li>To pack, handle, and deliver your stationery orders via our logistics partners.</li><li>To send real-time SMS, WhatsApp, and email order tracking notifications.</li><li>To process returns, exchanges, and customer support inquiries.</li><li>To maintain the performance and security of our storefront.</li></ul><h2>3. Data Sharing & Third-Party Partners</h2><p>We do not sell, rent, or trade your personal data with third-party advertisers. We only share essential delivery details with trusted courier partners (such as Delhivery and BlueDart) strictly to deliver your parcels.</p><h2>4. Data Rights</h2><p>In accordance with the Digital Personal Data Protection (DPDP) Act of India, you hold the right to request access, correction, or deletion of your personal data. Contact our customer support team anytime for data inquiries.</p>`,
+    body: `<h1>Privacy Policy</h1><p>Last updated: January 2025</p><p>We value your privacy and trust. This Privacy Policy outlines how our store collects, handles, and protects your personal details when you browse our storefront or purchase stationery essentials.</p><h2>1. Information We Collect</h2><ul><li><strong>Contact Details:</strong> Full name, email address, mobile phone number, and delivery address provided during checkout or account registration.</li><li><strong>Order Information:</strong> Stationery items purchased, quantities, invoices, and shipping tracking updates.</li><li><strong>Payment Security:</strong> Payment information is processed through RBI-compliant, PCI-DSS Level 1 certified gateways (Razorpay). We never store raw debit/credit card numbers or UPI PINs on our servers.</li><li><strong>Device & Browsing Data:</strong> IP addresses, browser types, and anonymized user behavior for storefront optimization.</li></ul><h2>2. How We Use Your Information</h2><ul><li>To pack, handle, and deliver your stationery orders via our logistics partners.</li><li>To send real-time SMS, WhatsApp, and email order tracking notifications.</li><li>To process returns, exchanges, and customer support inquiries.</li><li>To maintain the performance and security of our storefront.</li></ul><h2>3. Data Sharing & Third-Party Partners</h2><p>We do not sell, rent, or trade your personal data with third-party advertisers. We only share essential delivery details with trusted courier partners (such as Delhivery and BlueDart) strictly to deliver your parcels.</p><h2>4. Data Rights</h2><p>In accordance with the Digital Personal Data Protection (DPDP) Act of India, you hold the right to request access, correction, or deletion of your personal data. Contact our customer support team anytime for data inquiries.</p>`,
+    excerpt: "Learn how we protect your personal information, encrypt transactions, and respect customer privacy.",
     status: "published",
     is_published: true,
     template: "policy",
     show_in_navigation: true,
     navigation_label: "Privacy Policy",
     navigation_order: 1,
-    seo_title: "Privacy Policy | Cervical Pro",
-    seo_description: "Read how Cervical Pro protects your personal data and ensures secure transactions.",
-    seo_keywords: ["privacy", "data protection", "security", "cervical pro"],
+    seo_title: "Privacy Policy",
+    seo_description: "Learn how we protect your personal data and ensure secure transactions.",
+    seo_keywords: ["privacy", "data protection", "security", "store policy"],
     canonical_url: null,
     no_index: false,
     published_at: "2025-01-15T00:00:00.000Z",
@@ -211,18 +216,18 @@ export const DEFAULT_PAGES: Page[] = [
     id: "page-refund",
     slug: "refund-policy",
     title: "Refund & Returns Policy",
-    content: `<h1>Refund & Returns Policy</h1><div class="guarantee-box"><h3>The 30-Day Risk-Free Comfort Guarantee</h3><p>We stand firmly behind the efficacy of our cervical traction and posture devices. Try your product daily for up to 30 days. If you do not experience noticeable spine decompression and pain relief, return it for a 100% refund.</p></div><h2>1. Return Eligibility Criteria</h2><p>To be eligible for our 30-day money-back guarantee, the return request must meet the following guidelines:</p><ul><li>The return request must be initiated within <strong>30 calendar days</strong> from the date of confirmed delivery.</li><li>The product must be in functional condition with all original accessories, carrying bags, hand pumps, and documentation included.</li><li>Proof of purchase (Order Number or registered mobile number) must be provided.</li></ul><h2>2. Step-by-Step Return Process</h2><ol><li><strong>Initiate Request:</strong> Email us at <a href="mailto:support@cervicalpro.in">support@cervicalpro.in</a> or WhatsApp us at +91 98765 43210 with your Order ID and reason for return.</li><li><strong>Doorstep Pickup:</strong> Our team will arrange a reverse courier pickup from your delivery address via Delhivery or BlueDart at zero additional cost to you.</li><li><strong>Inspection & Approval:</strong> Once received at our central warehouse, our technical team inspects the returned item within 24–48 hours.</li><li><strong>Refund Issuance:</strong> Your full refund will be processed back to your original payment method within <strong>5 to 7 business days</strong>.</li></ol><h2>3. Cash on Delivery (COD) Refunds</h2><p>For orders paid via Cash on Delivery, our support team will provide a secure bank transfer or UPI link where your refund will be deposited directly via NEFT/IMPS upon receipt of the returned product.</p><h2>4. Replacements for Manufacturing Defects</h2><p>All Cervical Pro products come with a <strong>1-Year Manufacturing Defect Warranty</strong>. If your inflation pump, air valve, or seams experience any defect within 1 year, we will immediately send a brand-new replacement unit at no cost.</p>`,
-    body: `<h1>Refund & Returns Policy</h1><div class="guarantee-box"><h3>The 30-Day Risk-Free Comfort Guarantee</h3><p>We stand firmly behind the efficacy of our cervical traction and posture devices. Try your product daily for up to 30 days. If you do not experience noticeable spine decompression and pain relief, return it for a 100% refund.</p></div><h2>1. Return Eligibility Criteria</h2><p>To be eligible for our 30-day money-back guarantee, the return request must meet the following guidelines:</p><ul><li>The return request must be initiated within <strong>30 calendar days</strong> from the date of confirmed delivery.</li><li>The product must be in functional condition with all original accessories, carrying bags, hand pumps, and documentation included.</li><li>Proof of purchase (Order Number or registered mobile number) must be provided.</li></ul><h2>2. Step-by-Step Return Process</h2><ol><li><strong>Initiate Request:</strong> Email us at <a href="mailto:support@cervicalpro.in">support@cervicalpro.in</a> or WhatsApp us at +91 98765 43210 with your Order ID and reason for return.</li><li><strong>Doorstep Pickup:</strong> Our team will arrange a reverse courier pickup from your delivery address via Delhivery or BlueDart at zero additional cost to you.</li><li><strong>Inspection & Approval:</strong> Once received at our central warehouse, our technical team inspects the returned item within 24–48 hours.</li><li><strong>Refund Issuance:</strong> Your full refund will be processed back to your original payment method within <strong>5 to 7 business days</strong>.</li></ol><h2>3. Cash on Delivery (COD) Refunds</h2><p>For orders paid via Cash on Delivery, our support team will provide a secure bank transfer or UPI link where your refund will be deposited directly via NEFT/IMPS upon receipt of the returned product.</p><h2>4. Replacements for Manufacturing Defects</h2><p>All Cervical Pro products come with a <strong>1-Year Manufacturing Defect Warranty</strong>. If your inflation pump, air valve, or seams experience any defect within 1 year, we will immediately send a brand-new replacement unit at no cost.</p>`,
-    excerpt: "Understand Cervical Pro's 30-day risk-free home trial, hassle-free returns, and full refund policy for all orthopedic wellness devices.",
+    content: `<h1>Refund & Returns Policy</h1><div class="guarantee-box"><h3>7-Day Easy Returns</h3><p>We take pride in crafting high-quality stationery. If you are not completely satisfied with your purchase, unused items in original packaging can be returned within 7 calendar days of delivery.</p></div><h2>1. Return Eligibility Criteria</h2><ul><li>The return request must be initiated within <strong>7 calendar days</strong> from the delivery date.</li><li>Items must be unused, unwritten, and in their original packaging with all labels and cellophane wraps intact.</li><li>Proof of purchase (Order Number or registered phone number) must be provided.</li></ul><h2>2. Step-by-Step Return Process</h2><ol><li><strong>Initiate Request:</strong> Contact our support team via WhatsApp or email with your Order ID and photos of the items.</li><li><strong>Doorstep Pickup:</strong> Our team will arrange a reverse courier pickup from your delivery address.</li><li><strong>Inspection & Approval:</strong> Once received at our facility, returned items are inspected within 24–48 hours.</li><li><strong>Refund Issuance:</strong> Approved refunds are credited back to your original payment method within <strong>5 to 7 business days</strong>.</li></ol><h2>3. Replacements for Damaged Items</h2><p>If your notebook, pen set, or art supply arrived damaged or with a printing defect, we will ship a replacement unit immediately at no extra cost.</p>`,
+    body: `<h1>Refund & Returns Policy</h1><div class="guarantee-box"><h3>7-Day Easy Returns</h3><p>We take pride in crafting high-quality stationery. If you are not completely satisfied with your purchase, unused items in original packaging can be returned within 7 calendar days of delivery.</p></div><h2>1. Return Eligibility Criteria</h2><ul><li>The return request must be initiated within <strong>7 calendar days</strong> from the delivery date.</li><li>Items must be unused, unwritten, and in their original packaging with all labels and cellophane wraps intact.</li><li>Proof of purchase (Order Number or registered phone number) must be provided.</li></ul><h2>2. Step-by-Step Return Process</h2><ol><li><strong>Initiate Request:</strong> Contact our support team via WhatsApp or email with your Order ID and photos of the items.</li><li><strong>Doorstep Pickup:</strong> Our team will arrange a reverse courier pickup from your delivery address.</li><li><strong>Inspection & Approval:</strong> Once received at our facility, returned items are inspected within 24–48 hours.</li><li><strong>Refund Issuance:</strong> Approved refunds are credited back to your original payment method within <strong>5 to 7 business days</strong>.</li></ol><h2>3. Replacements for Damaged Items</h2><p>If your notebook, pen set, or art supply arrived damaged or with a printing defect, we will ship a replacement unit immediately at no extra cost.</p>`,
+    excerpt: "7-day easy returns on unused stationery in original packaging. Quick replacements for damaged items.",
     status: "published",
     is_published: true,
     template: "policy",
     show_in_navigation: true,
     navigation_label: "Refund Policy",
     navigation_order: 2,
-    seo_title: "Refund & Returns Policy | Cervical Pro",
-    seo_description: "30-day risk-free trial, doorstep reverse pickup, and full refund guarantee on Cervical Pro devices.",
-    seo_keywords: ["refund policy", "30 day guarantee", "returns", "money back"],
+    seo_title: "Refund & Returns Policy",
+    seo_description: "7-day easy returns and quick replacement policy for all stationery and paper products.",
+    seo_keywords: ["refund policy", "returns", "exchange", "stationery"],
     canonical_url: null,
     no_index: false,
     published_at: "2025-01-15T00:00:00.000Z",
@@ -233,18 +238,18 @@ export const DEFAULT_PAGES: Page[] = [
     id: "page-shipping",
     slug: "shipping-policy",
     title: "Shipping Policy",
-    content: `<h1>Shipping Policy</h1><div class="shipping-highlights"><p><strong>FREE Express Shipping</strong> on all orders above ₹999 across India.<br>Orders dispatched within <strong>24 to 48 business hours</strong> with live courier tracking via SMS & WhatsApp.</p></div><h2>1. Order Processing & Dispatch Timelines</h2><p>All confirmed orders placed on <strong>Cervical Pro</strong> are carefully inspected, hygienically sealed, and dispatched from our primary fulfillment center in Mumbai within <strong>24 to 48 business hours</strong> (excluding Sundays and national holidays).</p><p>Orders received before 12:00 PM IST on weekdays are typically processed and handed over to our courier partners on the same day for expedited transit.</p><h2>2. Shipping Rates & Thresholds</h2><ul><li><strong>Free Express Shipping:</strong> Available on all orders with a net subtotal of <strong>₹999 or higher</strong> across all serviceable PIN codes in India.</li><li><strong>Standard Flat Rate:</strong> A nominal shipping fee of <strong>₹79</strong> is applicable on orders under ₹999 to cover courier handling.</li><li><strong>Express Shipping:</strong> Express air shipping is available for <strong>₹149</strong> for 1-2 day delivery in metro cities.</li></ul><h2>3. Estimated Delivery Times by Region</h2><ul><li><strong>Metro Cities (Mumbai, Delhi-NCR, Bengaluru, Chennai, Hyderabad, Kolkata):</strong> 2 to 4 Business Days</li><li><strong>Tier 2 & Tier 3 Cities (Pune, Jaipur, Lucknow, Ahmedabad, Chandigarh, etc.):</strong> 3 to 5 Business Days</li><li><strong>Remote & Special Zones (J&K, Ladakh, North-East):</strong> 5 to 8 Business Days</li></ul><h2>4. Live Tracking & Courier Updates</h2><p>As soon as your shipment is scanned by our courier partners (BlueDart, Delhivery, Shiprocket), an automated confirmation message containing your tracking link and AWB number will be sent via SMS and Email. You can also view live status updates at any time on our Track Order portal.</p><h2>5. Damaged or Tampered Shipments</h2><p>If you receive a package that appears visibly damaged or opened, please take photos immediately and refuse delivery or notify our support team within 24 hours at <a href="mailto:support@cervicalpro.in">support@cervicalpro.in</a>. We will dispatch a priority replacement without delay.</p>`,
-    body: `<h1>Shipping Policy</h1><div class="shipping-highlights"><p><strong>FREE Express Shipping</strong> on all orders above ₹999 across India.<br>Orders dispatched within <strong>24 to 48 business hours</strong> with live courier tracking via SMS & WhatsApp.</p></div><h2>1. Order Processing & Dispatch Timelines</h2><p>All confirmed orders placed on <strong>Cervical Pro</strong> are carefully inspected, hygienically sealed, and dispatched from our primary fulfillment center in Mumbai within <strong>24 to 48 business hours</strong> (excluding Sundays and national holidays).</p><p>Orders received before 12:00 PM IST on weekdays are typically processed and handed over to our courier partners on the same day for expedited transit.</p><h2>2. Shipping Rates & Thresholds</h2><ul><li><strong>Free Express Shipping:</strong> Available on all orders with a net subtotal of <strong>₹999 or higher</strong> across all serviceable PIN codes in India.</li><li><strong>Standard Flat Rate:</strong> A nominal shipping fee of <strong>₹79</strong> is applicable on orders under ₹999 to cover courier handling.</li><li><strong>Express Shipping:</strong> Express air shipping is available for <strong>₹149</strong> for 1-2 day delivery in metro cities.</li></ul><h2>3. Estimated Delivery Times by Region</h2><ul><li><strong>Metro Cities (Mumbai, Delhi-NCR, Bengaluru, Chennai, Hyderabad, Kolkata):</strong> 2 to 4 Business Days</li><li><strong>Tier 2 & Tier 3 Cities (Pune, Jaipur, Lucknow, Ahmedabad, Chandigarh, etc.):</strong> 3 to 5 Business Days</li><li><strong>Remote & Special Zones (J&K, Ladakh, North-East):</strong> 5 to 8 Business Days</li></ul><h2>4. Live Tracking & Courier Updates</h2><p>As soon as your shipment is scanned by our courier partners (BlueDart, Delhivery, Shiprocket), an automated confirmation message containing your tracking link and AWB number will be sent via SMS and Email. You can also view live status updates at any time on our Track Order portal.</p><h2>5. Damaged or Tampered Shipments</h2><p>If you receive a package that appears visibly damaged or opened, please take photos immediately and refuse delivery or notify our support team within 24 hours at <a href="mailto:support@cervicalpro.in">support@cervicalpro.in</a>. We will dispatch a priority replacement without delay.</p>`,
-    excerpt: "Free express shipping across India on orders over ₹999. Fast 2-4 day delivery with live tracking.",
+    content: `<h1>Shipping Policy</h1><div class="shipping-highlights"><p><strong>FREE Express Shipping</strong> on all orders above ₹499 across India.<br>Orders dispatched within <strong>24 business hours</strong> with live courier tracking.</p></div><h2>1. Order Processing & Dispatch Timelines</h2><p>All confirmed stationery orders are carefully packed in protective packaging and dispatched from our fulfillment center within <strong>24 hours</strong> (excluding Sundays and national holidays).</p><p>Orders placed before 2:00 PM IST on weekdays are processed and handed over to our courier partners on the same day.</p><h2>2. Shipping Rates & Thresholds</h2><ul><li><strong>Free Express Shipping:</strong> Available on all orders with a net subtotal of <strong>₹499 or higher</strong> across India.</li><li><strong>Standard Shipping:</strong> A flat shipping fee of <strong>₹49</strong> applies on orders below ₹499.</li></ul><h2>3. Estimated Delivery Times</h2><ul><li><strong>Metro Cities (Mumbai, Delhi-NCR, Bengaluru, Chennai, Hyderabad, Kolkata):</strong> 2 to 3 Business Days</li><li><strong>Tier 2 & Tier 3 Cities:</strong> 3 to 5 Business Days</li><li><strong>Remote & Special Zones:</strong> 5 to 7 Business Days</li></ul><h2>4. Live Tracking</h2><p>Once your parcel is handed to our courier partners (Delhivery, BlueDart), an automated notification containing your AWB tracking link is sent via SMS and Email. You can also track your shipment live on our Track Order page.</p>`,
+    body: `<h1>Shipping Policy</h1><div class="shipping-highlights"><p><strong>FREE Express Shipping</strong> on all orders above ₹499 across India.<br>Orders dispatched within <strong>24 business hours</strong> with live courier tracking.</p></div><h2>1. Order Processing & Dispatch Timelines</h2><p>All confirmed stationery orders are carefully packed in protective packaging and dispatched from our fulfillment center within <strong>24 hours</strong> (excluding Sundays and national holidays).</p><p>Orders placed before 2:00 PM IST on weekdays are processed and handed over to our courier partners on the same day.</p><h2>2. Shipping Rates & Thresholds</h2><ul><li><strong>Free Express Shipping:</strong> Available on all orders with a net subtotal of <strong>₹499 or higher</strong> across India.</li><li><strong>Standard Shipping:</strong> A flat shipping fee of <strong>₹49</strong> applies on orders below ₹499.</li></ul><h2>3. Estimated Delivery Times</h2><ul><li><strong>Metro Cities (Mumbai, Delhi-NCR, Bengaluru, Chennai, Hyderabad, Kolkata):</strong> 2 to 3 Business Days</li><li><strong>Tier 2 & Tier 3 Cities:</strong> 3 to 5 Business Days</li><li><strong>Remote & Special Zones:</strong> 5 to 7 Business Days</li></ul><h2>4. Live Tracking</h2><p>Once your parcel is handed to our courier partners (Delhivery, BlueDart), an automated notification containing your AWB tracking link is sent via SMS and Email. You can also track your shipment live on our Track Order page.</p>`,
+    excerpt: "Free shipping across India on orders over ₹499. Dispatched within 24 hours with live tracking.",
     status: "published",
     is_published: true,
     template: "policy",
     show_in_navigation: true,
     navigation_label: "Shipping Policy",
     navigation_order: 3,
-    seo_title: "Shipping & Delivery Policy | Cervical Pro",
-    seo_description: "Express delivery timelines, free shipping thresholds, and courier tracking details for Cervical Pro.",
-    seo_keywords: ["shipping", "express delivery", "courier tracking", "free shipping"],
+    seo_title: "Shipping & Delivery Policy",
+    seo_description: "Delivery timelines, free shipping thresholds, and courier tracking information.",
+    seo_keywords: ["shipping", "delivery timelines", "free shipping", "courier tracking"],
     canonical_url: null,
     no_index: false,
     published_at: "2025-01-15T00:00:00.000Z",
@@ -255,18 +260,18 @@ export const DEFAULT_PAGES: Page[] = [
     id: "page-terms",
     slug: "terms",
     title: "Terms of Service",
-    content: `<h1>Terms of Service</h1><p>Welcome to <strong>Cervical Pro</strong>. By accessing our website, creating an account, or placing an order, you agree to be bound by the following Terms & Conditions.</p><div class="medical-disclaimer"><p><strong>Important Orthopedic & Wellness Disclaimer:</strong> Cervical Pro products are supportive physical wellness devices designed for at-home cervical traction, muscle relaxation, and posture alignment. They are not intended to diagnose, cure, or substitute professional medical treatment or surgery. If you have active cervical spine fractures, recent spinal surgery, or severe acute trauma, please consult your orthopedic physician before use.</p></div><h2>1. Product Pricing & Taxes</h2><p>All product prices listed on the storefront are denominated in <strong>Indian Rupees (INR)</strong> and are inclusive of statutory Central and State Goods & Services Tax (GST 18%). We reserve the right to modify promotional pricing or discount codes at any time without prior notice.</p><h2>2. Order Acceptance & Right of Cancellation</h2><p>Receipt of an order confirmation number does not constitute a legal contract of sale until the product is dispatched from our fulfillment facility. In the rare event of inventory inaccuracy or courier non-serviceability, we reserve the right to cancel the order and issue an immediate 100% refund.</p><h2>3. Intellectual Property Rights</h2><p>All logos, product photography, trademarks, descriptive copy, and graphic assets displayed on this website are the proprietary property of <strong>CervicalPro Healthcare Pvt. Ltd.</strong> Unauthorized reproduction or distribution is strictly prohibited.</p><h2>4. Limitation of Liability</h2><p>To the maximum extent permitted by applicable law, Cervical Pro shall not be liable for any indirect, incidental, or consequential damages resulting from the improper or non-prescribed use of its orthopedic traction devices.</p>`,
-    body: `<h1>Terms of Service</h1><p>Welcome to <strong>Cervical Pro</strong>. By accessing our website, creating an account, or placing an order, you agree to be bound by the following Terms & Conditions.</p><div class="medical-disclaimer"><p><strong>Important Orthopedic & Wellness Disclaimer:</strong> Cervical Pro products are supportive physical wellness devices designed for at-home cervical traction, muscle relaxation, and posture alignment. They are not intended to diagnose, cure, or substitute professional medical treatment or surgery. If you have active cervical spine fractures, recent spinal surgery, or severe acute trauma, please consult your orthopedic physician before use.</p></div><h2>1. Product Pricing & Taxes</h2><p>All product prices listed on the storefront are denominated in <strong>Indian Rupees (INR)</strong> and are inclusive of statutory Central and State Goods & Services Tax (GST 18%). We reserve the right to modify promotional pricing or discount codes at any time without prior notice.</p><h2>2. Order Acceptance & Right of Cancellation</h2><p>Receipt of an order confirmation number does not constitute a legal contract of sale until the product is dispatched from our fulfillment facility. In the rare event of inventory inaccuracy or courier non-serviceability, we reserve the right to cancel the order and issue an immediate 100% refund.</p><h2>3. Intellectual Property Rights</h2><p>All logos, product photography, trademarks, descriptive copy, and graphic assets displayed on this website are the proprietary property of <strong>CervicalPro Healthcare Pvt. Ltd.</strong> Unauthorized reproduction or distribution is strictly prohibited.</p><h2>4. Limitation of Liability</h2><p>To the maximum extent permitted by applicable law, Cervical Pro shall not be liable for any indirect, incidental, or consequential damages resulting from the improper or non-prescribed use of its orthopedic traction devices.</p>`,
-    excerpt: "Terms of service, medical wellness disclaimer, pricing policies, and customer conditions for Cervical Pro.",
+    content: `<h1>Terms of Service</h1><p>Welcome to our storefront. By accessing our website, creating an account, or placing an order, you agree to be bound by the following Terms & Conditions.</p><h2>1. Product Pricing & Taxes</h2><p>All product prices listed on the storefront are denominated in <strong>Indian Rupees (INR)</strong> and are inclusive of applicable GST. We reserve the right to modify pricing, promotions, and product availability at any time without prior notice.</p><h2>2. Order Acceptance & Fulfillment</h2><p>An order confirmation acknowledges receipt of your purchase request. In the rare event of inventory discrepancy or delivery partner constraints, we reserve the right to cancel the order and provide a full refund.</p><h2>3. Intellectual Property</h2><p>All product imagery, design motifs, descriptive copy, and brand assets displayed on this website are protected by applicable intellectual property rights. Unauthorized reproduction is strictly prohibited.</p><h2>4. Customer Support</h2><p>For any questions regarding these terms, please contact our support team via our Contact page or WhatsApp.</p>`,
+    body: `<h1>Terms of Service</h1><p>Welcome to our storefront. By accessing our website, creating an account, or placing an order, you agree to be bound by the following Terms & Conditions.</p><h2>1. Product Pricing & Taxes</h2><p>All product prices listed on the storefront are denominated in <strong>Indian Rupees (INR)</strong> and are inclusive of applicable GST. We reserve the right to modify pricing, promotions, and product availability at any time without prior notice.</p><h2>2. Order Acceptance & Fulfillment</h2><p>An order confirmation acknowledges receipt of your purchase request. In the rare event of inventory discrepancy or delivery partner constraints, we reserve the right to cancel the order and provide a full refund.</p><h2>3. Intellectual Property</h2><p>All product imagery, design motifs, descriptive copy, and brand assets displayed on this website are protected by applicable intellectual property rights. Unauthorized reproduction is strictly prohibited.</p><h2>4. Customer Support</h2><p>For any questions regarding these terms, please contact our support team via our Contact page or WhatsApp.</p>`,
+    excerpt: "Terms of service, pricing, and purchase conditions for our storefront.",
     status: "published",
     is_published: true,
     template: "policy",
     show_in_navigation: true,
     navigation_label: "Terms of Service",
     navigation_order: 4,
-    seo_title: "Terms of Service | Cervical Pro",
-    seo_description: "Terms and conditions of use, medical disclaimer, and customer rights for Cervical Pro platform.",
-    seo_keywords: ["terms of service", "conditions", "legal", "medical disclaimer"],
+    seo_title: "Terms of Service",
+    seo_description: "Terms and conditions of use and customer purchase rights.",
+    seo_keywords: ["terms of service", "conditions", "legal"],
     canonical_url: null,
     no_index: false,
     published_at: "2025-01-15T00:00:00.000Z",
@@ -277,18 +282,18 @@ export const DEFAULT_PAGES: Page[] = [
     id: "page-about",
     slug: "about",
     title: "About Us",
-    content: `<h1>About Cervical Pro</h1><h2>Re-engineering Spinal Decompression for Modern Living</h2><p>Founded by orthopedic biomechanics researchers and physiotherapists, Cervical Pro is dedicated to delivering clinical-grade cervical traction and spinal decompression therapy directly into Indian households.</p><h3>Origin Story: The Modern Postural Epidemic</h3><p>In an era dominated by hours of forward-head desk posture and smartphone scrolling, cervical spine compression has reached epidemic levels across India. Traditional physiotherapy clinics offer effective traction machines, but regular clinic visits are time-consuming and expensive.</p><p>Cervical Pro was born out of biomedical collaboration with practicing physical therapists. Our mission was to miniaturize clinical cervical decompression mechanics into safe, ergonomic, and durable home-use devices that anyone can operate in 15 minutes a day.</p><h3>Clinical Decompression Principles</h3><p>Every Cervical Pro product undergoes rigorous structural stress testing and pressure distribution mapping to ensure it cradles the occiput and restores the natural 20–40 degree lordotic curve safely.</p><h3>Our Core Clinical Commitments</h3><ul><li><strong>Physician-Vetted:</strong> We develop ergonomic angles alongside orthopedic physical therapists to guarantee anatomic safety.</li><li><strong>Risk-Free Trial:</strong> Test your device for 30 full days at home. If your neck does not feel substantially better, get a 100% refund.</li><li><strong>Direct Specialist Support:</strong> Reach real ergonomic product specialists anytime via WhatsApp or email for sizing and setup guidance.</li><li><strong>Medical-Grade Materials:</strong> Breathable bamboo velvet covers, puncture-resistant TPU bladders, and heavy-duty brass inflation valves.</li></ul>`,
-    body: `<h1>About Cervical Pro</h1><h2>Re-engineering Spinal Decompression for Modern Living</h2><p>Founded by orthopedic biomechanics researchers and physiotherapists, Cervical Pro is dedicated to delivering clinical-grade cervical traction and spinal decompression therapy directly into Indian households.</p><h3>Origin Story: The Modern Postural Epidemic</h3><p>In an era dominated by hours of forward-head desk posture and smartphone scrolling, cervical spine compression has reached epidemic levels across India. Traditional physiotherapy clinics offer effective traction machines, but regular clinic visits are time-consuming and expensive.</p><p>Cervical Pro was born out of biomedical collaboration with practicing physical therapists. Our mission was to miniaturize clinical cervical decompression mechanics into safe, ergonomic, and durable home-use devices that anyone can operate in 15 minutes a day.</p><h3>Clinical Decompression Principles</h3><p>Every Cervical Pro product undergoes rigorous structural stress testing and pressure distribution mapping to ensure it cradles the occiput and restores the natural 20–40 degree lordotic curve safely.</p><h3>Our Core Clinical Commitments</h3><ul><li><strong>Physician-Vetted:</strong> We develop ergonomic angles alongside orthopedic physical therapists to guarantee anatomic safety.</li><li><strong>Risk-Free Trial:</strong> Test your device for 30 full days at home. If your neck does not feel substantially better, get a 100% refund.</li><li><strong>Direct Specialist Support:</strong> Reach real ergonomic product specialists anytime via WhatsApp or email for sizing and setup guidance.</li><li><strong>Medical-Grade Materials:</strong> Breathable bamboo velvet covers, puncture-resistant TPU bladders, and heavy-duty brass inflation valves.</li></ul>`,
-    excerpt: "Learn about Cervical Pro's clinical mission, orthopedic engineering, and doctor-recommended neck pain relief solutions.",
+    content: `<h1>Our Story</h1><h2>Started in a Room Full of Bleeding Notebooks</h2><p>We love putting pen to paper. But we got tired of thin, scratchy paper that bled through every time we used a decent fountain pen or gel marker. So we set out to build the stationery brand we always wished existed.</p><h3>Our Philosophy: Paper That Inspires</h3><p>In an age of endless digital notifications, writing by hand is a quiet superpower. Whether you're planning your week, sketching an idea, or journaling before sleep, tactile tools make work and reflection feel meaningful.</p><h3>Three Values We Live By</h3><div class="grid grid-cols-1 md:grid-cols-3 gap-6 my-8"><div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2 shadow-xs"><div class="font-heading text-lg font-bold text-slate-900">Buttery 160 GSM Paper</div><p class="text-xs text-slate-600">Ultra-thick, archival, acid-free pages designed to handle wet inks, gouache, and brush pens with zero bleed-through.</p></div><div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2 shadow-xs"><div class="font-heading text-lg font-bold text-slate-900">Honest & Fair Prices</div><p class="text-xs text-slate-600">Direct-to-maker pricing with no luxury markups. Premium stationery accessible to students, artists, and planners.</p></div><div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2 shadow-xs"><div class="font-heading text-lg font-bold text-slate-900">Swift & Careful Shipping</div><p class="text-xs text-slate-600">Dispatched within 24 hours in reinforced packaging so your journals and fine pens arrive in pristine condition.</p></div></div><h3>Corporate Gifting & Wholesale</h3><p>Interested in custom-branded journals, school kits, or bulk stationery for your team? Email our team at <a href="mailto:corporate@store.com">corporate@store.com</a> to receive our wholesale catalog.</p>`,
+    body: `<h1>Our Story</h1><h2>Started in a Room Full of Bleeding Notebooks</h2><p>We love putting pen to paper. But we got tired of thin, scratchy paper that bled through every time we used a decent fountain pen or gel marker. So we set out to build the stationery brand we always wished existed.</p><h3>Our Philosophy: Paper That Inspires</h3><p>In an age of endless digital notifications, writing by hand is a quiet superpower. Whether you're planning your week, sketching an idea, or journaling before sleep, tactile tools make work and reflection feel meaningful.</p><h3>Three Values We Live By</h3><div class="grid grid-cols-1 md:grid-cols-3 gap-6 my-8"><div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2 shadow-xs"><div class="font-heading text-lg font-bold text-slate-900">Buttery 160 GSM Paper</div><p class="text-xs text-slate-600">Ultra-thick, archival, acid-free pages designed to handle wet inks, gouache, and brush pens with zero bleed-through.</p></div><div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2 shadow-xs"><div class="font-heading text-lg font-bold text-slate-900">Honest & Fair Prices</div><p class="text-xs text-slate-600">Direct-to-maker pricing with no luxury markups. Premium stationery accessible to students, artists, and planners.</p></div><div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-2 shadow-xs"><div class="font-heading text-lg font-bold text-slate-900">Swift & Careful Shipping</div><p class="text-xs text-slate-600">Dispatched within 24 hours in reinforced packaging so your journals and fine pens arrive in pristine condition.</p></div></div><h3>Corporate Gifting & Wholesale</h3><p>Interested in custom-branded journals, school kits, or bulk stationery for your team? Email our team at <a href="mailto:corporate@store.com">corporate@store.com</a> to receive our wholesale catalog.</p>`,
+    excerpt: "Learn how we started, our passion for heavyweight 160 GSM paper, and our commitments to creators.",
     status: "published",
     is_published: true,
     template: "default",
     show_in_navigation: true,
     navigation_label: "About Us",
     navigation_order: 5,
-    seo_title: "About Us | Cervical Pro Orthopedic Care",
-    seo_description: "Discover Cervical Pro's clinical mission, physician-approved traction engineering, and team.",
-    seo_keywords: ["about us", "cervical pro", "spinal health", "orthopedic engineering"],
+    seo_title: "About Us | Our Story & Craft",
+    seo_description: "Discover our stationery journey, passion for paper, and commitment to everyday creators.",
+    seo_keywords: ["about us", "stationery story", "journaling", "paper craft"],
     canonical_url: null,
     no_index: false,
     published_at: "2025-01-15T00:00:00.000Z",
@@ -299,18 +304,18 @@ export const DEFAULT_PAGES: Page[] = [
     id: "page-faq",
     slug: "faq",
     title: "FAQ",
-    content: `<h1>Frequently Asked Questions</h1><p>Find answers to common questions about cervical traction, device usage, shipping, and returns.</p><h2>General & Clinical Questions</h2><h3>How does Cervical Pro neck traction work?</h3><p>Cervical Pro uses gentle pneumatic and ergonomic decompression to lift the gravitational pressure of the head off the cervical vertebrae (C1–C7). This expands intervertebral disc spaces, relieves pinched nerve roots, and improves restorative blood flow to tight neck muscles.</p><h3>How long should I use the device each day?</h3><p>We recommend starting with 10 to 15 minutes once or twice daily. As your cervical spine adapts and neck muscles relax, you may gradually extend sessions up to 20 minutes as comfortable.</p><h3>Is it doctor recommended?</h3><p>Yes. Our traction curves and anatomical angles are designed in collaboration with orthopedic physiotherapists and spine rehabilitation specialists.</p><h2>Orders, Shipping & Returns</h2><h3>What is the 30-Day Comfort Guarantee?</h3><p>Try your Cervical Pro device at home for 30 full days. If you do not experience noticeable neck decompression and pain relief, return it for a 100% refund with free doorstep reverse pickup.</p><h3>How long does delivery take?</h3><p>Delivery takes 2 to 4 business days for metro cities and 3 to 5 business days for other urban areas. Live courier tracking is sent via SMS and WhatsApp.</p><h3>Is Cash on Delivery (COD) available?</h3><p>Yes, Cash on Delivery is available across most serviceable PIN codes in India. We also offer an extra discount when you pay online via UPI or Cards.</p>`,
-    body: `<h1>Frequently Asked Questions</h1><p>Find answers to common questions about cervical traction, device usage, shipping, and returns.</p><h2>General & Clinical Questions</h2><h3>How does Cervical Pro neck traction work?</h3><p>Cervical Pro uses gentle pneumatic and ergonomic decompression to lift the gravitational pressure of the head off the cervical vertebrae (C1–C7). This expands intervertebral disc spaces, relieves pinched nerve roots, and improves restorative blood flow to tight neck muscles.</p><h3>How long should I use the device each day?</h3><p>We recommend starting with 10 to 15 minutes once or twice daily. As your cervical spine adapts and neck muscles relax, you may gradually extend sessions up to 20 minutes as comfortable.</p><h3>Is it doctor recommended?</h3><p>Yes. Our traction curves and anatomical angles are designed in collaboration with orthopedic physiotherapists and spine rehabilitation specialists.</p><h2>Orders, Shipping & Returns</h2><h3>What is the 30-Day Comfort Guarantee?</h3><p>Try your Cervical Pro device at home for 30 full days. If you do not experience noticeable neck decompression and pain relief, return it for a 100% refund with free doorstep reverse pickup.</p><h3>How long does delivery take?</h3><p>Delivery takes 2 to 4 business days for metro cities and 3 to 5 business days for other urban areas. Live courier tracking is sent via SMS and WhatsApp.</p><h3>Is Cash on Delivery (COD) available?</h3><p>Yes, Cash on Delivery is available across most serviceable PIN codes in India. We also offer an extra discount when you pay online via UPI or Cards.</p>`,
-    excerpt: "Frequently asked questions about Cervical Pro traction devices, safe daily usage, shipping, and 30-day money back guarantee.",
+    content: `<h1>Frequently Asked Questions</h1><p>Find answers to common questions about our notebooks, pens, shipping, and returns.</p><h2>Products & Paper</h2><h3>Will ink bleed through the 160 GSM pages?</h3><p>No. Our 160 GSM ultra-thick paper is tested with fountain pens, alcohol markers, and watercolor washes. Zero bleed, zero feathering, minimal ghosting.</p><h3>Are your notebooks fountain-pen friendly?</h3><p>Yes! Every journal features smooth, acid-free archival paper that preserves rich ink shading and dries cleanly without feathering.</p><h2>Orders, Shipping & Returns</h2><h3>What is your return policy?</h3><p>7-day easy returns on unused items in original packaging. If your notebook arrived damaged, we'll replace it instantly — no return shipping fee.</p><h3>How long does delivery take?</h3><p>Metro cities: 2–3 business days. Rest of India: 4–6 business days. Express same-day dispatch for orders placed before 2 PM.</p><h3>Do you offer bulk or corporate gifting?</h3><p>Yes! Custom branding, foil stamping, and bulk discounts available starting from 50 units. Email corporate@store.com for our catalog.</p><h3>Is Cash on Delivery (COD) available?</h3><p>Yes, Cash on Delivery is available across most serviceable PIN codes in India. We also offer prepaid discounts on UPI and cards.</p>`,
+    body: `<h1>Frequently Asked Questions</h1><p>Find answers to common questions about our notebooks, pens, shipping, and returns.</p><h2>Products & Paper</h2><h3>Will ink bleed through the 160 GSM pages?</h3><p>No. Our 160 GSM ultra-thick paper is tested with fountain pens, alcohol markers, and watercolor washes. Zero bleed, zero feathering, minimal ghosting.</p><h3>Are your notebooks fountain-pen friendly?</h3><p>Yes! Every journal features smooth, acid-free archival paper that preserves rich ink shading and dries cleanly without feathering.</p><h2>Orders, Shipping & Returns</h2><h3>What is your return policy?</h3><p>7-day easy returns on unused items in original packaging. If your notebook arrived damaged, we'll replace it instantly — no return shipping fee.</p><h3>How long does delivery take?</h3><p>Metro cities: 2–3 business days. Rest of India: 4–6 business days. Express same-day dispatch for orders placed before 2 PM.</p><h3>Do you offer bulk or corporate gifting?</h3><p>Yes! Custom branding, foil stamping, and bulk discounts available starting from 50 units. Email corporate@store.com for our catalog.</p><h3>Is Cash on Delivery (COD) available?</h3><p>Yes, Cash on Delivery is available across most serviceable PIN codes in India. We also offer prepaid discounts on UPI and cards.</p>`,
+    excerpt: "Frequently asked questions about our paper quality, fountain pen compatibility, delivery, and returns.",
     status: "published",
     is_published: true,
     template: "faq",
     show_in_navigation: true,
     navigation_label: "FAQ",
     navigation_order: 6,
-    seo_title: "Frequently Asked Questions | Cervical Pro",
-    seo_description: "Everything you need to know about Cervical Pro devices, clinical traction, and orders.",
-    seo_keywords: ["faq", "frequently asked questions", "cervical traction", "usage help"],
+    seo_title: "Frequently Asked Questions",
+    seo_description: "Answers to questions about paper weight, fountain pen friendly notebooks, shipping, and returns.",
+    seo_keywords: ["faq", "frequently asked questions", "stationery help", "paper weight"],
     canonical_url: null,
     no_index: false,
     published_at: "2025-01-15T00:00:00.000Z",

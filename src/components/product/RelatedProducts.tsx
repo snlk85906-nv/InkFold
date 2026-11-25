@@ -68,9 +68,9 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({
       <Container>
         <div className="flex items-center justify-between mb-6 sm:mb-8">
           <SectionHeader
-            label="Complete Your Therapy"
+            label="Pairs Well With"
             title="You May Also Like"
-            subtitle="Physician-recommended companion devices designed to accelerate your recovery."
+            subtitle="Thoughtful companion stationery to complete your desk setup."
             align="left"
             className="mb-0"
           />

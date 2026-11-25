@@ -6,11 +6,11 @@
  */
 
 // Application Branding & Metadata
-export const DEFAULT_APP_NAME = "NETRAVA";
-export const DEFAULT_APP_SHORT_NAME = "NETRAVA";
-export const DEFAULT_APP_TAGLINE = "THE TECH OF BUYING";
+export const DEFAULT_APP_NAME = "InkFold";
+export const DEFAULT_APP_SHORT_NAME = "InkFold";
+export const DEFAULT_APP_TAGLINE = "by Netrava • Everything your desk dreams of.";
 export const DEFAULT_APP_DESCRIPTION =
-  "Experience the tech of buying with premium quality products, instant comfort, and free shipping across India.";
+  "by Netrava • Stock your desk. Feed your ideas. Thoughtfully designed stationery, fountain pens, notebooks, and desk essentials with free shipping across India.";
 export const DEFAULT_APP_URL = import.meta.env.VITE_APP_URL || "https://netrava.com";
 
 // Currency & Locale
@@ -113,7 +113,7 @@ export const DEFAULT_SUPPORT_INFO = {
   whatsapp: "+91 98765 43210",
   whatsappUrl: "https://wa.me/919876543210",
   hours: "Mon - Sat: 9:00 AM - 7:00 PM IST",
-  address: "Netrava Wellness Labs Pvt. Ltd., Mumbai, Maharashtra 400001, India",
+  address: "Netrava Stationery Labs, Mumbai, Maharashtra 400001, India",
 } as const;
 
 // Social Media Links
@@ -137,75 +137,81 @@ export const DEFAULT_NAV_LINKS = [
 // Categories Fallback
 export const DEFAULT_CATEGORIES = [
   {
-    id: "cervical-devices",
-    name: "Cervical Devices",
-    slug: "cervical-devices",
-    description: "Orthopedic neck stretchers, traction collars, and decompression devices engineered for instant pain relief.",
-    image_url: "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow1.jpg?v=1770526158",
+    id: "pens-writing",
+    name: "Pens & Writing",
+    slug: "pens-writing",
+    description: "Gel pens, fountain pens, fineliners, and archival inks for smooth everyday writing.",
+    image_url: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=600&q=80",
     sort_order: 1,
     is_active: true,
-    product_count: 8,
+    product_count: 24,
     children: [
-      { id: "c1", name: "Inflatable Traction", slug: "cervical-devices?type=inflatable" },
-      { id: "c2", name: "Orthopedic Neck Pillows", slug: "cervical-devices?type=pillows" },
-      { id: "c3", name: "Spine Alignment Supports", slug: "cervical-devices?type=supports" },
+      { id: "c1", name: "Gel Pens", slug: "pens-writing?type=gel-pens" },
+      { id: "c2", name: "Fountain Pens", slug: "pens-writing?type=fountain-pens" },
+      { id: "c3", name: "Fineliners & Markers", slug: "pens-writing?type=markers" },
+      { id: "c4", name: "Refills & Ink", slug: "pens-writing?type=refills-ink" },
     ],
   },
   {
-    id: "posture-correctors",
-    name: "Posture Correctors",
-    slug: "posture-correctors",
-    description: "Upper back braces, clavicle supports, and posture aligners for desk workers.",
-    image_url: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=600&q=80",
+    id: "notebooks-journals",
+    name: "Notebooks & Journals",
+    slug: "notebooks-journals",
+    description: "160 GSM paper journals, dotted bullet notebooks, and daily planners with zero bleed-through.",
+    image_url: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&q=80",
     sort_order: 2,
     is_active: true,
-    product_count: 6,
+    product_count: 32,
     children: [
-      { id: "p1", name: "Upper Back Braces", slug: "posture-correctors?type=braces" },
-      { id: "p2", name: "Thoracic Aligners", slug: "posture-correctors?type=aligners" },
-      { id: "p3", name: "Magnetic Correctors", slug: "posture-correctors?type=magnetic" },
+      { id: "p1", name: "Dotted Journals", slug: "notebooks-journals?type=dotted-bullet" },
+      { id: "p2", name: "Ruled Notebooks", slug: "notebooks-journals?type=ruled-notebooks" },
+      { id: "p3", name: "Planners & Diaries", slug: "notebooks-journals?type=planners-diaries" },
+      { id: "p4", name: "Hardcover Journals", slug: "notebooks-journals?type=hardcover-journals" },
     ],
   },
   {
-    id: "massage-tools",
-    name: "Massage & Recovery",
-    slug: "massage-tools",
-    description: "Percussion massage guns, heated neck rollers, and trigger point relief nodes.",
-    image_url: "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?w=600&q=80",
+    id: "art-craft",
+    name: "Art & Craft",
+    slug: "art-craft",
+    description: "Watercolor pads, brush pens, sketchbooks, and creative art supplies for all skill levels.",
+    image_url: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=600&q=80",
     sort_order: 3,
     is_active: true,
-    product_count: 5,
+    product_count: 18,
     children: [
-      { id: "m1", name: "Percussion Massage Guns", slug: "massage-tools?type=guns" },
-      { id: "m2", name: "Vibrating Neck Rollers", slug: "massage-tools?type=rollers" },
-      { id: "m3", name: "Trigger Point Balls", slug: "massage-tools?type=balls" },
+      { id: "m1", name: "Sketchbooks", slug: "art-craft?type=sketchbooks" },
+      { id: "m2", name: "Watercolors", slug: "art-craft?type=watercolors" },
+      { id: "m3", name: "Brush Pens", slug: "art-craft?type=brush-pens" },
     ],
   },
   {
-    id: "ergonomic-accessories",
-    name: "Ergonomic Accessories",
-    slug: "ergonomic-accessories",
-    description: "Contoured memory foam support pillows and ergonomic desk accessories.",
-    image_url: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600&q=80",
+    id: "paper-pads",
+    name: "Paper & Pads",
+    slug: "paper-pads",
+    description: "Sticky notes, desk memos, refillable loose-leaf paper, and index cards.",
+    image_url: "https://images.unsplash.com/photo-1586075010923-2dd4570fb338?w=600&q=80",
     sort_order: 4,
     is_active: true,
-    product_count: 7,
+    product_count: 15,
     children: [
-      { id: "e1", name: "Memory Foam Lumbar Pads", slug: "ergonomic-accessories?type=lumbar" },
-      { id: "e2", name: "Coccyx Seat Cushions", slug: "ergonomic-accessories?type=seat" },
-      { id: "e3", name: "Adjustable Footrests", slug: "ergonomic-accessories?type=footrests" },
+      { id: "e1", name: "Sticky Notes", slug: "paper-pads?type=sticky-notes" },
+      { id: "e2", name: "Desk Notepads", slug: "paper-pads?type=notepads" },
+      { id: "e3", name: "Index Cards", slug: "paper-pads?type=index-cards" },
     ],
   },
   {
-    id: "lumbar-supports",
-    name: "Lumbar Supports",
-    slug: "lumbar-supports",
-    description: "Anatomical back cushions, waist supports, and spinal alignment pillows.",
-    image_url: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600&q=80",
+    id: "desk-organization",
+    name: "Desk Organization",
+    slug: "desk-organization",
+    description: "Pen stands, desk mats, document trays, and cable organizers for a clutter-free desk.",
+    image_url: "https://images.unsplash.com/photo-1507842229451-7f01be44c067?w=600&q=80",
     sort_order: 5,
     is_active: true,
-    product_count: 4,
-    children: [],
+    product_count: 14,
+    children: [
+      { id: "d1", name: "Pen Holders", slug: "desk-organization?type=pen-stands" },
+      { id: "d2", name: "Desk Mats", slug: "desk-organization?type=desk-mats" },
+      { id: "d3", name: "Document Trays", slug: "desk-organization?type=document-trays" },
+    ],
   },
 ];
 
@@ -214,20 +220,20 @@ export const DEFAULT_FEATURES = [
   {
     icon: "truck",
     title: "Free Express Shipping",
-    subtitle: "On all orders over ₹999",
+    subtitle: "On all orders over ₹499",
     text: "Free Pan-India Delivery",
   },
   {
     icon: "shield-check",
-    title: "Clinical Guarantee",
-    subtitle: "Doctor tested & certified",
-    text: "Doctor Recommended",
+    title: "100% Genuine Stationery",
+    subtitle: "Premium quality guaranteed",
+    text: "Zero Bleed-Through",
   },
   {
     icon: "rotate-ccw",
-    title: "30-Day Easy Returns",
-    subtitle: "100% money-back policy",
-    text: "30-Day Risk-Free Trial",
+    title: "7-Day Easy Returns",
+    subtitle: "Hassle-free replacement",
+    text: "7-Day Return Policy",
   },
   {
     icon: "check-circle-2",
@@ -254,11 +260,11 @@ export const DEFAULT_FOOTER_COLUMNS = [
   {
     title: "Categories",
     links: [
-      { label: "Cervical Devices", url: "/category/cervical-devices", is_external: false },
-      { label: "Posture Correctors", url: "/category/posture-correctors", is_external: false },
-      { label: "Massage & Recovery", url: "/category/massage-tools", is_external: false },
-      { label: "Ergonomic Accessories", url: "/category/ergonomic-accessories", is_external: false },
-      { label: "Lumbar Supports", url: "/category/lumbar-supports", is_external: false },
+      { label: "Pens & Writing", url: "/category/pens-writing", is_external: false },
+      { label: "Notebooks & Journals", url: "/category/notebooks-journals", is_external: false },
+      { label: "Art & Craft", url: "/category/art-craft", is_external: false },
+      { label: "Paper & Pads", url: "/category/paper-pads", is_external: false },
+      { label: "Desk Organization", url: "/category/desk-organization", is_external: false },
     ],
   },
   {

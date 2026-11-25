@@ -555,6 +555,73 @@ CREATE OR REPLACE TRIGGER trg_media_files_updated
   BEFORE UPDATE ON public.media_files
   FOR EACH ROW EXECUTE FUNCTION public.update_modified_column();
 
+-- 4.17.1 RTO Module Tables
+CREATE TABLE IF NOT EXISTS public.pincode_rto_data (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  pincode TEXT NOT NULL UNIQUE,
+  state TEXT,
+  city TEXT,
+  zone TEXT DEFAULT 'tier2',
+  is_cod_enabled BOOLEAN DEFAULT true,
+  is_serviceable BOOLEAN DEFAULT true,
+  total_deliveries INT DEFAULT 0,
+  rto_count INT DEFAULT 0,
+  rto_percentage NUMERIC(5,2) DEFAULT 0.00,
+  avg_delivery_days NUMERIC(4,1) DEFAULT 3.5,
+  carrier_performance JSONB DEFAULT '{}'::jsonb,
+  risk_level TEXT DEFAULT 'low',
+  notes TEXT,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.product_rto_settings (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  product_id UUID NOT NULL REFERENCES public.products(id) ON DELETE CASCADE UNIQUE,
+  cod_enabled BOOLEAN DEFAULT true,
+  require_partial_deposit BOOLEAN DEFAULT false,
+  partial_deposit_amount NUMERIC(10,2) DEFAULT 99.00,
+  max_cod_quantity INT DEFAULT 10,
+  risk_tier TEXT DEFAULT 'low',
+  require_otp BOOLEAN DEFAULT false,
+  require_manual_approval BOOLEAN DEFAULT false,
+  prepaid_only_message TEXT,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.rto_verifications (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  order_id UUID REFERENCES public.orders(id) ON DELETE SET NULL,
+  phone TEXT NOT NULL,
+  verification_type TEXT DEFAULT 'otp_sms',
+  status TEXT DEFAULT 'pending',
+  otp_code TEXT,
+  otp_expires_at TIMESTAMPTZ,
+  response_data JSONB DEFAULT '{}'::jsonb,
+  verified_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.rto_risk_profiles (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  phone TEXT NOT NULL UNIQUE,
+  email TEXT,
+  risk_score INT DEFAULT 0,
+  total_orders INT DEFAULT 0,
+  successful_deliveries INT DEFAULT 0,
+  rto_count INT DEFAULT 0,
+  rto_percentage NUMERIC(5,2) DEFAULT 0.00,
+  last_rto_date TIMESTAMPTZ,
+  phone_age_days INT DEFAULT 0,
+  is_burner_phone BOOLEAN DEFAULT false,
+  risk_tier TEXT DEFAULT 'low',
+  notes TEXT,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
 -- 4.18 GST Module Tables
 CREATE TABLE IF NOT EXISTS public.gst_settings (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,

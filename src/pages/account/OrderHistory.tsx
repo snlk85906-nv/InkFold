@@ -148,12 +148,12 @@ export default function OrderHistory() {
     <AccountLayout
       activeTab="orders"
       pageTitle="Order History"
-      pageSubtitle="View and track your previous medical & wellness purchases"
+      pageSubtitle="View and track your previous orders and deliveries"
       breadcrumbItems={breadcrumbs}
     >
       <SEOHead
         title="Order History"
-        description="View past Cervical Pro orders, line items, tracking numbers, and delivery statuses."
+        description="View past orders, line items, tracking numbers, and delivery statuses."
         canonicalPath="/account/orders"
         noIndex={true}
       />
@@ -247,7 +247,7 @@ export default function OrderHistory() {
             <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto mt-1 mb-6 leading-relaxed">
               {searchQuery || selectedStatus !== "all"
                 ? "Try adjusting your search query or status filter to find what you're looking for."
-                : "Ready to start your posture & spine recovery journey? Explore our top-rated collections."}
+                : "Looking for journals, pens, or desk accessories? Explore our bestsellers."}
             </p>
             {searchQuery || selectedStatus !== "all" ? (
               <button
@@ -263,7 +263,7 @@ export default function OrderHistory() {
             ) : (
               <Link
                 to="/products"
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md shadow-emerald-600/25 hover:shadow-lg hover:shadow-emerald-600/35 hover:-translate-y-0.5 active:translate-y-0 transition-all"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 transition-all"
               >
                 <Sparkles className="h-4 w-4" />
                 <span>Start Shopping</span>

@@ -314,17 +314,17 @@ export const AccountLayout: React.FC<AccountLayoutProps> = ({
             </div>
 
             {/* Need Help Assistance Card */}
-            <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-emerald-50/60 to-teal-50/40 p-4 text-slate-700">
+            <div className="rounded-2xl border border-slate-200/80 bg-[var(--color-paper)] p-4 text-slate-700">
               <h4 className="text-xs font-bold font-heading text-slate-900 uppercase tracking-wider">
                 Need Help with Orders?
               </h4>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                Our orthopedic support specialists are available Mon–Sat 9AM–7PM IST.
+                Our customer support specialists are available Mon–Sat 9AM–7PM IST.
               </p>
               <div className="mt-3 flex items-center gap-2">
                 <Link
                   to="/contact"
-                  className="text-xs font-bold text-emerald-700 hover:underline"
+                  className="text-xs font-bold text-[var(--color-primary)] hover:underline"
                 >
                   Contact Support →
                 </Link>

@@ -15,78 +15,123 @@ export interface CategoryTreeNode extends CategoryWithProductCount {
 export const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
   {
     id: "00000000-0000-0000-0000-000000000001",
-    name: "Cervical Devices",
-    slug: "cervical-devices",
-    description: "Orthopedic stretchers, traction collars, and decompression devices.",
-    image_url: "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow1.jpg?v=1770526158",
+    name: "Pens & Writing",
+    slug: "pens-writing",
+    description: "Gel pens, fountain pens, markers & archival ink refills.",
+    image_url: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=800&q=80",
     parent_id: null,
     sort_order: 1,
     is_active: true,
-    meta_title: "Cervical Traction & Spine Care Devices",
-    meta_description: "Doctor-engineered cervical decompression and traction devices.",
+    meta_title: "Pens & Writing Supplies",
+    meta_description: "Discover smooth pens, rollerballs, and fine ink supplies.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    product_count: 3,
+    product_count: 24,
   },
   {
     id: "00000000-0000-0000-0000-000000000002",
-    name: "Lumbar Support",
-    slug: "lumbar-support",
-    description: "Memory foam back cushions, posture seat supports, and lumbar belts.",
-    image_url: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600&q=80",
+    name: "Notebooks & Journals",
+    slug: "notebooks-journals",
+    description: "160 GSM dotted bullet journals, planners & hardcover diaries.",
+    image_url: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&q=80",
     parent_id: null,
     sort_order: 2,
     is_active: true,
-    meta_title: "Ergonomic Lumbar & Lower Back Support",
-    meta_description: "Anatomical lumbar cushions and spinal support braces.",
+    meta_title: "Notebooks & Bullet Journals",
+    meta_description: "Zero bleed-through journals for writing and planning.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    product_count: 2,
+    product_count: 32,
   },
   {
     id: "00000000-0000-0000-0000-000000000003",
-    name: "Massage & Recovery",
-    slug: "massage-tools",
-    description: "Percussion massage guns, heated neck rollers, and trigger point tools.",
-    image_url: "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?w=600&q=80",
+    name: "Art & Craft",
+    slug: "art-craft",
+    description: "Watercolors, sketchbooks, acrylics, brushes & craft materials.",
+    image_url: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=800&q=80",
     parent_id: null,
     sort_order: 3,
     is_active: true,
-    meta_title: "Muscle Recovery & Massage Therapy",
-    meta_description: "Deep tissue percussion guns and thermal acupressure rollers.",
+    meta_title: "Art & Craft Supplies",
+    meta_description: "Premium materials for artists, illustrators, and creators.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    product_count: 2,
+    product_count: 18,
   },
   {
     id: "00000000-0000-0000-0000-000000000004",
-    name: "Ergonomic Pillows",
-    slug: "ergonomic-pillows",
-    description: "Cooling gel memory foam cervical contour pillows for restful sleep.",
-    image_url: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=600&q=80",
+    name: "Paper & Sticky Notes",
+    slug: "paper-pads",
+    description: "Pastel sticky flags, memo pads, grid memo cubes & index tabs.",
+    image_url: "https://images.unsplash.com/photo-1586075010923-2dd4570fb338?w=800&q=80",
     parent_id: null,
     sort_order: 4,
     is_active: true,
-    meta_title: "Orthopedic & Cervical Contour Pillows",
-    meta_description: "Ergonomic cervical pillows for restorative sleep and neck support.",
+    meta_title: "Paper, Sticky Notes & Memo Pads",
+    meta_description: "Keep quick thoughts organized with colorful sticky pads.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    product_count: 1,
+    product_count: 16,
   },
   {
     id: "00000000-0000-0000-0000-000000000005",
-    name: "Posture Correctors",
-    slug: "posture-correctors",
-    description: "Adjustable clavicle braces and posture straps for slouch prevention.",
-    image_url: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=600&q=80",
+    name: "Office & Desk Essentials",
+    slug: "office-essentials",
+    description: "Brass rulers, paperclips, staplers, scissors & desktop tools.",
+    image_url: "https://images.unsplash.com/photo-1507842229451-7f01be8610ce?w=800&q=80",
     parent_id: null,
     sort_order: 5,
     is_active: true,
-    meta_title: "Posture Correctors & Upper Back Braces",
-    meta_description: "Doctor-designed posture braces for effortless spinal alignment.",
+    meta_title: "Office & Desk Essentials",
+    meta_description: "Elevate daily productivity with durable brass & steel desk tools.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    product_count: 1,
+    product_count: 22,
+  },
+  {
+    id: "00000000-0000-0000-0000-000000000006",
+    name: "School Supplies",
+    slug: "school-supplies",
+    description: "Geometry boxes, highlighters, erasers, pencil cases & backpacks.",
+    image_url: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&q=80",
+    parent_id: null,
+    sort_order: 6,
+    is_active: true,
+    meta_title: "School Supplies & Study Gear",
+    meta_description: "Vibrant and sturdy school essentials for every classroom.",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    product_count: 15,
+  },
+  {
+    id: "00000000-0000-0000-0000-000000000007",
+    name: "Desk Organization",
+    slug: "desk-organization",
+    description: "Pen stands, document trays, acrylic caddies & cable tidies.",
+    image_url: "https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=800&q=80",
+    parent_id: null,
+    sort_order: 7,
+    is_active: true,
+    meta_title: "Desk Organization & Storage",
+    meta_description: "Keep a tidy workspace with minimal desk organizers.",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    product_count: 14,
+  },
+  {
+    id: "00000000-0000-0000-0000-000000000008",
+    name: "Gifting & Hampers",
+    slug: "gift-sets",
+    description: "Curated gift boxes, wax seal kits, calligraphy sets & journals.",
+    image_url: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=800&q=80",
+    parent_id: null,
+    sort_order: 8,
+    is_active: true,
+    meta_title: "Stationery Gifts & Hampers",
+    meta_description: "Delightful gift hampers for paper lovers and creatives.",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    product_count: 10,
   },
 ];
 
@@ -99,13 +144,21 @@ export function useCategories() {
     queryKey: queryKeys.categories.list(),
     queryFn: async (): Promise<CategoryWithProductCount[]> => {
       try {
-        const { data: categories, error } = await supabase
+        let { data: categories, error } = await supabase
           .from("categories")
           .select("*")
-          .eq("is_active", true)
+          .or("is_active.eq.true,is_active.is.null")
           .order("sort_order", { ascending: true });
 
-        if (error) {
+        if (error || !categories || categories.length === 0) {
+          const plainRes = await supabase.from("categories").select("*");
+          if (!plainRes.error && plainRes.data && plainRes.data.length > 0) {
+            categories = plainRes.data as any;
+            error = null;
+          }
+        }
+
+        if (error || !categories || categories.length === 0) {
           console.warn("[useCategories] Failed to fetch categories, using fallback:", error);
           return FALLBACK_CATEGORIES;
         }
@@ -114,7 +167,7 @@ export function useCategories() {
         const { data: productCounts } = await supabase
           .from("products")
           .select("category_id")
-          .eq("is_active", true);
+          .or("is_active.eq.true,is_active.is.null");
 
         const rawProducts = (productCounts || []) as unknown as Pick<Product, "category_id">[];
 
@@ -193,7 +246,6 @@ export function useCategory(slug: string | undefined) {
           .from("categories")
           .select("*")
           .eq("slug", slug)
-          .eq("is_active", true)
           .maybeSingle();
 
         if (error || !data) {

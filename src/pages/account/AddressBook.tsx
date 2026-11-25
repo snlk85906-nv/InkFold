@@ -220,13 +220,13 @@ export default function AddressBook() {
     <AccountLayout
       activeTab="addresses"
       pageTitle="Saved Addresses"
-      pageSubtitle="Manage your home, office, and clinic delivery locations"
+      pageSubtitle="Manage your home, office, and studio delivery locations"
       breadcrumbItems={breadcrumbs}
       action={actionButton}
     >
       <SEOHead
         title="Saved Addresses"
-        description="Manage your shipping addresses for fast 1-click checkout at Cervical Pro."
+        description="Manage your shipping addresses for fast 1-click checkout."
         canonicalPath="/account/addresses"
         noIndex={true}
       />
@@ -274,12 +274,12 @@ export default function AddressBook() {
               No saved addresses yet
             </h3>
             <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto mt-1 mb-6 leading-relaxed">
-              Add your primary delivery address to enjoy 1-click checkout on your next spine relief purchase.
+              Add your primary delivery address to enjoy 1-click checkout on your next stationery purchase.
             </p>
             <button
               type="button"
               onClick={openAddModal}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md shadow-emerald-600/25 hover:shadow-lg hover:-translate-y-0.5 transition cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md hover:-translate-y-0.5 transition cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>Add Your First Address</span>
@@ -407,7 +407,7 @@ export default function AddressBook() {
                   Address Type
                 </label>
                 <div className="flex items-center gap-2">
-                  {["Home", "Office", "Clinic / Other"].map((lbl) => (
+                  {["Home", "Office", "Studio / Other"].map((lbl) => (
                     <label
                       key={lbl}
                       className="flex items-center gap-1.5 cursor-pointer"

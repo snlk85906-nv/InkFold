@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ShoppingBag,
@@ -10,6 +10,9 @@ import {
   Truck,
   Sparkles,
   Lock,
+  Tag,
+  X,
+  Percent,
 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { CheckoutAuthGate } from "@/components/checkout";
@@ -21,6 +24,13 @@ import { PriceDisplay } from "@/components/common/PriceDisplay";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { FreeShippingBar } from "@/components/common/FreeShippingBar";
 import { formatPrice, cn } from "@/lib/utils";
+
+const EMPTY_STATE_CATEGORIES = [
+  { label: "Notebooks & Journals", href: "/category/notebooks-journals" },
+  { label: "Pens & Writing", href: "/category/pens-writing" },
+  { label: "Art & Craft", href: "/category/art-craft" },
+  { label: "Paper & Notes", href: "/category/paper-pads" },
+];
 
 export const CartDrawer: React.FC = () => {
   const {
@@ -34,6 +44,9 @@ export const CartDrawer: React.FC = () => {
     summary,
     updateQuantity,
     removeItem,
+    appliedCoupon,
+    applyCoupon,
+    removeCoupon,
   } = useCart();
 
   const navigate = useNavigate();
@@ -41,6 +54,30 @@ export const CartDrawer: React.FC = () => {
   const { integrations } = useIntegrationsSettings();
   const [isRedirecting, setIsRedirecting] = React.useState(false);
   const [showAuthGate, setShowAuthGate] = React.useState(false);
+
+  const [couponInput, setCouponInput] = useState("");
+  const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
+
+  const handleApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!couponInput.trim()) return;
+
+    setCouponError(null);
+    setIsApplyingCoupon(true);
+    try {
+      const res = await applyCoupon(couponInput.trim());
+      if (res.success) {
+        setCouponInput("");
+      } else {
+        setCouponError(res.message);
+      }
+    } catch {
+      setCouponError("Failed to apply coupon. Try again.");
+    } finally {
+      setIsApplyingCoupon(false);
+    }
+  };
 
   const { freeShippingThreshold, freeShippingRemaining, isFreeShippingEligible } = summary;
   const progressPercent = Math.min(
@@ -104,33 +141,52 @@ export const CartDrawer: React.FC = () => {
     >
       <div className="flex flex-col h-full justify-between">
         {/* Top Free Shipping Progress Bar */}
-        <div className="border-b border-slate-100 bg-[var(--color-bg-secondary)]/80 px-4 py-2.5 shrink-0">
+        <div className="border-b border-[var(--color-border,#E8E6DD)] bg-[var(--color-paper,#FAF9F5)] px-4 py-2.5 shrink-0">
           <FreeShippingBar cartTotal={subtotal} position="cart" className="border-0 bg-transparent p-0 shadow-none" />
         </div>
 
         {/* Middle Line Items List */}
         <div className="flex-1 overflow-y-auto px-5 py-3 divide-y divide-slate-100">
           {items.length === 0 ? (
-            /* Empty State */
-            <div className="flex flex-col items-center justify-center py-16 text-center space-y-4">
-              <div className="flex h-20 w-20 items-center justify-center rounded-[var(--radius-badge)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
-                <ShoppingBag className="h-10 w-10 opacity-70" />
+            /* Empty State (PRD §8.4) */
+            <div className="flex flex-col items-center justify-center py-12 text-center space-y-4">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-primary-light,#EEF2FF)] text-[var(--color-primary,#4F46E5)]">
+                <ShoppingBag className="h-8 w-8 opacity-80" />
               </div>
-              <div>
-                <h3 className="font-heading text-base font-bold text-[var(--color-text-primary)]">
-                  Your cart is empty
+              <div className="space-y-1">
+                <h3 className="font-heading text-lg font-bold text-[var(--color-text-primary)]">
+                  Your desk is looking a little empty…
                 </h3>
-                <p className="mt-1 text-xs text-[var(--color-text-secondary)] max-w-xs leading-relaxed">
-                  Looks like you haven't added any cervical traction devices or posture correctors yet.
+                <p className="text-xs text-[var(--color-text-secondary)] max-w-xs leading-relaxed">
+                  Fill it with buttery 160 GSM notebooks, archival pens, and cheerful desk companions.
                 </p>
               </div>
               <Link
                 to="/products"
                 onClick={closeCart}
-                className="btn btn-primary rounded-[var(--radius-button)] px-6 py-2.5 text-xs font-bold uppercase tracking-wider"
+                className="inline-flex items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-primary)] px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[var(--color-primary-hover)] transition"
               >
                 Start Shopping
               </Link>
+
+              {/* 4 Category Quick Chips */}
+              <div className="pt-4 border-t border-[var(--color-border,#E8E6DD)] w-full">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-2.5">
+                  Popular Categories
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  {EMPTY_STATE_CATEGORIES.map((cat) => (
+                    <Link
+                      key={cat.href}
+                      to={cat.href}
+                      onClick={closeCart}
+                      className="rounded-full border border-[var(--color-border,#E8E6DD)] bg-[var(--color-paper,#FAF9F5)] px-3 py-1 text-[11px] font-semibold text-[var(--color-text,#1B1B33)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition"
+                    >
+                      {cat.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </div>
           ) : (
             /* Items List */
@@ -236,8 +292,55 @@ export const CartDrawer: React.FC = () => {
         {/* Bottom Checkout & Actions Footer */}
         {items.length > 0 && (
           <div className="border-t border-slate-100 bg-[var(--color-bg-secondary)]/80 p-5 space-y-3 shrink-0">
-            {/* Subtotal & Savings Row */}
+            {/* Coupon Code Drawer Section */}
             <div className="space-y-1.5">
+              {appliedCoupon ? (
+                <div className="flex items-center justify-between rounded-lg bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 px-2.5 py-1.5 text-xs">
+                  <div className="flex items-center gap-1.5">
+                    <Percent className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+                    <span className="font-mono font-bold text-[var(--color-primary-dark)] text-[11px]">
+                      {appliedCoupon.code}
+                    </span>
+                    <span className="text-[10px] text-[var(--color-primary-dark)]">
+                      (-{formatPrice(appliedCoupon.discountAmount)})
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={removeCoupon}
+                    className="text-slate-400 hover:text-red-600 p-0.5 cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleApplyCoupon} className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => {
+                      setCouponInput(e.target.value.toUpperCase());
+                      setCouponError(null);
+                    }}
+                    placeholder="Coupon code (e.g. INK10)"
+                    className="flex-1 font-mono uppercase text-xs rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[var(--color-primary)]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!couponInput.trim() || isApplyingCoupon}
+                    className="rounded-lg bg-[var(--color-bg-dark)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--color-primary)] transition disabled:opacity-50 cursor-pointer"
+                  >
+                    Apply
+                  </button>
+                </form>
+              )}
+              {couponError && (
+                <p className="text-[10px] text-red-600 font-medium">{couponError}</p>
+              )}
+            </div>
+
+            {/* Subtotal & Savings Row */}
+            <div className="space-y-1.5 pt-1">
               <div className="flex items-center justify-between text-xs text-slate-600">
                 <span>Subtotal</span>
                 <span className="font-bold text-[var(--color-text-primary)]">{formatPrice(subtotal)}</span>
@@ -293,7 +396,7 @@ export const CartDrawer: React.FC = () => {
             {/* Security Guarantee Note */}
             <div className="flex items-center justify-center gap-1.5 text-[10px] text-[var(--color-text-muted)] font-medium pt-1">
               <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-              <span>100% Encrypted & Safe 256-Bit SSL Checkout</span>
+              <span>7-Day Easy Returns • Free Shipping ₹499+ • Secure SSL Checkout</span>
             </div>
           </div>
         )}

@@ -402,13 +402,17 @@ export default function AdminProducts() {
   // Delete product action
   const confirmDeleteProduct = async () => {
     if (!productToDelete) return;
+    const target = productToDelete;
+    setProductToDelete(null);
+    setSelectedIds((prev) => prev.filter((id) => id !== target.id));
+
     try {
-      await deleteProductMutation.mutateAsync(productToDelete.id);
-      toast.success(`Product "${productToDelete.name}" deleted successfully.`);
-      setProductToDelete(null);
-      setSelectedIds((prev) => prev.filter((id) => id !== productToDelete.id));
+      await deleteProductMutation.mutateAsync(target.id);
+      toast.success(`Product "${target.name}" deleted successfully.`);
+      refetch();
     } catch (err: any) {
       toast.error(err.message || "Failed to delete product.");
+      refetch();
     }
   };
 
@@ -471,16 +475,19 @@ export default function AdminProducts() {
 
   const handleBulkDelete = async () => {
     if (selectedIds.length === 0) return;
+    const ids = [...selectedIds];
+    setSelectedIds([]);
+    setShowBulkDeleteModal(false);
     try {
       await bulkActionMutation.mutateAsync({
         action: "delete",
-        productIds: selectedIds,
+        productIds: ids,
       });
-      toast.success(`Deleted ${selectedIds.length} products.`);
-      setSelectedIds([]);
-      setShowBulkDeleteModal(false);
+      toast.success(`Deleted ${ids.length} products.`);
+      refetch();
     } catch (err: any) {
       toast.error(err.message || "Bulk delete failed.");
+      refetch();
     }
   };
 

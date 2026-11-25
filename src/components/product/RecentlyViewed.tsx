@@ -140,7 +140,7 @@ export const RecentlyViewed: React.FC<RecentlyViewedProps> = ({
           <SectionHeader
             label="Your Browsing History"
             title="Recently Viewed"
-            subtitle="Pick up where you left off and compare your favorite orthopedic products."
+            subtitle="Pick up where you left off and revisit your favorite stationery items."
             align="left"
             className="mb-0"
           />

@@ -310,7 +310,7 @@ export function CheckoutAuthGate({
               <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
                 <UserCheck className="h-5 w-5" />
               </div>
-              <h4 className="text-sm font-bold text-[var(--color-text-primary)]">Welcome to Cervical Pro!</h4>
+              <h4 className="text-sm font-bold text-[var(--color-text-primary)]">Welcome to Inkfold!</h4>
               <p className="text-xs text-[var(--color-text-secondary)]">Please provide your name for order dispatch</p>
             </div>
 

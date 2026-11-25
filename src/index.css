@@ -1,97 +1,106 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ─────────────────────────────────────────────────────────────
    Tailwind CSS v4 Theme Configuration & Design Tokens
-   Cervical Pro v2.0 Multi-Product D2C E-Commerce Design System
+   Netrava Stationery / Paper & Ink Design System (PRD Section 4)
    ───────────────────────────────────────────────────────────── */
 
 @theme {
   /* Typography */
   --font-sans: var(--font-body, 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
-  --font-heading: var(--font-heading, 'Montserrat', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  --font-heading: var(--font-heading, 'Fraunces', Georgia, serif);
   --font-body: var(--font-body, 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
-  --font-accent: var(--font-accent, 'Inter', system-ui, sans-serif);
+  --font-hand: var(--font-hand, 'Caveat', cursive);
+  --font-accent: var(--font-hand, var(--font-accent, 'Caveat', cursive));
   --font-mono: var(--font-mono, 'JetBrains Mono', monospace);
   --font-primary: var(--font-body, 'Inter', sans-serif);
 
   /* Brand Colors with CSS Variable Fallbacks */
-  --color-primary: var(--color-primary, #00b67a);
-  --color-primary-hover: var(--color-primary-hover, #009a67);
-  --color-primary-dark: var(--color-primary-dark, #008a5c);
-  --color-primary-light: var(--color-primary-light, #e6f7f0);
-  --color-primary-50: var(--color-primary-50, #e6f7f0);
-  --color-primary-100: var(--color-primary-100, #c0ebd9);
-  --color-primary-200: var(--color-primary-200, #96debf);
-  --color-primary-300: var(--color-primary-300, #6bd2a4);
-  --color-primary-400: var(--color-primary-400, #42c589);
-  --color-primary-500: var(--color-primary-500, #00b67a);
-  --color-primary-600: var(--color-primary-600, #009a67);
-  --color-primary-700: var(--color-primary-700, #008a5c);
-  --color-primary-800: var(--color-primary-800, #006b47);
-  --color-primary-900: var(--color-primary-900, #004d33);
+  --color-primary: var(--color-primary, #4F46E5);
+  --color-primary-hover: var(--color-primary-hover, #4338CA);
+  --color-primary-dark: var(--color-primary-dark, #3730A3);
+  --color-primary-light: var(--color-primary-light, #EEF2FF);
+  --color-primary-50: var(--color-primary-50, #EEF2FF);
+  --color-primary-100: var(--color-primary-100, #E0E7FF);
+  --color-primary-200: var(--color-primary-200, #C7D2FE);
+  --color-primary-300: var(--color-primary-300, #A5B4FC);
+  --color-primary-400: var(--color-primary-400, #818CF8);
+  --color-primary-500: var(--color-primary, #4F46E5);
+  --color-primary-600: var(--color-primary-hover, #4338CA);
+  --color-primary-700: var(--color-primary-dark, #3730A3);
+  --color-primary-800: var(--color-primary-800, #312E81);
+  --color-primary-900: var(--color-primary-900, #1E1B4B);
 
-  --color-secondary: var(--color-secondary, #22c55e);
-  --color-secondary-hover: var(--color-secondary-hover, #16a34a);
-  --color-secondary-dark: var(--color-secondary-dark, #16a34a);
-  --color-accent: var(--color-accent, #f59e0b);
-  --color-accent-hover: var(--color-accent-hover, #d97706);
-  --color-accent-dark: var(--color-accent-dark, #d97706);
+  /* Semantic Feedback & Retail Actions */
+  --color-secondary: var(--color-primary-light, #EEF2FF);
+  --color-accent: var(--color-accent, #FDE047);
+  --color-accent-hover: var(--color-accent-hover, #EAB308);
+  --color-sale: var(--color-sale, #E11D48);
+  --color-danger: var(--color-sale, #E11D48);
+  --color-danger-hover: var(--color-danger-hover, #BE123C);
+  --color-error: var(--color-sale, #E11D48);
+  --color-success: var(--color-success, #12805C);
+  --color-warning: var(--color-rating, #F59E0B);
+  --color-rating: var(--color-rating, #F59E0B);
+  --color-info: var(--color-info, #38BDF8);
+  --color-focus: var(--color-focus, #4F46E5);
 
-  /* Semantic Feedback Colors */
-  --color-success: var(--color-success, #22c55e);
-  --color-error: var(--color-danger, #ef4444);
-  --color-danger: var(--color-danger, #ef4444);
-  --color-danger-hover: var(--color-danger-hover, #dc2626);
-  --color-warning: var(--color-warning, #f59e0b);
-  --color-info: var(--color-info, #3b82f6);
-
-  /* Neutral & Text Colors */
-  --color-text-primary: var(--color-text-primary, #0f172a);
-  --color-text-secondary: var(--color-text-secondary, #64748b);
-  --color-text-muted: var(--color-text-muted, #94a3b8);
+  /* Surface & Text Tokens */
+  --color-text: var(--color-text, #1B1B33);
+  --color-text-primary: var(--color-text, #1B1B33);
+  --color-text-secondary: var(--color-text-secondary, #5C5C75);
+  --color-text-muted: var(--color-text-secondary, #5C5C75);
   --color-text-inverse: var(--color-text-inverse, #ffffff);
 
-  --color-background: var(--color-bg-primary, #ffffff);
-  --color-background-secondary: var(--color-bg-secondary, #f8fafc);
-  --color-background-tertiary: var(--color-bg-tertiary, #f1f5f9);
+  --color-bg: var(--color-bg, #FFFFFF);
+  --color-paper: var(--color-paper, #FAF9F5);
+  --color-surface-muted: var(--color-surface-muted, #F3F2EC);
+  --color-dark: var(--color-dark, #1B1B33);
 
-  --color-bg-primary: var(--color-bg-primary, #ffffff);
-  --color-bg-secondary: var(--color-bg-secondary, #f8fafc);
-  --color-bg-tertiary: var(--color-bg-tertiary, #f1f5f9);
-  --color-bg-dark: var(--color-bg-dark, #020617);
-  --color-bg-dark-secondary: var(--color-bg-dark-secondary, #0f172a);
+  --color-background: var(--color-bg, #FFFFFF);
+  --color-background-secondary: var(--color-paper, #FAF9F5);
+  --color-background-tertiary: var(--color-surface-muted, #F3F2EC);
 
-  --color-border: var(--color-border-default, #e2e8f0);
-  --color-border-default: var(--color-border-default, #e2e8f0);
-  --color-border-light: var(--color-border-light, #f1f5f9);
-  --color-border-dark: var(--color-border-dark, #cbd5e1);
-  --color-border-focus: var(--color-border-focus, #00b67a);
+  --color-bg-primary: var(--color-bg, #FFFFFF);
+  --color-bg-secondary: var(--color-paper, #FAF9F5);
+  --color-bg-tertiary: var(--color-surface-muted, #F3F2EC);
+  --color-bg-dark: var(--color-dark, #1B1B33);
+  --color-bg-dark-secondary: var(--color-dark, #1B1B33);
+
+  --color-border: var(--color-border, #E8E6DD);
+  --color-border-default: var(--color-border, #E8E6DD);
+  --color-border-strong: var(--color-border-strong, #CFCBBE);
+  --color-border-light: var(--color-border, #E8E6DD);
+  --color-border-dark: var(--color-border-strong, #CFCBBE);
+  --color-border-focus: var(--color-focus, #4F46E5);
 
   /* Radii */
-  --radius-sm: var(--radius-sm, 8px);
-  --radius-md: var(--radius-md, 12px);
+  --radius-sm: var(--radius-sm, 6px);
+  --radius-md: var(--radius-md, 10px);
   --radius-lg: var(--radius-lg, 16px);
   --radius-xl: var(--radius-xl, 24px);
-  --radius-full: var(--radius-full, 9999px);
-  --radius-button: var(--radius-button, 12px);
+  --radius-full: var(--radius-pill, 999px);
+  --radius-pill: var(--radius-pill, 999px);
+  --radius-button: var(--radius-button, 10px);
   --radius-card: var(--radius-card, 16px);
-  --radius-badge: var(--radius-badge, 9999px);
-  --radius-input: var(--radius-input, 8px);
+  --radius-badge: var(--radius-pill, 999px);
+  --radius-input: var(--radius-input, 10px);
 
   /* Shadows */
-  --shadow-sm: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
-  --shadow-md: var(--shadow-md, 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05));
-  --shadow-lg: var(--shadow-lg, 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.03));
-  --shadow-xl: var(--shadow-xl, 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.04));
-  --shadow-glow: var(--shadow-glow, 0 0 25px rgba(0, 182, 122, 0.25));
-  --shadow-card: var(--shadow-card, 0 1px 3px rgba(0, 0, 0, 0.06));
-  --shadow-card-hover: var(--shadow-card-hover, 0 20px 60px rgba(0, 0, 0, 0.12));
-  --shadow-button: var(--shadow-button, 0 4px 14px rgba(0, 182, 122, 0.4));
-  --shadow-header: var(--shadow-header, 0 1px 3px rgba(0, 0, 0, 0.05));
-  --shadow-dropdown: var(--shadow-dropdown, 0 10px 40px rgba(0, 0, 0, 0.12));
+  --shadow-sm: var(--shadow-sm, 0 1px 2px rgba(27, 27, 51, 0.05));
+  --shadow-md: var(--shadow-md, 0 4px 6px -1px rgba(27, 27, 51, 0.07));
+  --shadow-lg: var(--shadow-lg, 0 10px 15px -3px rgba(27, 27, 51, 0.08));
+  --shadow-xl: var(--shadow-xl, 0 20px 25px -5px rgba(27, 27, 51, 0.1));
+  --shadow-card: var(--shadow-card, 0 1px 2px rgba(27,27,51,.06), 0 8px 24px rgba(27,27,51,.08));
+  --shadow-lift: var(--shadow-lift, 0 2px 4px rgba(27,27,51,.08), 0 16px 40px rgba(27,27,51,.12));
+  --shadow-sticker: var(--shadow-sticker, 2px 3px 0 rgba(27,27,51,1));
+  --shadow-card-hover: var(--shadow-lift, 0 2px 4px rgba(27,27,51,.08), 0 16px 40px rgba(27,27,51,.12));
+  --shadow-button: var(--shadow-button, 0 1px 2px rgba(27,27,51,.06), 0 4px 12px rgba(79,70,229,.25));
+  --shadow-header: 0 1px 3px rgba(27, 27, 51, 0.05);
+  --shadow-dropdown: 0 10px 40px rgba(27, 27, 51, 0.12);
 
   /* Animation definitions for Tailwind utility mapping */
   --animate-float: float 3s ease-in-out infinite;
@@ -99,75 +108,93 @@
   --animate-slide-in: slide-in 0.3s ease-out;
   --animate-fade-in: fade-in 0.3s ease-out;
   --animate-shimmer: shimmer 2s linear infinite;
-  --animate-marquee: marquee 25s linear infinite;
+  --animate-marquee: marquee 30s linear infinite;
 }
 
 /* ─────────────────────────────────────────────────────────────
-   CSS Custom Properties & Layout Tokens (PRD Section 3)
+   CSS Custom Properties & Layout Tokens (PRD Section 4.2)
    ───────────────────────────────────────────────────────────── */
 :root {
-  /* Colors */
-  --color-primary: #00b67a;
-  --color-primary-hover: #009a67;
-  --color-primary-dark: #008a5c;
-  --color-primary-light: #e6f7f0;
-  --color-primary-50: #e6f7f0;
-  --color-primary-100: #ccefe1;
-  --color-primary-500: #00b67a;
-  --color-primary-600: #009a67;
-  --color-primary-700: #008a5c;
-  --color-primary-800: #006b47;
-  --color-primary-900: #004d33;
+  --color-primary: #4F46E5;
+  --color-primary-hover: #4338CA;
+  --color-primary-dark: #3730A3;
+  --color-primary-light: #EEF2FF;
+  --color-text: #1B1B33;
+  --color-text-secondary: #5C5C75;
+  --color-bg: #FFFFFF;
+  --color-paper: #FAF9F5;
+  --color-surface-muted: #F3F2EC;
+  --color-dark: #1B1B33;
+  --color-border: #E8E6DD;
+  --color-border-strong: #CFCBBE;
+  --color-accent: #FDE047;
+  --color-sale: #E11D48;
+  --color-success: #12805C;
+  --color-rating: #F59E0B;
+  --color-focus: #4F46E5;
 
-  --color-secondary: #22c55e;
-  --color-secondary-hover: #16a34a;
-  --color-accent: #f59e0b;
-  --color-accent-hover: #d97706;
+  --font-heading: "Fraunces", Georgia, serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-hand: "Caveat", cursive;
 
-  --color-danger: #ef4444;
-  --color-danger-hover: #dc2626;
-  --color-success: #22c55e;
-  --color-warning: #f59e0b;
-  --color-info: #3b82f6;
+  --radius-button: 10px;
+  --radius-card: 16px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
 
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #64748b;
-  --color-text-muted: #94a3b8;
+  --shadow-card: 0 1px 2px rgba(27,27,51,.06), 0 8px 24px rgba(27,27,51,.08);
+  --shadow-lift: 0 2px 4px rgba(27,27,51,.08), 0 16px 40px rgba(27,27,51,.12);
+  --shadow-sticker: 2px 3px 0 rgba(27,27,51,1);
+
+  /* Category Accent Palette (PRD Section 4.1) */
+  --color-cat-pens-writing: #4F46E5;
+  --color-cat-notebooks-journals: #F97066;
+  --color-cat-art-craft: #A78BFA;
+  --color-cat-paper-pads: #FDE68A;
+  --color-cat-office-essentials: #12B76A;
+  --color-cat-school-supplies: #38BDF8;
+  --color-cat-desk-organization: #FB7185;
+  --color-cat-gift-sets: #F59E0B;
+
+  /* Backward Compatibility Aliases for Existing Components */
+  --color-text-primary: #1B1B33;
+  --color-text-muted: #5C5C75;
   --color-text-inverse: #ffffff;
+  --color-bg-primary: #FFFFFF;
+  --color-bg-secondary: #FAF9F5;
+  --color-bg-tertiary: #F3F2EC;
+  --color-bg-dark: #1B1B33;
+  --color-bg-dark-secondary: #1B1B33;
+  --color-border-default: #E8E6DD;
+  --color-border-light: #E8E6DD;
+  --color-border-dark: #CFCBBE;
+  --color-border-focus: #4F46E5;
+  --color-danger: #E11D48;
+  --color-danger-hover: #BE123C;
+  --color-warning: #F59E0B;
+  --color-info: #38BDF8;
+  --color-rating-star: #F59E0B;
+  --color-discount-badge: #E11D48;
+  --color-free-shipping-bar: #4F46E5;
+  --color-secondary: #EEF2FF;
+  --color-secondary-hover: #E0E7FF;
 
-  --color-bg-primary: #ffffff;
-  --color-bg-secondary: #f8fafc;
-  --color-bg-tertiary: #f1f5f9;
-  --color-bg-dark: #020617;
-  --color-bg-dark-secondary: #0f172a;
+  --color-gradient-hero-from: #1B1B33;
+  --color-gradient-hero-via: #2A2A48;
+  --color-gradient-hero-to: #3730A3;
 
-  --color-border-default: #e2e8f0;
-  --color-border-light: #f1f5f9;
-  --color-border-dark: #cbd5e1;
-  --color-border-focus: #00b67a;
-
-  --color-gradient-hero-from: #020617;
-  --color-gradient-hero-via: #0f172a;
-  --color-gradient-hero-to: #064e3b;
-
-  --color-rating-star: #fbbf24;
-  --color-discount-badge: #ef4444;
-  --color-free-shipping-bar: #00b67a;
-
-  /* Typography */
-  --font-primary: 'Inter', sans-serif;
-  --font-body: 'Inter', sans-serif;
-  --font-heading: 'Montserrat', sans-serif;
-  --font-accent: 'Inter', sans-serif;
+  /* Typography Fallbacks */
+  --font-primary: var(--font-body, 'Inter', sans-serif);
+  --font-accent: var(--font-hand, 'Caveat', cursive);
   --font-mono: 'JetBrains Mono', monospace;
 
   /* Font Sizes */
-  --fs-h1: 48px;
-  --fs-h2: 36px;
-  --fs-h3: 30px;
-  --fs-h4: 24px;
-  --fs-h5: 20px;
-  --fs-h6: 18px;
+  --fs-h1: 44px;
+  --fs-h2: 32px;
+  --fs-h3: 24px;
+  --fs-h4: 20px;
+  --fs-h5: 18px;
+  --fs-h6: 16px;
   --fs-body-lg: 18px;
   --fs-body: 16px;
   --fs-body-sm: 14px;
@@ -175,50 +202,30 @@
   --fs-tiny: 10px;
 
   /* Font Weights */
-  --fw-heading-primary: 800;
-  --fw-heading-secondary: 700;
-  --fw-heading-tertiary: 600;
+  --fw-heading-primary: 600;
+  --fw-heading-secondary: 600;
+  --fw-heading-tertiary: 500;
   --fw-body-regular: 400;
   --fw-body-medium: 500;
   --fw-body-semibold: 600;
   --fw-body-bold: 700;
 
   /* Line Heights */
-  --lh-heading: 1.2;
-  --lh-body: 1.6;
+  --lh-heading: 1.25;
+  --lh-body: 1.625;
   --lh-tight: 1.3;
   --lh-relaxed: 1.75;
 
-  /* Letter Spacing */
-  --ls-heading: -0.02em;
-  --ls-body: 0;
-
-  /* Spacing & Layout Tokens (PRD v2.0 Section 3.3) */
+  /* Spacing & Layout Tokens */
   --section-padding: 80px;
   --container-max-width: 1200px;
-  --sidebar-width-admin: 280px;
-  --sidebar-width-admin-collapsed: 72px;
-  --plp-grid-gap-desktop: 24px;
-  --plp-grid-gap-mobile: 16px;
-  --plp-card-min-width: 260px;
-  --plp-card-max-width: 320px;
-  --pdp-max-width: 1200px;
-  --search-results-dropdown-max-height: 480px;
-  --category-nav-desktop-max-height: 520px;
-  --admin-table-row-height: 56px;
-  --pagination-button-size: 40px;
-  --filter-sidebar-width: 260px;
-
-  /* Border Radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
   --radius-lg: 16px;
   --radius-xl: 24px;
-  --radius-full: 9999px;
-  --radius-button: 12px;
-  --radius-card: 16px;
-  --radius-badge: 9999px;
-  --radius-input: 8px;
+  --radius-full: 999px;
+  --radius-badge: 999px;
+
 
   /* Shadows */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
@@ -1276,3 +1283,58 @@ body[data-modal-open="true"] [data-social-proof-toast] {
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Stationery Signature Utility Classes (PRD Section 4.5 & 4.8)
+   ───────────────────────────────────────────────────────────── */
+.bg-graph-paper {
+  background-image:
+    linear-gradient(var(--color-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-border) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.ruled-heading { /* notebook underline for section titles */
+  background-image: linear-gradient(transparent 62%, var(--color-accent) 62%, var(--color-accent) 92%, transparent 92%);
+}
+
+.sticker {
+  border: 2px solid var(--color-text);
+  box-shadow: var(--shadow-sticker);
+  border-radius: var(--radius-pill);
+}
+
+.washi {
+  position: relative;
+}
+
+.washi::before { /* tape strip on card top corners */
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-3deg);
+  width: 72px;
+  height: 20px;
+  background: color-mix(in srgb, var(--color-primary) 35%, transparent);
+  pointer-events: none;
+  z-index: 10;
+}
+
+.coupon-border {
+  border: 2px dashed var(--color-border-strong);
+}
+
+/* Reduced Motion Hard Gate (PRD Section 4.8 & 5) */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .washi::before {
+    transform: translateX(-50%) rotate(0deg) !important;
+  }
+}
+

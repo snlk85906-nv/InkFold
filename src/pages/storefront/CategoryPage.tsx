@@ -24,6 +24,7 @@ import { RecentlyViewed } from "@/components/product/RecentlyViewed";
 import { FilterSidebar, FilterChips } from "@/components/category/FilterSidebar";
 import { useCategory } from "@/hooks/useCategories";
 import { useProducts } from "@/hooks/useProducts";
+import { CATEGORY_ACCENT_MAP } from "@/components/layout/MegaMenu";
 import { DEFAULT_SORT_OPTIONS, DEFAULT_ITEMS_PER_PAGE } from "@/config/constants";
 import { cn } from "@/lib/utils";
 
@@ -31,99 +32,129 @@ import type { ProductFilterState, ProductSortOption, ProductListItem } from "@/t
 import type { CategoryWithProductCount } from "@/hooks/useCategories";
 
 // ============================================================================
-// CURATED FALLBACK CATEGORY METADATA
+// CURATED FALLBACK CATEGORY METADATA (PRD §6.1)
 // ============================================================================
 
 const FALLBACK_CATEGORY_MAP: Record<string, CategoryWithProductCount> = {
-  "cervical-devices": {
+  "pens-writing": {
     id: "cat-1",
-    name: "Cervical Devices",
-    slug: "cervical-devices",
-    description: "Doctor-approved cervical traction stretchers, inflatable decompression collars, and posture alignment pillows for chronic neck pain relief.",
-    image_url: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&q=80",
+    name: "Pens & Writing",
+    slug: "pens-writing",
+    description: "Gel pens, fountain pens, fineliners, calligraphy nibs, and archival ink refills.",
+    image_url: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=800&q=80",
     parent_id: null,
     sort_order: 1,
     is_active: true,
-    meta_title: "Cervical Devices & Traction Stretchers — NETRAVA",
-    meta_description: "Shop doctor-recommended cervical traction collars and neck curve stretchers for instant pain relief.",
+    meta_title: "Pens & Writing Supplies Online",
+    meta_description: "Smooth Japanese gel pens, fountain pens, and archival ink supplies.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    product_count: 8,
+    product_count: 24,
   },
-  "posture-correctors": {
+  "notebooks-journals": {
     id: "cat-2",
-    name: "Posture Correctors",
-    slug: "posture-correctors",
-    description: "Physician-designed clavicle braces, upper back trainers, and magnetic aligners to eliminate slouching and reinforce spine uprightness.",
-    image_url: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=800&q=80",
+    name: "Notebooks & Journals",
+    slug: "notebooks-journals",
+    description: "160 GSM dotted bullet journals, daily planners, hardcover sketchbooks, and softcover diaries.",
+    image_url: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&q=80",
     parent_id: null,
     sort_order: 2,
     is_active: true,
-    meta_title: "Posture Correctors & Upper Back Braces — NETRAVA",
-    meta_description: "Rebuild natural thoracic and cervical posture effortlessly with ergonomic aligners.",
+    meta_title: "Notebooks & Dotted Journals Online",
+    meta_description: "Zero bleed-through journals and planners for everyday writing.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    product_count: 6,
+    product_count: 32,
   },
-  "massage-tools": {
+  "art-craft": {
     id: "cat-3",
-    name: "Massage & Recovery",
-    slug: "massage-tools",
-    description: "High-frequency deep tissue percussion guns, heated acupressure rollers, and trigger point balls to release stubborn muscle knots.",
-    image_url: "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?w=800&q=80",
+    name: "Art & Craft",
+    slug: "art-craft",
+    description: "Watercolors, gouache, dual-tip brush pens, craft blades, and premium heavyweight paper.",
+    image_url: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=800&q=80",
     parent_id: null,
     sort_order: 3,
     is_active: true,
-    meta_title: "Deep Tissue Massage Guns & Recovery Rollers — NETRAVA",
-    meta_description: "Accelerate myofascial recovery and ease shoulder knots with percussion massage tools.",
+    meta_title: "Art & Craft Materials Online",
+    meta_description: "Professional and student grade art supplies, brushes, and craft materials.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    product_count: 7,
+    product_count: 18,
   },
-  "lumbar-support": {
+  "paper-pads": {
     id: "cat-4",
-    name: "Lumbar Support",
-    slug: "lumbar-support",
-    description: "Anatomical high-density memory foam cushions, chair backrests, and decompression belts for all-day lower back pain relief.",
-    image_url: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=800&q=80",
+    name: "Paper & Sticky Notes",
+    slug: "paper-pads",
+    description: "Pastel sticky notes, grid memo cubes, index tabs, and tear-off planning pads.",
+    image_url: "https://images.unsplash.com/photo-1586075010923-2dd4570fb338?w=800&q=80",
     parent_id: null,
     sort_order: 4,
     is_active: true,
-    meta_title: "Ergonomic Lumbar Support Cushions & Belts — NETRAVA",
-    meta_description: "Shield your lower back and lumbar vertebrae from desk fatigue and sitting compression.",
+    meta_title: "Sticky Notes, Memo Pads & Index Tabs",
+    meta_description: "Keep desk reminders and daily tasks structured with colorful paper pads.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    product_count: 5,
+    product_count: 16,
   },
-  "ergonomic-pillows": {
+  "office-essentials": {
     id: "cat-5",
-    name: "Ergonomic Pillows",
-    slug: "ergonomic-pillows",
-    description: "Orthopedic contour cervical pillows and cooling gel supports designed to maintain physiological neck curvature throughout the night.",
-    image_url: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=800&q=80",
+    name: "Office & Desk Essentials",
+    slug: "office-essentials",
+    description: "Solid brass rulers, wire paperclips, heavy-duty staplers, and minimalist desktop tools.",
+    image_url: "https://images.unsplash.com/photo-1507842229451-7f01be8610ce?w=800&q=80",
     parent_id: null,
     sort_order: 5,
     is_active: true,
-    meta_title: "Contour Cervical Memory Foam Pillows — NETRAVA",
-    meta_description: "Sleep in perfect spinal alignment and wake up free from morning neck stiffness.",
+    meta_title: "Office Essentials & Desktop Accessories",
+    meta_description: "Durable and aesthetic office tools engineered for daily productivity.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    product_count: 6,
+    product_count: 22,
   },
-  "wellness-accessories": {
+  "school-supplies": {
     id: "cat-6",
-    name: "Wellness Accessories",
-    slug: "wellness-accessories",
-    description: "Cold/hot gel therapy packs, ergonomic footrests, and stretch resistance bands to complement your daily spine health routine.",
-    image_url: "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=800&q=80",
+    name: "School Supplies",
+    slug: "school-supplies",
+    description: "Geometry boxes, highlighter packs, pencil cases, ergonomic erasers, and study kits.",
+    image_url: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&q=80",
     parent_id: null,
     sort_order: 6,
     is_active: true,
-    meta_title: "Orthopedic Wellness & Stretching Accessories — NETRAVA",
-    meta_description: "Clinical accessories engineered for whole-body joint and posture wellness.",
+    meta_title: "School Supplies & Study Stationery",
+    meta_description: "Durable and inspiring school supplies for classrooms and study desks.",
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    product_count: 9,
+    product_count: 15,
+  },
+  "desk-organization": {
+    id: "cat-7",
+    name: "Desk Organization",
+    slug: "desk-organization",
+    description: "Pen cups, acrylic desk caddies, stackable trays, document organizers, and cable holders.",
+    image_url: "https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=800&q=80",
+    parent_id: null,
+    sort_order: 7,
+    is_active: true,
+    meta_title: "Desk Organization & Storage",
+    meta_description: "Declutter your workspace with modern desk caddies and organizing trays.",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    product_count: 14,
+  },
+  "gift-sets": {
+    id: "cat-8",
+    name: "Gifting & Hampers",
+    slug: "gift-sets",
+    description: "Curated stationery hampers, wax seal starter kits, calligrapher boxes, and study gifts.",
+    image_url: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=800&q=80",
+    parent_id: null,
+    sort_order: 8,
+    is_active: true,
+    meta_title: "Stationery Gifts & Curated Hampers",
+    meta_description: "Thoughtful gifts and curated study hampers for stationery lovers.",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    product_count: 10,
   },
 };
 
@@ -213,8 +244,8 @@ export function CategoryPage() {
       id: slug || "category",
       name: (slug || "Category").replace(/-/g, " ").replace(/\b\w/g, (l) => l.toUpperCase()),
       slug: slug || "category",
-      description: "Physician-curated orthopedic essentials engineered for rapid pain relief.",
-      image_url: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&q=80",
+      description: "Curated stationery essentials designed for smooth writing and creative flow.",
+      image_url: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&q=80",
       parent_id: null,
       sort_order: 1,
       is_active: true,
@@ -296,31 +327,30 @@ export function CategoryPage() {
     setSearchParams(params);
   };
 
+  const accentColor = CATEGORY_ACCENT_MAP[category.slug] || "var(--color-primary, #4F46E5)";
+
   return (
     <div className="min-h-screen bg-[var(--color-bg-secondary)]/50 pb-16 sm:pb-24">
+      {/* Category Accent Banner Strip (PRD §8.2) */}
+      <div
+        className="h-1.5 w-full transition-colors duration-300"
+        style={{ backgroundColor: accentColor }}
+        aria-hidden="true"
+      />
+
       {/* Dynamic SEO Head */}
       <SEOHead
-        title={category.meta_title || category.name}
+        title={category.meta_title || `${category.name} — Stationery & Study Tools`}
         description={
           category.meta_description ||
           category.description ||
-          `Browse doctor-approved ${category.name} products at NETRAVA with free shipping and 30-day money-back guarantee.`
+          `Shop curated ${category.name} essentials online with free shipping over ₹499, COD available, and 7-day easy returns.`
         }
         canonicalPath={`/category/${category.slug}`}
       />
 
-      {/* ─── CATEGORY HERO BANNER ───────────────────────────────────── */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-[var(--color-bg-dark-secondary)] via-[var(--color-bg-dark)] to-emerald-950 text-white py-10 sm:py-14 border-b border-emerald-900/30">
-        <div className="absolute inset-0 pointer-events-none opacity-10">
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage: `radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 1px)`,
-              backgroundSize: "24px 24px",
-            }}
-          />
-        </div>
-
+      {/* ─── CATEGORY HERO BANNER (PRD §8.2) ───────────────────────── */}
+      <div className="relative overflow-hidden bg-white border-b border-[var(--color-border,#E8E6DD)] py-8 sm:py-12 bg-graph-paper">
         <Container className="relative z-10">
           <Breadcrumb
             items={[
@@ -328,29 +358,36 @@ export function CategoryPage() {
               { label: "Categories", href: "/#categories" },
               { label: category.name },
             ]}
-            className="text-slate-300 mb-4"
+            className="text-[var(--color-text-secondary,#5C5C75)] mb-3"
           />
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-            <div className="md:col-span-8 space-y-3">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary)]/20 border border-[var(--color-primary)]/30 px-3 py-1 text-xs font-bold text-[var(--color-primary)]">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Doctor-Curated Collection</span>
+            <div className="md:col-span-8 space-y-2.5">
+              <div
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-xs font-bold border shadow-2xs"
+                style={{
+                  backgroundColor: `${accentColor}18`,
+                  borderColor: `${accentColor}40`,
+                  color: accentColor,
+                }}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Curated Category</span>
               </div>
 
               {isCategoryLoading && !categoryData ? (
                 <div className="space-y-2 py-1">
-                  <div className="h-9 sm:h-12 w-64 bg-white/20 rounded-lg animate-pulse" />
-                  <div className="h-4 w-96 max-w-full bg-white/10 rounded-md animate-pulse" />
+                  <div className="h-9 sm:h-12 w-64 bg-slate-200 rounded-lg animate-pulse" />
+                  <div className="h-4 w-96 max-w-full bg-slate-100 rounded-md animate-pulse" />
                 </div>
               ) : (
                 <>
-                  <h1 className="font-heading text-2xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight">
+                  <h1 className="font-heading text-2xl sm:text-4xl md:text-5xl font-extrabold text-[var(--color-text,#1B1B33)] tracking-tight">
                     {category.name}
                   </h1>
 
                   {category.description && (
-                    <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed font-normal">
+                    <p className="text-sm sm:text-base text-[var(--color-text-secondary,#5C5C75)] max-w-2xl leading-relaxed font-normal">
                       {category.description}
                     </p>
                   )}
@@ -359,17 +396,22 @@ export function CategoryPage() {
             </div>
 
             <div className="md:col-span-4 flex md:justify-end">
-              <div className="inline-flex items-center gap-3 rounded-2xl bg-white/10 p-3.5 border border-white/15 backdrop-blur-md">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--color-primary)] text-[var(--color-bg-dark)] font-bold">
-                  <Layers className="h-6 w-6" />
+              <div className="inline-flex items-center gap-3 rounded-2xl bg-[var(--color-paper,#FAF9F5)] p-3.5 border border-[var(--color-border,#E8E6DD)] shadow-2xs">
+                <div
+                  className="flex h-11 w-11 items-center justify-center rounded-xl text-white font-bold"
+                  style={{ backgroundColor: accentColor }}
+                >
+                  <Layers className="h-5 w-5" />
                 </div>
                 <div>
-                  <div className="text-xs font-medium text-slate-300">Catalog Size</div>
-                  <div className="font-heading text-lg font-bold text-white">
+                  <div className="text-[11px] font-semibold text-[var(--color-text-secondary,#5C5C75)] uppercase tracking-wider">
+                    In Stock
+                  </div>
+                  <div className="font-heading text-base font-bold text-[var(--color-text,#1B1B33)]">
                     {isInitialLoading ? (
-                      <div className="h-6 w-28 bg-white/20 rounded-md animate-pulse my-0.5" aria-hidden="true" />
+                      <div className="h-5 w-24 bg-slate-200 rounded-md animate-pulse my-0.5" aria-hidden="true" />
                     ) : (
-                      `${totalCount} ${totalCount === 1 ? "Product" : "Products"} Available`
+                      `${totalCount} ${totalCount === 1 ? "Product" : "Products"}`
                     )}
                   </div>
                 </div>

@@ -64,7 +64,7 @@ function renderTabIcon(iconName?: string, className = "h-5 w-5") {
 
 export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
   product,
-  categoryName = "Massage & Recovery",
+  categoryName = "Stationery",
   tabs,
   className,
 }) => {
@@ -180,21 +180,14 @@ export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
                       {(tab.specs_items && tab.specs_items.length > 0
                         ? tab.specs_items
                         : [
-                            { label: "SKU Model", value: product.sku || "CP-ROLL-06" },
-                            {
-                               label: "Material Composition",
-                              value: "Hypoallergenic Medical-Grade Velour & Memory Latex",
-                            },
-                            { label: "Recommended Usage", value: "10–15 minutes, 1–2 times daily" },
+                            { label: "Paper Weight (GSM)", value: "160 GSM" },
+                            { label: "Paper Size / Format", value: "A5 (148 × 210 mm)" },
+                            { label: "Ruling Style", value: "5mm Dot Grid" },
+                            { label: "Binding", value: "Thread-bound Lay-Flat" },
+                            { label: "Page Count", value: "160 Pages (80 Sheets)" },
                             { label: "Category", value: categoryName },
-                            {
-                              label: "Warranty",
-                              value: "1-Year Full Manufacturer Replacement Guarantee",
-                            },
-                            {
-                              label: "In the Box",
-                              value: "1x Device, User Manual, Quick-Start Posture Chart",
-                            },
+                            { label: "SKU", value: product.sku || "INK-NB-01" },
+                            { label: "Country of Origin", value: "India" },
                           ]
                       ).map((row: { label: string; value: string }, idx: number) => (
                         <tr key={idx} className={idx % 2 === 0 ? "bg-[var(--color-bg-secondary)]/70" : "bg-white"}>
@@ -249,20 +242,20 @@ export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
                 </div>
               )}
 
-              {/* ── 4. CALLOUT / RISK-FREE TRIAL BANNER ── */}
+              {/* ── 4. CALLOUT / 7-DAY EASY RETURNS BANNER (PRD §8.3 & §10.2) ── */}
               {tab.layout_type === "callout_box" && (
                 <div className="space-y-4 text-slate-700 text-xs sm:text-sm leading-relaxed max-w-3xl">
                   <div className="p-4 sm:p-5 rounded-[var(--radius-card)] bg-[var(--color-primary-light)] border border-[var(--color-primary)]/30 space-y-1.5 sm:space-y-2">
                     <div className="flex items-center gap-2 text-[var(--color-primary-dark)] font-bold text-sm sm:text-base">
                       {renderTabIcon(tab.side_card?.icon || "rotate-ccw", "h-4 w-4 sm:h-5 sm:w-5")}
                       <span>
-                        {tab.side_card?.title || tab.title || "100% Risk-Free 30-Day In-Home Trial"}
+                        {tab.side_card?.title || tab.title || "Hassle-Free 7-Day Returns"}
                       </span>
                     </div>
                     <p className="text-xs sm:text-sm text-[var(--color-primary-dark)] leading-relaxed">
                       {tab.side_card?.description ||
                         tab.content ||
-                        "We are confident you will experience profound neck comfort. Try your product for a full 30 days. If you're not completely pain-free and delighted, contact our support team for an effortless return and 100% refund."}
+                        "Not completely satisfied with your stationery? Return any unused items in their original packaging within 7 days for a hassle-free refund or replacement."}
                     </p>
                   </div>
                 </div>

@@ -23,20 +23,20 @@ export const SkeletonLoader = React.forwardRef<HTMLDivElement, SkeletonLoaderPro
     },
     ref
   ) => {
-    const basePulse = 'animate-pulse bg-slate-200/80';
+    const basePulse = 'animate-pulse bg-[var(--color-surface-muted,#F3F2EC)] motion-reduce:animate-none';
 
     const getVariantStyles = () => {
       switch (variant) {
         case 'circle':
           return 'rounded-full aspect-square w-10 h-10';
         case 'image':
-          return 'rounded-2xl aspect-square w-full h-48 sm:h-64';
+          return 'rounded-[var(--radius-card,16px)] aspect-square w-full h-48 sm:h-64';
         case 'card':
-          return 'rounded-2xl w-full h-72';
+          return 'rounded-[var(--radius-card,16px)] w-full h-72 border border-[var(--color-border,#E8E6DD)]';
         case 'button':
-          return 'rounded-xl h-11 w-32';
+          return 'rounded-[var(--radius-button,10px)] h-11 w-32';
         case 'badge':
-          return 'rounded-full h-6 w-16';
+          return 'rounded-[var(--radius-pill,999px)] h-6 w-16';
         case 'text':
         default:
           return 'rounded-md h-4 w-full';

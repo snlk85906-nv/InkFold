@@ -38,20 +38,6 @@ export function ProtectedRoute({
     return <Navigate to={redirectTo} state={{ from: location }} replace />;
   }
 
-  // Google user without verified phone number -> Mandatory phone linking
-  const isGoogleUser =
-    profile?.auth_provider === "google" || user.app_metadata?.provider === "google";
-  const isPhoneVerified = Boolean(profile?.phone_verified);
-
-  if (isGoogleUser && !isPhoneVerified) {
-    return <Navigate to="/link-phone" state={{ from: location }} replace />;
-  }
-
-  // If user is partially logged in or not verified
-  if (!isAuthenticated && !isPhoneVerified) {
-    return <Navigate to={redirectTo} state={{ from: location }} replace />;
-  }
-
   return children ? <>{children}</> : <Outlet />;
 }
 

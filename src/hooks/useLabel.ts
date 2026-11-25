@@ -17,10 +17,10 @@ export const DEFAULT_LABELS: Record<string, string> = {
   sign_in: "Sign In",
   register: "Register",
   sign_out: "Sign Out",
-  whatsapp_support_text: "Chat with Clinic Support on WhatsApp",
+  whatsapp_support_text: "Chat with Stationery Support on WhatsApp",
   footer_copyright: "© {year} {store_name}. All rights reserved.",
   footer_newsletter_title: "Stay Updated",
-  footer_newsletter_subtitle: "Get exclusive deals & health tips",
+  footer_newsletter_subtitle: "Get exclusive deals & stationery drops",
   footer_newsletter_cta: "Subscribe",
 
   // ─── 2. Product & Catalog ───

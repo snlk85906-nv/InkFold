@@ -18,6 +18,10 @@ import { ProductDetailSkeleton } from "@/components/product/ProductDetailSkeleto
 import { RecentlyViewed, recordRecentlyViewed } from "@/components/product/RecentlyViewed";
 import { ReviewSection } from "@/components/review/ReviewSection";
 import { useProduct } from "@/hooks/useProducts";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { supabase } from "@/lib/supabase";
+import { queryKeys } from "@/config/queryKeys";
+import type { StoreInfo } from "@/types/storeSettings";
 import { cn, formatPrice } from "@/lib/utils";
 import type { ProductDetail } from "@/types/product";
 import type { ProductVariant, BundleConfig } from "@/types/database";
@@ -25,6 +29,8 @@ import type { ProductVariant, BundleConfig } from "@/types/database";
 export default function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const queryClient = useQueryClient();
+  const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
+  const storeName = storeInfo?.store_name || "Inkfold";
 
   // Fetch product from Supabase Query Hook
   const { data: dbProduct, isLoading, isPending, isError, refetch } = useProduct(slug);
@@ -47,12 +53,15 @@ export default function ProductDetailPage() {
     return null;
   });
 
-  // Keep variant and bundle synced when product loads or changes
+  // Keep variant and bundle synced when product loads or changes in real-time
   useEffect(() => {
     if (!product) return;
     if (product.bundles && product.bundles.length > 0) {
       setSelectedBundle((prev) => {
-        if (prev && product.bundles.some((b) => b.id === prev.id)) return prev;
+        if (prev) {
+          const fresh = product.bundles.find((b) => b.id === prev.id || b.name === prev.name);
+          if (fresh) return fresh;
+        }
         return product.bundles.find((b) => b.is_default) || product.bundles[0];
       });
     } else {
@@ -61,13 +70,68 @@ export default function ProductDetailPage() {
 
     if (product.variants && product.variants.length > 0) {
       setSelectedVariant((prev) => {
-        if (prev && product.variants.some((v) => v.id === prev.id)) return prev;
+        if (prev) {
+          const fresh = product.variants.find((v) => v.id === prev.id || v.name === prev.name);
+          if (fresh) return fresh;
+        }
         return product.variants[0];
       });
     } else {
       setSelectedVariant(null);
     }
-  }, [product?.id]);
+  }, [product?.id, product?.bundles, product?.variants]);
+
+  // Real-time Supabase Subscription for live product, variant, and bundle updates
+  useEffect(() => {
+    if (!product?.id) return;
+
+    const channel = supabase
+      .channel(`product_realtime_${product.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "bundle_configs",
+          filter: `product_id=eq.${product.id}`,
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.detail(slug || "") });
+          refetch();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "products",
+          filter: `id=eq.${product.id}`,
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.detail(slug || "") });
+          refetch();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "product_variants",
+          filter: `product_id=eq.${product.id}`,
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.detail(slug || "") });
+          refetch();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [product?.id, slug, queryClient, refetch]);
 
   // Pricing calculations for current selection
   const effectivePrice = useMemo(() => {
@@ -107,8 +171,8 @@ export default function ProductDetailPage() {
         base_price: product.base_price,
         compare_at_price: product.compare_at_price,
         primary_image: product.primary_image,
-        category_name: product.category?.name || "Orthopedic",
-        category_slug: product.category?.slug || "cervical-devices",
+        category_name: product.category?.name || "Stationery",
+        category_slug: product.category?.slug || "notebooks-journals",
         category_id: product.category_id,
         stock_quantity: product.stock_quantity,
         is_in_stock: product.stock_quantity > 0,
@@ -138,7 +202,7 @@ export default function ProductDetailPage() {
         <Container size="narrow">
           <ErrorState
             title="Failed to Load Product Details"
-            message="We were unable to load the product information from our medical catalog. Please verify your connection and try again."
+            message="We were unable to load the product information from the catalog. Please verify your connection and try again."
             onRetry={() => {
               queryClient.invalidateQueries();
               refetch();
@@ -156,7 +220,7 @@ export default function ProductDetailPage() {
         <Container size="narrow">
           <EmptyState
             title="Product Not Found"
-            description="The orthopedic product you are looking for does not exist or may have been discontinued."
+            description="The stationery item you are looking for does not exist or may have been moved."
             action={{
               label: "Explore All Products",
               href: "/products",
@@ -169,15 +233,15 @@ export default function ProductDetailPage() {
   }
 
 
-  const categoryName = product.category?.name || "Orthopedic Care";
-  const categorySlug = product.category?.slug || "cervical-devices";
+  const categoryName = product.category?.name || "Stationery";
+  const categorySlug = product.category?.slug || "notebooks-journals";
 
-  const pdpTitle = product.meta_title || product.name;
+  const pdpTitle = product.meta_title || `${product.name} — Stationery & Tools`;
 
   const pdpDescription =
     product.meta_description ||
     product.short_description ||
-    `Buy ${product.name} online at NETRAVA. Physician-approved orthopedic pain relief with fast shipping and 30-day money-back guarantee.`;
+    `Shop ${product.name} online with free shipping over ₹499 and 7-day easy returns across India.`;
 
   const canonicalPath = `/products/${product.slug}`;
   const canonicalUrl = typeof window !== "undefined"
@@ -202,7 +266,7 @@ export default function ProductDetailPage() {
     sku: product.sku || product.slug,
     brand: {
       "@type": "Brand",
-      name: "NETRAVA",
+      name: storeName,
     },
     offers: {
       "@type": "Offer",

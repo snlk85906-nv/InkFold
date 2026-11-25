@@ -97,7 +97,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       {icon && (
         <div
           className={cn(
-            'flex items-center justify-center bg-slate-100/90 text-slate-400 border border-slate-200/60 shadow-2xs',
+            'flex items-center justify-center bg-[var(--color-surface-muted,#F3F2EC)] text-[var(--color-text,#1B1B33)] border border-[var(--color-border,#E8E6DD)] shadow-2xs',
             iconContainerSizes[size]
           )}
         >
@@ -105,11 +105,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         </div>
       )}
 
-      <h3 className="font-heading text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+      <h3 className="font-heading text-lg sm:text-xl font-semibold text-[var(--color-text,#1B1B33)] leading-snug">
         {title}
       </h3>
 
-      <p className="text-xs sm:text-sm text-slate-500 mt-1.5 mb-6 leading-relaxed max-w-sm">
+      <p className="text-xs sm:text-sm text-[var(--color-text-secondary,#5C5C75)] mt-1.5 mb-6 leading-relaxed max-w-sm">
         {description}
       </p>
 

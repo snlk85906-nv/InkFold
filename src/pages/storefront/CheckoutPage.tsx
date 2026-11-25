@@ -130,6 +130,29 @@ export const CheckoutPage: React.FC = () => {
     return true;
   }, [dbIntegrations, checkoutSettings]);
 
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm<CheckoutFormData>({
+    resolver: zodResolver(checkoutSchema),
+    defaultValues: {
+      email: user?.email || "",
+      phone: profile?.phone || "",
+      fullName: profile?.full_name || "",
+      addressLine1: "",
+      addressLine2: "",
+      city: "",
+      state: "Maharashtra",
+      pinCode: "",
+      country: "India",
+      saveToAddressBook: false,
+      paymentMethod: "razorpay",
+    },
+  });
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [showAuthGateModal, setShowAuthGateModal] = useState(false);
@@ -186,29 +209,6 @@ export const CheckoutPage: React.FC = () => {
       }
     }
   }, []);
-
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    formState: { errors },
-  } = useForm<CheckoutFormData>({
-    resolver: zodResolver(checkoutSchema),
-    defaultValues: {
-      email: user?.email || "",
-      phone: profile?.phone || "",
-      fullName: profile?.full_name || "",
-      addressLine1: "",
-      addressLine2: "",
-      city: "",
-      state: "Maharashtra",
-      pinCode: "",
-      country: "India",
-      saveToAddressBook: false,
-      paymentMethod: "razorpay",
-    },
-  });
 
   const selectedPaymentMethod = watch("paymentMethod");
   const watchPhone = watch("phone");
@@ -632,7 +632,7 @@ export const CheckoutPage: React.FC = () => {
     <div className="min-h-screen bg-[var(--color-bg-secondary)]/60 pb-28 sm:pb-24 pt-2.5 sm:pt-6">
       <SEOHead
         title="Secure Checkout"
-        description="Complete your purchase with encrypted SSL checkout. Instant order confirmation for Cervical Pro orthopedic devices."
+        description="Complete your purchase with encrypted SSL checkout. Instant order confirmation for stationery and desk essentials."
         canonicalPath="/checkout"
         noIndex={true}
       />
@@ -691,6 +691,26 @@ export const CheckoutPage: React.FC = () => {
             />
           </div>
         )}
+
+        {/* 3-Step Visual Stepper per PRD §8.5 */}
+        <div className="mb-6 rounded-[var(--radius-card)] bg-white border border-[var(--color-border)] p-3 sm:p-4 shadow-2xs">
+          <div className="flex items-center justify-between max-w-xl mx-auto text-xs sm:text-sm font-medium">
+            <div className="flex items-center gap-2 text-[var(--color-primary-dark)]">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--color-primary)] text-white text-xs font-bold">1</span>
+              <span className="font-semibold">Address</span>
+            </div>
+            <div className="h-0.5 flex-1 mx-2 sm:mx-4 bg-[var(--color-primary)]/40" />
+            <div className="flex items-center gap-2 text-[var(--color-primary-dark)]">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--color-primary)] text-white text-xs font-bold">2</span>
+              <span className="font-semibold">Delivery</span>
+            </div>
+            <div className="h-0.5 flex-1 mx-2 sm:mx-4 bg-[var(--color-border)]" />
+            <div className="flex items-center gap-2 text-[var(--color-text-secondary)]">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--color-paper)] border border-[var(--color-border)] text-[var(--color-text-secondary)] text-xs font-bold">3</span>
+              <span>Payment</span>
+            </div>
+          </div>
+        </div>
 
         {/* Two-Column Grid: Form (Left 65%) + Order Summary (Right 35%) */}
         <form onSubmit={handleSubmit(onSubmit)}>
@@ -1181,10 +1201,10 @@ export const CheckoutPage: React.FC = () => {
                 <div className="rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)] p-4 border border-slate-100 space-y-2 text-xs text-slate-600">
                   <div className="flex items-center gap-2 font-bold text-slate-800">
                     <RotateCcw className="h-4 w-4 text-[var(--color-primary)]" />
-                    <span>30-Day Risk-Free Guarantee</span>
+                    <span>7-Day Easy Returns</span>
                   </div>
                   <p className="text-[11px] text-[var(--color-text-secondary)] leading-relaxed">
-                    If you don't feel noticeable relief within 30 days of daily use, contact our team for a straightforward refund.
+                    Unused stationery in original packaging can be returned or exchanged within 7 days of delivery.
                   </p>
                 </div>
               </div>

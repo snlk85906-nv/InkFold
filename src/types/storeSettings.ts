@@ -39,67 +39,80 @@ export interface StoreInfo {
 // ─── 2. Brand Identity & Colors (theme_config) ──────────────────────────────
 export interface ThemeConfig {
   colors: {
-    primary: string;           // "#00b67a" — Main brand color
-    primary_hover: string;     // "#009a67"
-    primary_dark: string;      // "#008a5c"
-    primary_light: string;     // "#e6f7f0"
-    primary_50: string;        // "#e6f7f0"
-    primary_100: string;       // "#ccefe1"
-    primary_500: string;       // "#00b67a"
-    primary_600: string;       // "#009a67"
-    primary_700: string;       // "#008a5c"
-    primary_800: string;       // "#006b47"
-    primary_900: string;       // "#004d33"
+    primary: string;           // "#4F46E5" — Main brand color
+    primary_hover: string;     // "#4338CA"
+    primary_dark: string;      // "#3730A3"
+    primary_light: string;     // "#EEF2FF"
+    primary_50: string;        // "#EEF2FF"
+    primary_100: string;       // "#E0E7FF"
+    primary_500: string;       // "#4F46E5"
+    primary_600: string;       // "#4338CA"
+    primary_700: string;       // "#3730A3"
+    primary_800: string;       // "#312E81"
+    primary_900: string;       // "#1E1B4B"
 
-    secondary: string;         // "#22c55e"
-    secondary_hover: string;   // "#16a34a"
+    secondary: string;         // "#EEF2FF"
+    secondary_hover: string;   // "#E0E7FF"
 
-    accent: string;            // "#f59e0b" — Urgency/highlight
-    accent_hover: string;      // "#d97706"
+    accent: string;            // "#FDE047" — Urgency/highlight
+    accent_hover: string;      // "#EAB308"
 
-    danger: string;            // "#ef4444"
-    danger_hover: string;      // "#dc2626"
+    danger: string;            // "#E11D48"
+    danger_hover: string;      // "#BE123C"
+    sale?: string;             // "#E11D48"
 
-    success: string;           // "#22c55e"
-    warning: string;           // "#f59e0b"
-    info: string;              // "#3b82f6"
+    success: string;           // "#12805C"
+    warning: string;           // "#F59E0B"
+    info: string;              // "#38BDF8"
 
-    text_primary: string;      // "#0f172a"
-    text_secondary: string;    // "#64748b"
-    text_muted: string;        // "#94a3b8"
+    text?: string;             // "#1B1B33"
+    text_primary: string;      // "#1B1B33"
+    text_secondary: string;    // "#5C5C75"
+    text_muted: string;        // "#5C5C75"
     text_inverse: string;      // "#ffffff"
 
+    bg?: string;               // "#FFFFFF"
     bg_primary: string;        // "#ffffff"
-    bg_secondary: string;      // "#f8fafc"
-    bg_tertiary: string;       // "#f1f5f9"
-    bg_dark: string;           // "#020617"
-    bg_dark_secondary: string; // "#0f172a"
+    paper?: string;            // "#FAF9F5"
+    bg_secondary: string;      // "#FAF9F5"
+    surface_muted?: string;    // "#F3F2EC"
+    bg_tertiary: string;       // "#F3F2EC"
+    dark?: string;             // "#1B1B33"
+    bg_dark: string;           // "#1B1B33"
+    bg_dark_secondary: string; // "#1B1B33"
 
-    border_default: string;    // "#e2e8f0"
-    border_light: string;      // "#f1f5f9"
-    border_focus: string;      // "#00b67a"
+    border?: string;           // "#E8E6DD"
+    border_default: string;    // "#E8E6DD"
+    border_strong?: string;    // "#CFCBBE"
+    border_light: string;      // "#E8E6DD"
+    border_focus: string;      // "#4F46E5"
+    focus?: string;            // "#4F46E5"
 
-    gradient_hero_from: string;    // "#020617"
-    gradient_hero_via: string;     // "#0f172a"
-    gradient_hero_to: string;      // "#064e3b"
+    gradient_hero_from: string;    // "#1B1B33"
+    gradient_hero_via: string;     // "#2A2A48"
+    gradient_hero_to: string;      // "#3730A3"
 
-    rating_star: string;       // "#fbbf24"
-    discount_badge: string;    // "#ef4444"
-    free_shipping_bar: string; // "#00b67a"
+    rating?: string;           // "#F59E0B"
+    rating_star: string;       // "#F59E0B"
+    discount_badge: string;    // "#E11D48"
+    free_shipping_bar: string; // "#4F46E5"
+    [key: string]: string | undefined;
   };
 
   border_radius: {
     none: string;      // "0px"
-    sm: string;        // "4px"
-    md: string;        // "8px"
-    lg: string;        // "12px"
-    xl: string;        // "16px"
+    sm: string;        // "6px"
+    md: string;        // "10px"
+    lg: string;        // "16px"
+    xl: string;        // "24px"
     '2xl': string;     // "24px"
-    full: string;      // "9999px"
-    button: string;    // "12px"
+    full: string;      // "999px"
+    pill?: string;     // "999px"
+    button: string;    // "10px"
     card: string;      // "16px"
-    badge: string;     // "9999px"
-    input: string;     // "8px"
+    badge: string;     // "999px"
+    input: string;     // "10px"
+    [key: string]: string | undefined;
   };
 
   shadows: {
@@ -107,27 +120,33 @@ export interface ThemeConfig {
     md: string;
     lg: string;
     xl: string;
-    card: string;           // "0 1px 3px rgba(0,0,0,0.06)"
-    card_hover: string;     // "0 20px 60px rgba(0,0,0,0.12)"
-    button: string;         // "0 4px 14px rgba(0,182,122,0.4)"
-    header: string;         // "0 1px 3px rgba(0,0,0,0.05)"
-    dropdown: string;       // "0 10px 40px rgba(0,0,0,0.12)"
+    card: string;           // "0 1px 2px rgba(27,27,51,.06), 0 8px 24px rgba(27,27,51,.08)"
+    card_hover: string;     // "0 2px 4px rgba(27,27,51,.08), 0 16px 40px rgba(27,27,51,.12)"
+    lift?: string;          // "0 2px 4px rgba(27,27,51,.08), 0 16px 40px rgba(27,27,51,.12)"
+    sticker?: string;       // "2px 3px 0 rgba(27,27,51,1)"
+    button: string;         // "0 1px 2px rgba(27,27,51,.06), 0 4px 12px rgba(79,70,229,.25)"
+    header: string;         // "0 1px 3px rgba(27,27,51,0.05)"
+    dropdown: string;       // "0 10px 40px rgba(27,27,51,0.12)"
+    [key: string]: string | undefined;
   };
 
   transitions: {
     default: string;     // "all 0.2s ease"
     slow: string;        // "all 0.4s ease"
     bounce: string;      // "all 0.3s cubic-bezier(0.68,-0.55,0.265,1.55)"
+    [key: string]: string | undefined;
   };
 }
 
 // ─── 3. Typography System (typography_config) ────────────────────────────────
 export interface TypographyConfig {
   font_families: {
-    heading: string;         // "Montserrat"
+    heading: string;         // "Fraunces"
     body: string;            // "Inter"
-    accent: string;          // "Inter" (for badges, prices)
-    monospace: string;       // "JetBrains Mono" (for codes, SKUs)
+    accent: string;          // "Caveat"
+    hand?: string;           // "Caveat"
+    monospace: string;       // "JetBrains Mono"
+    [key: string]: string | undefined;
   };
 
   google_fonts_import: string;  // Full Google Fonts URL string

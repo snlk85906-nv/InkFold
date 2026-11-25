@@ -129,7 +129,7 @@ export const CartPage: React.FC = () => {
     <div className="min-h-screen bg-[var(--color-bg-secondary)]/60 pb-20 pt-4 sm:pt-6">
       <SEOHead
         title="Your Cart"
-        description="Review items in your shopping cart, apply promo codes, and proceed to secure checkout for physician-approved orthopedic pain relief."
+        description="Review items in your stationery cart, apply coupon codes, and proceed to secure checkout for notebooks, pens, and desk essentials."
         canonicalPath="/cart"
         noIndex={true}
       />
@@ -184,19 +184,41 @@ export const CartPage: React.FC = () => {
         {/* Empty State */}
         {items.length === 0 ? (
           <div className="space-y-12">
-            <div className="rounded-[var(--radius-card)] border border-slate-200/80 bg-white p-8 sm:p-12 shadow-xs">
+            <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-white p-8 sm:p-12 shadow-xs text-center">
               <EmptyState
                 icon={ShoppingBag}
-                title="Your Cart is Empty"
-                description="Looks like you haven't added any cervical traction devices or posture wellness essentials yet. Explore our bestsellers for pain-free living."
+                title="Your desk is looking a little empty…"
+                description="Fill it with buttery 160 GSM notebooks, archival pens, and cheerful desk companions."
                 action={{
-                  label: "Explore All Products",
+                  label: "Start Shopping",
                   href: "/products",
                   variant: "primary",
                   icon: <ArrowRight className="h-4 w-4" />,
                 }}
                 size="lg"
               />
+
+              <div className="mt-8 pt-6 border-t border-[var(--color-border)]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-3">
+                  Or explore popular stationery categories:
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {[
+                    { label: "Notebooks & Journals", href: "/category/notebooks" },
+                    { label: "Pens & Writing", href: "/category/pens" },
+                    { label: "Art & Craft", href: "/category/art" },
+                    { label: "Paper & Notes", href: "/category/paper" },
+                  ].map((cat) => (
+                    <Link
+                      key={cat.href}
+                      to={cat.href}
+                      className="px-3.5 py-1.5 text-xs font-medium rounded-full bg-[var(--color-paper)] border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] hover:border-[var(--color-primary)] transition-colors"
+                    >
+                      {cat.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </div>
 
             {/* Popular Products Carousel / Discovery when cart is empty */}
@@ -208,7 +230,7 @@ export const CartPage: React.FC = () => {
                       Explore Best Selling Essentials
                     </h2>
                     <p className="text-xs text-[var(--color-text-secondary)] sm:text-sm">
-                      Top clinically tested orthopedic devices chosen by our customers
+                      Top-rated stationery essentials chosen by our community
                     </p>
                   </div>
                   <Link
@@ -577,7 +599,7 @@ export const CartPage: React.FC = () => {
 
                     <div className="flex items-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)] p-2.5 border border-slate-100">
                       <RotateCcw className="h-4 w-4 text-[var(--color-primary)] shrink-0" />
-                      <span className="font-medium text-[11px] leading-tight">30-Day Money Back</span>
+                      <span className="font-medium text-[11px] leading-tight">7-Day Easy Returns</span>
                     </div>
 
                     <div className="flex items-center gap-2 rounded-[var(--radius-card)] bg-[var(--color-bg-secondary)] p-2.5 border border-slate-100">

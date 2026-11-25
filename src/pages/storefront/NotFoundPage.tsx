@@ -14,10 +14,10 @@ import { Container } from "@/components/ui/Container";
 import { SEOHead } from "@/components/common/SEOHead";
 
 const POPULAR_CATEGORIES = [
-  { name: "Cervical Devices", slug: "cervical-devices", count: "8 Products" },
-  { name: "Posture Correctors", slug: "posture-correctors", count: "6 Products" },
-  { name: "Massage & Recovery", slug: "massage-tools", count: "7 Products" },
-  { name: "Lumbar Support", slug: "lumbar-support", count: "5 Products" },
+  { name: "Notebooks & Journals", slug: "notebooks", count: "12 Products" },
+  { name: "Pens & Writing", slug: "pens", count: "18 Products" },
+  { name: "Art & Craft", slug: "art", count: "10 Products" },
+  { name: "Paper & Sticky Notes", slug: "paper", count: "8 Products" },
 ];
 
 export default function NotFoundPage() {
@@ -35,7 +35,7 @@ export default function NotFoundPage() {
     <div className="min-h-[80vh] flex flex-col justify-center bg-gradient-to-b from-[var(--color-bg-secondary)] via-white to-[var(--color-primary)]/5 py-16 sm:py-24">
       <SEOHead
         title="Page Not Found (404)"
-        description="The page you are looking for does not exist or has been moved. Explore doctor-recommended cervical and spine wellness products."
+        description="The page you are looking for does not exist or has slipped behind the bookshelf. Explore notebooks, pens, and desk essentials."
         noIndex={true}
       />
 
@@ -58,17 +58,17 @@ export default function NotFoundPage() {
           </div>
 
           {/* Headline & Subtitle */}
-          <div className="inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] bg-slate-100 px-3.5 py-1 text-xs font-bold text-slate-700 mb-4 border border-slate-200/80">
-            <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-            <span>Spine & Orthopedic Care</span>
+          <div className="inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] bg-[var(--color-paper)] px-3.5 py-1 text-xs font-bold text-[var(--color-text-secondary)] mb-4 border border-[var(--color-border)]">
+            <Sparkles className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+            <span>Desk &amp; Stationery Goods</span>
           </div>
 
           <h1 className="font-heading text-3xl sm:text-4xl md:text-5xl font-extrabold text-[var(--color-text-primary)] tracking-tight">
-            Page Not Found
+            This page slipped behind the bookshelf.
           </h1>
 
           <p className="mt-3 text-sm sm:text-base text-[var(--color-text-secondary)] max-w-md mx-auto leading-relaxed">
-            The page you're looking for doesn't exist or has been moved. Let's get you back on track to pain-free living.
+            We couldn't find the page you were looking for. Let's get you back to your workspace or help you find the right supplies.
           </p>
 
           {/* Action CTAs */}
@@ -98,7 +98,7 @@ export default function NotFoundPage() {
             <form onSubmit={handleSearch} className="relative">
               <input
                 type="text"
-                placeholder="Search traction collars, pillows, braces..."
+                placeholder="Search notebooks, archival pens, brush sets..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full rounded-2xl border border-slate-200 bg-white pl-11 pr-24 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] shadow-xs outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/20 transition-all"

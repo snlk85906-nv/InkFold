@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
-import { ImageOff } from 'lucide-react';
+import { PenTool } from 'lucide-react';
 
 export interface ImageWithFallbackProps
   extends React.ImgHTMLAttributes<HTMLImageElement> {
@@ -71,15 +71,15 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
     return (
       <div
         className={cn(
-          'relative w-full flex flex-col items-center justify-center bg-slate-100 text-slate-400 overflow-hidden select-none',
+          'relative w-full flex flex-col items-center justify-center bg-[var(--color-paper,#FAF9F5)] text-[var(--color-text-secondary,#5C5C75)] border border-[var(--color-border,#E8E6DD)] overflow-hidden select-none',
           aspectRatioClasses[aspectRatio] || '',
           containerClassName
         )}
         role="img"
         aria-label={alt}
       >
-        {fallbackIcon || <ImageOff className="w-7 h-7 opacity-40 mb-1" />}
-        <span className="text-[11px] text-slate-400 font-medium px-2 text-center truncate max-w-full">
+        {fallbackIcon || <PenTool className="w-8 h-8 text-[var(--color-text-secondary,#5C5C75)] opacity-60 mb-1.5" />}
+        <span className="text-[11px] text-[var(--color-text-secondary,#5C5C75)] font-medium px-2 text-center truncate max-w-full">
           {alt}
         </span>
       </div>
@@ -91,14 +91,14 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   return (
     <div
       className={cn(
-        'relative w-full overflow-hidden bg-slate-100',
+        'relative w-full overflow-hidden bg-[var(--color-paper,#FAF9F5)]',
         aspectRatioClasses[aspectRatio] || '',
         containerClassName
       )}
     >
       {/* Loading Shimmer Placeholder (does not block interactions) */}
       {!isLoaded && !hasError && (
-        <div className="absolute inset-0 bg-slate-200/80 animate-pulse pointer-events-none z-0" />
+        <div className="absolute inset-0 bg-[var(--color-surface-muted,#F3F2EC)] animate-pulse pointer-events-none z-0" />
       )}
 
       {/* Image Element */}

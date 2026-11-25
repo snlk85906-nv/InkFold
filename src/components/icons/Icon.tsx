@@ -44,7 +44,7 @@ export type IconName =
   | 'sparkles'
   | 'volume-x'
   | 'leaf'
-  | 'shoe'
+  | 'bookmark'
   | 'washing-machine'
   | 'sun'
   | 'image'
@@ -289,10 +289,9 @@ const iconPaths: Record<IconName, React.ReactNode> = {
       <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
     </>
   ),
-  shoe: (
+  bookmark: (
     <>
-      <path d="M3 14c0-3.87 3.13-7 7-7h1l4 4h5a2 2 0 0 1 2 2v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v0Z" />
-      <path d="M5 16v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" />
+      <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
     </>
   ),
   'washing-machine': (

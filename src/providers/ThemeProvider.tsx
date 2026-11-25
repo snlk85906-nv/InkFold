@@ -33,6 +33,42 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
           root.style.setProperty(`--color-${key.replace(/_/g, "-")}`, value as string);
         }
       });
+
+      // Backward & forward compatibility mappings for theme keys
+      if (colors.text_primary) {
+        root.style.setProperty("--color-text", colors.text_primary);
+      } else if (colors.text) {
+        root.style.setProperty("--color-text-primary", colors.text);
+      }
+      if (colors.bg_primary) {
+        root.style.setProperty("--color-bg", colors.bg_primary);
+      } else if (colors.bg) {
+        root.style.setProperty("--color-bg-primary", colors.bg);
+      }
+      if (colors.border_default) {
+        root.style.setProperty("--color-border", colors.border_default);
+      } else if (colors.border) {
+        root.style.setProperty("--color-border-default", colors.border);
+      }
+      if (colors.danger) {
+        root.style.setProperty("--color-sale", colors.danger);
+      } else if (colors.sale) {
+        root.style.setProperty("--color-danger", colors.sale);
+      }
+      if (colors.rating_star) {
+        root.style.setProperty("--color-rating", colors.rating_star);
+      } else if (colors.rating) {
+        root.style.setProperty("--color-rating-star", colors.rating);
+      }
+      if (colors.border_strong) {
+        root.style.setProperty("--color-border-dark", colors.border_strong);
+      }
+      if (colors.paper) {
+        root.style.setProperty("--color-bg-secondary", colors.paper);
+      }
+      if (colors.surface_muted) {
+        root.style.setProperty("--color-bg-tertiary", colors.surface_muted);
+      }
     }
 
     // Border Radius: --radius-${key} = value
@@ -45,6 +81,14 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
           }
         }
       });
+
+      if (border_radius.pill) {
+        root.style.setProperty("--radius-badge", border_radius.pill);
+        root.style.setProperty("--radius-full", border_radius.pill);
+      }
+      if (border_radius.badge) {
+        root.style.setProperty("--radius-pill", border_radius.badge);
+      }
     }
 
     // Shadows: --shadow-${key.replace(/_/g, '-')} = value
@@ -54,6 +98,17 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
           root.style.setProperty(`--shadow-${key.replace(/_/g, "-")}`, value as string);
         }
       });
+
+      if (shadows.card) {
+        root.style.setProperty("--shadow-card", shadows.card);
+      }
+      if (shadows.lift) {
+        root.style.setProperty("--shadow-lift", shadows.lift);
+        root.style.setProperty("--shadow-card-hover", shadows.lift);
+      }
+      if (shadows.sticker) {
+        root.style.setProperty("--shadow-sticker", shadows.sticker);
+      }
     }
   }, [themeConfig]);
 
@@ -67,15 +122,17 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     // Font family variables
     if (font_families) {
       if (font_families.heading) {
-        root.style.setProperty("--font-heading", `'${font_families.heading}', system-ui, sans-serif`);
+        root.style.setProperty("--font-heading", `'${font_families.heading}', Georgia, serif`);
       }
       if (font_families.body) {
         root.style.setProperty("--font-body", `'${font_families.body}', system-ui, sans-serif`);
         root.style.setProperty("--font-primary", `'${font_families.body}', system-ui, sans-serif`);
         root.style.setProperty("--font-sans", `'${font_families.body}', system-ui, sans-serif`);
       }
-      if (font_families.accent) {
-        root.style.setProperty("--font-accent", `'${font_families.accent}', system-ui, sans-serif`);
+      const handFont = (font_families as any).hand || font_families.accent;
+      if (handFont) {
+        root.style.setProperty("--font-hand", `'${handFont}', cursive`);
+        root.style.setProperty("--font-accent", `'${handFont}', cursive`);
       }
       if (font_families.monospace) {
         root.style.setProperty("--font-mono", `'${font_families.monospace}', monospace`);

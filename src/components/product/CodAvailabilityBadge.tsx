@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { Banknote, CreditCard, ShieldCheck, Check } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { cn } from "@/lib/utils";
+import { cn, isUUID } from "@/lib/utils";
 import type { ProductRtoSettings } from "@/types/rto";
+
+// In-memory cache to prevent repeated 404 network requests if table is not created in Supabase
+let isRtoTableSupported: boolean | null = null;
+const rtoSettingsCache = new Map<string, ProductRtoSettings | null>();
 
 export interface CodAvailabilityBadgeProps {
   productId?: string;
@@ -23,34 +27,60 @@ export const CodAvailabilityBadge: React.FC<CodAvailabilityBadgeProps> = ({
   variant = "pill",
   className,
 }) => {
-  const [settings, setSettings] = useState<ProductRtoSettings | null>(null);
+  const [settings, setSettings] = useState<ProductRtoSettings | null>(() => {
+    return productId ? rtoSettingsCache.get(productId) || null : null;
+  });
   const [isLoading, setIsLoading] = useState(false);
 
   // If productId is provided and explicit props not passed, fetch from DB
   useEffect(() => {
     if (!productId || typeof propCodEnabled === "boolean") return;
+    const pid: string = productId;
+    if (isRtoTableSupported === false) return;
+    if (rtoSettingsCache.has(pid)) {
+      setSettings(rtoSettingsCache.get(pid) || null);
+      return;
+    }
+
+    // Only query DB for real UUIDs
+    if (!isUUID(pid) || pid.startsWith("10000000-0000")) {
+      rtoSettingsCache.set(pid, null);
+      return;
+    }
 
     let isMounted = true;
-    async function loadSettings() {
+    async function loadSettings(targetId: string) {
       setIsLoading(true);
       try {
-        const { data, error } = await (supabase
+        const { data, error, status } = await (supabase
           .from("product_rto_settings") as any)
           .select("*")
-          .eq("product_id", productId)
+          .eq("product_id", targetId)
           .maybeSingle();
 
-        if (!error && data && isMounted) {
-          setSettings(data as unknown as ProductRtoSettings);
+        // If table doesn't exist (HTTP 404), disable future requests across all cards
+        if (status === 404 || error?.code === "PGRST204" || error?.code === "42P01") {
+          isRtoTableSupported = false;
+          rtoSettingsCache.set(targetId, null);
+          return;
+        }
+
+        isRtoTableSupported = true;
+        const result = (!error && data) ? (data as unknown as ProductRtoSettings) : null;
+        rtoSettingsCache.set(targetId, result);
+
+        if (result && isMounted) {
+          setSettings(result);
         }
       } catch {
         // fail silently
+        rtoSettingsCache.set(targetId, null);
       } finally {
         if (isMounted) setIsLoading(false);
       }
     }
 
-    loadSettings();
+    loadSettings(pid);
     return () => {
       isMounted = false;
     };

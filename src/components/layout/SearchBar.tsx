@@ -24,11 +24,11 @@ const RECENT_SEARCHES_STORAGE_KEY = "cervicalpro_recent_searches";
 const MAX_RECENT_SEARCHES = 8;
 
 const POPULAR_SEARCHES = [
-  "Cervical Traction Collar",
-  "Posture Corrector",
-  "Orthopedic Neck Pillow",
-  "Massage Gun",
-  "Lumbar Support",
+  "Dotted Journals",
+  "Gel Pens",
+  "Fountain Pens",
+  "Sketchbooks",
+  "Sticky Notes",
 ];
 
 interface SearchBarProps {
@@ -37,6 +37,7 @@ interface SearchBarProps {
   onNavigate?: () => void;
   onExpandedChange?: (expanded: boolean) => void;
   placeholder?: string;
+  alwaysExpanded?: boolean;
 }
 
 export const SearchBar: React.FC<SearchBarProps> = ({
@@ -45,10 +46,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   onNavigate,
   onExpandedChange,
   placeholder,
+  alwaysExpanded = false,
 }) => {
-  const defaultPlaceholder = useLabel("search_placeholder");
+  const defaultPlaceholder = "Search pens, notebooks, sketchbooks...";
   const effectivePlaceholder = placeholder || defaultPlaceholder;
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(alwaysExpanded);
   const [isMobileModalOpen, setIsMobileModalOpen] = useState(false);
   const [isInputFocused, setIsInputFocused] = useState(false);
   const [query, setQuery] = useState("");
@@ -264,7 +266,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     <div ref={containerRef} className={cn("relative", className)}>
       {/* ─── DESKTOP INLINE SEARCH ─── */}
       <div className="hidden sm:flex items-center">
-        {!isExpanded ? (
+        {!isExpanded && !alwaysExpanded ? (
           <button
             type="button"
             onClick={() => {
@@ -272,16 +274,16 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               setIsInputFocused(true);
             }}
             aria-label="Open search bar"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-secondary,#5C5C75)] hover:bg-[var(--color-paper,#FAF9F5)] hover:text-[var(--color-text,#1B1B33)] transition-colors cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]"
           >
             <Search className="h-4 w-4" />
           </button>
         ) : (
           <form
             onSubmit={handleSearchSubmit}
-            className="relative flex items-center w-72 lg:w-80 transition-all duration-300 ease-out"
+            className="relative flex items-center w-64 md:w-72 lg:w-96 transition-all duration-300 ease-out"
           >
-            <Search className="absolute left-3 h-4 w-4 text-[var(--color-text-muted)] pointer-events-none" />
+            <Search className="absolute left-3.5 h-4 w-4 text-[var(--color-text-secondary,#5C5C75)] pointer-events-none" />
             <input
               ref={inputRef}
               type="text"
@@ -289,40 +291,50 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => setIsInputFocused(true)}
               placeholder={effectivePlaceholder}
-              aria-label="Search store products"
-              className="w-full rounded-full border border-slate-300 bg-[var(--color-bg-secondary)]/90 py-1.5 pl-9 pr-16 text-xs font-medium text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 transition-all shadow-xs"
+              aria-label="Search pens, notebooks, sketchbooks..."
+              className="w-full rounded-[var(--radius-pill,999px)] border border-[var(--color-border-strong,#CFCBBE)] bg-[var(--color-paper,#FAF9F5)] py-2 pl-9.5 pr-14 text-xs sm:text-sm font-medium text-[var(--color-text,#1B1B33)] placeholder:text-[var(--color-text-secondary,#5C5C75)]/70 focus:bg-white focus:border-transparent focus:outline-2 focus:outline-[var(--color-focus,#4F46E5)] focus:outline-offset-2 transition-all shadow-xs"
             />
-            <div className="absolute right-2 flex items-center gap-1">
+            <div className="absolute right-2.5 flex items-center gap-1">
               {query && (
                 <button
                   type="button"
                   onClick={handleClear}
                   aria-label="Clear search query"
-                  className="rounded-full p-1 text-[var(--color-text-muted)] hover:text-slate-600 hover:bg-slate-200/60 transition cursor-pointer"
+                  className="rounded-full p-1 text-[var(--color-text-secondary,#5C5C75)] hover:text-[var(--color-text,#1B1B33)] hover:bg-[var(--color-surface-muted,#F3F2EC)] transition cursor-pointer"
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => {
-                  if (query) {
-                    handleSearchSubmit();
-                  } else {
-                    setIsExpanded(false);
-                    setIsInputFocused(false);
-                  }
-                }}
-                className="rounded-full p-1 text-slate-500 hover:text-slate-800 transition cursor-pointer"
-              >
-                {query ? (
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-xs">
-                    <ArrowRight className="h-3 w-3" />
-                  </span>
-                ) : (
-                  <X className="h-3.5 w-3.5" />
-                )}
-              </button>
+              {alwaysExpanded ? (
+                <button
+                  type="submit"
+                  aria-label="Submit search"
+                  className="rounded-full p-1 text-[var(--color-text-secondary,#5C5C75)] hover:text-[var(--color-primary,#4F46E5)] transition cursor-pointer"
+                >
+                  <Search className="h-3.5 w-3.5" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (query) {
+                      handleSearchSubmit();
+                    } else {
+                      setIsExpanded(false);
+                      setIsInputFocused(false);
+                    }
+                  }}
+                  className="rounded-full p-1 text-[var(--color-text-secondary,#5C5C75)] hover:text-[var(--color-text,#1B1B33)] transition cursor-pointer"
+                >
+                  {query ? (
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-primary,#4F46E5)] text-white shadow-xs">
+                      <ArrowRight className="h-3 w-3" />
+                    </span>
+                  ) : (
+                    <X className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              )}
             </div>
           </form>
         )}
@@ -333,9 +345,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         type="button"
         onClick={() => setIsMobileModalOpen(true)}
         aria-label="Open search dialog"
-        className="flex sm:hidden h-8 w-8 xs:h-9 xs:w-9 items-center justify-center rounded-full text-slate-600 hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] transition-colors"
+        className="flex sm:hidden h-9 w-9 items-center justify-center rounded-full text-[var(--color-text,#1B1B33)] hover:bg-[var(--color-paper,#FAF9F5)] focus:outline-none transition-colors"
       >
-        <Search className="h-4 w-4" />
+        <Search className="h-4.5 w-4.5" />
       </button>
 
 

@@ -549,7 +549,7 @@ export default function ProfileSettings() {
                 Delete Account
               </h3>
               <p className="text-xs text-red-700/80 mt-1 max-w-md leading-relaxed">
-                Permanently delete your Cervical Pro customer profile and saved delivery addresses. This action cannot be undone.
+                Permanently delete your customer profile and saved delivery addresses. This action cannot be undone.
               </p>
             </div>
 

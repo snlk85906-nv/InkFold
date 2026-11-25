@@ -491,7 +491,7 @@ export default function OrderDetail() {
                       <div className="mt-3 flex items-center gap-3">
                         <Link
                           to="/products"
-                          className="text-xs font-bold text-emerald-600 hover:underline"
+                          className="text-xs font-bold text-[var(--color-primary)] hover:underline"
                         >
                           Buy Again
                         </Link>
@@ -522,10 +522,10 @@ export default function OrderDetail() {
               <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                   <h4 className="font-heading text-sm font-bold text-slate-900">
-                    30-Day Relief Guarantee & Returns
+                    7-Day Easy Returns
                   </h4>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Need a replacement or refund? Free returns within 30 days of delivery.
+                    Need an exchange or refund? Hassle-free returns within 7 days of delivery for unused items.
                   </p>
                 </div>
 
@@ -556,7 +556,7 @@ export default function OrderDetail() {
                 </div>
 
                 {order.discount_amount > 0 && (
-                  <div className="flex justify-between text-emerald-600 font-semibold">
+                  <div className="flex justify-between text-[var(--color-primary)] font-semibold">
                     <span>Discount</span>
                     <span>-{formatPrice(order.discount_amount)}</span>
                   </div>
@@ -566,7 +566,7 @@ export default function OrderDetail() {
                   <span>Shipping</span>
                   <span>
                     {order.shipping_amount === 0 ? (
-                      <span className="font-bold text-emerald-600 uppercase text-xs">FREE</span>
+                      <span className="font-bold text-[var(--color-primary-dark)] uppercase text-xs">FREE</span>
                     ) : (
                       formatPrice(order.shipping_amount)
                     )}
@@ -582,13 +582,13 @@ export default function OrderDetail() {
 
                 <div className="pt-3 border-t border-slate-100 flex justify-between font-heading text-base font-black text-slate-900">
                   <span>Total Paid</span>
-                  <span className="text-emerald-700">{formatPrice(order.total)}</span>
+                  <span className="text-[var(--color-primary-dark)]">{formatPrice(order.total)}</span>
                 </div>
               </div>
 
               {/* Payment Details */}
               <div className="mt-5 pt-4 border-t border-slate-100 flex items-start gap-3 text-xs">
-                <CreditCard className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                <CreditCard className="h-4 w-4 text-[var(--color-primary)] shrink-0 mt-0.5" />
                 <div>
                   <div className="font-bold text-slate-900 capitalize">
                     {order.payment_method === "razorpay"
@@ -598,7 +598,7 @@ export default function OrderDetail() {
                       : order.payment_method}
                   </div>
                   <div className="text-slate-500 mt-0.5">
-                    Payment Status: <span className="font-semibold uppercase text-emerald-600">{order.payment_status}</span>
+                    Payment Status: <span className="font-semibold uppercase text-[var(--color-primary)]">{order.payment_status}</span>
                   </div>
                 </div>
               </div>
@@ -607,7 +607,7 @@ export default function OrderDetail() {
             {/* Shipping Address Card */}
             <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs">
               <h3 className="font-heading text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-emerald-600" />
+                <MapPin className="h-4 w-4 text-[var(--color-primary)]" />
                 <span>Shipping Address</span>
               </h3>
 
@@ -657,11 +657,11 @@ export default function OrderDetail() {
                 <select
                   value={refundReason}
                   onChange={(e) => setRefundReason(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 text-sm text-slate-900 outline-none focus:border-[var(--color-primary)] focus:bg-white"
                 >
-                  <option>Defective / Damaged device</option>
+                  <option>Damaged or defective item</option>
                   <option>Incorrect item delivered</option>
-                  <option>Comfort / Sizing not fitting well</option>
+                  <option>Item does not match expectations</option>
                   <option>Changed mind / No longer needed</option>
                   <option>Other reason</option>
                 </select>
@@ -691,7 +691,7 @@ export default function OrderDetail() {
                 <button
                   type="submit"
                   disabled={isRefundPending}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 px-4 py-2 text-xs font-semibold text-white shadow-md hover:shadow-lg disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-4 py-2 text-xs font-semibold text-white shadow-md hover:shadow-lg disabled:opacity-60 cursor-pointer"
                 >
                   {isRefundPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

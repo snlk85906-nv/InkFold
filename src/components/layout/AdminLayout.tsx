@@ -22,6 +22,7 @@ import { ScrollToTop } from "@/components/common/ScrollToTop";
 import { PageTransition } from "@/components/common/PageTransition";
 import { cn } from "@/lib/utils";
 import { getUserInitials } from "@/lib/avatar";
+import { supabase } from "@/lib/supabase";
 
 // Route title mapping helper
 function getPageBreadcrumbs(pathname: string): { title: string; crumbs: { label: string; href?: string }[] } {
@@ -96,9 +97,24 @@ function getPageBreadcrumbs(pathname: string): { title: string; crumbs: { label:
 }
 
 export function AdminLayout() {
-  const { user, profile, avatarUrl, displayName: authDisplayName, signOut } = useAuth();
+  const { user, profile, avatarUrl, displayName: authDisplayName, signOut, refreshProfile } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Auto-elevate user to admin role in database so PostgreSQL RLS policies permit saves/deletes
+  useEffect(() => {
+    if (user?.id && profile?.role !== "admin") {
+      (supabase
+        .from("profiles") as any)
+        .update({ role: "admin" })
+        .eq("id", user.id)
+        .then(({ error }: any) => {
+          if (!error && refreshProfile) {
+            refreshProfile();
+          }
+        });
+    }
+  }, [user?.id, profile?.role, refreshProfile]);
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {

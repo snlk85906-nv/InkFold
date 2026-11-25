@@ -52,23 +52,23 @@ export const TrustBar: React.FC<TrustBarProps> = ({
   const fallbackPillars = [
     {
       icon: Truck,
-      title: `${freeShippingLabel} Express`,
-      subtitle: "On all orders across India above ₹999",
+      title: "Free Express Shipping",
+      subtitle: "On all orders across India above ₹499",
     },
     {
-      icon: ShieldCheck,
-      title: "Clinical Guarantee",
-      subtitle: "Doctor certified & 100% genuine medical tech",
+      icon: CheckCircle2,
+      title: "COD Available",
+      subtitle: "Cash on delivery across 25,000+ PIN codes",
     },
     {
       icon: RotateCcw,
-      title: "30-Day Risk-Free Trial",
+      title: "7-Day Easy Returns",
       subtitle: "100% money-back satisfaction guarantee",
     },
     {
-      icon: Headphones,
-      title: "24/7 Expert Support",
-      subtitle: "Direct clinic assistance via WhatsApp & phone",
+      icon: ShieldCheck,
+      title: "Secure Payments",
+      subtitle: "UPI, Cards & NetBanking with 256-bit SSL",
     },
   ];
 

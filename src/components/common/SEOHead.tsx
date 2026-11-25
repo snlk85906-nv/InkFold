@@ -34,18 +34,19 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
   const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
   const { data: brandAssets } = useStoreSettings<BrandAssets>("brand_assets");
 
-  const storeName = storeInfo?.store_name || "NETRAVA";
+  const rawStoreName = storeInfo?.store_name?.trim();
+  const storeName = !rawStoreName || rawStoreName.toUpperCase() === "NETRAVA" ? "InkFold" : (rawStoreName.toLowerCase() === "inkfold" ? "InkFold" : rawStoreName);
   const baseUrl =
     seoDefaults?.canonical_base_url ||
     import.meta.env.VITE_APP_URL ||
-    "https://netrava.com";
+    "https://netrava.in";
   const cleanBaseUrl = baseUrl.replace(/\/$/, "");
 
   // Build full title using admin-configured template
-  const titleTemplate = seoDefaults?.title_template || "{page_title} | {store_name}";
+  const titleTemplate = seoDefaults?.title_template || "{page_title} | {store_name} — Stationery & Office Supplies";
   let fullTitle: string;
   if (!title) {
-    fullTitle = seoDefaults?.default_title || `${storeName} — Premium Orthopedic Care`;
+    fullTitle = seoDefaults?.default_title || `${storeName} — Stationery, Notebooks, Pens & Art Supplies`;
   } else if (title.includes(storeName)) {
     fullTitle = title;
   } else {
@@ -58,7 +59,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
   const finalDescription =
     description ||
     seoDefaults?.default_description ||
-    "Clinically engineered cervical traction devices, orthopedic pillows, and spine alignment solutions.";
+    "Shop pens, notebooks, journals, art supplies & office essentials. Free shipping over ₹499, COD available, easy returns.";
 
   const finalKeywords =
     keywords && keywords.length > 0
@@ -99,33 +100,18 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
   // Structured Data (JSON-LD)
   const resolvedStructuredData = structuredData || jsonLd;
 
-  // Auto-generate Organization schema from seoDefaults?.structured_data?.organization
-  // Use storeInfo for fallback contact details
+  // Auto-generate Store schema
   const organizationConfig = seoDefaults?.structured_data?.organization;
-  const organizationSchema = organizationConfig
-    ? {
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        name: organizationConfig.name || storeName,
-        url: organizationConfig.url || cleanBaseUrl,
-        logo:
-          organizationConfig.logo ||
-          brandAssets?.logo?.primary_url ||
-          finalOgImage,
-        contactPoint: {
-          "@type": "ContactPoint",
-          telephone:
-            organizationConfig.telephone ||
-            storeInfo?.contact_phone ||
-            "",
-          contactType:
-            organizationConfig.contact_type ||
-            "customer service",
-          areaServed:
-            organizationConfig.area_served || "IN",
-        },
-      }
-    : null;
+  const storeSchema = {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    name: organizationConfig?.name || storeName,
+    url: organizationConfig?.url || cleanBaseUrl,
+    logo: organizationConfig?.logo || brandAssets?.logo?.primary_url || finalOgImage,
+    description: finalDescription,
+    telephone: organizationConfig?.telephone || storeInfo?.contact_phone || "",
+    priceRange: "₹₹",
+  };
 
   return (
     <Helmet>
@@ -192,10 +178,10 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
         </script>
       )}
 
-      {/* Organization Schema (from admin config with storeInfo fallback) */}
-      {organizationSchema && (
+      {/* Store Schema per PRD §9 */}
+      {storeSchema && (
         <script type="application/ld+json">
-          {JSON.stringify(organizationSchema)}
+          {JSON.stringify(storeSchema)}
         </script>
       )}
 

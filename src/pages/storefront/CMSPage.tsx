@@ -222,7 +222,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
           page.seo_description ||
           page.meta_description ||
           page.excerpt ||
-          `Official information, clinical guidelines, and policy documentation regarding ${page.title} from NETRAVA.`
+          `Official information and documentation regarding ${page.title}.`
         }
         keywords={page.seo_keywords && page.seo_keywords.length > 0 ? page.seo_keywords : undefined}
         ogImage={page.og_image_url || page.featured_image_url || undefined}
@@ -338,7 +338,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
           {/* FAQ Header & Search Banner */}
           <div className="overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-[var(--color-bg-dark)] via-[var(--color-bg-dark-secondary)] to-[var(--color-primary-dark)] text-white p-8 sm:p-12 mb-8 shadow-sm space-y-5">
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] bg-[var(--color-primary)]/20 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-300 border border-[var(--color-primary)]/30">
+              <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] bg-[var(--color-primary)]/20 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[var(--color-primary-light)] border border-[var(--color-primary)]/30">
                 <HelpCircle className="h-3.5 w-3.5" />
                 Help & Knowledge Base
               </span>
@@ -346,7 +346,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
                 {page.title}
               </h1>
               <p className="text-sm text-slate-300 max-w-xl">
-                {page.excerpt || "Find fast answers to common questions regarding clinical traction, safety, shipping, and returns."}
+                {page.excerpt || "Find fast answers to common questions regarding paper weight, fountain pen friendliness, shipping, and returns."}
               </p>
             </div>
 
@@ -355,7 +355,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--color-text-muted)]" />
               <input
                 type="text"
-                placeholder="Search questions (e.g. daily usage, returns, doctor recommended)..."
+                placeholder="Search questions (e.g. 160 GSM, ink bleed, returns, shipping)..."
                 value={faqSearchQuery}
                 onChange={(e) => setFaqSearchQuery(e.target.value)}
                 className="w-full rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 py-3 pl-10 pr-4 text-xs sm:text-sm text-white placeholder-slate-400 focus:bg-white focus:text-[var(--color-text-primary)] focus:outline-hidden transition"
@@ -455,7 +455,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
                 Still have questions? We're here to help!
               </h3>
               <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
-                Our ergonomic orthopedic specialists are available on WhatsApp and email to answer any sizing, usage, or warranty question.
+                Our stationery specialists are available on WhatsApp and email to answer any paper, pen, bulk order, or warranty question.
               </p>
             </div>
             <div className="flex items-center gap-2.5 shrink-0">
@@ -519,7 +519,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
                   rightIcon={<ArrowRight className="h-4 w-4" />}
                   className="bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] font-bold px-8 shadow-md rounded-[var(--radius-button)]"
                 >
-                  Explore All Orthopedic Products
+                  Explore All Stationery Products
                 </Button>
               </Link>
             </div>
@@ -593,7 +593,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
             />
           </div>
 
-          {/* Trust & Clinical Support Footer Bar */}
+          {/* Trust & Support Footer Bar */}
           <div className="rounded-[var(--radius-card)] border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/10 p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xs">
             <div className="space-y-1 text-center sm:text-left">
               <div className="flex items-center justify-center sm:justify-start gap-2 text-sm font-bold text-[var(--color-primary-dark)] font-heading">
@@ -601,7 +601,7 @@ export const CMSPage: React.FC<CMSPageProps> = ({ slug: propSlug }) => {
                 <span>Have questions regarding our policies or products?</span>
               </div>
               <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
-                Our clinical care specialists are available 10 AM – 7 PM IST on WhatsApp and email:{" "}
+                Our customer support specialists are available 10 AM – 7 PM IST on WhatsApp and email:{" "}
                 <a href={`mailto:${supportEmail}`} className="font-semibold underline">
                   {supportEmail}
                 </a>

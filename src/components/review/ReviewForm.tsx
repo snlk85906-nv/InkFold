@@ -324,7 +324,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
             setBody(e.target.value);
             if (errors.body) setErrors((prev) => ({ ...prev, body: "" }));
           }}
-          placeholder="What made you try this device? How did it feel, how often do you use it, and what specific pain or posture improvement did you notice?"
+          placeholder="What do you think of this stationery item? Share your thoughts on paper quality, ink flow, build, or daily desk usage..."
           maxLength={1000}
           className={cn(
             "w-full rounded-xl border bg-white p-4 text-xs sm:text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] shadow-2xs focus:outline-none focus:ring-2 transition-all resize-y",

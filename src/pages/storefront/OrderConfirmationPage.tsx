@@ -70,22 +70,22 @@ export const OrderConfirmationPage: React.FC = () => {
   const paymentMethod = order?.payment_method || "razorpay";
   const isCod = paymentMethod === "cod";
 
-  const subtotal = order?.subtotal ?? 2499;
+  const subtotal = order?.subtotal ?? 349;
   const discount = order?.discount ?? 0;
   const shipping = order?.shipping ?? 0;
-  const total = order?.total ?? 2499;
+  const total = order?.total ?? 349;
 
   const items = order?.items || [
     {
       id: "demo-item-1",
       productId: "demo-1",
-      productSlug: "cervical-traction-device",
-      productName: "Cervical Pro™ Inflatable Traction Stretcher",
-      unitPrice: 2499,
-      originalPrice: 4999,
+      productSlug: "dotted-journal-a5",
+      productName: "A5 Dotted Journal — 160 GSM, Hardcover",
+      unitPrice: 349,
+      originalPrice: 499,
       quantity: 1,
-      imageUrl: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=400&q=80",
-      bundleName: "Doctor Recommended",
+      imageUrl: "https://images.unsplash.com/photo-1544816155-12df9643f363?w=400&q=80",
+      bundleName: "Community Favorite",
     },
   ];
 
@@ -148,7 +148,7 @@ export const OrderConfirmationPage: React.FC = () => {
 
       <Container className="max-w-4xl">
         {/* Top Success Card */}
-        <div className="overflow-hidden rounded-[var(--radius-card)] border border-emerald-200 bg-white shadow-sm mb-8">
+        <div className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-primary)]/20 bg-white shadow-sm mb-8">
           <div className="bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-dark)] px-6 py-10 text-center text-white sm:px-12 sm:py-14 relative overflow-hidden">
             {/* Background Glow */}
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-white/20 via-transparent to-transparent pointer-events-none" />
@@ -166,7 +166,7 @@ export const OrderConfirmationPage: React.FC = () => {
                 Thank You For Your Order!
               </h1>
 
-              <p className="mt-2 text-xs sm:text-sm text-emerald-100/90 leading-relaxed max-w-md">
+              <p className="mt-2 text-xs sm:text-sm text-white/90 leading-relaxed max-w-md">
                 We've received your order and are preparing it for rapid dispatch. A confirmation summary has been sent to{" "}
                 <strong className="text-white font-semibold">{recipientEmail}</strong>.
               </p>
@@ -205,7 +205,7 @@ export const OrderConfirmationPage: React.FC = () => {
                 <ShieldCheck className="h-4 w-4 text-[var(--color-primary)]" />
                 Guarantee
               </div>
-              <p className="text-xs text-slate-600">30-Day Risk-Free Trial</p>
+              <p className="text-xs text-slate-600">7-Day Easy Returns</p>
             </div>
           </div>
         </div>

@@ -94,7 +94,7 @@ export const ContactPage: React.FC = () => {
 
       setIsSubmitted(true);
       toast.success("Message received!", {
-        description: "Our spine wellness support team will reply within 4 business hours.",
+        description: "Our stationery support team will reply within 4 business hours.",
       });
       reset();
     } catch {
@@ -110,7 +110,7 @@ export const ContactPage: React.FC = () => {
         title={pageData?.meta_title || "Contact Us & Customer Support"}
         description={
           pageData?.meta_description ||
-          "Get in touch with NETRAVA's support team for orders, product sizing assistance, and 30-day money-back guarantee inquiries."
+          "Get in touch with our team for orders, paper advice, bulk school kits, and general stationery inquiries."
         }
         canonicalPath="/contact"
       />
@@ -132,11 +132,11 @@ export const ContactPage: React.FC = () => {
               <Headphones className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
             <h1 className="font-heading text-2xl sm:text-4xl font-extrabold tracking-tight text-[var(--color-text-primary)] text-left">
-              We're Here to Help You Live Pain-Free
+              Questions? Talk to us — we love stationery.
             </h1>
           </div>
           <p className="mt-2 text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
-            Have questions about cervical traction, finding the right pillow height, or tracking an active order? Reach out to our physician-guided support team.
+            Questions about an order, bulk purchase, school kits, or finding the perfect pen? Reach out to our friendly stationery team.
           </p>
         </div>
 
@@ -162,7 +162,7 @@ export const ContactPage: React.FC = () => {
                   Message Sent Successfully!
                 </h3>
                 <p className="text-xs sm:text-sm text-[var(--color-text-secondary)] max-w-md mx-auto leading-relaxed">
-                  Thank you for reaching out. A ticket has been created and assigned to our orthopedic support specialists.
+                  Thank you for reaching out. A ticket has been created and assigned to our stationery support team.
                 </p>
                 <Button
                   type="button"
@@ -212,10 +212,10 @@ export const ContactPage: React.FC = () => {
                     {...register("subject")}
                   >
                     <option value="Order Tracking & Delivery">Order Tracking & Delivery</option>
-                    <option value="Product Usage & Recommendations">Product Usage & Recommendations</option>
-                    <option value="Returns & 30-Day Money Back Guarantee">Returns & 30-Day Money Back Guarantee</option>
+                    <option value="Product Advice & Recommendations">Product Advice & Recommendations</option>
+                    <option value="Returns & Exchanges">Returns & Exchanges</option>
                     <option value="Payment / Invoice Inquiry">Payment / Invoice Inquiry</option>
-                    <option value="Wholesale / Doctor Bulk Order">Wholesale / Doctor Bulk Order</option>
+                    <option value="Bulk / School / Corporate Orders">Bulk / School / Corporate Orders</option>
                     <option value="Other Questions">Other Questions</option>
                   </Select>
                 </div>
@@ -229,7 +229,7 @@ export const ContactPage: React.FC = () => {
 
                 <Textarea
                   label="Your Message"
-                  placeholder="How can we assist you with your cervical device, posture alignment, or order delivery?"
+                  placeholder="How can we assist you with your notebook selection, paper weight, or order delivery?"
                   rows={4}
                   required
                   error={errors.message?.message}
@@ -265,7 +265,7 @@ export const ContactPage: React.FC = () => {
                   Need an Immediate Answer?
                 </h3>
                 <p className="text-xs text-white/90 mt-1 leading-relaxed">
-                  Chat directly with our orthopedic product experts on WhatsApp for instant sizing, delivery, and tracking help.
+                  Chat directly with our stationery experts on WhatsApp for paper advice, bulk orders, and tracking help.
                 </p>
               </div>
 
@@ -374,19 +374,19 @@ export const ContactPage: React.FC = () => {
             </AccordionItem>
 
             <AccordionItem value="item-2" className="rounded-2xl border border-slate-200 bg-[var(--color-bg-secondary)]/50 px-5 py-1">
-              <AccordionTrigger>How does the 30-Day Money Back Guarantee work?</AccordionTrigger>
+              <AccordionTrigger>What is your return policy?</AccordionTrigger>
               <AccordionContent>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  We believe in genuine orthopedic relief. Use your Cervical Pro device daily for up to 30 days. If you do not experience noticeable alleviation in neck tension, simply contact our support team to initiate a straightforward return and full refund.
+                  We offer a 7-day hassle-free return window for all unused stationery in original packaging. If your notebook arrived damaged or with a printing defect, we will ship a replacement immediately.
                 </p>
               </AccordionContent>
             </AccordionItem>
 
             <AccordionItem value="item-3" className="rounded-2xl border border-slate-200 bg-[var(--color-bg-secondary)]/50 px-5 py-1">
-              <AccordionTrigger>How long should I use the Cervical Traction device per day?</AccordionTrigger>
+              <AccordionTrigger>Will fountain pen ink bleed through the 160 GSM pages?</AccordionTrigger>
               <AccordionContent>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  We recommend starting with 10 to 15 minutes twice daily. Once your cervical muscles and spinal discs adapt, you may comfortably extend usage to 20–25 minutes per session as recommended by your physician.
+                  No! Our 160 GSM ultra-thick paper is fountain-pen friendly, archival grade, and acid-free. It handles wet inks, water-based brush markers, and gouache with zero ghosting or bleed-through.
                 </p>
               </AccordionContent>
             </AccordionItem>

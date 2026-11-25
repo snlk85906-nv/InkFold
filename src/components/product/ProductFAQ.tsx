@@ -19,29 +19,29 @@ export interface ProductFAQProps {
 
 const DEFAULT_PRODUCT_FAQS: { question: string; answer: string }[] = [
   {
-    question: "How long should I use this device each day?",
+    question: "Does ink bleed through or ghost on this paper?",
     answer:
-      "We recommend starting with 10 to 15 minutes per session, once or twice daily. As your cervical spine and neck muscles acclimate to gentle decompression, you may increase to 20-minute sessions.",
+      "Our journals feature ultra-thick 160 GSM bamboo paper engineered for zero bleed-through and zero ghosting, even with wet fountain pen nibs, archival rollerballs, and watercolor washes.",
   },
   {
-    question: "Is this safe to use if I have chronic herniated discs or arthritis?",
+    question: "Are pens and cartridges easily refillable?",
     answer:
-      "Yes! Our orthopedic devices are physician-engineered specifically to relieve pressure from pinched nerves, cervical disc herniation, and spinal stenosis. However, if you recently had cervical spine surgery or acute trauma, consult your physician before starting.",
+      "Yes! Our fountain pens come with a standard international piston converter and accept universal cartridges. Gel pens and rollerballs use standard Japanese 0.5mm archival refill cartridges.",
   },
   {
-    question: "How quickly can I expect to feel neck pain relief?",
+    question: "What ruling styles and formats are available?",
     answer:
-      "Most customers experience noticeable tension release and postural improvement within the first 10-15 minutes of their very first session. For lasting structural benefits and posture realignment, consistent daily use over 14–21 days is recommended.",
+      "We offer 5mm dot grid (ideal for bullet journaling and schematics), 7mm college ruled (for structured note-taking), and completely blank unruled pages for sketching.",
   },
   {
-    question: "What is the 30-Day Risk-Free Trial policy?",
+    question: "Can I order in bulk for schools, studios, or corporate gifting?",
     answer:
-      "Try your Cervical Pro device at home for a full 30 days. If you don't feel a significant reduction in neck discomfort, stiffness, or headaches, contact our customer support team for an effortless return and 100% refund.",
+      "Absolutely. We offer custom curation, bulk quantity discounts, and corporate packaging. Contact us via our support page or WhatsApp with your requirements.",
   },
   {
-    question: "How do I clean and maintain the device?",
+    question: "What is your shipping and return policy?",
     answer:
-      "Wipe the surface with a damp cloth and mild antibacterial soap. Do not submerge electronic units in water. Let it air dry completely in a cool, ventilated area before storage.",
+      "We offer free shipping on all orders above ₹499 across India. If you are not completely satisfied, return unused stationery in its original packaging within 7 days for a full refund.",
   },
 ];
 
@@ -64,9 +64,9 @@ export const ProductFAQ: React.FC<ProductFAQProps> = ({
     >
       <Container size="narrow">
         <SectionHeader
-          label="Answers & Clinical Guidance"
+          label="Stationery Care & FAQs"
           title={`Frequently Asked Questions${productName ? ` about ${productName}` : ""}`}
-          subtitle="Everything you need to know about safety, usage, clinical benefits, and our risk-free trial."
+          subtitle="Everything you need to know about paper weight, refill compatibility, shipping, and returns."
           align="center"
           className="mb-8"
         />

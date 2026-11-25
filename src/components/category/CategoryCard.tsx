@@ -21,15 +21,17 @@ export interface CategoryCardProps {
   variant?: "standard" | "compact" | "featured";
 }
 
-// Default fallback images for standard orthopedic categories
+// Default fallback images for stationery categories
 const DEFAULT_CATEGORY_IMAGES: Record<string, string> = {
-  "cervical-devices": "https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&q=80",
-  "posture-correctors": "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=800&q=80",
-  "massage-tools": "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?w=800&q=80",
-  "lumbar-support": "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=800&q=80",
-  "ergonomic-pillows": "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=800&q=80",
-  "wellness-accessories": "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=800&q=80",
-  default: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&q=80",
+  "pens-writing": "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=800&q=80",
+  "notebooks-journals": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&q=80",
+  "art-craft": "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=800&q=80",
+  "paper-pads": "https://images.unsplash.com/photo-1586075010923-2dd4570fb338?w=800&q=80",
+  "office-essentials": "https://images.unsplash.com/photo-1586075010923-2dd4570fb338?w=800&q=80",
+  "school-supplies": "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=800&q=80",
+  "desk-organization": "https://images.unsplash.com/photo-1507842229451-7f01be44c067?w=800&q=80",
+  "gift-sets": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&q=80",
+  default: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&q=80",
 };
 
 export const CategoryCard: React.FC<CategoryCardProps> = ({

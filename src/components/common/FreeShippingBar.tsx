@@ -33,12 +33,12 @@ export const FreeShippingBar: React.FC<FreeShippingBarProps> = ({
   }
 
   const threshold =
-    config?.threshold ?? shippingConfig?.free_shipping_threshold ?? 999;
-  const barColor = config?.bar_color || "var(--color-primary, #00b67a)";
+    config?.threshold ?? shippingConfig?.free_shipping_threshold ?? 499;
+  const barColor = config?.bar_color || "var(--color-accent, #FDE047)";
   const belowTemplate =
-    config?.below_text || "Add ₹{remaining} more for FREE shipping!";
+    config?.below_text || "Add ₹{remaining} more for FREE shipping ✏️";
   const aboveText =
-    config?.above_text || "🎉 You've unlocked FREE shipping!";
+    config?.above_text || "🎉 You've unlocked FREE shipping across India!";
 
   if (!isEnabled && !isCroLoading && !isShippingLoading) {
     return null;
@@ -62,7 +62,7 @@ export const FreeShippingBar: React.FC<FreeShippingBarProps> = ({
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-card)] border border-slate-200/80 bg-[var(--color-bg-secondary)]/90 p-3 sm:p-3.5 shadow-2xs space-y-2",
+        "rounded-[var(--radius-card)] border border-[var(--color-border,#E8E6DD)] bg-[var(--color-paper,#FAF9F5)] p-3 sm:p-3.5 shadow-2xs space-y-2",
         className
       )}
     >
@@ -76,24 +76,24 @@ export const FreeShippingBar: React.FC<FreeShippingBarProps> = ({
           <span
             className={cn(
               "truncate",
-              isUnlocked ? "text-[var(--color-primary-dark)] font-extrabold" : "text-slate-700"
+              isUnlocked ? "text-[var(--color-primary-dark)] font-extrabold" : "text-[var(--color-text,#1B1B33)]"
             )}
           >
             {messageText}
           </span>
         </div>
-        <span className="text-[11px] font-semibold text-[var(--color-text-muted)] shrink-0 ml-2">
+        <span className="text-[11px] font-bold text-[var(--color-text-secondary,#5C5C75)] shrink-0 ml-2">
           {progressPercent}%
         </span>
       </div>
 
-      {/* Progress Track */}
-      <div className="h-2 w-full rounded-full bg-slate-200/80 overflow-hidden">
+      {/* Progress Track (paper track with accent-yellow fill) */}
+      <div className="h-2 w-full rounded-full bg-white border border-[var(--color-border,#E8E6DD)] overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-500 ease-out"
           style={{
             width: `${progressPercent}%`,
-            backgroundColor: isUnlocked ? "var(--color-primary, #00b67a)" : barColor,
+            backgroundColor: isUnlocked ? "var(--color-primary, #4F46E5)" : "var(--color-accent, #FDE047)",
           }}
         />
       </div>

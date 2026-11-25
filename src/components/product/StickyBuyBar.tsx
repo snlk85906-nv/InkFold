@@ -332,7 +332,7 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
                     "hidden md:flex min-h-[42px] items-center justify-center gap-1.5 rounded-[var(--radius-button)] border-2 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold transition-all duration-200 active:scale-98 cursor-pointer shrink-0 shadow-2xs",
                     isAdded
                       ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-                      : "border-[var(--color-bg-dark)] bg-white text-[var(--color-text-primary)] hover:bg-[var(--color-bg-dark)] hover:text-white"
+                      : "border-[var(--color-text,#1B1B33)] bg-white text-[var(--color-text,#1B1B33)] hover:bg-[var(--color-text,#1B1B33)] hover:text-white"
                   )}
                 >
                   {isAdded ? (
@@ -354,7 +354,7 @@ export const StickyBuyBar: React.FC<StickyBuyBarProps> = ({
                   onClick={handleBuyNow}
                   disabled={isBuyingNow}
                   aria-label={`Buy ${product.name} now`}
-                  className="min-h-[42px] flex items-center justify-center gap-1.5 rounded-[var(--radius-button)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-4 sm:px-5 py-2 text-xs sm:text-sm font-extrabold text-white shadow-md shadow-emerald-900/15 transition-all duration-200 active:scale-98 cursor-pointer shrink-0 disabled:opacity-75 whitespace-nowrap"
+                  className="min-h-[42px] flex items-center justify-center gap-1.5 rounded-[var(--radius-button)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] px-4 sm:px-5 py-2 text-xs sm:text-sm font-extrabold text-white shadow-md shadow-[var(--color-primary)]/20 transition-all duration-200 active:scale-98 cursor-pointer shrink-0 disabled:opacity-75 whitespace-nowrap"
                 >
                   <Zap className="h-4 w-4 fill-amber-300 text-amber-300 shrink-0" />
                   <span>{isBuyingNow ? "Redirecting..." : "Buy Now"}</span>

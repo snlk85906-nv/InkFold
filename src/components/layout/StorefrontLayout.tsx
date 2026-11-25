@@ -5,6 +5,7 @@ import { AnnouncementBar } from "./AnnouncementBar";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { CartDrawer } from "./CartDrawer";
+import { MobileBottomNav } from "./MobileBottomNav";
 import { WhatsAppFloat } from "@/components/common/WhatsAppFloat";
 import { ExitIntentPopup } from "@/components/common/ExitIntentPopup";
 import { SocialProofToast } from "@/components/common/SocialProofToast";
@@ -86,7 +87,7 @@ export function StorefrontLayout({ children }: StorefrontLayoutProps = {}) {
       {showHeader && <Header />}
 
       {/* 3. Main Routed Content */}
-      <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col focus:outline-hidden">
+      <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col focus:outline-hidden pb-16 lg:pb-0">
         {/* Dynamic Free Shipping Bar on cart-related pages */}
         {isCartRelatedPage && (
           <div className="border-b border-[var(--color-bg-tertiary)] bg-[var(--color-bg-secondary)]/70 px-4 py-2.5 backdrop-blur-xs shrink-0">
@@ -120,6 +121,9 @@ export function StorefrontLayout({ children }: StorefrontLayoutProps = {}) {
 
       {/* Mini-Cart Slide-Over Drawer */}
       <CartDrawer />
+
+      {/* 9. Mobile Fixed Bottom Navigation (PRD §7.3) */}
+      <MobileBottomNav />
 
       {/* Global Notification Toaster */}
       <Toaster position="top-right" richColors closeButton />
