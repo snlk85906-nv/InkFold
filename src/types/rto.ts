@@ -35,7 +35,7 @@ export type RtoVerificationStatus =
 
 export type VerificationStatus = RtoVerificationStatus;
 
-export interface RtoRiskProfile {
+export type RtoRiskProfile = {
   id: string;
   phone: string;
   email: string | null;
@@ -51,9 +51,9 @@ export interface RtoRiskProfile {
   notes: string | null;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface PincodeRtoData {
+export type PincodeRtoData = {
   id: string;
   pincode: string;
   state: string | null;
@@ -70,9 +70,9 @@ export interface PincodeRtoData {
   notes: string | null;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface ProductRtoSettings {
+export type ProductRtoSettings = {
   id: string;
   product_id: string;
   cod_enabled: boolean;
@@ -85,9 +85,9 @@ export interface ProductRtoSettings {
   prepaid_only_message: string | null;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface RtoVerification {
+export type RtoVerification = {
   id: string;
   order_id: string | null;
   phone: string;
@@ -98,9 +98,9 @@ export interface RtoVerification {
   response_data: Record<string, unknown>;
   verified_at: string | null;
   created_at: string;
-}
+};
 
-export interface NdrEvent {
+export type NdrEvent = {
   id: string;
   order_id: string;
   shipment_id: string | null;
@@ -113,9 +113,9 @@ export interface NdrEvent {
   customer_response: string | null;
   rescheduled_date: string | null;
   created_at: string;
-}
+};
 
-export interface RtoAnalyticsDaily {
+export type RtoAnalyticsDaily = {
   id: string;
   date: string;
   carrier: string | null;
@@ -130,7 +130,7 @@ export interface RtoAnalyticsDaily {
   rto_cost_estimated: number;
   created_at: string;
   updated_at: string;
-}
+};
 
 export interface RtoConfig {
   global_cod_enabled: boolean;

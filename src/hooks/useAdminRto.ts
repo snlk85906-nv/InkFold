@@ -258,27 +258,33 @@ export function useRtoDashboard() {
     queryKey: ["admin", "rto", "dashboard"],
     queryFn: async (): Promise<RtoDashboardData> => {
       try {
-        // Fetch real store settings for COD status
-        const { data: configData } = await (supabase
-          .from("store_settings") as any)
-          .select("value")
-          .eq("key", "rto_config")
-          .maybeSingle();
+        const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-        const config = (configData?.value as RtoConfig) || DEFAULT_RTO_CONFIG;
+        const [configRes, pendingRes, pincodesRes, ordersRes] = await Promise.all([
+          supabase
+            .from("store_settings")
+            .select("value")
+            .eq("key", "rto_config")
+            .maybeSingle(),
+          supabase
+            .from("orders")
+            .select("*", { count: "exact", head: true })
+            .eq("status", "pending_verification"),
+          supabase
+            .from("pincode_rto_data")
+            .select("*")
+            .order("rto_percentage", { ascending: false })
+            .limit(5),
+          supabase
+            .from("orders")
+            .select("id, status, payment_method, total, risk_score, risk_tier, created_at, order_items(product_id, product_name, sku, quantity)")
+            .gte("created_at", thirtyDaysAgo),
+        ]);
 
-        // Try to fetch pending verifications count from orders
-        const { count: pendingCount } = await supabase
-          .from("orders")
-          .select("*", { count: "exact", head: true })
-          .eq("status", "pending_verification");
-
-        // Try to fetch high-RTO pincodes
-        const { data: pincodesData } = await supabase
-          .from("pincode_rto_data")
-          .select("*")
-          .order("rto_percentage", { ascending: false })
-          .limit(5);
+        const config = (configRes.data?.value as unknown as RtoConfig) || DEFAULT_RTO_CONFIG;
+        const pendingCount = pendingRes.count;
+        const pincodesData = pincodesRes.data;
+        const recentOrders = (ordersRes.data || []) as any[];
 
         let livePincodes: TopRtoPincode[] = FALLBACK_RTO_DASHBOARD.topPincodes;
         if (pincodesData && pincodesData.length > 0) {
@@ -295,13 +301,139 @@ export function useRtoDashboard() {
           }));
         }
 
-        return {
-          ...FALLBACK_RTO_DASHBOARD,
-          stats: {
-            ...FALLBACK_RTO_DASHBOARD.stats,
-            globalCodEnabled: config.global_cod_enabled,
-            pendingVerificationsCount: pendingCount !== null && pendingCount !== undefined ? pendingCount : 7,
+        if (recentOrders.length === 0) {
+          return {
+            ...FALLBACK_RTO_DASHBOARD,
+            stats: {
+              ...FALLBACK_RTO_DASHBOARD.stats,
+              globalCodEnabled: config.global_cod_enabled,
+              pendingVerificationsCount: pendingCount !== null && pendingCount !== undefined ? pendingCount : 0,
+            },
+            topPincodes: livePincodes,
+          };
+        }
+
+        const rtoCostPerShipment = config.auto_rto_cost_per_shipment || 120;
+        const totalOrders = recentOrders.length;
+        const rtoOrders = recentOrders.filter((o) => o.status === "rto");
+        const codOrders = recentOrders.filter((o) => o.payment_method === "cod");
+        const rtoRate = Number(((rtoOrders.length / totalOrders) * 100).toFixed(1));
+        const codOrderPercentage = Number(((codOrders.length / totalOrders) * 100).toFixed(1));
+        const estimatedRtoCostMonthly = rtoOrders.length * rtoCostPerShipment;
+
+        // Risk bucket distribution
+        const thresholds = config.risk_score_thresholds || DEFAULT_RTO_CONFIG.risk_score_thresholds;
+        const buckets = { low: 0, medium: 0, high: 0, critical: 0 };
+        for (const o of recentOrders) {
+          const score = Number(o.risk_score ?? 0);
+          if (score <= thresholds.low_max) buckets.low += 1;
+          else if (score <= thresholds.medium_max) buckets.medium += 1;
+          else if (score <= thresholds.high_max) buckets.high += 1;
+          else buckets.critical += 1;
+        }
+
+        const distribution: RiskBucketDistribution[] = [
+          {
+            bucket: `0-${thresholds.low_max}`,
+            tier: "low",
+            label: "Low Risk (Auto-Approve)",
+            orderCount: buckets.low,
+            percentage: Number(((buckets.low / totalOrders) * 100).toFixed(1)),
+            colorClass: "bg-emerald-500",
           },
+          {
+            bucket: `${thresholds.low_max + 1}-${thresholds.medium_max}`,
+            tier: "medium",
+            label: "Medium Risk (OTP Verified)",
+            orderCount: buckets.medium,
+            percentage: Number(((buckets.medium / totalOrders) * 100).toFixed(1)),
+            colorClass: "bg-amber-500",
+          },
+          {
+            bucket: `${thresholds.medium_max + 1}-${thresholds.high_max}`,
+            tier: "high",
+            label: "High Risk (Nudge/Queue)",
+            orderCount: buckets.high,
+            percentage: Number(((buckets.high / totalOrders) * 100).toFixed(1)),
+            colorClass: "bg-orange-500",
+          },
+          {
+            bucket: `${thresholds.high_max + 1}-100`,
+            tier: "critical",
+            label: "Critical (Prepaid Required)",
+            orderCount: buckets.critical,
+            percentage: Number(((buckets.critical / totalOrders) * 100).toFixed(1)),
+            colorClass: "bg-rose-500",
+          },
+        ];
+
+        // 30-day daily trend
+        const dayMap = new Map<string, { orders: number; rtoOrders: number }>();
+        for (let i = 29; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          dayMap.set(d.toISOString().split("T")[0], { orders: 0, rtoOrders: 0 });
+        }
+        for (const o of recentOrders) {
+          const key = String(o.created_at).split("T")[0];
+          const entry = dayMap.get(key);
+          if (entry) {
+            entry.orders += 1;
+            if (o.status === "rto") entry.rtoOrders += 1;
+          }
+        }
+        const trend: RtoDailyTrendPoint[] = Array.from(dayMap.entries()).map(([dateStr, counts]) => {
+          const d = new Date(dateStr);
+          return {
+            date: dateStr,
+            label: `${d.getDate()} ${d.toLocaleString("default", { month: "short" })}`,
+            orders: counts.orders,
+            rtoOrders: counts.rtoOrders,
+            rtoPercentage: counts.orders > 0 ? Number(((counts.rtoOrders / counts.orders) * 100).toFixed(1)) : 0,
+          };
+        });
+
+        // Top RTO Products
+        const productStats = new Map<string, { id: string; name: string; sku: string; shipments: number; rtoCount: number }>();
+        for (const o of recentOrders) {
+          const items = Array.isArray(o.order_items) ? o.order_items : [];
+          for (const item of items) {
+            const key = item.product_id || item.product_name || "unknown";
+            const existing = productStats.get(key) || {
+              id: key,
+              name: item.product_name || "Product",
+              sku: item.sku || "N/A",
+              shipments: 0,
+              rtoCount: 0,
+            };
+            existing.shipments += Number(item.quantity || 1);
+            if (o.status === "rto") existing.rtoCount += Number(item.quantity || 1);
+            productStats.set(key, existing);
+          }
+        }
+        const topProducts: TopRtoProduct[] = Array.from(productStats.values())
+          .sort((a, b) => b.rtoCount - a.rtoCount || b.shipments - a.shipments)
+          .slice(0, 5)
+          .map((p) => ({
+            ...p,
+            rtoPercentage: p.shipments > 0 ? Number(((p.rtoCount / p.shipments) * 100).toFixed(1)) : 0,
+            estimatedLoss: p.rtoCount * rtoCostPerShipment,
+          }));
+
+        return {
+          stats: {
+            rtoRate,
+            rtoRateTrend: FALLBACK_RTO_DASHBOARD.stats.rtoRateTrend,
+            codOrderPercentage,
+            codTrend: FALLBACK_RTO_DASHBOARD.stats.codTrend,
+            pendingVerificationsCount: pendingCount !== null && pendingCount !== undefined ? pendingCount : 0,
+            savingsFromInterventions: (buckets.medium + buckets.high) * rtoCostPerShipment,
+            estimatedRtoCostMonthly,
+            globalCodEnabled: config.global_cod_enabled,
+          },
+          distribution,
+          trend,
+          topProducts: topProducts.length > 0 ? topProducts : FALLBACK_RTO_DASHBOARD.topProducts,
           topPincodes: livePincodes,
         };
       } catch (err) {
@@ -1034,7 +1166,24 @@ export function useVerificationQueue(filters: QueueFilterParams = {}) {
           return list;
         }
 
-        return data.map((o: any) => ({
+        // Fetch latest verification status per order from rto_verifications
+        const orderIds = data.map((o: any) => o.id);
+        const verificationMap = new Map<string, RtoVerificationStatus>();
+        if (orderIds.length > 0) {
+          const { data: verifications } = await supabase
+            .from("rto_verifications")
+            .select("order_id, status, created_at")
+            .in("order_id", orderIds)
+            .order("created_at", { ascending: false });
+
+          for (const v of verifications || []) {
+            if (v.order_id && !verificationMap.has(v.order_id)) {
+              verificationMap.set(v.order_id, v.status as RtoVerificationStatus);
+            }
+          }
+        }
+
+        let mapped: VerificationQueueItem[] = data.map((o: any) => ({
           id: o.id,
           orderNumber: o.order_number || `CP-${o.id.slice(0, 8)}`,
           customerName: o.shipping_address?.full_name || o.email?.split("@")[0] || "Guest Customer",
@@ -1042,17 +1191,35 @@ export function useVerificationQueue(filters: QueueFilterParams = {}) {
           customerEmail: o.email || "",
           shippingCity: o.shipping_address?.city || "N/A",
           shippingState: o.shipping_address?.state || "N/A",
-          shippingPincode: o.shipping_address?.postal_code || "N/A",
-          riskScore: o.rto_risk_score || 55,
-          riskTier: (o.rto_risk_tier as RtoRiskTier) || "high",
-          riskSignals: Array.isArray(o.rto_signals) ? o.rto_signals : ["High RTO Risk Window"],
+          shippingPincode: o.shipping_address?.pin_code || o.shipping_address?.postal_code || "N/A",
+          riskScore: Number(o.risk_score ?? o.rto_risk_score ?? 55),
+          riskTier: ((o.risk_tier ?? o.rto_risk_tier) as RtoRiskTier) || "high",
+          riskSignals: Array.isArray(o.rto_signals) ? o.rto_signals : ["COD Verification Required"],
           orderValue: Number(o.total) || 0,
           itemCount: o.items?.length || 1,
           itemsSummary: o.items?.map((i: any) => i.product_name).join(", ") || "Cervical Pro Item",
           status: o.status,
-          verificationStatus: "pending",
+          verificationStatus: verificationMap.get(o.id) || "pending",
           createdAt: o.created_at,
         }));
+
+        if (filters.riskTier && filters.riskTier !== "all") {
+          mapped = mapped.filter((item) => item.riskTier === filters.riskTier);
+        }
+        if (filters.status && filters.status !== "all") {
+          mapped = mapped.filter((item) => item.verificationStatus === filters.status);
+        }
+        if (filters.search) {
+          const q = filters.search.toLowerCase();
+          mapped = mapped.filter(
+            (item) =>
+              item.orderNumber.toLowerCase().includes(q) ||
+              item.customerName.toLowerCase().includes(q) ||
+              item.customerPhone.includes(q)
+          );
+        }
+
+        return mapped;
       } catch (err) {
         console.warn("[useVerificationQueue] Using fallback queue:", err);
         return FALLBACK_QUEUE;
@@ -1529,9 +1696,202 @@ export function useRtoAnalytics(params: {
   return useQuery({
     queryKey: ["admin", "rto", "analytics", params],
     queryFn: async (): Promise<RtoAnalyticsData> => {
-      // In production, this aggregates from `orders` and `rto_analytics_daily`
-      // Returns high fidelity dataset for rich visualization
-      return FALLBACK_ANALYTICS;
+      try {
+        const days = params.dateRange === "7days" ? 7 : params.dateRange === "90days" ? 90 : 30;
+        const startIso = params.startDate
+          ? new Date(params.startDate).toISOString()
+          : new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+
+        const [configRes, ordersRes] = await Promise.all([
+          supabase.from("store_settings").select("value").eq("key", "rto_config").maybeSingle(),
+          supabase
+            .from("orders")
+            .select("id, status, payment_method, total, risk_score, risk_tier, carrier, shipping_address, created_at, order_items(product_id, product_name, sku, quantity)")
+            .gte("created_at", startIso),
+        ]);
+
+        const config = (configRes.data?.value as unknown as RtoConfig) || DEFAULT_RTO_CONFIG;
+        const rtoCostPerShipment = config.auto_rto_cost_per_shipment || 120;
+        const orders = (ordersRes.data || []) as any[];
+
+        if (orders.length === 0) {
+          return FALLBACK_ANALYTICS;
+        }
+
+        const totalShipments = orders.length;
+        const totalRtoShipments = orders.filter((o) => o.status === "rto").length;
+        const overallRtoRate = Number(((totalRtoShipments / totalShipments) * 100).toFixed(1));
+        const totalRtoCost = totalRtoShipments * rtoCostPerShipment;
+        const prepaidOrders = orders.filter((o) => o.payment_method !== "cod");
+        const codOrders = orders.filter((o) => o.payment_method === "cod");
+        const avgRiskScore = Number(
+          (orders.reduce((sum, o) => sum + Number(o.risk_score ?? 0), 0) / totalShipments).toFixed(1)
+        );
+        const prepaidConversionRate = Number(((prepaidOrders.length / totalShipments) * 100).toFixed(1));
+        const rtoSavings = prepaidOrders.length * Math.round(rtoCostPerShipment * 0.5);
+
+        // By Carrier
+        const carrierColors = ["bg-blue-500", "bg-indigo-500", "bg-emerald-500", "bg-amber-500", "bg-rose-500"];
+        const carrierMap = new Map<string, { shipments: number; delivered: number; rtoCount: number }>();
+        for (const o of orders) {
+          const c = o.carrier || "Unassigned";
+          const cur = carrierMap.get(c) || { shipments: 0, delivered: 0, rtoCount: 0 };
+          cur.shipments += 1;
+          if (o.status === "delivered") cur.delivered += 1;
+          if (o.status === "rto") cur.rtoCount += 1;
+          carrierMap.set(c, cur);
+        }
+        const byCarrier: CarrierAnalyticsRow[] = Array.from(carrierMap.entries()).map(([name, val], idx) => ({
+          carrier: name.toLowerCase().replace(/\s+/g, "_"),
+          name,
+          shipments: val.shipments,
+          delivered: val.delivered,
+          rtoCount: val.rtoCount,
+          rtoPercentage: val.shipments > 0 ? Number(((val.rtoCount / val.shipments) * 100).toFixed(1)) : 0,
+          avgTransitDays: 2.8,
+          color: carrierColors[idx % carrierColors.length],
+        }));
+
+        // By Product
+        const prodMap = new Map<string, { productId: string; productName: string; sku: string; shipments: number; delivered: number; rtoCount: number }>();
+        for (const o of orders) {
+          for (const item of o.order_items || []) {
+            const key = item.product_id || item.product_name || "unknown";
+            const cur = prodMap.get(key) || {
+              productId: key,
+              productName: item.product_name || "Product",
+              sku: item.sku || "N/A",
+              shipments: 0,
+              delivered: 0,
+              rtoCount: 0,
+            };
+            const qty = Number(item.quantity || 1);
+            cur.shipments += qty;
+            if (o.status === "delivered") cur.delivered += qty;
+            if (o.status === "rto") cur.rtoCount += qty;
+            prodMap.set(key, cur);
+          }
+        }
+        const byProduct: ProductAnalyticsRow[] = Array.from(prodMap.values()).map((p) => ({
+          ...p,
+          rtoPercentage: p.shipments > 0 ? Number(((p.rtoCount / p.shipments) * 100).toFixed(1)) : 0,
+          estimatedRtoLoss: p.rtoCount * rtoCostPerShipment,
+        }));
+
+        // By State
+        const stateMap = new Map<string, { shipments: number; delivered: number; rtoCount: number; codCount: number }>();
+        for (const o of orders) {
+          const st = o.shipping_address?.state || "Unknown";
+          const cur = stateMap.get(st) || { shipments: 0, delivered: 0, rtoCount: 0, codCount: 0 };
+          cur.shipments += 1;
+          if (o.status === "delivered") cur.delivered += 1;
+          if (o.status === "rto") cur.rtoCount += 1;
+          if (o.payment_method === "cod") cur.codCount += 1;
+          stateMap.set(st, cur);
+        }
+        const byState: StateAnalyticsRow[] = Array.from(stateMap.entries()).map(([state, val]) => {
+          const rtoPct = val.shipments > 0 ? Number(((val.rtoCount / val.shipments) * 100).toFixed(1)) : 0;
+          return {
+            state,
+            zone: "India",
+            shipments: val.shipments,
+            delivered: val.delivered,
+            rtoCount: val.rtoCount,
+            rtoPercentage: rtoPct,
+            codPercentage: val.shipments > 0 ? Number(((val.codCount / val.shipments) * 100).toFixed(1)) : 0,
+            riskRating: rtoPct >= 30 ? "Critical" : rtoPct >= 20 ? "High" : rtoPct >= 10 ? "Moderate" : "Low",
+          };
+        });
+
+        // By Payment Method
+        const codDelivered = codOrders.filter((o) => o.status === "delivered").length;
+        const codRto = codOrders.filter((o) => o.status === "rto").length;
+        const codRevenue = codOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+        const prepaidDelivered = prepaidOrders.filter((o) => o.status === "delivered").length;
+        const prepaidRto = prepaidOrders.filter((o) => o.status === "rto").length;
+        const prepaidRevenue = prepaidOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+
+        const byPaymentMethod: PaymentMethodAnalytics = {
+          cod: {
+            orders: codOrders.length,
+            revenue: codRevenue,
+            deliveredCount: codDelivered,
+            rtoCount: codRto,
+            rtoRate: codOrders.length > 0 ? Number(((codRto / codOrders.length) * 100).toFixed(1)) : 0,
+            aov: codOrders.length > 0 ? Math.round(codRevenue / codOrders.length) : 0,
+          },
+          prepaid: {
+            orders: prepaidOrders.length,
+            revenue: prepaidRevenue,
+            deliveredCount: prepaidDelivered,
+            rtoCount: prepaidRto,
+            rtoRate: prepaidOrders.length > 0 ? Number(((prepaidRto / prepaidOrders.length) * 100).toFixed(1)) : 0,
+            aov: prepaidOrders.length > 0 ? Math.round(prepaidRevenue / prepaidOrders.length) : 0,
+          },
+        };
+
+        // By Risk Tier
+        const tierDefs: Array<{ tier: RtoRiskTier; label: string; scoreRange: string; color: string }> = [
+          { tier: "low", label: "Low Risk Tier", scoreRange: "0 - 30", color: "bg-emerald-500" },
+          { tier: "medium", label: "Medium Risk Tier", scoreRange: "31 - 50", color: "bg-amber-500" },
+          { tier: "high", label: "High Risk Tier", scoreRange: "51 - 70", color: "bg-orange-500" },
+          { tier: "critical", label: "Critical Risk Tier", scoreRange: "71 - 100", color: "bg-rose-500" },
+        ];
+        const byRiskTier: RiskTierAnalyticsRow[] = tierDefs.map((td) => {
+          const matching = orders.filter((o) => (o.risk_tier || "low") === td.tier);
+          const rtoC = matching.filter((o) => o.status === "rto").length;
+          const actualRtoRate = matching.length > 0 ? Number(((rtoC / matching.length) * 100).toFixed(1)) : 0;
+          return {
+            ...td,
+            totalOrders: matching.length,
+            rtoCount: rtoC,
+            actualRtoRate,
+            modelAccuracy: matching.length > 0 ? `${Math.max(50, 100 - actualRtoRate).toFixed(1)}%` : "N/A",
+          };
+        });
+
+        // By Time of Day
+        const hourlyBuckets = Array.from({ length: 24 }, (_, h) => ({
+          hour: h,
+          ordersCount: 0,
+          rtoCount: 0,
+        }));
+        for (const o of orders) {
+          const h = new Date(o.created_at).getHours();
+          if (hourlyBuckets[h]) {
+            hourlyBuckets[h].ordersCount += 1;
+            if (o.status === "rto") hourlyBuckets[h].rtoCount += 1;
+          }
+        }
+        const byTimeOfDay: TimeOfDayAnalyticsRow[] = hourlyBuckets.map((b) => ({
+          hour: b.hour,
+          label: `${b.hour === 0 ? "12 AM" : b.hour < 12 ? `${b.hour} AM` : b.hour === 12 ? "12 PM" : `${b.hour - 12} PM`}`,
+          ordersCount: b.ordersCount,
+          rtoPercentage: b.ordersCount > 0 ? Number(((b.rtoCount / b.ordersCount) * 100).toFixed(1)) : 0,
+          isHighRiskWindow: b.hour >= 23 || b.hour < 5,
+        }));
+
+        return {
+          kpis: {
+            totalRtoCost,
+            rtoSavings,
+            prepaidConversionRate,
+            avgRiskScore,
+            totalShipments,
+            totalRtoShipments,
+            overallRtoRate,
+          },
+          byCarrier,
+          byProduct: byProduct.length > 0 ? byProduct : FALLBACK_ANALYTICS.byProduct,
+          byState,
+          byPaymentMethod,
+          byRiskTier,
+          byTimeOfDay,
+        };
+      } catch (err) {
+        console.warn("[useRtoAnalytics] Using fallback analytics:", err);
+        return FALLBACK_ANALYTICS;
+      }
     },
     staleTime: 1000 * 60,
   });

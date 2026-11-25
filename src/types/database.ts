@@ -23,6 +23,22 @@ import type {
 
 export * from "./gst";
 
+import type {
+  RtoRiskProfile,
+  PincodeRtoData,
+  ProductRtoSettings,
+  RtoVerification,
+  NdrEvent,
+  RtoAnalyticsDaily,
+  RtoRiskTier,
+  PincodeZone,
+  PincodeRiskLevel,
+  RtoVerificationType,
+  RtoVerificationStatus,
+} from "./rto";
+
+export * from "./rto";
+
 export type Json =
   | string
   | number
@@ -308,12 +324,12 @@ export interface Coupon {
 }
 
 // ─── 13. Store Settings ────────────────────────────────────
-export interface StoreSettings<T = Json> {
+export type StoreSettings<T = Json> = {
   id: string;
   key: string;
   value: T;
   updated_at: string;
-}
+};
 
 // ─── 14. Page / CMS Pages System (PRD Section 14) ──────────
 export type PageStatus = "draft" | "published" | "archived";
@@ -386,11 +402,13 @@ export interface MediaFile {
 }
 
 // ─── Supabase Database Type Definitions ────────────────────
-export interface Database {
+type TableRow<T> = { [K in keyof T]: T[K] };
+
+export type Database = {
   public: {
     Tables: {
       categories: {
-        Row: Category;
+        Row: TableRow<Category>;
         Insert: {
           id?: string;
           name: string;
@@ -422,7 +440,7 @@ export interface Database {
         Relationships: [];
       };
       products: {
-        Row: Product;
+        Row: TableRow<Product>;
         Insert: {
           id?: string;
           name: string;
@@ -490,7 +508,7 @@ export interface Database {
         Relationships: [];
       };
       product_variants: {
-        Row: ProductVariant;
+        Row: TableRow<ProductVariant>;
         Insert: {
           id?: string;
           product_id: string;
@@ -522,7 +540,7 @@ export interface Database {
         Relationships: [];
       };
       product_images: {
-        Row: ProductImage;
+        Row: TableRow<ProductImage>;
         Insert: {
           id?: string;
           product_id: string;
@@ -544,7 +562,7 @@ export interface Database {
         Relationships: [];
       };
       bundle_configs: {
-        Row: BundleConfig;
+        Row: TableRow<BundleConfig>;
         Insert: {
           id?: string;
           product_id: string;
@@ -576,7 +594,7 @@ export interface Database {
         Relationships: [];
       };
       profiles: {
-        Row: Profile;
+        Row: TableRow<Profile>;
         Insert: {
           id: string;
           email?: string | null;
@@ -616,7 +634,7 @@ export interface Database {
         Relationships: [];
       };
       otp_audit_log: {
-        Row: OtpAuditLog;
+        Row: TableRow<OtpAuditLog>;
         Insert: {
           id?: string;
           phone: string;
@@ -640,7 +658,7 @@ export interface Database {
         Relationships: [];
       };
       addresses: {
-        Row: Address;
+        Row: TableRow<Address>;
         Insert: {
           id?: string;
           user_id: string;
@@ -674,7 +692,7 @@ export interface Database {
         Relationships: [];
       };
       orders: {
-        Row: Order;
+        Row: TableRow<Order>;
         Insert: {
           id?: string;
           user_id?: string | null;
@@ -702,6 +720,8 @@ export interface Database {
           gst_invoice_id?: string | null;
           place_of_supply_code?: string | null;
           buyer_gstin?: string | null;
+          risk_score?: number | null;
+          risk_tier?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -732,13 +752,15 @@ export interface Database {
           gst_invoice_id?: string | null;
           place_of_supply_code?: string | null;
           buyer_gstin?: string | null;
+          risk_score?: number | null;
+          risk_tier?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Relationships: [];
       };
       order_items: {
-        Row: OrderItem;
+        Row: TableRow<OrderItem>;
         Insert: {
           id?: string;
           order_id: string;
@@ -770,7 +792,7 @@ export interface Database {
         Relationships: [];
       };
       reviews: {
-        Row: Review;
+        Row: TableRow<Review>;
         Insert: {
           id?: string;
           user_id?: string | null;
@@ -806,7 +828,7 @@ export interface Database {
         Relationships: [];
       };
       wishlists: {
-        Row: Wishlist;
+        Row: TableRow<Wishlist>;
         Insert: {
           id?: string;
           user_id: string;
@@ -822,7 +844,7 @@ export interface Database {
         Relationships: [];
       };
       coupons: {
-        Row: Coupon;
+        Row: TableRow<Coupon>;
         Insert: {
           id?: string;
           code: string;
@@ -872,7 +894,7 @@ export interface Database {
         Relationships: [];
       };
       pages: {
-        Row: Page;
+        Row: TableRow<Page>;
         Insert: {
           id?: string;
           title: string;
@@ -926,7 +948,7 @@ export interface Database {
         Relationships: [];
       };
       page_content: {
-        Row: PageContent;
+        Row: TableRow<PageContent>;
         Insert: {
           id?: string;
           slug: string;
@@ -958,7 +980,7 @@ export interface Database {
         Relationships: [];
       };
       product_faqs: {
-        Row: ProductFaq;
+        Row: TableRow<ProductFaq>;
         Insert: {
           id?: string;
           product_id: string;
@@ -978,7 +1000,7 @@ export interface Database {
         Relationships: [];
       };
       media_files: {
-        Row: MediaFile;
+        Row: TableRow<MediaFile>;
         Insert: {
           id?: string;
           name: string;
@@ -1026,7 +1048,7 @@ export interface Database {
         Relationships: [];
       };
       gst_settings: {
-        Row: GstSettings;
+        Row: TableRow<GstSettings>;
         Insert: {
           id?: string;
           enabled?: boolean;
@@ -1088,7 +1110,7 @@ export interface Database {
         Relationships: [];
       };
       gst_invoices: {
-        Row: GstInvoice;
+        Row: TableRow<GstInvoice>;
         Insert: {
           id?: string;
           order_id: string;
@@ -1148,7 +1170,7 @@ export interface Database {
         Relationships: [];
       };
       gst_invoice_items: {
-        Row: GstInvoiceItem;
+        Row: TableRow<GstInvoiceItem>;
         Insert: {
           id?: string;
           invoice_id: string;
@@ -1194,7 +1216,7 @@ export interface Database {
         Relationships: [];
       };
       gst_credit_notes: {
-        Row: GstCreditNote;
+        Row: TableRow<GstCreditNote>;
         Insert: {
           id?: string;
           cn_number: string;
@@ -1228,7 +1250,7 @@ export interface Database {
         Relationships: [];
       };
       gst_exceptions: {
-        Row: GstException;
+        Row: TableRow<GstException>;
         Insert: {
           id?: string;
           order_id: string;
@@ -1248,7 +1270,7 @@ export interface Database {
         Relationships: [];
       };
       gst_report_views: {
-        Row: GstReportView;
+        Row: TableRow<GstReportView>;
         Insert: {
           id?: string;
           name: string;
@@ -1274,7 +1296,7 @@ export interface Database {
         Relationships: [];
       };
       gst_audit_log: {
-        Row: GstAuditLog;
+        Row: TableRow<GstAuditLog>;
         Insert: {
           id?: string;
           entity: string;
@@ -1294,6 +1316,212 @@ export interface Database {
           before?: Json | null;
           after?: Json | null;
           created_at?: string;
+        };
+        Relationships: [];
+      };
+      pincode_rto_data: {
+        Row: PincodeRtoData;
+        Insert: {
+          id?: string;
+          pincode: string;
+          state?: string | null;
+          city?: string | null;
+          zone?: PincodeZone;
+          is_cod_enabled?: boolean;
+          is_serviceable?: boolean;
+          total_deliveries?: number;
+          rto_count?: number;
+          rto_percentage?: number;
+          avg_delivery_days?: number | null;
+          carrier_performance?: Record<string, number>;
+          risk_level?: PincodeRiskLevel;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          pincode?: string;
+          state?: string | null;
+          city?: string | null;
+          zone?: PincodeZone;
+          is_cod_enabled?: boolean;
+          is_serviceable?: boolean;
+          total_deliveries?: number;
+          rto_count?: number;
+          rto_percentage?: number;
+          avg_delivery_days?: number | null;
+          carrier_performance?: Record<string, number>;
+          risk_level?: PincodeRiskLevel;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      rto_risk_profiles: {
+        Row: RtoRiskProfile;
+        Insert: {
+          id?: string;
+          phone: string;
+          email?: string | null;
+          risk_score?: number;
+          total_orders?: number;
+          successful_deliveries?: number;
+          rto_count?: number;
+          rto_percentage?: number;
+          last_rto_date?: string | null;
+          phone_age_days?: number;
+          is_burner_phone?: boolean;
+          risk_tier?: RtoRiskTier;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          phone?: string;
+          email?: string | null;
+          risk_score?: number;
+          total_orders?: number;
+          successful_deliveries?: number;
+          rto_count?: number;
+          rto_percentage?: number;
+          last_rto_date?: string | null;
+          phone_age_days?: number;
+          is_burner_phone?: boolean;
+          risk_tier?: RtoRiskTier;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      product_rto_settings: {
+        Row: ProductRtoSettings;
+        Insert: {
+          id?: string;
+          product_id: string;
+          cod_enabled?: boolean;
+          require_partial_deposit?: boolean;
+          partial_deposit_amount?: number;
+          max_cod_quantity?: number;
+          risk_tier?: "low" | "medium" | "high";
+          require_otp?: boolean;
+          require_manual_approval?: boolean;
+          prepaid_only_message?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          product_id?: string;
+          cod_enabled?: boolean;
+          require_partial_deposit?: boolean;
+          partial_deposit_amount?: number;
+          max_cod_quantity?: number;
+          risk_tier?: "low" | "medium" | "high";
+          require_otp?: boolean;
+          require_manual_approval?: boolean;
+          prepaid_only_message?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      rto_verifications: {
+        Row: RtoVerification;
+        Insert: {
+          id?: string;
+          order_id?: string | null;
+          phone: string;
+          verification_type: RtoVerificationType;
+          status?: RtoVerificationStatus;
+          otp_code?: string | null;
+          otp_expires_at?: string | null;
+          response_data?: Record<string, unknown>;
+          verified_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          order_id?: string | null;
+          phone?: string;
+          verification_type?: RtoVerificationType;
+          status?: RtoVerificationStatus;
+          otp_code?: string | null;
+          otp_expires_at?: string | null;
+          response_data?: Record<string, unknown>;
+          verified_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      ndr_events: {
+        Row: NdrEvent;
+        Insert: {
+          id?: string;
+          order_id: string;
+          shipment_id?: string | null;
+          awb?: string | null;
+          carrier?: string | null;
+          attempt_number?: number;
+          ndr_reason?: string | null;
+          ndr_code?: string | null;
+          action_taken?: string | null;
+          customer_response?: string | null;
+          rescheduled_date?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          order_id?: string;
+          shipment_id?: string | null;
+          awb?: string | null;
+          carrier?: string | null;
+          attempt_number?: number;
+          ndr_reason?: string | null;
+          ndr_code?: string | null;
+          action_taken?: string | null;
+          customer_response?: string | null;
+          rescheduled_date?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      rto_analytics_daily: {
+        Row: RtoAnalyticsDaily;
+        Insert: {
+          id?: string;
+          date: string;
+          carrier?: string | null;
+          product_id?: string | null;
+          state?: string | null;
+          payment_method?: string | null;
+          risk_tier?: RtoRiskTier | null;
+          total_shipments?: number;
+          total_delivered?: number;
+          total_rto?: number;
+          rto_percentage?: number;
+          rto_cost_estimated?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          date?: string;
+          carrier?: string | null;
+          product_id?: string | null;
+          state?: string | null;
+          payment_method?: string | null;
+          risk_tier?: RtoRiskTier | null;
+          total_shipments?: number;
+          total_delivered?: number;
+          total_rto?: number;
+          rto_percentage?: number;
+          rto_cost_estimated?: number;
+          created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
