@@ -87,7 +87,7 @@ CREATE POLICY "Public read for store_settings"
     FOR SELECT
     USING (true);
 
--- 5B. store_settings: Admin-only write (check auth.uid() against profiles table with role 'admin' or 'super_admin')
+-- 5B. store_settings: Admin-only write
 DROP POLICY IF EXISTS "Admin-only write for store_settings" ON public.store_settings;
 CREATE POLICY "Admin-only write for store_settings"
     ON public.store_settings
@@ -97,14 +97,14 @@ CREATE POLICY "Admin-only write for store_settings"
         EXISTS (
             SELECT 1 FROM public.profiles
             WHERE profiles.id = auth.uid()
-              AND profiles.role IN ('admin', 'super_admin')
+              AND profiles.role::text IN ('admin', 'manager', 'super_admin')
         )
     )
     WITH CHECK (
         EXISTS (
             SELECT 1 FROM public.profiles
             WHERE profiles.id = auth.uid()
-              AND profiles.role IN ('admin', 'super_admin')
+              AND profiles.role::text IN ('admin', 'manager', 'super_admin')
         )
     );
 
@@ -113,7 +113,7 @@ DROP POLICY IF EXISTS "Public read published pages" ON public.pages;
 CREATE POLICY "Public read published pages"
     ON public.pages
     FOR SELECT
-    USING (status = 'published');
+    USING (status = 'published' OR is_published = true);
 
 -- 5D. pages: Admin manage pages
 DROP POLICY IF EXISTS "Admin manage pages" ON public.pages;
@@ -125,14 +125,14 @@ CREATE POLICY "Admin manage pages"
         EXISTS (
             SELECT 1 FROM public.profiles
             WHERE profiles.id = auth.uid()
-              AND profiles.role IN ('admin', 'super_admin')
+              AND profiles.role::text IN ('admin', 'manager', 'super_admin')
         )
     )
     WITH CHECK (
         EXISTS (
             SELECT 1 FROM public.profiles
             WHERE profiles.id = auth.uid()
-              AND profiles.role IN ('admin', 'super_admin')
+              AND profiles.role::text IN ('admin', 'manager', 'super_admin')
         )
     );
 
