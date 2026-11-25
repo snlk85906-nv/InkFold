@@ -39,6 +39,7 @@ import {
   type UpsertCategoryPayload,
 } from "@/hooks/useAdminCategories";
 import { slugify, cn } from "@/lib/utils";
+import { ImageSelectionModal } from "@/components/admin/ImageSelectionModal";
 import { toast } from "sonner";
 
 export default function AdminCategories() {
@@ -54,6 +55,7 @@ export default function AdminCategories() {
 
   // Modals state
   const [modalOpen, setModalOpen] = useState(false);
+  const [mediaModalOpen, setMediaModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<AdminCategoryItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminCategoryItem | null>(null);
 
@@ -751,25 +753,45 @@ export default function AdminCategories() {
                 />
               </div>
 
-              {/* Image URL */}
+              {/* Image URL & Media Picker */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  Thumbnail / Banner Image URL
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Thumbnail / Banner Image URL
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setMediaModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 transition cursor-pointer"
+                  >
+                    <ImageIcon className="h-3.5 w-3.5" />
+                    <span>Select from Media</span>
+                  </button>
+                </div>
                 <div className="flex items-center gap-2">
                   <input
                     type="url"
                     value={formImageUrl}
                     onChange={(e) => setFormImageUrl(e.target.value)}
-                    placeholder="https://images.unsplash.com/..."
+                    placeholder="https://images.unsplash.com/... or select from Media Files"
                     className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-emerald-500 focus:outline-hidden"
                   />
                   {formImageUrl && (
-                    <img
-                      src={formImageUrl}
-                      alt="Preview"
-                      className="h-8 w-8 rounded-lg object-cover border border-slate-200 shrink-0"
-                    />
+                    <div className="relative shrink-0 group">
+                      <img
+                        src={formImageUrl}
+                        alt="Preview"
+                        className="h-9 w-9 rounded-lg object-cover border border-slate-200"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setFormImageUrl("")}
+                        title="Remove image"
+                        className="absolute -top-1.5 -right-1.5 hidden group-hover:flex h-4 w-4 items-center justify-center rounded-full bg-rose-600 text-white shadow-xs cursor-pointer"
+                      >
+                        <X className="h-2.5 w-2.5" />
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
@@ -941,6 +963,20 @@ export default function AdminCategories() {
           </div>
         </div>
       )}
+
+      {/* ── 6. Media Library Selection Modal ── */}
+      <ImageSelectionModal
+        isOpen={mediaModalOpen}
+        onClose={() => setMediaModalOpen(false)}
+        onSelectImages={(selected) => {
+          if (selected[0]?.url) {
+            setFormImageUrl(selected[0].url);
+            toast.success("Image selected from Media Library.");
+          }
+        }}
+        maxSelectable={1}
+        subtitle="Select an image from your Media Files or catalog to use as the category thumbnail."
+      />
     </div>
   );
 }

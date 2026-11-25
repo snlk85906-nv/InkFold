@@ -145,20 +145,27 @@ export const AccordionTrigger = React.forwardRef<HTMLButtonElement, AccordionTri
         aria-controls={`accordion-panel-${value}`}
         onClick={() => toggleItem(value)}
         className={cn(
-          'flex w-full items-center justify-between py-4 text-left font-medium text-slate-900 transition-all hover:text-[var(--color-primary,#00b67a)] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg cursor-pointer group',
+          'flex w-full items-center justify-between gap-4 py-4 text-left font-medium text-slate-900 transition-all hover:text-[var(--color-primary,#4F46E5)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary,#4F46E5)] rounded-lg cursor-pointer group',
           className
         )}
         {...props}
       >
-        <span className="text-sm sm:text-base font-semibold group-hover:text-[var(--color-primary,#00b67a)] transition-colors">
+        <span className="text-sm sm:text-base font-semibold group-hover:text-[var(--color-primary,#4F46E5)] transition-colors flex-1">
           {children}
         </span>
-        <ChevronDown
+        <span
           className={cn(
-            'h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 group-hover:text-[var(--color-primary,#00b67a)]',
-            isExpanded && 'rotate-180 text-[var(--color-primary,#00b67a)]'
+            'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-all duration-200 group-hover:bg-[var(--color-primary,#4F46E5)]/10 group-hover:text-[var(--color-primary,#4F46E5)]',
+            isExpanded && 'bg-[var(--color-primary,#4F46E5)] text-white group-hover:bg-[var(--color-primary,#4F46E5)] group-hover:text-white'
           )}
-        />
+        >
+          <ChevronDown
+            className={cn(
+              'h-4 w-4 transition-transform duration-200',
+              isExpanded && 'rotate-180'
+            )}
+          />
+        </span>
       </button>
     );
   }

@@ -274,9 +274,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               setIsInputFocused(true);
             }}
             aria-label="Open search bar"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-secondary,#5C5C75)] hover:bg-[var(--color-paper,#FAF9F5)] hover:text-[var(--color-text,#1B1B33)] transition-colors cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]"
+            className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full text-[var(--color-text,#1B1B33)] hover:bg-[var(--color-paper,#FAF9F5)] hover:text-[var(--color-primary,#4F46E5)] transition-colors cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]"
           >
-            <Search className="h-4 w-4" />
+            <Search className="h-5 w-5" />
           </button>
         ) : (
           <form

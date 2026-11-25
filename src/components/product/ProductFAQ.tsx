@@ -1,5 +1,4 @@
 import React from "react";
-import { HelpCircle, MessageSquare } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import {
@@ -64,30 +63,40 @@ export const ProductFAQ: React.FC<ProductFAQProps> = ({
     >
       <Container size="narrow">
         <SectionHeader
-          label="Stationery Care & FAQs"
-          title={`Frequently Asked Questions${productName ? ` about ${productName}` : ""}`}
-          subtitle="Everything you need to know about paper weight, refill compatibility, shipping, and returns."
+          eyebrow="Support & Answers"
+          title="Frequently Asked Questions"
+          subtitle="Everything you need to know about usage, care, shipping, and returns."
           align="center"
-          className="mb-8"
+          className="mb-8 sm:mb-10"
         />
 
-        <div className="rounded-[var(--radius-card)] border border-slate-200/90 bg-white p-2 sm:p-6 shadow-xs">
-          <Accordion type="single" defaultValue="faq-0">
-            {faqList.map((faq, index) => (
-              <AccordionItem key={index} value={`faq-${index}`} className="border-slate-100">
-                <AccordionTrigger className="text-left font-heading text-sm sm:text-base font-bold text-[var(--color-text-primary)] hover:text-[var(--color-primary)] transition-colors py-4">
-                  <div className="flex items-center gap-2.5 pr-4">
-                    <HelpCircle className="h-4 w-4 shrink-0 text-[var(--color-primary)]" />
-                    <span>{faq.question}</span>
-                  </div>
-                </AccordionTrigger>
-                <AccordionContent className="text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed pl-6.5 pr-2 pb-4">
+        <Accordion
+          type="single"
+          defaultValue="faq-0"
+          className="divide-y-0 border-y-0 space-y-3"
+        >
+          {faqList.map((faq, index) => (
+            <AccordionItem
+              key={index}
+              value={`faq-${index}`}
+              className="rounded-2xl border border-[var(--color-border,#E8E6DD)] bg-white px-4 sm:px-6 py-0.5 shadow-2xs transition-all duration-200 hover:border-[var(--color-primary,#4F46E5)]/40 hover:shadow-xs has-[button[aria-expanded=true]]:border-[var(--color-primary,#4F46E5)]/50 has-[button[aria-expanded=true]]:bg-[var(--color-paper,#FAF9F5)]/70 has-[button[aria-expanded=true]]:shadow-sm"
+            >
+              <AccordionTrigger className="font-heading text-sm sm:text-base font-bold text-[var(--color-text-primary)] py-4">
+                <div className="flex items-center gap-3 pr-2">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--color-primary,#4F46E5)]/10 text-[11px] font-extrabold text-[var(--color-primary,#4F46E5)] transition-colors group-aria-expanded:bg-[var(--color-primary,#4F46E5)] group-aria-expanded:text-white">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span className="leading-snug">{faq.question}</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="pl-10 pr-2 pb-1">
+                <p className="text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
                   {faq.answer}
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </div>
+                </p>
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
       </Container>
     </section>
   );

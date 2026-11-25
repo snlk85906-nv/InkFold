@@ -76,10 +76,14 @@ export const TrackOrderPage: React.FC = () => {
       const cleanContact = (contactIdentifier || "").trim();
 
       // 1. Query secure order tracking RPC function
-      const { data, error } = await (supabase.rpc as any)("get_order_tracking", {
+      const { data, error } = await supabase.rpc("get_order_tracking", {
         p_order_number: cleanOrderNum,
         p_phone_or_email: cleanContact || null,
       });
+
+      if (error) {
+        console.warn("[TrackOrder] RPC error:", error.message || error);
+      }
 
       if (!error && data?.success && data?.order) {
         setOrderResult(data.order as TrackedOrderData);

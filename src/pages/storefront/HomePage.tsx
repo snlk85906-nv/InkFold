@@ -334,15 +334,15 @@ const INSTAGRAM_REELS = [
 ];
 
 const STATIONERY_BRANDS = [
-  { name: "Midori", country: "Japan", highlight: "MD Paper", image: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=120&q=80" },
-  { name: "Tombow", country: "Japan", highlight: "Dual Brush", image: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=120&q=80" },
-  { name: "Zebra", country: "Japan", highlight: "Sarasa Clip", image: "https://images.unsplash.com/photo-1585336261026-7f415c48b776?w=120&q=80" },
-  { name: "Sakura", country: "Japan", highlight: "Pigma Micron", image: "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=120&q=80" },
-  { name: "Rhodia", country: "France", highlight: "80g Vellum", image: "https://images.unsplash.com/photo-1531346878377-a5be20888e57?w=120&q=80" },
-  { name: "Kokuyo", country: "Japan", highlight: "Campus Paper", image: "https://images.unsplash.com/photo-1585776245991-cf89dd7fc73a?w=120&q=80" },
-  { name: "Uni-ball", country: "Japan", highlight: "Signo & One", image: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=120&q=80" },
-  { name: "Kaweco", country: "Germany", highlight: "Sport Fountain", image: "https://images.unsplash.com/photo-1585336261026-7f415c48b776?w=120&q=80" },
-  { name: "Pilot", country: "Japan", highlight: "G2 & Custom", image: "https://images.unsplash.com/photo-1585776245991-cf89dd7fc73a?w=120&q=80" },
+  { name: "Midori", country: "Japan", highlight: "MD Paper", image: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=200&q=80" },
+  { name: "Tombow", country: "Japan", highlight: "Dual Brush", image: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=200&q=80" },
+  { name: "Zebra", country: "Japan", highlight: "Sarasa Clip", image: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=200&q=80" },
+  { name: "Sakura", country: "Japan", highlight: "Pigma Micron", image: "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=200&q=80" },
+  { name: "Rhodia", country: "France", highlight: "80g Vellum", image: "https://images.unsplash.com/photo-1531346878377-a5be20888e57?w=200&q=80" },
+  { name: "Kokuyo", country: "Japan", highlight: "Campus Paper", image: "https://images.unsplash.com/photo-1585776245991-cf89dd7fc73a?w=200&q=80" },
+  { name: "Uni-ball", country: "Japan", highlight: "Signo & One", image: "https://images.unsplash.com/photo-1586075010923-2dd4570fb338?w=200&q=80" },
+  { name: "Kaweco", country: "Germany", highlight: "Sport Fountain", image: "https://images.unsplash.com/photo-1507842229451-7f01be44c067?w=200&q=80" },
+  { name: "Pilot", country: "Japan", highlight: "G2 & Custom", image: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=200&q=80" },
 ];
 
 interface NormalizedReel {
@@ -393,16 +393,17 @@ export function HomePage() {
   const { data: newArrivalsData, isLoading: isNewArrivalsLoading } = useNewArrivals(12);
   const { data: categoriesData, isLoading: isCategoriesLoading } = useCategories();
 
-  // 4. Spotlight Product resolution from Supabase
-  const spotlightId =
-    homepageConfig?.spotlight_product?.product_id ||
-    (homepageConfig as any)?.spotlight_product_id;
-  const { data: spotlightProduct } = useProductById(spotlightId || undefined);
-
   // Real database products only (no static/mock products)
   const featuredProducts = featuredData || [];
   const newArrivals = newArrivalsData || [];
   const categories = categoriesData && categoriesData.length > 0 ? categoriesData : FALLBACK_CATEGORIES;
+
+  // 4. Spotlight Product resolution from Supabase (always fetch full detail + bundle_configs)
+  const spotlightId =
+    homepageConfig?.spotlight_product?.product_id ||
+    (homepageConfig as any)?.spotlight_product_id ||
+    featuredProducts[0]?.id;
+  const { data: spotlightProduct } = useProductById(spotlightId || undefined);
 
   // Active Spotlight Product: Admin selected -> First featured product from DB
   const activeSpotlight = spotlightProduct || (featuredProducts.length > 0 ? {
@@ -437,8 +438,13 @@ export function HomePage() {
     return filtered.length > 0 ? filtered : featuredProducts;
   }, [featuredProducts, activeCategoryTab]);
 
-  // Spotlight Product Bundles configuration & state
-  const configuredBundles = homepageConfig?.spotlight_product?.bundles;
+  // Spotlight Product Bundles configuration & state (prefer product's bundle_configs from DB)
+  const configuredBundles = useMemo(() => {
+    if (spotlightProduct?.bundles && spotlightProduct.bundles.length > 0) {
+      return spotlightProduct.bundles;
+    }
+    return homepageConfig?.spotlight_product?.bundles;
+  }, [spotlightProduct?.bundles, homepageConfig?.spotlight_product?.bundles]);
   const hasCustomBundles = Boolean(configuredBundles && configuredBundles.length > 0);
 
   const [selectedBundleQuantity, setSelectedBundleQuantity] = useState<number>(1);
@@ -734,38 +740,36 @@ export function HomePage() {
         <div className="flex gap-4 w-max animate-marquee group-hover:[animation-play-state:paused] motion-reduce:animate-none">
           {[...categories, ...categories].map((cat, idx) => {
             const accent = CATEGORY_ACCENT_MAP[cat.slug] || "var(--color-primary,#4F46E5)";
+            const pillImage =
+              cat.image_url ||
+              FALLBACK_CATEGORIES.find((f) => f.slug === cat.slug)?.image_url ||
+              null;
             return (
               <Link
                 key={`${cat.slug}-${idx}`}
                 to={`/category/${cat.slug}`}
-                className="relative overflow-hidden inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold text-[var(--color-text,#1B1B33)] bg-[var(--color-paper,#FAF9F5)] hover:bg-white transition-all shadow-2xs whitespace-nowrap focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]"
+                className="inline-flex items-center gap-2 rounded-full border pl-1.5 pr-3.5 py-1 text-xs font-semibold text-[var(--color-text,#1B1B33)] bg-[var(--color-paper,#FAF9F5)] hover:bg-white transition-all shadow-2xs whitespace-nowrap focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]"
                 style={{ borderColor: accent }}
               >
-                {/* Low-opacity background image inside pill */}
-                {cat.image_url && (
-                  <div
-                    className="absolute inset-0 bg-cover bg-center opacity-15 pointer-events-none rounded-full"
-                    style={{ backgroundImage: `url(${cat.image_url})` }}
-                    aria-hidden="true"
-                  />
-                )}
-                {/* Low-opacity circular preview inside pill */}
-                {cat.image_url ? (
+                {pillImage ? (
                   <img
-                    src={cat.image_url}
-                    alt=""
-                    className="relative z-10 h-4 w-4 rounded-full object-cover opacity-60 shrink-0 ring-1 ring-black/10"
-                    aria-hidden="true"
+                    src={pillImage}
+                    alt={cat.name}
+                    className="h-5 w-5 rounded-full object-cover shrink-0 ring-1 ring-black/10"
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
                   />
                 ) : (
                   <span
-                    className="relative z-10 h-2 w-2 rounded-full shrink-0"
+                    className="h-2.5 w-2.5 ml-1.5 rounded-full shrink-0"
                     style={{ backgroundColor: accent }}
                     aria-hidden="true"
                   />
                 )}
-                <span className="relative z-10">{cat.name}</span>
-                <span className="relative z-10 text-[10px] text-[var(--color-text-secondary,#5C5C75)] font-bold">
+                <span>{cat.name}</span>
+                <span className="text-[10px] text-[var(--color-text-secondary,#5C5C75)] font-bold">
                   ({(cat as any).product_count || 12})
                 </span>
               </Link>
@@ -865,41 +869,39 @@ export function HomePage() {
     return (
       <section key="featured_products" className="py-12 sm:py-16 lg:py-20 bg-white border-b border-[var(--color-border,#E8E6DD)]">
         <Container>
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-            <SectionHeader
-              eyebrow="Community Favorites"
-              title="Bestsellers"
-              subtitle="The notebooks, pens, and desk staples most often ordered across India."
-              align="left"
-              className="mb-0"
-              ruled={true}
-              viewAllLink={{
-                href: "/products?sort=best_selling",
-                text: "View all",
-              }}
-            />
+          <SectionHeader
+            eyebrow="Community Favorites"
+            title="Bestsellers"
+            subtitle="The notebooks, pens, and desk staples most often ordered across India."
+            align="left"
+            className="mb-6"
+            ruled={true}
+            viewAllLink={{
+              href: "/products?sort=best_selling",
+              text: "View all",
+            }}
+          />
 
-            {/* Category Filter Pills (PRD §8.1 #5) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-              {categoryTabs.map((tab) => {
-                const isActive = activeCategoryTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveCategoryTab(tab.id)}
-                    className={cn(
-                      "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all whitespace-nowrap cursor-pointer",
-                      isActive
-                        ? "bg-[var(--color-primary,#4F46E5)] text-white shadow-xs"
-                        : "bg-[var(--color-paper,#FAF9F5)] text-[var(--color-text,#1B1B33)] border border-[var(--color-border,#E8E6DD)] hover:bg-[var(--color-primary-light,#EEF2FF)]"
-                    )}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
+          {/* Category Filter Pills (PRD §8.1 #5) */}
+          <div className="flex flex-wrap items-center gap-2 mb-8">
+            {categoryTabs.map((tab) => {
+              const isActive = activeCategoryTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveCategoryTab(tab.id)}
+                  className={cn(
+                    "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all whitespace-nowrap cursor-pointer",
+                    isActive
+                      ? "bg-[var(--color-primary,#4F46E5)] text-white shadow-xs"
+                      : "bg-[var(--color-paper,#FAF9F5)] text-[var(--color-text,#1B1B33)] border border-[var(--color-border,#E8E6DD)] hover:bg-[var(--color-primary-light,#EEF2FF)]"
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
           {/* Product Grid */}
@@ -929,10 +931,42 @@ export function HomePage() {
 
     if (!activeSpotlight) return null;
 
-    const spotlightTitle = spotlightConfig?.section_title || "Build Your Study Kit";
-    const spotlightSubtitle = spotlightConfig?.section_subtitle || "Everything you need for productive study and creative note-taking.";
+    const spotlightTitle =
+      spotlightConfig?.section_title && spotlightConfig.section_title !== "Build Your Study Kit"
+        ? spotlightConfig.section_title
+        : activeSpotlight.name || "Featured Product";
+    const spotlightSubtitle =
+      spotlightConfig?.section_subtitle ||
+      (activeSpotlight as any).short_description ||
+      activeSpotlight.description ||
+      "";
     const showCountdown = spotlightConfig?.show_countdown !== false;
     const showBundleSelector = spotlightConfig?.show_bundle_selector !== false;
+    const isStudyKit = activeSpotlight.name?.toLowerCase().includes("study kit");
+
+    const currentPrice = activeCustomBundle
+      ? Number(activeCustomBundle.price)
+      : selectedBundleQuantity === 1
+      ? activeSpotlight.base_price
+      : selectedBundleQuantity === 2
+      ? Math.round(activeSpotlight.base_price * 0.9 * 2)
+      : Math.round(activeSpotlight.base_price * 0.8 * 3);
+
+    const currentComparePrice = activeCustomBundle
+      ? Number(
+          activeCustomBundle.compare_at_price ||
+            (activeSpotlight.compare_at_price
+              ? activeSpotlight.compare_at_price * (activeCustomBundle.quantity || 1)
+              : activeCustomBundle.price * 1.5)
+        )
+      : activeSpotlight.compare_at_price
+      ? activeSpotlight.compare_at_price * selectedBundleQuantity
+      : Math.round(activeSpotlight.base_price * 1.5 * selectedBundleQuantity);
+
+    const savingsPct =
+      currentComparePrice > currentPrice
+        ? Math.round(((currentComparePrice - currentPrice) / currentComparePrice) * 100)
+        : 0;
 
     return (
       <section key="spotlight" className="py-12 sm:py-16 lg:py-20 bg-[var(--color-paper,#FAF9F5)] border-b border-[var(--color-border,#E8E6DD)]">
@@ -980,42 +1014,50 @@ export function HomePage() {
                   <span className="sticker px-3 py-0.5 bg-[var(--color-accent,#FDE047)] text-[var(--color-text,#1B1B33)] text-xs font-bold -rotate-[1deg]">
                     Featured Bundle
                   </span>
-                  <span className="text-xs text-[var(--color-sale,#E11D48)] font-bold">
-                    Save up to 38%
-                  </span>
+                  {savingsPct > 0 && (
+                    <span className="text-xs text-[var(--color-sale,#E11D48)] font-bold">
+                      Save {savingsPct}%
+                    </span>
+                  )}
                 </div>
 
                 <div>
-                  <h2 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[var(--color-text,#1B1B33)] leading-tight">
-                    {spotlightTitle}
-                  </h2>
-                  <p className="mt-1 text-sm text-[var(--color-text-secondary,#5C5C75)]">
-                    {spotlightSubtitle}
-                  </p>
+                  <Link to={`/products/${activeSpotlight.slug}`} className="hover:underline">
+                    <h2 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[var(--color-text,#1B1B33)] leading-tight">
+                      {spotlightTitle}
+                    </h2>
+                  </Link>
+                  {spotlightSubtitle && (
+                    <p className="mt-1 text-sm text-[var(--color-text-secondary,#5C5C75)]">
+                      {spotlightSubtitle}
+                    </p>
+                  )}
                 </div>
 
-                {/* Included Items Checklist (PRD §8.1 #6) */}
-                <div className="rounded-xl border border-[var(--color-border,#E8E6DD)] bg-[var(--color-paper,#FAF9F5)] p-4 space-y-2 text-xs text-[var(--color-text,#1B1B33)]">
-                  <div className="font-bold text-[11px] uppercase tracking-wider text-[var(--color-text-secondary,#5C5C75)] mb-1">
-                    What's included in this kit:
+                {/* Included Items Checklist (only for Study Kit) */}
+                {isStudyKit && (
+                  <div className="rounded-xl border border-[var(--color-border,#E8E6DD)] bg-[var(--color-paper,#FAF9F5)] p-4 space-y-2 text-xs text-[var(--color-text,#1B1B33)]">
+                    <div className="font-bold text-[11px] uppercase tracking-wider text-[var(--color-text-secondary,#5C5C75)] mb-1">
+                      What's included in this kit:
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                      <span>A5 Dotted Hardcover Journal (160 GSM bamboo paper, zero bleed)</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                      <span>Set of 5 Quick-Dry Pastel Gel Pens (0.5mm needle tip)</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                      <span>Pastel Chisel-Tip Highlighters (Pack of 4 eye-comfort colors)</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                      <span>Washi Tape Roll & Aesthetic Sticky Index Tabs</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                    <span>A5 Dotted Hardcover Journal (160 GSM bamboo paper, zero bleed)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                    <span>Set of 5 Quick-Dry Pastel Gel Pens (0.5mm needle tip)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                    <span>Pastel Chisel-Tip Highlighters (Pack of 4 eye-comfort colors)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                    <span>Washi Tape Roll & Aesthetic Sticky Index Tabs</span>
-                  </div>
-                </div>
+                )}
 
                 {/* Urgency Countdown Chip */}
                 {showCountdown && (
@@ -1027,54 +1069,69 @@ export function HomePage() {
                 {/* Price Display */}
                 <div className="flex items-baseline gap-3">
                   <span className="font-heading text-2xl sm:text-3xl font-bold text-[var(--color-text,#1B1B33)]">
-                    {formatPrice(
-                      activeCustomBundle
-                        ? activeCustomBundle.price
-                        : selectedBundleQuantity === 1
-                        ? activeSpotlight.base_price
-                        : selectedBundleQuantity === 2
-                        ? Math.round(activeSpotlight.base_price * 0.9 * 2)
-                        : Math.round(activeSpotlight.base_price * 0.8 * 3)
-                    )}
+                    {formatPrice(currentPrice)}
                   </span>
-                  <span className="text-sm text-[var(--color-text-secondary,#5C5C75)] line-through">
-                    {formatPrice(
-                      activeCustomBundle
-                        ? activeCustomBundle.compare_at_price || activeCustomBundle.price * 1.5
-                        : activeSpotlight.compare_at_price
-                        ? activeSpotlight.compare_at_price * selectedBundleQuantity
-                        : activeSpotlight.base_price * 1.5 * selectedBundleQuantity
-                    )}
-                  </span>
+                  {currentComparePrice > currentPrice && (
+                    <span className="text-sm text-[var(--color-text-secondary,#5C5C75)] line-through">
+                      {formatPrice(currentComparePrice)}
+                    </span>
+                  )}
                 </div>
 
                 {/* Bundle Quantity Selector */}
                 {showBundleSelector && (
                   <div className="grid grid-cols-3 gap-2 pt-2">
-                    {[
-                      { qty: 1, label: "1 Kit", discount: null },
-                      { qty: 2, label: "2 Kits", discount: "Save 10%" },
-                      { qty: 3, label: "3 Kits", discount: "Save 20%" },
-                    ].map((item) => (
-                      <button
-                        key={item.qty}
-                        type="button"
-                        onClick={() => setSelectedBundleQuantity(item.qty)}
-                        className={cn(
-                          "relative rounded-xl border p-2.5 text-center transition cursor-pointer",
-                          selectedBundleQuantity === item.qty
-                            ? "border-[var(--color-primary,#4F46E5)] bg-[var(--color-primary-light,#EEF2FF)] text-[var(--color-primary,#4F46E5)] font-bold ring-2 ring-[var(--color-primary,#4F46E5)]/20"
-                            : "border-[var(--color-border,#E8E6DD)] bg-white text-[var(--color-text,#1B1B33)] hover:bg-slate-50"
-                        )}
-                      >
-                        {item.discount && (
-                          <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-[var(--color-sale,#E11D48)] px-1.5 py-0.2 text-[9px] font-bold text-white whitespace-nowrap">
-                            {item.discount}
-                          </span>
-                        )}
-                        <div className="text-xs font-bold">{item.label}</div>
-                      </button>
-                    ))}
+                    {hasCustomBundles && configuredBundles
+                      ? configuredBundles.map((bundle) => {
+                          const isSelected = activeCustomBundle?.id === bundle.id;
+                          return (
+                            <button
+                              key={bundle.id}
+                              type="button"
+                              onClick={() => setSelectedBundleId(bundle.id)}
+                              className={cn(
+                                "relative rounded-xl border p-2.5 text-center transition cursor-pointer",
+                                isSelected
+                                  ? "border-[var(--color-primary,#4F46E5)] bg-[var(--color-primary-light,#EEF2FF)] text-[var(--color-primary,#4F46E5)] font-bold ring-2 ring-[var(--color-primary,#4F46E5)]/20"
+                                  : "border-[var(--color-border,#E8E6DD)] bg-white text-[var(--color-text,#1B1B33)] hover:bg-slate-50"
+                              )}
+                            >
+                              {bundle.badge && (
+                                <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-[var(--color-sale,#E11D48)] px-1.5 py-0.2 text-[9px] font-bold text-white whitespace-nowrap">
+                                  {bundle.badge}
+                                </span>
+                              )}
+                              <div className="text-xs font-bold truncate">{bundle.name}</div>
+                              <div className="text-[11px] font-extrabold mt-0.5">
+                                {formatPrice(bundle.price)}
+                              </div>
+                            </button>
+                          );
+                        })
+                      : [
+                          { qty: 1, label: "1 Kit", discount: null },
+                          { qty: 2, label: "2 Kits", discount: "Save 10%" },
+                          { qty: 3, label: "3 Kits", discount: "Save 20%" },
+                        ].map((item) => (
+                          <button
+                            key={item.qty}
+                            type="button"
+                            onClick={() => setSelectedBundleQuantity(item.qty)}
+                            className={cn(
+                              "relative rounded-xl border p-2.5 text-center transition cursor-pointer",
+                              selectedBundleQuantity === item.qty
+                                ? "border-[var(--color-primary,#4F46E5)] bg-[var(--color-primary-light,#EEF2FF)] text-[var(--color-primary,#4F46E5)] font-bold ring-2 ring-[var(--color-primary,#4F46E5)]/20"
+                                : "border-[var(--color-border,#E8E6DD)] bg-white text-[var(--color-text,#1B1B33)] hover:bg-slate-50"
+                            )}
+                          >
+                            {item.discount && (
+                              <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-[var(--color-sale,#E11D48)] px-1.5 py-0.2 text-[9px] font-bold text-white whitespace-nowrap">
+                                {item.discount}
+                              </span>
+                            )}
+                            <div className="text-xs font-bold">{item.label}</div>
+                          </button>
+                        ))}
                   </div>
                 )}
 
@@ -1166,7 +1223,7 @@ export function HomePage() {
                 key={i}
                 to={tile.query}
                 className={cn(
-                  "group aspect-square flex flex-col justify-between rounded-xl sm:rounded-2xl border p-3.5 sm:p-4.5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md",
+                  "group aspect-square lg:aspect-auto lg:min-h-[164px] flex flex-col justify-between gap-4 rounded-xl sm:rounded-2xl border p-3.5 sm:p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md",
                   tile.bg,
                   tile.border
                 )}
@@ -1200,7 +1257,7 @@ export function HomePage() {
     return (
       <section key="new_arrivals" className="py-12 sm:py-16 lg:py-20 bg-[var(--color-paper,#FAF9F5)] border-b border-[var(--color-border,#E8E6DD)]">
         <Container>
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <SectionHeader
               eyebrow="Fresh Off The Press"
               title="New Arrivals"
@@ -1208,27 +1265,32 @@ export function HomePage() {
               align="left"
               className="mb-0"
               ruled={true}
-              viewAllLink={{
-                href: "/products?sort=newest",
-                text: "View all new",
-              }}
             />
 
-            <div className="hidden sm:flex items-center gap-2 shrink-0">
-              <button
-                onClick={() => scrollRow(newArrivalsRowRef, "left")}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border,#E8E6DD)] bg-white text-[var(--color-text,#1B1B33)] shadow-2xs hover:bg-[var(--color-primary-light,#EEF2FF)] cursor-pointer"
-                aria-label="Scroll new arrivals left"
+            <div className="flex items-center gap-3 shrink-0">
+              <Link
+                to="/products?sort=newest"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--color-primary,#4F46E5)] hover:text-[var(--color-primary-dark,#3730A3)] transition-colors whitespace-nowrap"
               >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                onClick={() => scrollRow(newArrivalsRowRef, "right")}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border,#E8E6DD)] bg-white text-[var(--color-text,#1B1B33)] shadow-2xs hover:bg-[var(--color-primary-light,#EEF2FF)] cursor-pointer"
-                aria-label="Scroll new arrivals right"
-              >
+                <span>View all new</span>
                 <ChevronRight className="h-4 w-4" />
-              </button>
+              </Link>
+              <div className="hidden sm:flex items-center gap-2">
+                <button
+                  onClick={() => scrollRow(newArrivalsRowRef, "left")}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border,#E8E6DD)] bg-white text-[var(--color-text,#1B1B33)] shadow-2xs hover:bg-[var(--color-primary-light,#EEF2FF)] cursor-pointer"
+                  aria-label="Scroll new arrivals left"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => scrollRow(newArrivalsRowRef, "right")}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border,#E8E6DD)] bg-white text-[var(--color-text,#1B1B33)] shadow-2xs hover:bg-[var(--color-primary-light,#EEF2FF)] cursor-pointer"
+                  aria-label="Scroll new arrivals right"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1330,29 +1392,26 @@ export function HomePage() {
             {STATIONERY_BRANDS.map((brand, i) => (
               <div
                 key={i}
-                className="relative overflow-hidden flex items-center gap-2 rounded-full border border-[var(--color-border,#E8E6DD)] bg-white px-3.5 py-1.5 sm:px-4 sm:py-2 shadow-2xs hover:border-[var(--color-primary,#4F46E5)] hover:shadow-xs transition-all duration-200 cursor-default"
+                className="inline-flex items-center gap-2.5 rounded-full border border-[var(--color-border,#E8E6DD)] bg-white pl-1.5 pr-4 py-1.5 shadow-2xs hover:border-[var(--color-primary,#4F46E5)] hover:shadow-xs transition-all duration-200 cursor-default whitespace-nowrap"
               >
-                {/* Low opacity background image inside pill */}
-                {brand.image && (
-                  <div
-                    className="absolute inset-0 bg-cover bg-center opacity-10 pointer-events-none rounded-full"
-                    style={{ backgroundImage: `url(${brand.image})` }}
-                    aria-hidden="true"
-                  />
-                )}
-                {/* Image thumbnail inside pill */}
-                {brand.image && (
-                  <img
-                    src={brand.image}
-                    alt={brand.name}
-                    className="relative z-10 h-4.5 w-4.5 sm:h-5 sm:w-5 rounded-full object-cover shrink-0 ring-1 ring-slate-200 opacity-80"
-                    loading="lazy"
-                  />
-                )}
-                <span className="relative z-10 font-heading font-bold text-xs sm:text-sm text-[var(--color-text,#1B1B33)]">
+                <span className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-primary,#4F46E5)]/10 text-[10px] font-extrabold text-[var(--color-primary,#4F46E5)] ring-1 ring-slate-200">
+                  <span>{brand.name.slice(0, 2).toUpperCase()}</span>
+                  {brand.image && (
+                    <img
+                      src={brand.image}
+                      alt={brand.name}
+                      className="absolute inset-0 h-full w-full object-cover"
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                      }}
+                    />
+                  )}
+                </span>
+                <span className="font-heading font-bold text-xs sm:text-sm text-[var(--color-text,#1B1B33)]">
                   {brand.name}
                 </span>
-                <span className="relative z-10 text-[10px] text-[var(--color-text-secondary,#5C5C75)] font-medium">
+                <span className="text-[11px] text-[var(--color-text-secondary,#5C5C75)] font-medium">
                   • {brand.highlight}
                 </span>
               </div>
@@ -1520,20 +1579,33 @@ export function HomePage() {
             align="center"
           />
 
-          <div className="rounded-[var(--radius-card,16px)] border border-[var(--color-border,#E8E6DD)] bg-[var(--color-paper,#FAF9F5)] p-4 sm:p-6 shadow-xs">
-            <Accordion type="single" defaultValue="faq-0">
-              {STORE_FAQS.map((faq) => (
-                <AccordionItem key={faq.id} value={faq.id}>
-                  <AccordionTrigger className="text-left font-heading font-bold text-[var(--color-text,#1B1B33)] text-sm sm:text-base">
-                    {faq.question}
-                  </AccordionTrigger>
-                  <AccordionContent className="text-[var(--color-text-secondary,#5C5C75)] text-xs sm:text-sm leading-relaxed pt-1 pb-4">
+          <Accordion
+            type="single"
+            defaultValue={STORE_FAQS[0]?.id}
+            className="divide-y-0 border-y-0 space-y-3"
+          >
+            {STORE_FAQS.map((faq, index) => (
+              <AccordionItem
+                key={faq.id}
+                value={faq.id}
+                className="rounded-2xl border border-[var(--color-border,#E8E6DD)] bg-white px-4 sm:px-6 py-0.5 shadow-2xs transition-all duration-200 hover:border-[var(--color-primary,#4F46E5)]/40 hover:shadow-xs has-[button[aria-expanded=true]]:border-[var(--color-primary,#4F46E5)]/50 has-[button[aria-expanded=true]]:bg-[var(--color-paper,#FAF9F5)]/70 has-[button[aria-expanded=true]]:shadow-sm"
+              >
+                <AccordionTrigger className="text-left font-heading font-bold text-[var(--color-text,#1B1B33)] text-sm sm:text-base py-4">
+                  <div className="flex items-center gap-3 pr-2">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--color-primary,#4F46E5)]/10 text-[11px] font-extrabold text-[var(--color-primary,#4F46E5)] transition-colors group-aria-expanded:bg-[var(--color-primary,#4F46E5)] group-aria-expanded:text-white">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="leading-snug">{faq.question}</span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent className="pl-10 pr-2 pb-1">
+                  <p className="text-[var(--color-text-secondary,#5C5C75)] text-xs sm:text-sm leading-relaxed">
                     {faq.answer}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
+                  </p>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
 
           {/* Support CTA Card (PRD §8.1 #13) */}
           <div className="mt-10 rounded-[var(--radius-card,16px)] border border-[var(--color-border,#E8E6DD)] bg-[var(--color-paper,#FAF9F5)] p-6 text-center">

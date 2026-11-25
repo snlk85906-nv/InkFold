@@ -53,6 +53,35 @@ export function useMediaLibrary(searchTerm = "") {
         console.debug("[useMediaLibrary] Local registry parse error:", err);
       }
 
+      // 1a. Fetch images from Supabase media_files table (Admin Media Library)
+      try {
+        const { data: mediaRows, error: mediaErr } = await (supabase as any)
+          .from("media_files")
+          .select("id, name, file_name, url, alt_text, file_type, mime_type, created_at")
+          .order("created_at", { ascending: false });
+
+        if (!mediaErr && Array.isArray(mediaRows)) {
+          mediaRows.forEach((row: any) => {
+            const isImage =
+              row.file_type === "image" ||
+              (typeof row.mime_type === "string" && row.mime_type.startsWith("image/"));
+            if (row.url && isImage && !seenUrls.has(row.url)) {
+              seenUrls.add(row.url);
+              allItems.push({
+                id: row.id || `mf_${Math.random()}`,
+                url: row.url,
+                alt_text: row.alt_text || row.name || row.file_name || "Media asset",
+                source: "upload",
+                product_name: row.name || row.file_name || null,
+                created_at: row.created_at,
+              });
+            }
+          });
+        }
+      } catch (err) {
+        console.debug("[useMediaLibrary] Could not fetch media_files:", err);
+      }
+
       // 1b. Fetch images from Supabase database
       try {
         const { data, error } = await supabase

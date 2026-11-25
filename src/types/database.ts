@@ -1302,6 +1302,47 @@ export interface Database {
       [_ in never]: never;
     };
     Functions: {
+      get_order_tracking: {
+        Args: {
+          p_order_number: string;
+          p_phone_or_email?: string | null;
+        };
+        Returns: {
+          success: boolean;
+          error?: string;
+          order?: {
+            id: string;
+            order_number: string;
+            status: string;
+            payment_method: string;
+            payment_status: string;
+            subtotal: number;
+            discount_amount: number;
+            shipping_amount: number;
+            tax_amount: number;
+            total: number;
+            currency: string;
+            shipping_address: Record<string, unknown>;
+            tracking_number: string | null;
+            tracking_url: string | null;
+            carrier: string | null;
+            phone: string;
+            created_at: string;
+            updated_at: string;
+            order_items: Array<{
+              id: string;
+              order_id: string;
+              product_name: string;
+              variant_name: string | null;
+              sku: string | null;
+              quantity: number;
+              unit_price: number;
+              total_price: number;
+              image_url: string | null;
+            }>;
+          };
+        };
+      };
       search_products: {
         Args: {
           search_query: string;

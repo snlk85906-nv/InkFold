@@ -16,121 +16,52 @@ export interface SocialProofMessage {
   product_link?: string;
 }
 
-const DEFAULT_MESSAGES: SocialProofMessage[] = [
-  {
-    text: "Ananya from Mumbai just ordered",
-    product_name: "Archival Hardcover Journal (A5, 160 GSM)",
-    time_ago: "2 minutes ago",
-    image_url: "https://images.unsplash.com/photo-1544816155-12df9643f363?w=600&q=80",
-    product_link: "/products/archival-hardcover-journal-a5",
-  },
-  {
-    text: "Rahul from Bangalore purchased",
-    product_name: "Solid Brass Fountain Pen (Fine Nib)",
-    time_ago: "7 minutes ago",
-    image_url: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=600&q=80",
-    product_link: "/products/solid-brass-fountain-pen",
-  },
-  {
-    text: "Vikram from Delhi ordered",
-    product_name: "Japanese Fineliner Drawing Pens (Set of 6)",
-    time_ago: "14 minutes ago",
-    image_url: "https://images.unsplash.com/photo-1585336261026-7f415c48b776?w=600&q=80",
-    product_link: "/products/japanese-fineliner-pens-set",
-  },
-  {
-    text: "Pooja from Pune just bought",
-    product_name: "Handmade Leather Pencil Case (Tan)",
-    time_ago: "22 minutes ago",
-    image_url: "https://images.unsplash.com/photo-1585776245991-cf89dd7fc73a?w=600&q=80",
-    product_link: "/products/handmade-leather-pencil-case",
-  },
+const BUYER_PROMPTS = [
+  "Ananya from Mumbai just ordered",
+  "Rahul from Bangalore purchased",
+  "Vikram from Delhi ordered",
+  "Pooja from Pune just bought",
+  "Sneha from Hyderabad ordered",
+  "Arjun from Chennai just bought",
+  "Meera from Ahmedabad ordered",
+  "Karan from Kolkata purchased",
 ];
 
-// Fallback images map for common products if no direct match or url exists
-const FALLBACK_PRODUCT_IMAGES: Record<string, { image: string; link: string }> = {
-  journal: {
-    image: "https://images.unsplash.com/photo-1544816155-12df9643f363?w=600&q=80",
-    link: "/products/archival-hardcover-journal-a5",
-  },
-  notebook: {
-    image: "https://images.unsplash.com/photo-1531346878377-a5be20888e57?w=600&q=80",
-    link: "/products/classic-spiral-notebook-b5",
-  },
-  pen: {
-    image: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=600&q=80",
-    link: "/products/solid-brass-fountain-pen",
-  },
-  brass: {
-    image: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=600&q=80",
-    link: "/products/solid-brass-fountain-pen",
-  },
-  case: {
-    image: "https://images.unsplash.com/photo-1585776245991-cf89dd7fc73a?w=600&q=80",
-    link: "/products/handmade-leather-pencil-case",
-  },
-  pencil: {
-    image: "https://images.unsplash.com/photo-1585776245991-cf89dd7fc73a?w=600&q=80",
-    link: "/products/drafting-mechanical-pencil-05mm",
-  },
-  fineliner: {
-    image: "https://images.unsplash.com/photo-1585336261026-7f415c48b776?w=600&q=80",
-    link: "/products/japanese-fineliner-pens-set",
-  },
-  highlighter: {
-    image: "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=600&q=80",
-    link: "/products/pastel-chisel-tip-highlighters",
-  },
-};
+const TIME_AGO_OPTIONS = [
+  "2 minutes ago",
+  "5 minutes ago",
+  "9 minutes ago",
+  "14 minutes ago",
+  "21 minutes ago",
+  "34 minutes ago",
+];
 
 /**
- * Resolves the real image and link for a given product name
+ * Builds social proof messages from live published catalog products.
  */
-function resolveProductInfo(
-  productName: string,
-  customImageUrl?: string,
-  customLink?: string,
-  catalogProducts?: ProductListItem[]
-) {
-  if (customImageUrl && customLink) {
-    return { imageUrl: customImageUrl, link: customLink };
-  }
+function buildMessagesFromProducts(
+  products: ProductListItem[],
+  customTemplates?: SocialProofMessage[]
+): SocialProofMessage[] {
+  if (!products || products.length === 0) return [];
 
-  const pNameLower = (productName || "").toLowerCase().trim();
+  // Shuffle products so order is randomized on mount
+  const shuffled = [...products].sort(() => Math.random() - 0.5);
 
-  // 1. Try finding an exact or fuzzy match in active catalog products
-  if (catalogProducts && catalogProducts.length > 0) {
-    const matched = catalogProducts.find((p) => {
-      const itemLower = p.name.toLowerCase();
-      return (
-        itemLower === pNameLower ||
-        itemLower.includes(pNameLower) ||
-        pNameLower.includes(itemLower)
-      );
-    });
+  return shuffled.map((product, idx) => {
+    const customTemplate =
+      customTemplates && customTemplates.length > 0
+        ? customTemplates[idx % customTemplates.length]
+        : null;
 
-    if (matched) {
-      return {
-        imageUrl: customImageUrl || matched.primary_image,
-        link: customLink || `/products/${matched.slug}`,
-      };
-    }
-  }
-
-  // 2. Keyword fallback matching
-  for (const [key, val] of Object.entries(FALLBACK_PRODUCT_IMAGES)) {
-    if (pNameLower.includes(key)) {
-      return {
-        imageUrl: customImageUrl || val.image,
-        link: customLink || val.link,
-      };
-    }
-  }
-
-  return {
-    imageUrl: customImageUrl || "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow1.jpg?v=1770526158",
-    link: customLink || "/products",
-  };
+    return {
+      text: customTemplate?.text || BUYER_PROMPTS[idx % BUYER_PROMPTS.length],
+      product_name: product.name,
+      time_ago: customTemplate?.time_ago || TIME_AGO_OPTIONS[idx % TIME_AGO_OPTIONS.length],
+      image_url: product.primary_image,
+      product_link: `/products/${product.slug}`,
+    };
+  });
 }
 
 export interface SocialProofToastProps {
@@ -141,7 +72,7 @@ export const SocialProofToast: React.FC<SocialProofToastProps> = ({
   className,
 }) => {
   const { data: croConfig, isLoading } = useStoreSettings<CROConfig>("cro_config");
-  const { data: productsData } = useProducts();
+  const { data: productsData } = useProducts(undefined, 1, "featured", 50);
   const { visible: isStickyBarVisible, height: stickyBarHeight } = useStickyBuyBar();
   const config = croConfig?.social_proof_toast;
 
@@ -185,12 +116,17 @@ export const SocialProofToast: React.FC<SocialProofToastProps> = ({
   const isEnabled = config?.enabled !== false;
   const intervalMs = config?.interval_ms ?? 8000;
   const displayDurationMs = config?.display_duration_ms ?? 5000;
-  const randomize = config?.randomize ?? false;
+  const randomize = config?.randomize ?? true;
 
-  const messages =
-    config?.messages && config.messages.length > 0
-      ? (config.messages as SocialProofMessage[])
-      : DEFAULT_MESSAGES;
+  const publishedProducts = productsData?.products || [];
+  const messages = useMemo(
+    () =>
+      buildMessagesFromProducts(
+        publishedProducts,
+        config?.messages as SocialProofMessage[] | undefined
+      ),
+    [publishedProducts, config?.messages]
+  );
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isVisible, setIsVisible] = useState(false);
@@ -252,15 +188,10 @@ export const SocialProofToast: React.FC<SocialProofToastProps> = ({
 
   const current = messages[currentIndex] || messages[0];
 
-  const productInfo = useMemo(() => {
-    if (!current) return { imageUrl: "", link: "/products" };
-    return resolveProductInfo(
-      current.product_name,
-      current.image_url,
-      current.product_link,
-      productsData?.products
-    );
-  }, [current, productsData?.products]);
+  const productInfo = {
+    imageUrl: current?.image_url || "",
+    link: current?.product_link || "/products",
+  };
 
   // Strictly show only on laptops & desktops (>= 1024px)
   if (!isLaptopScreen) return null;

@@ -18,6 +18,7 @@ export interface ImageSelectionModalProps {
   onSelectImages: (images: { url: string; alt_text?: string }[]) => void;
   alreadySelectedUrls?: string[];
   maxSelectable?: number;
+  subtitle?: string;
 }
 
 export function ImageSelectionModal({
@@ -26,6 +27,7 @@ export function ImageSelectionModal({
   onSelectImages,
   alreadySelectedUrls = [],
   maxSelectable = 10,
+  subtitle = "Select existing uploaded images or catalog photography to add to this product.",
 }: ImageSelectionModalProps) {
   const [searchInput, setSearchInput] = useState("");
   const debouncedSearch = useDebounce(searchInput, 200);
@@ -56,6 +58,11 @@ export function ImageSelectionModal({
       if (next.has(item.url)) {
         next.delete(item.url);
       } else {
+        if (maxSelectable === 1 && alreadySelectedUrls.length === 0) {
+          next.clear();
+          next.set(item.url, item);
+          return next;
+        }
         if (next.size >= remainingSlots) {
           return next;
         }
@@ -115,7 +122,7 @@ export function ImageSelectionModal({
               Media Library & Image Selection
             </h3>
             <p className="text-xs text-slate-500 font-normal">
-              Select existing uploaded images or catalog photography to add to this product.
+              {subtitle}
             </p>
           </div>
         </div>
@@ -239,7 +246,7 @@ export function ImageSelectionModal({
             Showing {filteredItems.length} available image{filteredItems.length !== 1 ? "s" : ""}
           </span>
 
-          {filteredItems.length > 0 && remainingSlots > 0 && (
+          {filteredItems.length > 0 && remainingSlots > 1 && (
             <button
               type="button"
               onClick={handleSelectAllVisible}
