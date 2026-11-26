@@ -142,7 +142,7 @@ export function useGstCreditNotes({
 
         // Reason filter
         if (reason && reason !== "all") {
-          dbQuery = dbQuery.eq("reason", reason);
+          dbQuery = dbQuery.eq("reason", reason as CreditNoteReason);
         }
 
         // Date Presets

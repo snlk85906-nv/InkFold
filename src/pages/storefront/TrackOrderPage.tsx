@@ -86,7 +86,7 @@ export const TrackOrderPage: React.FC = () => {
       }
 
       if (!error && data?.success && data?.order) {
-        setOrderResult(data.order as TrackedOrderData);
+        setOrderResult(data.order as unknown as TrackedOrderData);
         return;
       }
 

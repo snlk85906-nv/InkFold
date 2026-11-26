@@ -423,6 +423,63 @@ export function useAdminPages() {
 }
 
 /**
+ * Builds normalized insert/upsert records for both `pages` and legacy `page_content` tables.
+ */
+function buildPageRecords(payload: UpsertPagePayload, defaultCategory: string) {
+  const slugClean = payload.slug.trim().toLowerCase().replace(/^\/+|\/+$/g, "");
+  const content = payload.content || payload.body || "";
+  const status: PageStatus = payload.status || (payload.is_published === false ? "draft" : "published");
+  const publishedAt =
+    status === "published"
+      ? payload.published_at || new Date().toISOString()
+      : null;
+  const seoTitle = payload.seo_title?.trim() || payload.meta_title?.trim() || null;
+  const seoDescription = payload.seo_description?.trim() || payload.meta_description?.trim() || null;
+  const category = payload.category || defaultCategory;
+  const template = payload.template || "default";
+  const excerpt = payload.excerpt?.trim() || null;
+  const updatedAt = new Date().toISOString();
+
+  const pageRecord = {
+    slug: slugClean,
+    title: payload.title.trim(),
+    content,
+    body: content,
+    excerpt,
+    featured_image_url: payload.featured_image_url || null,
+    status,
+    seo_title: seoTitle,
+    seo_description: seoDescription,
+    seo_keywords: payload.seo_keywords || [],
+    og_image_url: payload.og_image_url || null,
+    canonical_url: payload.canonical_url?.trim() || null,
+    no_index: Boolean(payload.no_index),
+    template,
+    show_in_navigation: Boolean(payload.show_in_navigation),
+    navigation_label: payload.navigation_label?.trim() || payload.title.trim(),
+    navigation_order: typeof payload.navigation_order === "number" ? payload.navigation_order : 0,
+    published_at: publishedAt,
+    category,
+    updated_at: updatedAt,
+  };
+
+  const fallbackRecord = {
+    slug: slugClean,
+    title: payload.title.trim(),
+    body: content,
+    meta_title: seoTitle,
+    meta_description: seoDescription,
+    is_published: status === "published",
+    category,
+    template,
+    excerpt,
+    updated_at: updatedAt,
+  };
+
+  return { slugClean, pageRecord, fallbackRecord };
+}
+
+/**
  * Hook to create a brand-new page.
  */
 export function useCreatePage() {
@@ -430,38 +487,7 @@ export function useCreatePage() {
 
   return useMutation({
     mutationFn: async (payload: UpsertPagePayload) => {
-      const slugClean = payload.slug.trim().toLowerCase().replace(/^\/+|\/+$/g, "");
-      const content = payload.content || payload.body || "";
-      const status: PageStatus = payload.status || (payload.is_published === false ? "draft" : "published");
-      const publishedAt =
-        status === "published"
-          ? payload.published_at || new Date().toISOString()
-          : null;
-
-      const pageRecord = {
-        slug: slugClean,
-        title: payload.title.trim(),
-        content,
-        body: content,
-        excerpt: payload.excerpt?.trim() || null,
-        featured_image_url: payload.featured_image_url || null,
-        status,
-        seo_title: payload.seo_title?.trim() || payload.meta_title?.trim() || null,
-        meta_title: payload.seo_title?.trim() || payload.meta_title?.trim() || null,
-        seo_description: payload.seo_description?.trim() || payload.meta_description?.trim() || null,
-        meta_description: payload.seo_description?.trim() || payload.meta_description?.trim() || null,
-        seo_keywords: payload.seo_keywords || [],
-        og_image_url: payload.og_image_url || null,
-        canonical_url: payload.canonical_url?.trim() || null,
-        no_index: Boolean(payload.no_index),
-        template: payload.template || "default",
-        show_in_navigation: Boolean(payload.show_in_navigation),
-        navigation_label: payload.navigation_label?.trim() || payload.title.trim(),
-        navigation_order: typeof payload.navigation_order === "number" ? payload.navigation_order : 0,
-        published_at: publishedAt,
-        category: payload.category || "custom",
-        updated_at: new Date().toISOString(),
-      };
+      const { slugClean, pageRecord, fallbackRecord } = buildPageRecords(payload, "custom");
 
       // 1. Try insert into `pages` table
       try {
@@ -489,19 +515,6 @@ export function useCreatePage() {
 
       // 2. Fall back to `page_content` table
       try {
-        const fallbackRecord = {
-          slug: slugClean,
-          title: payload.title.trim(),
-          body: content,
-          meta_title: pageRecord.seo_title,
-          meta_description: pageRecord.seo_description,
-          is_published: status === "published",
-          category: pageRecord.category,
-          template: pageRecord.template,
-          excerpt: pageRecord.excerpt,
-          updated_at: new Date().toISOString(),
-        };
-
         const { data, error } = await (supabase.from("page_content") as any)
           .insert(fallbackRecord)
           .select("*")
@@ -530,38 +543,7 @@ export function useUpsertPageContent() {
 
   return useMutation({
     mutationFn: async (payload: UpsertPagePayload) => {
-      const slugClean = payload.slug.trim().toLowerCase().replace(/^\/+|\/+$/g, "");
-      const content = payload.content || payload.body || "";
-      const status: PageStatus = payload.status || (payload.is_published === false ? "draft" : "published");
-      const publishedAt =
-        status === "published"
-          ? payload.published_at || new Date().toISOString()
-          : null;
-
-      const pageRecord = {
-        slug: slugClean,
-        title: payload.title.trim(),
-        content,
-        body: content,
-        excerpt: payload.excerpt?.trim() || null,
-        featured_image_url: payload.featured_image_url || null,
-        status,
-        seo_title: payload.seo_title?.trim() || payload.meta_title?.trim() || null,
-        meta_title: payload.seo_title?.trim() || payload.meta_title?.trim() || null,
-        seo_description: payload.seo_description?.trim() || payload.meta_description?.trim() || null,
-        meta_description: payload.seo_description?.trim() || payload.meta_description?.trim() || null,
-        seo_keywords: payload.seo_keywords || [],
-        og_image_url: payload.og_image_url || null,
-        canonical_url: payload.canonical_url?.trim() || null,
-        no_index: Boolean(payload.no_index),
-        template: payload.template || "default",
-        show_in_navigation: Boolean(payload.show_in_navigation),
-        navigation_label: payload.navigation_label?.trim() || payload.title.trim(),
-        navigation_order: typeof payload.navigation_order === "number" ? payload.navigation_order : 0,
-        published_at: publishedAt,
-        category: payload.category || "policy",
-        updated_at: new Date().toISOString(),
-      };
+      const { pageRecord, fallbackRecord } = buildPageRecords(payload, "policy");
 
       // 1. Try upserting to `pages` table
       try {
@@ -585,19 +567,6 @@ export function useUpsertPageContent() {
 
       // 2. Fall back to `page_content` table
       try {
-        const fallbackRecord = {
-          slug: slugClean,
-          title: payload.title.trim(),
-          body: content,
-          meta_title: pageRecord.seo_title,
-          meta_description: pageRecord.seo_description,
-          is_published: status === "published",
-          category: pageRecord.category,
-          template: pageRecord.template,
-          excerpt: pageRecord.excerpt,
-          updated_at: new Date().toISOString(),
-        };
-
         const { data, error } = await (supabase.from("page_content") as any)
           .upsert(fallbackRecord, { onConflict: "slug" })
           .select("*")
@@ -708,14 +677,13 @@ export function useDuplicatePage() {
         category: sourcePage.category || "custom",
       };
 
+      const { pageRecord, fallbackRecord } = buildPageRecords(newPageData, "custom");
+
       // Try insert into pages
       try {
         const { data, error } = await (supabase
           .from("pages" as any) as any)
-          .insert({
-            ...newPageData,
-            updated_at: new Date().toISOString(),
-          })
+          .insert(pageRecord)
           .select("*")
           .single();
 
@@ -726,17 +694,7 @@ export function useDuplicatePage() {
 
       // Fallback to page_content
       const { data, error } = await (supabase.from("page_content") as any)
-        .insert({
-          slug: targetSlug,
-          title: newPageData.title,
-          body: newPageData.body,
-          meta_title: newPageData.seo_title,
-          meta_description: newPageData.seo_description,
-          is_published: false,
-          template: newPageData.template,
-          category: newPageData.category,
-          updated_at: new Date().toISOString(),
-        })
+        .insert(fallbackRecord)
         .select("*")
         .single();
 

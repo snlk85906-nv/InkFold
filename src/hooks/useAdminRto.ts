@@ -694,7 +694,7 @@ export function usePincodeRtoData(filters: PincodeFilterParams = {}) {
           query = query.eq("state", filters.state);
         }
         if (filters.zone && filters.zone !== "all") {
-          query = query.eq("zone", filters.zone);
+          query = query.eq("zone", filters.zone as PincodeZone);
         }
         if (filters.codStatus === "enabled") {
           query = query.eq("is_cod_enabled", true);

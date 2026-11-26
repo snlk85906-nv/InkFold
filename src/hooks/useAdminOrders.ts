@@ -355,12 +355,12 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
 
         // Filter by order status
         if (status && status !== "all") {
-          query = query.eq("status", status);
+          query = query.eq("status", status as OrderStatus);
         }
 
         // Filter by payment status
         if (paymentStatus && paymentStatus !== "all") {
-          query = query.eq("payment_status", paymentStatus);
+          query = query.eq("payment_status", paymentStatus as PaymentStatus);
         }
 
         // Filter by date range

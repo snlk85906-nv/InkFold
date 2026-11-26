@@ -346,6 +346,7 @@ export interface HomepageConfig {
       location: string;
       avatar_url: string;
       rating: number;
+      title?: string;
       text: string;
       date: string;
       verified: boolean;
@@ -368,16 +369,19 @@ export interface HomepageConfig {
 // ─── 6. Reels Configuration (reels_config) ──────────────────────────────────
 export interface ReelItem {
   id: string;
+  title?: string;
   thumbnail_url: string;
   video_url: string;
   creator_name: string;
   creator_handle: string;
+  creator_role?: string;
   creator_avatar_url: string;
   views_count: number | string;
   likes_count: number | string;
   caption: string;
   product_link: string;
   product_name: string;
+  product_price?: string;
   enabled: boolean;
   order: number;
 }

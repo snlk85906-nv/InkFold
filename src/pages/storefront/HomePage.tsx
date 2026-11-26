@@ -58,6 +58,7 @@ import type {
 } from "@/types/storeSettings";
 import { useCart } from "@/context/CartContext";
 import { formatPrice, cn } from "@/lib/utils";
+import { getInstagramEmbedUrl, isDirectVideoUrl } from "@/utils/instagramReel";
 import type { ProductListItem } from "@/types/product";
 import type { CategoryWithProductCount } from "@/hooks/useCategories";
 import { CATEGORY_ACCENT_MAP } from "@/components/layout/MegaMenu";
@@ -353,6 +354,7 @@ interface NormalizedReel {
   thumbnail: string;
   creator: string;
   creatorRole: string;
+  creatorAvatar?: string;
   caption: string;
   productName: string;
   productPrice?: string;
@@ -529,23 +531,29 @@ export function HomePage() {
   }, [reelsConfig]);
 
   const reelsList: NormalizedReel[] = useMemo(() => {
-    return rawReels
+    const enabledReels = rawReels
       .filter((r: any) => r.enabled !== false)
       .map((r: any, idx: number) => ({
         id: r.id || `reel-${idx}`,
         title: r.title || r.caption || "160 GSM Dotted Journal Pen Test",
-        views: typeof r.views_count === "number" ? `${Math.round(r.views_count / 1000)}K` : (r.views || r.views_count || "180K"),
-        likes: typeof r.likes_count === "number" ? `${(r.likes_count / 1000).toFixed(1)}K` : (r.likes || r.likes_count || "14.2K"),
+        views: typeof r.views_count === "number" ? `${Math.round(r.views_count / 1000)}K` : String(r.views ?? r.views_count ?? ""),
+        likes: typeof r.likes_count === "number" ? `${(r.likes_count / 1000).toFixed(1)}K` : String(r.likes ?? r.likes_count ?? ""),
         thumbnail: r.thumbnail_url || r.thumbnail || "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&h=1067&q=80",
         creator: r.creator_handle || r.creator || r.creator_name || "@netrava",
         creatorRole: r.creator_role || r.creatorRole || "Desk Curator",
+        creatorAvatar: r.creator_avatar_url || r.creatorAvatar || "",
         caption: r.caption || r.title || "Experience zero bleed-through and pure writing flow with our stationery.",
-        productName: r.product_name || r.productName || "A5 Dotted Journal",
-        productPrice: r.product_price || r.productPrice || "₹349",
+        productName: r.product_name || r.productName || "",
+        productPrice: r.product_price || r.productPrice || "",
         videoUrl: r.video_url || r.videoUrl || "https://instagram.com",
         productUrl: r.product_link || r.productUrl || "/products",
       }));
-  }, [rawReels]);
+
+    const maxVisible = reelsConfig?.display?.max_visible;
+    return typeof maxVisible === "number" && maxVisible > 0
+      ? enabledReels.slice(0, maxVisible)
+      : enabledReels;
+  }, [rawReels, reelsConfig?.display?.max_visible]);
 
   // Instagram Reel Interactive Modal State
   const [activeReel, setActiveReel] = useState<NormalizedReel | null>(null);
@@ -1473,7 +1481,15 @@ export function HomePage() {
                 <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
 
                 <div className="absolute top-2 left-2 z-20 flex items-center gap-1.5 rounded-full bg-black/60 backdrop-blur-md px-2 py-0.5 text-[9.5px] font-semibold text-white">
-                  <Instagram className="h-3 w-3 text-pink-400 shrink-0" />
+                  {reel.creatorAvatar ? (
+                    <img
+                      src={reel.creatorAvatar}
+                      alt={reel.creator}
+                      className="h-4 w-4 rounded-full object-cover shrink-0 ring-1 ring-white/40"
+                    />
+                  ) : (
+                    <Instagram className="h-3 w-3 text-pink-400 shrink-0" />
+                  )}
                   <span className="truncate max-w-[90px]">{reel.creator}</span>
                 </div>
 
@@ -1494,11 +1510,21 @@ export function HomePage() {
                   <h4 className="font-heading text-xs sm:text-sm font-bold line-clamp-1 sm:line-clamp-2 leading-tight">
                     {reel.title}
                   </h4>
-                  <div className="mt-1 flex items-center gap-2 text-[9.5px] text-slate-300">
-                    <span>{reel.views} views</span>
-                    <span>•</span>
-                    <span>{reel.likes} likes</span>
-                  </div>
+                  {((reelsConfig?.display?.show_view_count !== false && reel.views) ||
+                    (reelsConfig?.display?.show_like_count !== false && reel.likes)) && (
+                    <div className="mt-1 flex items-center gap-2 text-[9.5px] text-slate-300">
+                      {reelsConfig?.display?.show_view_count !== false && reel.views && (
+                        <span>{reel.views} views</span>
+                      )}
+                      {reelsConfig?.display?.show_view_count !== false &&
+                        reel.views &&
+                        reelsConfig?.display?.show_like_count !== false &&
+                        reel.likes && <span>•</span>}
+                      {reelsConfig?.display?.show_like_count !== false && reel.likes && (
+                        <span>{reel.likes} likes</span>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -1510,18 +1536,41 @@ export function HomePage() {
 
   // 12. TESTIMONIALS SECTION (PRD §8.1 #12 & §10.2)
   const renderTestimonialsSection = () => {
+    const testimonialsCfg = homepageConfig?.testimonials;
+    if (testimonialsCfg?.enabled === false) return null;
+
+    const sectionTitle = testimonialsCfg?.section_title?.trim() || "What Desk Lovers Say";
+    const sectionSubtitle =
+      testimonialsCfg?.section_subtitle?.trim() ||
+      "Authentic notes from verified stationery buyers across India.";
+
+    const configuredItems = Array.isArray(testimonialsCfg?.items) ? testimonialsCfg.items : [];
+    const displayReviews =
+      configuredItems.length > 0
+        ? configuredItems.map((item, idx) => ({
+            id: item.id || `test-${idx}`,
+            name: item.name || "Verified Customer",
+            avatar: item.avatar_url || "",
+            title: item.title || "",
+            comment: item.text || "",
+            rating: typeof item.rating === "number" ? Math.min(5, Math.max(1, item.rating)) : 5,
+            product: item.product_name || item.location || "Verified Purchase",
+            verified: item.verified !== false,
+          }))
+        : CUSTOMER_REVIEWS;
+
     return (
       <section key="testimonials" className="py-12 sm:py-16 lg:py-20 bg-[var(--color-paper,#FAF9F5)] border-b border-[var(--color-border,#E8E6DD)]">
         <Container>
           <SectionHeader
             eyebrow="Community Love"
-            title="What Desk Lovers Say"
-            subtitle="Authentic notes from verified stationery buyers across India."
+            title={sectionTitle}
+            subtitle={sectionSubtitle}
             align="center"
           />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {CUSTOMER_REVIEWS.map((rev) => (
+            {displayReviews.map((rev) => (
               <div
                 key={rev.id}
                 className="flex flex-col justify-between rounded-[var(--radius-card,16px)] border border-[var(--color-border,#E8E6DD)] bg-white p-6 shadow-xs"
@@ -1530,29 +1579,55 @@ export function HomePage() {
                   {/* Stars */}
                   <div className="flex items-center gap-1 mb-3">
                     {Array.from({ length: 5 }).map((_, i) => (
-                      <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
+                      <Star
+                        key={i}
+                        className={cn(
+                          "h-4 w-4",
+                          i < (rev.rating ?? 5)
+                            ? "fill-amber-400 text-amber-400"
+                            : "fill-slate-100 text-slate-200"
+                        )}
+                      />
                     ))}
                   </div>
 
                   {/* Caveat Pull-Quote (PRD §8.1 #12) */}
-                  <p className="font-accent text-xl text-[var(--color-primary,#4F46E5)] leading-snug mb-3">
-                    &ldquo;{rev.title}&rdquo;
-                  </p>
+                  {rev.title && (
+                    <p className="font-accent text-xl text-[var(--color-primary,#4F46E5)] leading-snug mb-3">
+                      &ldquo;{rev.title}&rdquo;
+                    </p>
+                  )}
 
                   <p className="text-xs sm:text-sm text-[var(--color-text-secondary,#5C5C75)] leading-relaxed">
                     {rev.comment}
                   </p>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-[var(--color-border,#E8E6DD)] flex items-center justify-between text-xs">
-                  <div>
-                    <div className="font-bold text-[var(--color-text,#1B1B33)]">{rev.name}</div>
-                    <div className="text-[11px] text-[var(--color-text-secondary,#5C5C75)]">{rev.product}</div>
+                <div className="mt-6 pt-4 border-t border-[var(--color-border,#E8E6DD)] flex items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {rev.avatar ? (
+                      <img
+                        src={rev.avatar}
+                        alt={rev.name}
+                        className="h-9 w-9 shrink-0 rounded-full object-cover border border-[var(--color-border,#E8E6DD)]"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-light,#EEF2FF)] text-xs font-bold text-[var(--color-primary,#4F46E5)]">
+                        {rev.name.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="font-bold text-[var(--color-text,#1B1B33)] truncate">{rev.name}</div>
+                      <div className="text-[11px] text-[var(--color-text-secondary,#5C5C75)] truncate">{rev.product}</div>
+                    </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
-                    <CheckCircle2 className="h-3 w-3" />
-                    <span>Verified</span>
-                  </span>
+                  {rev.verified && (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                      <CheckCircle2 className="h-3 w-3" />
+                      <span>Verified</span>
+                    </span>
+                  )}
                 </div>
               </div>
             ))}
@@ -1828,32 +1903,64 @@ export function HomePage() {
 
             {/* Reel Video / Media Container */}
             <div className="relative flex-1 md:w-[340px] lg:w-[380px] md:flex-none h-full bg-black overflow-hidden flex items-center justify-center select-none">
-              <div
-                className="relative h-full w-full flex items-center justify-center cursor-pointer"
-                onClick={() => setIsReelPlaying(!isReelPlaying)}
-              >
-                <ImageWithFallback
-                  src={activeReel.thumbnail}
-                  alt={activeReel.title}
-                  className="h-full w-full object-cover"
-                />
+              {(() => {
+                const igEmbedUrl = getInstagramEmbedUrl(activeReel.videoUrl);
+                if (igEmbedUrl) {
+                  return (
+                    <iframe
+                      key={igEmbedUrl}
+                      src={igEmbedUrl}
+                      title={activeReel.title}
+                      className="h-full w-full border-0 bg-black"
+                      allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                      allowFullScreen
+                    />
+                  );
+                }
+                if (isDirectVideoUrl(activeReel.videoUrl)) {
+                  return (
+                    <video
+                      key={activeReel.videoUrl}
+                      src={activeReel.videoUrl}
+                      poster={activeReel.thumbnail}
+                      autoPlay
+                      loop
+                      muted={isReelMuted}
+                      playsInline
+                      controls
+                      className="h-full w-full object-cover"
+                    />
+                  );
+                }
+                return (
+                  <div
+                    className="relative h-full w-full flex items-center justify-center cursor-pointer"
+                    onClick={() => setIsReelPlaying(!isReelPlaying)}
+                  >
+                    <ImageWithFallback
+                      src={activeReel.thumbnail}
+                      alt={activeReel.title}
+                      className="h-full w-full object-cover"
+                    />
 
-                {/* Heart animation on like */}
-                {reelHeartAnim && (
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30 animate-ping">
-                    <Heart className="h-20 w-20 fill-rose-500 text-rose-500 drop-shadow-lg" />
-                  </div>
-                )}
+                    {/* Heart animation on like */}
+                    {reelHeartAnim && (
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30 animate-ping">
+                        <Heart className="h-20 w-20 fill-rose-500 text-rose-500 drop-shadow-lg" />
+                      </div>
+                    )}
 
-                {/* Play icon overlay when paused */}
-                {!isReelPlaying && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/40 z-20 pointer-events-none">
-                    <div className="h-14 w-14 rounded-full bg-black/60 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-xl">
-                      <Play className="h-7 w-7 fill-white ml-1" />
-                    </div>
+                    {/* Play icon overlay when paused */}
+                    {!isReelPlaying && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/40 z-20 pointer-events-none">
+                        <div className="h-14 w-14 rounded-full bg-black/60 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-xl">
+                          <Play className="h-7 w-7 fill-white ml-1" />
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
+                );
+              })()}
 
               {/* Top Gradient */}
               <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/80 via-black/40 to-transparent pointer-events-none z-10" />
@@ -1978,11 +2085,19 @@ export function HomePage() {
                 {/* Creator Header & Counter */}
                 <div className="flex items-center justify-between pr-8">
                   <div className="flex items-center gap-2.5">
-                    <div className="h-9 w-9 rounded-full bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 p-[1.5px]">
-                      <div className="h-full w-full rounded-full bg-slate-900 flex items-center justify-center">
-                        <Instagram className="h-4 w-4 text-pink-400" />
+                    {activeReel.creatorAvatar ? (
+                      <img
+                        src={activeReel.creatorAvatar}
+                        alt={activeReel.creator}
+                        className="h-9 w-9 rounded-full object-cover ring-2 ring-pink-500/70"
+                      />
+                    ) : (
+                      <div className="h-9 w-9 rounded-full bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 p-[1.5px]">
+                        <div className="h-full w-full rounded-full bg-slate-900 flex items-center justify-center">
+                          <Instagram className="h-4 w-4 text-pink-400" />
+                        </div>
                       </div>
-                    </div>
+                    )}
                     <div>
                       <div className="font-bold text-sm text-white leading-tight flex items-center gap-1">
                         <span>{activeReel.creator}</span>
@@ -2012,14 +2127,18 @@ export function HomePage() {
                 {/* Social Stats & Like action */}
                 <div className="flex items-center justify-between pt-2">
                   <div className="flex items-center gap-4 text-xs text-slate-300">
-                    <span className="flex items-center gap-1.5 font-medium">
-                      <Eye className="h-3.5 w-3.5 text-slate-400" />
-                      <span>{activeReel.views} views</span>
-                    </span>
-                    <span className="flex items-center gap-1.5 font-medium">
-                      <Heart className={cn("h-3.5 w-3.5", likedReels[activeReel.id] ? "fill-rose-500 text-rose-500" : "text-slate-400")} />
-                      <span>{likedReels[activeReel.id] ? "Liked by you" : `${activeReel.likes} likes`}</span>
-                    </span>
+                    {activeReel.views && (
+                      <span className="flex items-center gap-1.5 font-medium">
+                        <Eye className="h-3.5 w-3.5 text-slate-400" />
+                        <span>{activeReel.views} views</span>
+                      </span>
+                    )}
+                    {(activeReel.likes || likedReels[activeReel.id]) && (
+                      <span className="flex items-center gap-1.5 font-medium">
+                        <Heart className={cn("h-3.5 w-3.5", likedReels[activeReel.id] ? "fill-rose-500 text-rose-500" : "text-slate-400")} />
+                        <span>{likedReels[activeReel.id] ? "Liked by you" : `${activeReel.likes} likes`}</span>
+                      </span>
+                    )}
                   </div>
 
                   <button

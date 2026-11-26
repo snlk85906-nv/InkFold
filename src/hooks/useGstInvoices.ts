@@ -242,10 +242,10 @@ export function useGstInvoices(params: UseGstInvoicesParams = {}) {
 
       // Filters
       if (status !== "all") {
-        query = query.eq("status", status);
+        query = query.eq("status", status as InvoiceStatus);
       }
       if (supplyType !== "all") {
-        query = query.eq("supply_type", supplyType);
+        query = query.eq("supply_type", supplyType as SupplyType);
       }
       if (computedStart) {
         query = query.gte("invoice_date", computedStart);

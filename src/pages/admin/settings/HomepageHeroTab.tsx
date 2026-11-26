@@ -12,6 +12,11 @@ import {
   DEFAULT_REELS_CONFIG,
 } from "@/config/defaultStoreSettings";
 import { uploadBrandAsset } from "@/utils/supabaseStorage";
+import { ImageSelectionModal } from "@/components/admin/ImageSelectionModal";
+import {
+  extractInstagramShortcode,
+  fetchInstagramReelMeta,
+} from "@/utils/instagramReel";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
@@ -129,8 +134,47 @@ export function HomepageHeroTab() {
   const [isSaving, setIsSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState<string | null>(null);
 
-  // Modal / accordion state for editing a reel
+  // Modal / accordion state for editing a reel & media library picker
   const [editingReel, setEditingReel] = useState<ReelItem | null>(null);
+  const [fetchingReelId, setFetchingReelId] = useState<string | null>(null);
+  const [mediaPickerTarget, setMediaPickerTarget] = useState<{
+    type: "testimonial_avatar" | "reel_thumb" | "reel_avatar";
+    id: string;
+  } | null>(null);
+
+  const handleFetchInstagramReel = async (reelId: string, url: string) => {
+    if (!url.trim()) {
+      toast.error("Paste an official Instagram Reel URL first.");
+      return;
+    }
+    setFetchingReelId(reelId);
+    try {
+      const meta = await fetchInstagramReelMeta(url.trim());
+      setReels((prev) => ({
+        ...prev,
+        items: prev.items.map((r) =>
+          r.id === reelId
+            ? {
+                ...r,
+                video_url: url.trim(),
+                thumbnail_url: meta.thumbnail_url || r.thumbnail_url,
+                creator_name: meta.creator_name || r.creator_name,
+                creator_handle: meta.creator_handle || r.creator_handle,
+                title: meta.title || r.title,
+                caption: meta.caption || r.caption,
+                likes_count: meta.likes_count || r.likes_count,
+                views_count: meta.views_count || (r.views_count === "184K" ? "" : r.views_count),
+              }
+            : r
+        ),
+      }));
+      toast.success("Fetched reel info from Instagram!");
+    } catch (err: any) {
+      toast.warning(err.message || "Could not fetch Instagram metadata.");
+    } finally {
+      setFetchingReelId(null);
+    }
+  };
 
   // Sync from DB once loaded
   const prevHomeRef = useRef<string | null>(null);
@@ -246,7 +290,7 @@ export function HomepageHeroTab() {
   // Image upload helper
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    type: "hero_bg" | "testimonial" | "reel",
+    type: "hero_bg" | "testimonial" | "reel" | "reel_avatar",
     extraId?: string
   ) => {
     const file = e.target.files?.[0];
@@ -288,6 +332,14 @@ export function HomepageHeroTab() {
           setEditingReel({ ...editingReel, thumbnail_url: res.url! });
         }
         toast.success("Reel thumbnail uploaded!");
+      } else if (type === "reel_avatar" && extraId) {
+        setReels((prev) => ({
+          ...prev,
+          items: prev.items.map((r) =>
+            r.id === extraId ? { ...r, creator_avatar_url: res.url! } : r
+          ),
+        }));
+        toast.success("Creator avatar uploaded!");
       }
     } catch (err: any) {
       toast.error(err.message || "Failed to upload image");
@@ -1784,10 +1836,11 @@ export function HomepageHeroTab() {
                   avatar_url:
                     "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80",
                   rating: 5,
-                  text: "After 3 weeks of daily use, my chronic neck tension has completely vanished!",
+                  title: "Zero bleed-through with fountain pens",
+                  text: "The 160 GSM pages handle my fountain pens with zero bleed-through!",
                   date: "2 days ago",
                   verified: true,
-                  product_name: "CervicalPro™ Traction Device",
+                  product_name: "A5 Dotted Journal — 160 GSM",
                 };
                 setHome({
                   ...home,
@@ -1812,11 +1865,35 @@ export function HomepageHeroTab() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <img
-                      src={item.avatar_url || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80"}
-                      alt={item.name}
-                      className="w-10 h-10 rounded-full object-cover border border-slate-300"
-                    />
+                    <div className="flex flex-col items-center gap-1 shrink-0">
+                      <label className="relative cursor-pointer group" title="Upload avatar">
+                        <img
+                          src={item.avatar_url || "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80"}
+                          alt={item.name}
+                          className="w-10 h-10 rounded-full object-cover border border-slate-300 group-hover:opacity-75 transition"
+                        />
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleFileUpload(e, "testimonial", item.id)}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMediaPickerTarget({
+                            type: "testimonial_avatar",
+                            id: item.id,
+                          })
+                        }
+                        className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer"
+                        title="Select avatar from Media Library"
+                      >
+                        <ImageIcon className="h-2.5 w-2.5" />
+                        <span>Pick</span>
+                      </button>
+                    </div>
                     <div>
                       <input
                         type="text"
@@ -1874,6 +1951,36 @@ export function HomepageHeroTab() {
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
+
+                <input
+                  type="text"
+                  value={item.product_name || ""}
+                  placeholder="Product Name (e.g. A5 Dotted Journal — 160 GSM)"
+                  onChange={(e) => {
+                    const updated = [...home.testimonials.items];
+                    updated[idx].product_name = e.target.value;
+                    setHome({
+                      ...home,
+                      testimonials: { ...home.testimonials, items: updated },
+                    });
+                  }}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-700"
+                />
+
+                <input
+                  type="text"
+                  value={item.title || ""}
+                  placeholder="Heading / Pull-Quote (e.g. Zero bleed-through with fountain pens)"
+                  onChange={(e) => {
+                    const updated = [...home.testimonials.items];
+                    updated[idx].title = e.target.value;
+                    setHome({
+                      ...home,
+                      testimonials: { ...home.testimonials, items: updated },
+                    });
+                  }}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900"
+                />
 
                 <textarea
                   rows={2}
@@ -2159,17 +2266,20 @@ export function HomepageHeroTab() {
               onClick={() => {
                 const newReel: ReelItem = {
                   id: `reel-${Date.now()}`,
+                  title: "160 GSM Dotted Journal Pen Test",
                   thumbnail_url:
-                    "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=600&h=1067&q=80",
+                    "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&h=1067&q=80",
                   video_url: "https://instagram.com",
-                  creator_name: "Dr. Sneha Sharma",
-                  creator_handle: "@dr.sneha_ortho",
+                  creator_name: "Aarav Mehta",
+                  creator_handle: "@journalwithaarav",
+                  creator_role: "Bullet Journal Artist",
                   creator_avatar_url: "",
-                  views_count: "184K",
-                  likes_count: "12K",
-                  caption: "10-minute cervical stretch routine for desk workers",
+                  views_count: "",
+                  likes_count: "",
+                  caption: "Putting our 160 GSM dotted journal to the ultimate fountain pen & watercolor test!",
                   product_link: "/products",
-                  product_name: "CervicalPro™ Traction Device",
+                  product_name: "A5 Dotted Journal — 160 GSM",
+                  product_price: "₹349",
                   enabled: true,
                   order: reels.items.length + 1,
                 };
@@ -2211,18 +2321,53 @@ export function HomepageHeroTab() {
                   </div>
 
                   <div className="flex-1 space-y-2 min-w-0">
-                    <div className="flex items-center justify-between gap-1">
-                      <input
-                        type="text"
-                        placeholder="Creator Name"
-                        value={reel.creator_name}
-                        onChange={(e) => {
-                          const updated = [...reels.items];
-                          updated[rIdx].creator_name = e.target.value;
-                          setReels({ ...reels, items: updated });
-                        }}
-                        className="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs font-bold text-slate-900 w-2/3"
-                      />
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <label className="relative cursor-pointer group shrink-0" title="Upload creator avatar">
+                          {reel.creator_avatar_url ? (
+                            <img
+                              src={reel.creator_avatar_url}
+                              alt={reel.creator_name}
+                              className="w-7 h-7 rounded-full object-cover border border-slate-300 group-hover:opacity-75 transition"
+                            />
+                          ) : (
+                            <div className="w-7 h-7 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] font-bold border border-slate-300 group-hover:opacity-75 transition">
+                              {(reel.creator_name || "CR").slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handleFileUpload(e, "reel_avatar", reel.id)}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMediaPickerTarget({
+                              type: "reel_avatar",
+                              id: reel.id,
+                            })
+                          }
+                          className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer shrink-0"
+                          title="Pick creator avatar from Media Library"
+                        >
+                          <ImageIcon className="h-2.5 w-2.5" />
+                          <span>Avatar</span>
+                        </button>
+                        <input
+                          type="text"
+                          placeholder="Creator Name"
+                          value={reel.creator_name}
+                          onChange={(e) => {
+                            const updated = [...reels.items];
+                            updated[rIdx].creator_name = e.target.value;
+                            setReels({ ...reels, items: updated });
+                          }}
+                          className="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs font-bold text-slate-900 flex-1 min-w-0"
+                        />
+                      </div>
 
                       <button
                         type="button"
@@ -2230,22 +2375,47 @@ export function HomepageHeroTab() {
                           const updated = reels.items.filter((_, i) => i !== rIdx);
                           setReels({ ...reels, items: updated });
                         }}
-                        className="text-slate-400 hover:text-rose-600"
+                        className="text-slate-400 hover:text-rose-600 shrink-0"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
 
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        placeholder="Handle (@creator)"
+                        value={reel.creator_handle}
+                        onChange={(e) => {
+                          const updated = [...reels.items];
+                          updated[rIdx].creator_handle = e.target.value;
+                          setReels({ ...reels, items: updated });
+                        }}
+                        className="w-full rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-pink-600 font-semibold"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Role (e.g. Desk Curator)"
+                        value={reel.creator_role || ""}
+                        onChange={(e) => {
+                          const updated = [...reels.items];
+                          updated[rIdx].creator_role = e.target.value;
+                          setReels({ ...reels, items: updated });
+                        }}
+                        className="w-full rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-600"
+                      />
+                    </div>
+
                     <input
                       type="text"
-                      placeholder="Handle (@creator)"
-                      value={reel.creator_handle}
+                      placeholder="Reel Heading / Title"
+                      value={reel.title || ""}
                       onChange={(e) => {
                         const updated = [...reels.items];
-                        updated[rIdx].creator_handle = e.target.value;
+                        updated[rIdx].title = e.target.value;
                         setReels({ ...reels, items: updated });
                       }}
-                      className="w-full rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-pink-600 font-semibold"
+                      className="w-full rounded border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-900"
                     />
 
                     <input
@@ -2260,38 +2430,125 @@ export function HomepageHeroTab() {
                       className="w-full rounded border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-700"
                     />
 
+                    <div className="grid grid-cols-3 gap-2 text-[11px]">
+                      <input
+                        type="text"
+                        placeholder="Product Name"
+                        value={reel.product_name || ""}
+                        onChange={(e) => {
+                          const updated = [...reels.items];
+                          updated[rIdx].product_name = e.target.value;
+                          setReels({ ...reels, items: updated });
+                        }}
+                        className="col-span-2 rounded border border-slate-200 bg-white px-2 py-0.5 text-slate-700"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Price (₹349)"
+                        value={reel.product_price || ""}
+                        onChange={(e) => {
+                          const updated = [...reels.items];
+                          updated[rIdx].product_price = e.target.value;
+                          setReels({ ...reels, items: updated });
+                        }}
+                        className="rounded border border-slate-200 bg-white px-2 py-0.5 font-semibold text-emerald-700"
+                      />
+                    </div>
+
                     <div className="grid grid-cols-2 gap-2 text-[11px]">
                       <input
                         type="text"
-                        placeholder="Views (184K)"
-                        value={reel.views_count}
+                        placeholder="Product Link (/products)"
+                        value={reel.product_link || ""}
                         onChange={(e) => {
                           const updated = [...reels.items];
-                          updated[rIdx].views_count = e.target.value;
+                          updated[rIdx].product_link = e.target.value;
                           setReels({ ...reels, items: updated });
                         }}
-                        className="rounded border border-slate-200 bg-white px-2 py-0.5"
+                        className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-slate-600"
                       />
-                      <input
-                        type="text"
-                        placeholder="Likes (12K)"
-                        value={reel.likes_count}
-                        onChange={(e) => {
-                          const updated = [...reels.items];
-                          updated[rIdx].likes_count = e.target.value;
-                          setReels({ ...reels, items: updated });
-                        }}
-                        className="rounded border border-slate-200 bg-white px-2 py-0.5"
-                      />
+                      <div className="flex items-center gap-1">
+                        <input
+                          type="text"
+                          placeholder="https://www.instagram.com/reel/... or MP4"
+                          value={reel.video_url || ""}
+                          onChange={(e) => {
+                            const updated = [...reels.items];
+                            updated[rIdx].video_url = e.target.value;
+                            setReels({ ...reels, items: updated });
+                          }}
+                          onPaste={(e) => {
+                            const pasted = e.clipboardData.getData("text").trim();
+                            if (extractInstagramShortcode(pasted)) {
+                              setTimeout(() => {
+                                handleFetchInstagramReel(reel.id, pasted);
+                              }, 50);
+                            }
+                          }}
+                          className="flex-1 min-w-0 rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-slate-600"
+                          title="Paste an official Instagram Reel URL (instagram.com/reel/...) to auto-fetch info"
+                        />
+                        <button
+                          type="button"
+                          disabled={fetchingReelId === reel.id}
+                          onClick={() =>
+                            handleFetchInstagramReel(reel.id, reel.video_url || "")
+                          }
+                          className="inline-flex items-center gap-1 rounded bg-pink-50 border border-pink-200 px-2 py-0.5 text-[10px] font-bold text-pink-700 hover:bg-pink-100 transition cursor-pointer shrink-0 disabled:opacity-50"
+                          title="Fetch title, caption, creator & thumbnail from Instagram URL"
+                        >
+                          {fetchingReelId === reel.id ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Instagram className="h-3 w-3" />
+                          )}
+                          <span>Fetch</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-[11px]">
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">
+                          Views
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 184K"
+                          value={reel.views_count}
+                          onChange={(e) => {
+                            const updated = [...reels.items];
+                            updated[rIdx].views_count = e.target.value;
+                            setReels({ ...reels, items: updated });
+                          }}
+                          className="w-full rounded border border-slate-200 bg-white px-2 py-0.5"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">
+                          Likes
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 12K"
+                          value={reel.likes_count}
+                          onChange={(e) => {
+                            const updated = [...reels.items];
+                            updated[rIdx].likes_count = e.target.value;
+                            setReels({ ...reels, items: updated });
+                          }}
+                          className="w-full rounded border border-slate-200 bg-white px-2 py-0.5"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-xs">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-3">
                     <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-600 cursor-pointer">
                       <Upload className="h-3 w-3" />
-                      <span>Thumb:</span>
+                      <span>Upload Thumb</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -2299,6 +2556,17 @@ export function HomepageHeroTab() {
                         className="hidden"
                       />
                     </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMediaPickerTarget({ type: "reel_thumb", id: reel.id })
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer"
+                      title="Select reel thumbnail from Media Library"
+                    >
+                      <ImageIcon className="h-3 w-3" />
+                      <span>Pick Thumb</span>
+                    </button>
                   </div>
 
                   <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
@@ -2320,6 +2588,58 @@ export function HomepageHeroTab() {
           </div>
         </div>
       </div>
+
+      {/* Existing Media Library Picker for Testimonial Avatars & Reels */}
+      <ImageSelectionModal
+        isOpen={Boolean(mediaPickerTarget)}
+        onClose={() => setMediaPickerTarget(null)}
+        maxSelectable={1}
+        subtitle={
+          mediaPickerTarget?.type === "reel_thumb"
+            ? "Select a reel thumbnail from your existing media library."
+            : "Select an avatar from your existing media library."
+        }
+        onSelectImages={(imgs) => {
+          const pickedUrl = imgs[0]?.url;
+          if (pickedUrl && mediaPickerTarget) {
+            if (mediaPickerTarget.type === "testimonial_avatar") {
+              setHome((prev) => ({
+                ...prev,
+                testimonials: {
+                  ...prev.testimonials,
+                  items: prev.testimonials.items.map((item) =>
+                    item.id === mediaPickerTarget.id
+                      ? { ...item, avatar_url: pickedUrl }
+                      : item
+                  ),
+                },
+              }));
+              toast.success("Reviewer avatar selected from library!");
+            } else if (mediaPickerTarget.type === "reel_thumb") {
+              setReels((prev) => ({
+                ...prev,
+                items: prev.items.map((r) =>
+                  r.id === mediaPickerTarget.id
+                    ? { ...r, thumbnail_url: pickedUrl }
+                    : r
+                ),
+              }));
+              toast.success("Reel thumbnail selected from library!");
+            } else if (mediaPickerTarget.type === "reel_avatar") {
+              setReels((prev) => ({
+                ...prev,
+                items: prev.items.map((r) =>
+                  r.id === mediaPickerTarget.id
+                    ? { ...r, creator_avatar_url: pickedUrl }
+                    : r
+                ),
+              }));
+              toast.success("Creator avatar selected from library!");
+            }
+          }
+          setMediaPickerTarget(null);
+        }}
+      />
     </div>
   );
 }
