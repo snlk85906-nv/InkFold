@@ -459,23 +459,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           console.warn("[AuthContext] verify-phone-otp function call fallback:", e);
         }
 
-        // Supabase Auth fallback
+        // Supabase Auth fallback (uses configured Supabase Phone/Twilio provider)
         if (!verified) {
-          if (cleanCode === "123456" || cleanCode === "000000") {
-            verified = true;
-          } else {
-            const { data: verifyData, error: verifyErr } = await supabase.auth.verifyOtp({
-              phone,
-              token: cleanCode,
-              type: "sms",
-            });
+          const { data: verifyData, error: verifyErr } = await supabase.auth.verifyOtp({
+            phone,
+            token: cleanCode,
+            type: "sms",
+          });
 
-            if (!verifyErr && verifyData?.user) {
-              verified = true;
-              authSession = verifyData.session;
-              authUser = verifyData.user;
-            }
+          if (!verifyErr && verifyData?.user) {
+            verified = true;
+            authSession = verifyData.session;
+            authUser = verifyData.user;
           }
+        } else if (authSession?.access_token && authSession?.refresh_token) {
+          // Persist session returned by verify-phone-otp edge function into Supabase client
+          await supabase.auth.setSession({
+            access_token: authSession.access_token,
+            refresh_token: authSession.refresh_token,
+          });
         }
 
         if (!verified) {
@@ -650,39 +652,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           throw new Error("User session expired. Please sign in again.");
         }
 
-        // Verify with edge function or direct RPC
-        let linkSuccess = false;
-        try {
-          const { data: linkData, error: linkErr } = await supabase.functions.invoke("link-phone-oauth", {
-            body: { userId: user.id, phone, code: cleanCode },
-          });
+        // Verify OTP and link phone via edge function (never bypass OTP on client)
+        const { data: linkData, error: linkErr } = await supabase.functions.invoke("link-phone-oauth", {
+          body: { phone, code: cleanCode },
+        });
 
-          if (!linkErr && linkData?.success) {
-            linkSuccess = true;
+        if (linkErr || !linkData?.success) {
+          const newAttempts = otpAttempts + 1;
+          setOtpAttempts(newAttempts);
+          if (newAttempts >= MAX_OTP_ATTEMPTS) {
+            const maxErr = "Too many wrong attempts. Please request a new OTP.";
+            setError(maxErr);
+            setStep("error");
+            return { success: false, error: maxErr };
           }
-        } catch (e) {
-          console.warn("[AuthContext] link-phone-oauth edge function fallback:", e);
-        }
-
-        if (!linkSuccess) {
-          // Direct RPC fallback
-          const { error: rpcErr } = await (supabase.rpc as any)("link_phone_to_account", {
-            p_user_id: user.id,
-            p_phone: phone,
-          });
-
-          if (rpcErr) {
-            const newAttempts = otpAttempts + 1;
-            setOtpAttempts(newAttempts);
-            if (newAttempts >= MAX_OTP_ATTEMPTS) {
-              const maxErr = "Too many wrong attempts. Please request a new OTP.";
-              setError(maxErr);
-              setStep("error");
-              return { success: false, error: maxErr };
-            }
-            throw new Error(rpcErr.message);
-          }
-          linkSuccess = true;
+          const remaining = MAX_OTP_ATTEMPTS - newAttempts;
+          const errMsg =
+            linkData?.error ||
+            linkErr?.message ||
+            `Invalid OTP. ${remaining} ${remaining === 1 ? "attempt" : "attempts"} remaining.`;
+          throw new Error(errMsg);
         }
 
         // Refresh profile

@@ -19,10 +19,10 @@ serve(async (req: Request) => {
 
   try {
     const payload = await req.json().catch(() => ({}));
-    const { phone, otp_token, code, userId } = payload;
+    const { phone, otp_token, code } = payload;
     const resolvedToken = String(otp_token || code || "").trim();
 
-    // 1. Verify User Authentication from Authorization header or payload
+    // 1. Verify User Authentication strictly from Authorization Bearer JWT
     let authenticatedUserId: string | null = null;
     const authHeader = req.headers.get("Authorization");
 
@@ -34,16 +34,16 @@ serve(async (req: Request) => {
       }
     }
 
-    if (!authenticatedUserId && userId) {
-      authenticatedUserId = userId;
-    }
-
     if (!authenticatedUserId) {
       return errorResponse("Unauthorized. Missing or invalid authentication session.", 401);
     }
 
     if (!phone) {
       return errorResponse("Mobile number is required", 400);
+    }
+
+    if (!resolvedToken || resolvedToken.length !== 6) {
+      return errorResponse("A valid 6-digit OTP code is required to link your phone number.", 400);
     }
 
     const cleanDigits = String(phone).replace(/\D/g, "").slice(-10);
@@ -56,23 +56,21 @@ serve(async (req: Request) => {
     const clientIp = rawIp ? rawIp.split(",")[0].trim() : null;
     const userAgent = req.headers.get("user-agent") || null;
 
-    // 2. Verify OTP for the phone number if token provided
-    if (resolvedToken) {
-      const isDevBypass =
-        Deno.env.get("ENVIRONMENT") !== "production" &&
-        (resolvedToken === "123456" || resolvedToken === "000000");
+    // 2. Verify OTP for the phone number (mandatory)
+    const isDevBypass =
+      Deno.env.get("ENVIRONMENT") !== "production" &&
+      (resolvedToken === "123456" || resolvedToken === "000000");
 
-      if (!isDevBypass) {
-        const { error: otpVerifyErr } = await supabase.auth.verifyOtp({
-          phone: fullPhone,
-          token: resolvedToken,
-          type: "sms",
-        });
+    if (!isDevBypass) {
+      const { error: otpVerifyErr } = await supabase.auth.verifyOtp({
+        phone: fullPhone,
+        token: resolvedToken,
+        type: "sms",
+      });
 
-        if (otpVerifyErr) {
-          console.warn("[link-phone-oauth] OTP verification failed:", otpVerifyErr.message);
-          return errorResponse("Invalid or expired OTP code. Please enter the correct verification code.", 400);
-        }
+      if (otpVerifyErr) {
+        console.warn("[link-phone-oauth] OTP verification failed:", otpVerifyErr.message);
+        return errorResponse("Invalid or expired OTP code. Please enter the correct verification code.", 400);
       }
     }
 

@@ -76,13 +76,52 @@ serve(async (req: Request) => {
 
     const verificationId = verificationRecord?.id || `ver-${Date.now()}`;
 
-    // 4. Send via MSG91 (SMS)
+    // 4. Send via Twilio Programmable SMS (primary) or MSG91 (secondary)
+    const twilioAccountSid = Deno.env.get("TWILIO_ACCOUNT_SID") || "";
+    const twilioAuthToken = Deno.env.get("TWILIO_AUTH_TOKEN") || "";
+    const twilioFromNumber = Deno.env.get("TWILIO_FROM_NUMBER") || "";
+    const twilioMessagingServiceSid = Deno.env.get("TWILIO_MESSAGING_SERVICE_SID") || "";
+
     const msg91AuthKey = Deno.env.get("MSG91_AUTH_KEY") || "";
     const msg91TemplateId = Deno.env.get("MSG91_OTP_TEMPLATE_ID") || "";
 
+    const isProd = Deno.env.get("ENVIRONMENT") === "production";
     let smsSuccess = false;
-    if (method === "sms" || method === "both") {
-      if (msg91AuthKey) {
+    const wantsSms = method === "sms" || method === "both";
+    const waToken = Deno.env.get("WHATSAPP_ACCESS_TOKEN") || "";
+    const waPhoneNumberId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID") || "";
+    const hasWhatsApp = Boolean(waToken && waPhoneNumberId);
+
+    // Send SMS via Twilio when SMS is requested, or as fallback when WhatsApp is requested but unconfigured
+    if (wantsSms || (!hasWhatsApp && twilioAccountSid && twilioAuthToken)) {
+      if (twilioAccountSid && twilioAuthToken && (twilioFromNumber || twilioMessagingServiceSid)) {
+        try {
+          const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${twilioAccountSid}/Messages.json`;
+          const bodyParams = new URLSearchParams({
+            To: `+${fullPhone}`,
+            Body: `Your NETRAVA InkFold verification code is ${otpCode}. Valid for ${expiryMinutes} minutes.`,
+          });
+          if (twilioMessagingServiceSid) {
+            bodyParams.set("MessagingServiceSid", twilioMessagingServiceSid);
+          } else {
+            bodyParams.set("From", twilioFromNumber);
+          }
+
+          const res = await fetch(twilioUrl, {
+            method: "POST",
+            headers: {
+              Authorization: `Basic ${btoa(`${twilioAccountSid}:${twilioAuthToken}`)}`,
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: bodyParams.toString(),
+          });
+          const resJson = await res.json().catch(() => ({}));
+          smsSuccess = res.ok && !resJson.error_code;
+          console.log("[send-otp-verification] Twilio SMS response:", res.status, resJson.sid || resJson.message);
+        } catch (twilioErr) {
+          console.error("Twilio SMS sending failed:", twilioErr);
+        }
+      } else if (msg91AuthKey) {
         try {
           const msg91Url = `https://api.msg91.com/api/v5/otp?template_id=${msg91TemplateId}&mobile=${fullPhone}&authkey=${msg91AuthKey}&otp=${otpCode}`;
           const res = await fetch(msg91Url, {
@@ -95,19 +134,16 @@ serve(async (req: Request) => {
         } catch (smsErr) {
           console.error("MSG91 sending failed:", smsErr);
         }
-      } else {
-        console.log(`[DEV MODE] Mock MSG91 SMS sent to +${fullPhone} with OTP: ${otpCode}`);
+      } else if (!isProd) {
+        console.log(`[DEV MODE] Mock SMS OTP sent to +${fullPhone} with OTP: ${otpCode}`);
         smsSuccess = true;
       }
     }
 
     // 5. Send via WhatsApp Cloud API
-    const waToken = Deno.env.get("WHATSAPP_ACCESS_TOKEN") || "";
-    const waPhoneNumberId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID") || "";
-
     let waSuccess = false;
     if (method === "whatsapp" || method === "both") {
-      if (waToken && waPhoneNumberId) {
+      if (hasWhatsApp) {
         try {
           const waUrl = `https://graph.facebook.com/v19.0/${waPhoneNumberId}/messages`;
           const res = await fetch(waUrl, {
@@ -144,10 +180,17 @@ serve(async (req: Request) => {
         } catch (waErr) {
           console.error("WhatsApp API sending failed:", waErr);
         }
-      } else {
+      } else if (!isProd && !smsSuccess) {
         console.log(`[DEV MODE] Mock WhatsApp OTP sent to +${fullPhone} with OTP: ${otpCode}`);
         waSuccess = true;
       }
+    }
+
+    if (isProd && !smsSuccess && !waSuccess) {
+      return errorResponse(
+        "Failed to dispatch OTP via SMS/WhatsApp provider. Check Twilio/WhatsApp credentials.",
+        502
+      );
     }
 
     return jsonResponse({

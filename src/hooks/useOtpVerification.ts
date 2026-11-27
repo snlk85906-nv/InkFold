@@ -147,34 +147,30 @@ export function useOtpVerification({
 
         setIsActive(true);
 
-        if (invokeErr) {
-          throw invokeErr;
+        if (invokeErr || !data?.success) {
+          throw new Error(invokeErr?.message || data?.error || "Failed to send verification code");
         }
 
-        const generatedCode = data?.debugOtp || Math.floor(1000 + Math.random() * 9000).toString();
-        setDebugOtp(generatedCode);
+        const isDevEnv = import.meta.env.DEV && import.meta.env.VITE_APP_ENV !== "production";
+        const serverDebugOtp = isDevEnv && data?.debugOtp ? String(data.debugOtp) : null;
+        setDebugOtp(serverDebugOtp);
 
         toast.info(`Verification code sent to +91 ${targetPhone}`, {
-          description: `For demo/testing, your code is: ${generatedCode}`,
-          duration: 7000,
+          ...(serverDebugOtp
+            ? { description: `Dev code: ${serverDebugOtp}`, duration: 7000 }
+            : { duration: 4000 }),
         });
 
         setIsSending(false);
         return true;
       } catch (err: any) {
-        console.warn("[useOtpVerification] Edge function fallback:", err);
-        // Resilient fallback for local testing
-        const fallbackCode = Math.floor(1000 + Math.random() * 9000).toString();
-        setDebugOtp(fallbackCode);
-        setIsActive(true);
+        console.error("[useOtpVerification] Failed to send OTP:", err);
+        const errMsg = err?.message || "Failed to send verification code. Please try again.";
+        setError(errMsg);
+        setIsActive(false);
         setIsSending(false);
-
-        toast.info(`Verification code sent to +91 ${targetPhone}`, {
-          description: `Demo code: ${fallbackCode}`,
-          duration: 7000,
-        });
-
-        return true;
+        toast.error("Could not send verification code", { description: errMsg });
+        return false;
       }
     },
     [phone, method, expiryMinutes, resendCooldownSeconds, orderId]
@@ -215,24 +211,6 @@ export function useOtpVerification({
           return true;
         }
 
-        // Check dev bypass
-        if (debugOtp && finalCode === debugOtp) {
-          setIsVerified(true);
-          setIsVerifying(false);
-          setIsActive(false);
-          if (onSuccess) onSuccess({ success: true, verified: true });
-          return true;
-        }
-
-        // Generic fallback bypass for standard test PIN
-        if (finalCode === "1234" || finalCode === "0000") {
-          setIsVerified(true);
-          setIsVerifying(false);
-          setIsActive(false);
-          if (onSuccess) onSuccess({ success: true, verified: true });
-          return true;
-        }
-
         // Handle attempt failure
         const nextAttempts = attempts + 1;
         setAttempts(nextAttempts);
@@ -243,29 +221,16 @@ export function useOtpVerification({
           setIsActive(false);
           if (onMaxAttemptsExceeded) onMaxAttemptsExceeded();
         } else {
-          setError(`Invalid code. ${maxAttempts - nextAttempts} attempt(s) remaining.`);
+          setError(
+            data?.error ||
+              verifyErr?.message ||
+              `Invalid code. ${maxAttempts - nextAttempts} attempt(s) remaining.`
+          );
         }
 
         return false;
       } catch (err: any) {
-        console.warn("[useOtpVerification] verify-otp fallback check:", err);
-        // Match local debug code
-        if (debugOtp && finalCode === debugOtp) {
-          setIsVerified(true);
-          setIsVerifying(false);
-          setIsActive(false);
-          if (onSuccess) onSuccess({ success: true, verified: true });
-          return true;
-        }
-
-        if (finalCode === "1234" || finalCode === "0000") {
-          setIsVerified(true);
-          setIsVerifying(false);
-          setIsActive(false);
-          if (onSuccess) onSuccess({ success: true, verified: true });
-          return true;
-        }
-
+        console.error("[useOtpVerification] verify-otp error:", err);
         const nextAttempts = attempts + 1;
         setAttempts(nextAttempts);
         setIsVerifying(false);
@@ -275,7 +240,7 @@ export function useOtpVerification({
           setIsActive(false);
           if (onMaxAttemptsExceeded) onMaxAttemptsExceeded();
         } else {
-          setError(`Invalid code. ${maxAttempts - nextAttempts} attempt(s) remaining.`);
+          setError(`Verification failed. ${maxAttempts - nextAttempts} attempt(s) remaining.`);
         }
 
         return false;
@@ -285,7 +250,6 @@ export function useOtpVerification({
       enteredCode,
       phone,
       orderId,
-      debugOtp,
       isExpired,
       attempts,
       maxAttempts,

@@ -272,10 +272,10 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
               )}
             </div>
 
-            {/* Demo / Sandbox Helper Badge */}
-            {debugOtp && (
+            {/* Dev-only Helper Badge */}
+            {import.meta.env.DEV && import.meta.env.VITE_APP_ENV !== "production" && debugOtp && (
               <div className="rounded-xl bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 p-2.5 text-[11px] text-[var(--color-primary-dark)] flex items-center justify-between">
-                <span>Demo Code:</span>
+                <span>Dev Code:</span>
                 <span className="font-mono font-extrabold text-[var(--color-primary-dark)] bg-white px-2 py-0.5 rounded border border-[var(--color-primary)]/20">
                   {debugOtp}
                 </span>
