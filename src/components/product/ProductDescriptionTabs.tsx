@@ -13,6 +13,9 @@ import {
   Award,
   Info,
   FileText,
+  PenTool,
+  Ruler,
+  BookOpen,
 } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
@@ -62,6 +65,25 @@ function renderTabIcon(iconName?: string, className = "h-5 w-5") {
   }
 }
 
+// Stationery-themed icon for each divider tab trigger
+function renderTabTriggerIcon(tab: ProductDescriptionTab) {
+  const iconClass =
+    "h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 transition-colors duration-200 text-[var(--color-text-secondary,#5C5C75)] group-aria-selected:text-[var(--color-primary,#4F46E5)]";
+
+  switch (tab.layout_type) {
+    case "rich_layout":
+      return <PenTool className={iconClass} />;
+    case "specs_table":
+      return <Ruler className={iconClass} />;
+    case "feature_cards":
+      return <Truck className={iconClass} />;
+    case "callout_box":
+      return <RotateCcw className={iconClass} />;
+    default:
+      return <BookOpen className={iconClass} />;
+  }
+}
+
 export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
   product,
   categoryName = "Stationery",
@@ -92,21 +114,36 @@ export const ProductDescriptionTabs: React.FC<ProductDescriptionTabsProps> = ({
   return (
     <section className={cn("py-10 sm:py-16 bg-white border-t border-slate-200/80", className)}>
       <Container>
-        <Tabs defaultValue={defaultTabId} variant="underline" className="space-y-6 sm:space-y-8">
-          {/* Tabs Navigation (Responsive scrollable tab bar on mobile) */}
-          <div>
+        <Tabs defaultValue={defaultTabId} variant="stationery" className="space-y-6 sm:space-y-8">
+          {/* Stationery Index Divider Tabs Navigation */}
+          <div className="relative">
             <TabsList
-              variant="underline"
-              className="overflow-x-auto scrollbar-none flex-nowrap gap-2 sm:gap-6 pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 w-full"
+              variant="stationery"
+              className="overflow-x-auto scrollbar-none flex-nowrap -mx-4 px-4 sm:mx-0 sm:px-0 w-full"
             >
-              {activeTabs.map((tab) => (
+              {activeTabs.map((tab, index) => (
                 <TabsTrigger
                   key={tab.id}
                   value={tab.id}
-                  variant="underline"
-                  className="px-2 sm:px-3 text-xs sm:text-sm md:text-base font-semibold shrink-0 whitespace-nowrap"
+                  variant="stationery"
+                  className="gap-2 sm:gap-2.5 text-xs sm:text-sm md:text-[15px] font-heading tracking-tight shrink-0 whitespace-nowrap overflow-hidden"
                 >
-                  {tab.title}
+                  {/* Top Washi / Ink Bookmark Bar */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-xl bg-transparent transition-colors duration-200 group-hover:bg-[var(--color-primary,#4F46E5)]/30 group-aria-selected:bg-[var(--color-primary,#4F46E5)]"
+                  />
+
+                  {/* Index Stamp (01, 02, ...) */}
+                  <span className="inline-flex h-5 min-w-[22px] items-center justify-center rounded-md border border-[var(--color-border-strong,#CFCBBE)]/70 bg-white/80 px-1 font-mono text-[10px] font-bold leading-none text-[var(--color-text-secondary,#5C5C75)] transition-colors duration-200 group-aria-selected:border-[var(--color-text,#1B1B33)]/20 group-aria-selected:bg-[var(--color-accent,#FDE047)] group-aria-selected:text-[var(--color-text,#1B1B33)]">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+
+                  {/* Stationery Icon */}
+                  {renderTabTriggerIcon(tab)}
+
+                  {/* Tab Label */}
+                  <span>{tab.title}</span>
                 </TabsTrigger>
               ))}
             </TabsList>

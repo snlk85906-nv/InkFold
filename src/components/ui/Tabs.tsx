@@ -5,11 +5,11 @@ interface TabsContextValue {
   activeTab: string;
   setActiveTab: (value: string) => void;
   orientation: 'horizontal' | 'vertical';
-  variant?: 'pill' | 'underline';
+  variant?: 'pill' | 'underline' | 'stationery';
 }
 
 const TabsContext = createContext<TabsContextValue | null>(null);
-const TabsListContext = createContext<{ variant: 'pill' | 'underline' }>({ variant: 'pill' });
+const TabsListContext = createContext<{ variant: 'pill' | 'underline' | 'stationery' }>({ variant: 'pill' });
 
 function useTabs() {
   const context = useContext(TabsContext);
@@ -24,7 +24,7 @@ export interface TabsProps extends React.HTMLAttributes<HTMLDivElement> {
   value?: string;
   onValueChange?: (value: string) => void;
   orientation?: 'horizontal' | 'vertical';
-  variant?: 'pill' | 'underline';
+  variant?: 'pill' | 'underline' | 'stationery';
   children: React.ReactNode;
 }
 
@@ -80,7 +80,7 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
 Tabs.displayName = 'Tabs';
 
 export interface TabsListProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: 'pill' | 'underline';
+  variant?: 'pill' | 'underline' | 'stationery';
 }
 
 export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
@@ -136,6 +136,8 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
               'p-1 bg-slate-100 rounded-xl border border-slate-200/60 text-slate-600 gap-1',
             effectiveVariant === 'underline' &&
               'border-b border-slate-200 gap-4 sm:gap-6 bg-transparent p-0 w-full',
+            effectiveVariant === 'stationery' &&
+              'border-b border-[var(--color-border-strong,#CFCBBE)] gap-1.5 sm:gap-2.5 bg-transparent p-0 pt-1 w-full items-end',
             className
           )}
           {...props}
@@ -150,7 +152,7 @@ TabsList.displayName = 'TabsList';
 
 export interface TabsTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   value: string;
-  variant?: 'pill' | 'underline';
+  variant?: 'pill' | 'underline' | 'stationery';
 }
 
 export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
@@ -181,6 +183,12 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
             isActive
               ? 'border-emerald-600 border-[var(--color-primary)] text-emerald-600 text-[var(--color-primary)] font-bold z-10'
               : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300',
+          ],
+          effectiveVariant === 'stationery' && [
+            'group relative py-2.5 sm:py-3 px-3 sm:px-4 rounded-t-xl border -mb-px transition-all duration-200',
+            isActive
+              ? 'bg-white border-[var(--color-border-strong,#CFCBBE)] border-b-white text-[var(--color-text,#1B1B33)] font-bold z-10 shadow-[0_-2px_10px_rgba(27,27,51,0.04)]'
+              : 'bg-[var(--color-paper,#FAF9F5)] border-[var(--color-border,#E8E6DD)] border-b-[var(--color-border-strong,#CFCBBE)] text-[var(--color-text-secondary,#5C5C75)] hover:bg-[var(--color-surface-muted,#F3F2EC)] hover:text-[var(--color-text,#1B1B33)]',
           ],
           className
         )}
