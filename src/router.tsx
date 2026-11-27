@@ -91,6 +91,7 @@ const AdminGstInvoiceDetail = lazy(() => import("@/pages/admin/AdminGstInvoiceDe
 import { Outlet, useRouteError } from "react-router-dom";
 import { IntegrationProvider } from "@/providers/IntegrationProvider";
 import { CustomScriptInjector } from "@/components/common/CustomScriptInjector";
+import { PwaManager } from "@/components/pwa/PwaManager";
 
 function RouteErrorFallback() {
   const error = useRouteError() as any;
@@ -130,6 +131,7 @@ export const router = createBrowserRouter([
     element: (
       <IntegrationProvider>
         <CustomScriptInjector />
+        <PwaManager />
         <Outlet />
       </IntegrationProvider>
     ),

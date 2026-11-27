@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#4F46E5" />
+    <title>Offline — Inkfold Stationery</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        --bg: #FAF9F5;
+        --surface: #FFFFFF;
+        --ink: #1B1B33;
+        --muted: #5C5C75;
+        --primary: #4F46E5;
+        --primary-hover: #4338CA;
+        --border: #E8E6DD;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background-color: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .card {
+        width: 100%;
+        max-width: 440px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 36px 28px;
+        text-align: center;
+        box-shadow: 0 2px 6px rgba(27, 27, 51, 0.06), 0 14px 36px rgba(27, 27, 51, 0.08);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: #EEF2FF;
+        color: var(--primary);
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 20px;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--primary);
+      }
+      .icon-wrap {
+        width: 68px;
+        height: 68px;
+        margin: 0 auto 20px;
+        border-radius: 18px;
+        background: #F3F2EC;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      h1 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1.25;
+        margin-bottom: 10px;
+      }
+      p {
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--muted);
+        margin-bottom: 24px;
+      }
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      button, a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        padding: 12px 18px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color 0.15s ease, transform 0.1s ease;
+      }
+      .btn-primary {
+        border: none;
+        background: var(--primary);
+        color: #FFFFFF;
+      }
+      .btn-primary:hover { background: var(--primary-hover); }
+      .btn-primary:active { transform: scale(0.98); }
+      .btn-secondary {
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .btn-secondary:hover { background: #F3F2EC; }
+      .status {
+        margin-top: 18px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main">
+      <div class="badge"><span class="dot"></span> Offline Mode</div>
+      <div class="icon-wrap" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 2l20 20" />
+          <path d="M8.5 16.5a5 5 0 0 1 7 0" />
+          <path d="M5 13a10 10 0 0 1 5.17-2.69" />
+          <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55" />
+          <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88" />
+          <path d="M10.71 5.05A16 16 0 0 1 22.58 9" />
+          <line x1="12" y1="20" x2="12.01" y2="20" />
+        </svg>
+      </div>
+      <h1>You’re currently offline</h1>
+      <p>
+        We couldn’t reach Inkfold right now. Check your Wi-Fi or mobile data connection — we’ll automatically reconnect as soon as you’re back online.
+      </p>
+      <div class="actions">
+        <button class="btn-primary" type="button" onclick="window.location.reload()">
+          Try Again
+        </button>
+        <a class="btn-secondary" href="/">
+          Return to Home
+        </a>
+      </div>
+      <p class="status" id="net-status" aria-live="polite">Waiting for internet connection…</p>
+    </main>
+
+    <script>
+      (function () {
+        var statusEl = document.getElementById("net-status");
+        function handleOnline() {
+          if (statusEl) statusEl.textContent = "Connection restored! Reloading Inkfold…";
+          setTimeout(function () {
+            window.location.reload();
+          }, 400);
+        }
+        window.addEventListener("online", handleOnline);
+        if (navigator.onLine) {
+          handleOnline();
+        }
+      })();
+    </script>
+  </body>
+</html>
