@@ -69,20 +69,25 @@ serve(async (req: Request) => {
         return errorResponse("Payment verification failed: Invalid cryptographic signature.", 401);
       }
 
-      // Update order status in Supabase database only after verified signature
-      const { error: updateErr } = await supabase
-        .from("orders")
-        .update({
-          payment_status: "paid",
-          status: "confirmed",
-          payment_id: paymentId,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", orderId);
+      // Partial COD deposit sessions use a temporary `dep_...` ID before order creation
+      const isDepositSession = typeof orderId === "string" && orderId.startsWith("dep_");
 
-      if (updateErr) {
-        console.error("Failed to update order after payment verification:", updateErr);
-        return errorResponse("Failed to update order status.", 500);
+      if (!isDepositSession) {
+        // Update order status in Supabase database only after verified signature
+        const { error: updateErr } = await supabase
+          .from("orders")
+          .update({
+            payment_status: "paid",
+            status: "confirmed",
+            payment_id: paymentId,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", orderId);
+
+        if (updateErr) {
+          console.error("Failed to update order after payment verification:", updateErr);
+          return errorResponse("Failed to update order status.", 500);
+        }
       }
 
       return jsonResponse({
@@ -102,20 +107,32 @@ serve(async (req: Request) => {
         Deno.env.get("RAZORPAY_WEBHOOK_SECRET") ||
         "";
 
-      if (webhookSecret) {
-        const isLegit = await verifyRazorpaySignature(rawBody, rzpSignature, webhookSecret);
-        if (!isLegit) {
-          console.error("Razorpay webhook signature verification failed.");
-          return errorResponse("Invalid Razorpay signature", 401);
-        }
+      if (!webhookSecret) {
+        console.error("Razorpay webhook secret is not configured.");
+        return errorResponse("Webhook secret is not configured.", 500);
+      }
+
+      const isLegit = await verifyRazorpaySignature(rawBody, rzpSignature, webhookSecret);
+      if (!isLegit) {
+        console.error("Razorpay webhook signature verification failed.");
+        return errorResponse("Invalid Razorpay signature", 401);
       }
 
       const event = body.event;
       const paymentEntity = body.payload?.payment?.entity;
       const orderId = paymentEntity?.notes?.order_id;
       const paymentId = paymentEntity?.id;
+      const isDepositSession = typeof orderId === "string" && orderId.startsWith("dep_");
 
-      if ((event === "payment.captured" || event === "order.paid") && orderId) {
+      if ((event === "payment.captured" || event === "order.paid") && orderId && !isDepositSession) {
+        const { data: existingOrder } = await supabase
+          .from("orders")
+          .select("id, payment_status")
+          .eq("id", orderId)
+          .maybeSingle();
+
+        const alreadyPaid = existingOrder?.payment_status === "paid";
+
         // Mark order as paid
         await supabase
           .from("orders")
@@ -127,34 +144,37 @@ serve(async (req: Request) => {
           })
           .eq("id", orderId);
 
-        // Trigger order confirmation email
-        try {
-          await supabase.functions.invoke("send-order-email", {
-            body: { template_type: "order_confirmation", order_id: orderId },
-          });
-        } catch (emailErr) {
-          console.warn("Order email trigger notice:", emailErr);
-        }
+        // Idempotency guard: only send email and decrement stock once per order
+        if (!alreadyPaid) {
+          // Trigger order confirmation email
+          try {
+            await supabase.functions.invoke("send-order-email", {
+              body: { template_type: "order_confirmation", order_id: orderId },
+            });
+          } catch (emailErr) {
+            console.warn("Order email trigger notice:", emailErr);
+          }
 
-        // Decrement stock for order items
-        try {
-          const { data: orderItems } = await supabase
-            .from("order_items")
-            .select("product_id, variant_id, quantity")
-            .eq("order_id", orderId);
+          // Decrement stock for order items
+          try {
+            const { data: orderItems } = await supabase
+              .from("order_items")
+              .select("product_id, variant_id, quantity")
+              .eq("order_id", orderId);
 
-          if (orderItems && orderItems.length > 0) {
-            for (const item of orderItems) {
-              if (item.product_id) {
-                await supabase.rpc("decrement_product_stock", {
-                  p_product_id: item.product_id,
-                  p_quantity: item.quantity,
-                });
+            if (orderItems && orderItems.length > 0) {
+              for (const item of orderItems) {
+                if (item.product_id) {
+                  await supabase.rpc("decrement_product_stock", {
+                    p_product_id: item.product_id,
+                    p_quantity: item.quantity,
+                  });
+                }
               }
             }
+          } catch (rpcErr) {
+            console.warn("Stock decrement RPC notice:", rpcErr);
           }
-        } catch (rpcErr) {
-          console.warn("Stock decrement RPC notice:", rpcErr);
         }
       }
 

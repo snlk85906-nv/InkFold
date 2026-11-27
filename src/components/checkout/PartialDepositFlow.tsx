@@ -69,6 +69,19 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
 
       await provider.openCheckout(session, {
         onSuccess: async (paymentRes) => {
+          try {
+            const verification = await provider.verifyPayment(paymentRes);
+            if (!verification.success) {
+              throw new Error(verification.message || "Deposit payment verification failed.");
+            }
+          } catch (vErr: any) {
+            setIsProcessing(false);
+            const errorMsg = vErr.message || "Unable to verify deposit payment.";
+            setPaymentError(errorMsg);
+            toast.error("Deposit Verification Failed", { description: errorMsg });
+            return;
+          }
+
           setIsProcessing(false);
           setIsPaidSuccess(true);
           toast.success("Advance Deposit Received!", {

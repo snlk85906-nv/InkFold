@@ -110,11 +110,43 @@ export class RazorpayProvider implements PaymentProvider {
     });
   }
 
+  private isLiveMode(keyId?: string): boolean {
+    const appEnv =
+      typeof import.meta !== "undefined" && import.meta.env
+        ? import.meta.env.VITE_APP_ENV
+        : "";
+    const effectiveKey = keyId || this.getKeyId();
+    return appEnv === "production" || effectiveKey.startsWith("rzp_live_");
+  }
+
+  /**
+   * Extract the JSON error message from a Supabase FunctionsHttpError response.
+   */
+  private async extractEdgeFunctionError(
+    error: any,
+    data: any,
+    fallback: string
+  ): Promise<string> {
+    if (data?.error) return String(data.error);
+    try {
+      const ctx = error?.context;
+      if (ctx && typeof ctx.json === "function") {
+        const body = await ctx.json();
+        if (body?.error) return String(body.error);
+        if (body?.message) return String(body.message);
+      }
+    } catch {
+      // Ignore non-JSON error body
+    }
+    return error?.message || fallback;
+  }
+
   /**
    * Call Edge Function create-payment-session to generate a Razorpay order.
    */
   async createPaymentSession(order: PaymentOrderData): Promise<PaymentSession> {
     const keyId = this.getKeyId();
+    const liveMode = this.isLiveMode(keyId);
 
     try {
       // 1. Invoke Supabase Edge Function to create order with Razorpay API
@@ -132,6 +164,9 @@ export class RazorpayProvider implements PaymentProvider {
       });
 
       if (!error && data?.success && data?.providerOrderId) {
+        if (liveMode && data.providerOrderId.startsWith("order_rzp_mock_")) {
+          throw new Error("Live payment gateway is not configured on the server.");
+        }
         return {
           sessionId: order.id,
           providerOrderId: data.providerOrderId,
@@ -146,11 +181,23 @@ export class RazorpayProvider implements PaymentProvider {
           },
         };
       }
-    } catch (edgeErr) {
+
+      if (liveMode) {
+        const errMsg = await this.extractEdgeFunctionError(
+          error,
+          data,
+          "Unable to initialize live payment session."
+        );
+        throw new Error(errMsg);
+      }
+    } catch (edgeErr: any) {
+      if (liveMode) {
+        throw edgeErr;
+      }
       console.warn("[RazorpayProvider] Edge Function unavailable, using direct client session:", edgeErr);
     }
 
-    // 2. Fallback direct client session for local development / test mode
+    // 2. Fallback direct client session for local development / test mode only
     return {
       sessionId: order.id,
       providerOrderId: `order_rzp_mock_${Date.now()}`,
@@ -428,8 +475,11 @@ export class RazorpayProvider implements PaymentProvider {
    * Verify signature with server or edge function.
    */
   async verifyPayment(payload: PaymentVerificationInput): Promise<PaymentVerification> {
-    // If it's a simulated payment from openSandboxSimulator
-    if (payload.signature?.startsWith("sig_sim_") || payload.paymentId?.startsWith("pay_sim_")) {
+    // Allow simulated payments only outside live/production mode
+    if (
+      !this.isLiveMode() &&
+      (payload.signature?.startsWith("sig_sim_") || payload.paymentId?.startsWith("pay_sim_"))
+    ) {
       return {
         success: true,
         orderId: payload.orderId,
@@ -455,11 +505,17 @@ export class RazorpayProvider implements PaymentProvider {
         };
       }
 
+      const errMsg = await this.extractEdgeFunctionError(
+        error,
+        data,
+        "Payment signature verification failed."
+      );
+
       return {
         success: false,
         orderId: payload.orderId,
         paymentId: payload.paymentId,
-        message: data?.error || error?.message || "Payment signature verification failed.",
+        message: errMsg,
       };
     } catch (err: any) {
       return {
@@ -492,19 +548,23 @@ export class RazorpayProvider implements PaymentProvider {
           message: "Refund initiated successfully.",
         };
       }
+
+      const errMsg = await this.extractEdgeFunctionError(
+        error,
+        data,
+        "Refund initiation failed."
+      );
+
+      return {
+        success: false,
+        message: errMsg,
+      };
     } catch (err: any) {
       return {
         success: false,
         message: err.message || "Refund failed",
       };
     }
-
-    return {
-      success: true,
-      refundId: `rfnd_${Date.now()}`,
-      amount,
-      message: "Refund recorded.",
-    };
   }
 }
 

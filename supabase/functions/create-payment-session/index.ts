@@ -50,28 +50,28 @@ serve(async (req: Request) => {
         Deno.env.get("RAZORPAY_KEY_SECRET") ||
         "";
 
-      if (keyId && keySecret) {
-        const refundRes = await fetch(
-          `https://api.razorpay.com/v1/payments/${paymentId}/refund`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Basic ${btoa(`${keyId}:${keySecret}`)}`,
-            },
-            body: JSON.stringify({
-              amount: Math.round((amount || 0) * 100),
-            }),
-          }
-        );
-        const refundData = await refundRes.json();
-        return jsonResponse({ success: true, refundId: refundData.id });
+      if (!keyId || !keySecret) {
+        return errorResponse("Razorpay credentials are not configured for refunds.", 500);
       }
 
-      return jsonResponse({
-        success: true,
-        refundId: `rfnd_mock_${Date.now()}`,
-      });
+      const refundRes = await fetch(
+        `https://api.razorpay.com/v1/payments/${paymentId}/refund`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Basic ${btoa(`${keyId}:${keySecret}`)}`,
+          },
+          body: JSON.stringify({
+            amount: Math.round((amount || 0) * 100),
+          }),
+        }
+      );
+      const refundData = await refundRes.json();
+      if (!refundRes.ok) {
+        return errorResponse(refundData.error?.description || "Razorpay refund failed.", 400);
+      }
+      return jsonResponse({ success: true, refundId: refundData.id });
     }
 
     // 3. Process Provider Order Creation
@@ -83,51 +83,63 @@ serve(async (req: Request) => {
         Deno.env.get("RAZORPAY_KEY_SECRET") ||
         "";
 
-      if (keyId && keySecret) {
-        // Call Razorpay Orders API
-        const rzpResponse = await fetch("https://api.razorpay.com/v1/orders", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Basic ${btoa(`${keyId}:${keySecret}`)}`,
-          },
-          body: JSON.stringify({
-            amount: Math.round(Number(amount) * 100), // Amount in paise
-            currency: currency || "INR",
-            receipt: order_number || `rcpt_${Date.now()}`,
-            notes: {
-              order_id: order_id || "",
-              customer_name: customer_name || "",
-              customer_email: customer_email || "",
-              customer_phone: customer_phone || "",
-            },
-          }),
-        });
-
-        const rzpData = await rzpResponse.json();
-
-        if (!rzpResponse.ok) {
-          throw new Error(rzpData.error?.description || "Razorpay order creation failed");
-        }
-
-        return jsonResponse({
-          success: true,
-          sessionId: order_id,
-          providerOrderId: rzpData.id,
-          amount: Number(amount),
-          currency: currency || "INR",
-          keyId,
-        });
+      if (!keyId || !keySecret) {
+        return errorResponse("Razorpay credentials are not configured on the server.", 500);
       }
 
-      // Fallback sandbox mock session if live keys not configured
+      // Resolve authoritative amount server-side for persisted orders
+      let authoritativeAmount = Number(amount);
+      const isDepositSession = typeof order_id === "string" && order_id.startsWith("dep_");
+
+      if (order_id && !isDepositSession) {
+        const { data: orderRow, error: orderLookupError } = await supabase
+          .from("orders")
+          .select("id, total, currency")
+          .eq("id", order_id)
+          .maybeSingle();
+
+        if (!orderLookupError && orderRow && Number(orderRow.total) > 0) {
+          authoritativeAmount = Number(orderRow.total);
+        }
+      }
+
+      if (!Number.isFinite(authoritativeAmount) || authoritativeAmount <= 0) {
+        return errorResponse("Invalid payment amount.", 400);
+      }
+
+      // Call Razorpay Orders API
+      const rzpResponse = await fetch("https://api.razorpay.com/v1/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Basic ${btoa(`${keyId}:${keySecret}`)}`,
+        },
+        body: JSON.stringify({
+          amount: Math.round(authoritativeAmount * 100), // Amount in paise
+          currency: currency || "INR",
+          receipt: order_number || `rcpt_${Date.now()}`,
+          notes: {
+            order_id: order_id || "",
+            customer_name: customer_name || "",
+            customer_email: customer_email || "",
+            customer_phone: customer_phone || "",
+          },
+        }),
+      });
+
+      const rzpData = await rzpResponse.json();
+
+      if (!rzpResponse.ok) {
+        throw new Error(rzpData.error?.description || "Razorpay order creation failed");
+      }
+
       return jsonResponse({
         success: true,
         sessionId: order_id,
-        providerOrderId: `order_rzp_mock_${Date.now()}`,
-        amount: Number(amount),
+        providerOrderId: rzpData.id,
+        amount: authoritativeAmount,
         currency: currency || "INR",
-        keyId: keyId || "rzp_test_placeholder",
+        keyId,
       });
     }
 

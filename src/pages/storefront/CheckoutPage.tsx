@@ -369,6 +369,7 @@ export const CheckoutPage: React.FC = () => {
       isVerifiedCod?: boolean;
       isPartialDeposit?: boolean;
       depositAmountPaid?: number;
+      depositPaymentId?: string;
       verificationType?: string;
     } = {}
   ) => {
@@ -417,6 +418,7 @@ export const CheckoutPage: React.FC = () => {
       status: initialStatus,
       payment_status: initialPaymentStatus,
       payment_method: data.paymentMethod,
+      payment_id: isPartial ? options.depositPaymentId || null : null,
       subtotal: summary.subtotal,
       discount_amount: finalDiscount,
       shipping_amount: summary.shipping,
@@ -1268,6 +1270,7 @@ export const CheckoutPage: React.FC = () => {
               isVerifiedCod: true,
               isPartialDeposit: true,
               depositAmountPaid: paymentDetails.depositAmount,
+              depositPaymentId: paymentDetails.paymentId,
               verificationType: "admin_override",
             });
           }
