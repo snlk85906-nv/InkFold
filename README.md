@@ -1,6 +1,6 @@
-# NETRAVA — E-Commerce Platform & Admin-Driven Storefront
+# NETRAVA InkFold — E-Commerce Platform & Admin-Driven Storefront
 
-A high-performance, modern D2C e-commerce platform, landing page, and management system for **NETRAVA**, built with React 19, TypeScript, Tailwind CSS v4, Supabase, and hybrid checkout workflows.
+A high-performance D2C stationery e-commerce platform, storefront, and operations management system for **NETRAVA InkFold** (`inkfold.netrava.in`), built with React 19, TypeScript, Tailwind CSS v4, Supabase (PostgreSQL + Edge Functions), and live Razorpay + RTO-protected COD checkout workflows.
 
 The storefront is **100% admin-driven**: every visual token (colors, fonts, radii, shadows), text string, hero layout, navigation hierarchy, SEO meta tag, third-party pixel, and CMS policy page is stored in Supabase and manageable in real-time via the Admin Dashboard (`/admin`) without code redeployments.
 
@@ -16,14 +16,11 @@ The storefront is **100% admin-driven**: every visual token (colors, fonts, radi
   - [Environment Variables](#environment-variables)
   - [Database Setup & Seeding](#database-setup--seeding)
   - [Development Server](#development-server)
+- [💳 Production Payments & RTO Protection](#-production-payments--rto-protection)
 - [🛡️ Accessing the Admin Dashboard](#️-accessing-the-admin-dashboard)
 - [🎨 How the Theme System Works](#-how-the-theme-system-works)
-  - [The Propagation Pipeline](#the-propagation-pipeline)
-  - [Dynamic Google Fonts & Favicon Injection](#dynamic-google-fonts--favicon-injection)
-- [⚙️ How to Add New Configurable Settings](#️-how-to-add-new-configurable-settings)
 - [📁 Project Structure](#-project-structure)
 - [📜 Available Scripts](#-available-scripts)
-- [🔍 Pre-Rendering & SPA SEO Configuration](#-pre-rendering--spa-seo-configuration)
 - [🚀 Deployment](#-deployment)
 - [📚 Documentation Index](#-documentation-index)
 
@@ -70,8 +67,8 @@ The storefront is **100% admin-driven**: every visual token (colors, fonts, radi
 ### Clone & Installation
 
 ```bash
-git clone https://github.com/<your-username>/cervicalpro.git
-cd cervicalpro
+git clone <your-repo-url>
+cd netrava-main
 npm install
 ```
 
@@ -87,31 +84,23 @@ The application requires the following core variables:
 
 ```env
 # ─── Required Core Variables ───────────────────────────────────────
-# Your Supabase project URL (found in Project Settings > API)
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
-
-# Your Supabase anonymous public key (found in Project Settings > API)
 VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+VITE_APP_URL=https://inkfold.netrava.in
 
-# The canonical public URL of your application (used for SEO, OG tags, and redirects)
-VITE_APP_URL=http://localhost:5173
+# ─── Application & Environment ─────────────────────────────────────
+VITE_APP_NAME="NETRAVA InkFold"
+VITE_APP_ENV=production # development | staging | production | test
+VITE_DEBUG_LOGGING=false
 
-# ─── Optional Configuration ────────────────────────────────────────
-# Application branding meta
-VITE_APP_NAME="Cervical Pro"
-VITE_APP_ENV=development
+# ─── Payment Gateways (Client Publishable Keys) ────────────────────
+VITE_RAZORPAY_KEY_ID=rzp_live_xxxxxxxxxxxxxx
 
-# Service Role Key (Used ONLY by administrative scripts like scripts/seed-supabase.js)
-# NEVER expose this key in client-side code!
-SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+# ─── Service Role Key (Local Seed Script Only — NEVER expose client-side)
+# SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
 
-# Shopify Storefront API (Optional: for hybrid catalog syncing)
-VITE_SHOPIFY_SHOP_DOMAIN=cervicalpro.myshopify.com
-VITE_SHOPIFY_STOREFRONT_ACCESS_TOKEN=your-storefront-token
-VITE_SHOPIFY_PRODUCT_HANDLE=cervical-traction-pillow
-
-# Fallback Contact Information
-VITE_CONTACT_EMAIL=support@cervicalpro.com
+# ─── Brand Contact Fallbacks ───────────────────────────────────────
+VITE_CONTACT_EMAIL=support@netrava.in
 VITE_CONTACT_PHONE="+91 98765 43210"
 VITE_CONTACT_WHATSAPP=919876543210
 ```
@@ -160,6 +149,30 @@ npm run dev
 ```
 
 Visit [http://localhost:5173](http://localhost:5173) in your browser.
+
+---
+
+## 💳 Production Payments & RTO Protection
+
+### Razorpay Live Checkout Flow
+- **Order Session (`supabase/functions/create-payment-session`):** Creates a Razorpay order via the Orders API using the server-side `orders.total` amount (for persisted orders) and handles refunds (`action: "refund"`).
+- **Signature & Webhook Verification (`supabase/functions/handle-payment-webhook`):** Verifies client payment signatures (`event: "payment.verify"`) and Razorpay server webhooks (`payment.captured`, `order.paid`) using `RAZORPAY_WEBHOOK_SECRET`, updating order status idempotently before decrementing stock and sending confirmation emails.
+- **Client Provider (`src/integrations/payment/RazorpayProvider.ts`):** Enforces live verification when `VITE_APP_ENV=production` or `VITE_RAZORPAY_KEY_ID` starts with `rzp_live_`, disabling mock fallbacks.
+
+### Deploying Edge Functions & Secrets
+```bash
+npx supabase login
+npx supabase link --project-ref <your-project-ref>
+npx supabase secrets set RAZORPAY_KEY_ID=rzp_live_... RAZORPAY_KEY_SECRET=... RAZORPAY_WEBHOOK_SECRET=...
+npx supabase functions deploy create-payment-session
+npx supabase functions deploy handle-payment-webhook
+```
+In **Razorpay Live Dashboard → Webhooks**, point the webhook URL to:
+`https://<your-project-ref>.supabase.co/functions/v1/handle-payment-webhook` and subscribe to `payment.captured`, `order.paid`, and `payment.failed`.
+
+### RTO & Partial COD Deposit (> 35% Threshold)
+- Evaluated in `src/hooks/useCartRtoValidation.ts` using PIN code RTO history, customer RTO profile, and order signals.
+- Whenever the **PIN code RTO rate**, **customer RTO rate**, or **overall risk score exceeds 35%** (and COD is not blocked), checkout requires a **Partial COD Advance Deposit** via `src/components/checkout/PartialDepositFlow.tsx` (rendered as a viewport-locked bottom drawer on mobile and centered modal on desktop), verified server-side before confirming the COD order.
 
 ---
 
@@ -368,7 +381,8 @@ export function LoyaltyTab() {
 │   ├── main.tsx                # App entry point & React Query setup
 │   └── router.tsx              # React Router v7 routes definition
 ├── supabase/
-│   ├── migrations/             # SQL schema migrations (001-018)
+│   ├── functions/              # Edge Functions (create-payment-session, handle-payment-webhook, etc.)
+│   ├── migrations/             # SQL schema migrations
 │   └── seed.sql                # Master seed for settings, RLS, and CMS pages
 ├── .env.example                # Environment variables template
 ├── package.json                # Project dependencies and scripts
@@ -393,7 +407,7 @@ export function LoyaltyTab() {
 
 ## 🔍 Pre-Rendering & SPA SEO Configuration
 
-Because **Cervical Pro** is built as a Single Page Application (SPA), search engine crawlers (Googlebot, Bingbot) and social media crawlers (WhatsApp, Facebook, Twitter Cards) benefit from pre-rendered static HTML snapshots for immediate indexing and rich link previews.
+Because **NETRAVA InkFold** is built as a Single Page Application (SPA), search engine crawlers (Googlebot, Bingbot) and social media crawlers (WhatsApp, Facebook, Twitter Cards) benefit from pre-rendered static HTML snapshots for immediate indexing and rich link previews.
 
 ### Option A: Cloudflare Workers Pre-Rendering (Recommended)
 
