@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { ShieldCheck, X, Banknote, CreditCard, ArrowRight, Zap, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { getPaymentProvider } from "@/integrations";
@@ -37,7 +38,17 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [isPaidSuccess, setIsPaidSuccess] = useState(false);
 
-  if (!isOpen) return null;
+  // Lock background page scroll while drawer/modal is open
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
+  if (!isOpen || typeof document === "undefined") return null;
 
   const remainingBalance = Math.max(0, totalPayable - depositAmount);
 
@@ -115,14 +126,22 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="deposit-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-bg-dark-secondary)]/60 p-4 backdrop-blur-xs animate-fade-in"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isProcessing) {
+          onClose();
+        }
+      }}
+      className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-[var(--color-bg-dark-secondary)]/60 p-0 sm:p-4 backdrop-blur-xs animate-fade-in"
     >
-      <div className="relative w-full max-w-md rounded-[var(--radius-card)] bg-white p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
+      <div className="relative w-full sm:max-w-md rounded-t-3xl sm:rounded-[var(--radius-card)] bg-white px-5 pt-3 pb-7 sm:p-8 shadow-2xl border-t sm:border border-slate-100 space-y-5 sm:space-y-6 max-h-[90vh] overflow-y-auto">
+        {/* Mobile bottom-drawer handle */}
+        <div className="mx-auto h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" aria-hidden="true" />
+
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <div className="flex items-center gap-3">
@@ -236,7 +255,8 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

@@ -295,7 +295,12 @@ export function useCartRtoValidation({
         };
       }
 
-      if (dbPincodeData.rto_percentage > 30) {
+      if (Number(dbPincodeData.rto_percentage) > 35) {
+        score += 15;
+        requiresDeposit = true;
+        depositAmount = Math.max(depositAmount, config.partial_deposit.default_amount || 99);
+        signals.push(`High RTO PIN Code (${dbPincodeData.rto_percentage}% RTO > 35% — Partial Payment Required)`);
+      } else if (dbPincodeData.rto_percentage > 30) {
         score += 15;
         signals.push(`High RTO PIN Code (${dbPincodeData.rto_percentage}% RTO)`);
       } else if (dbPincodeData.rto_percentage >= 15) {
@@ -307,10 +312,16 @@ export function useCartRtoValidation({
     // CHECK 5: Customer Profile Risk Signals
     if (dbRiskProfile) {
       // Past RTO history (0 - 30 pts)
-      const historyScore = Math.min(30, Math.round((Number(dbRiskProfile.rto_percentage) / 100) * 30));
+      const customerRtoPct = Number(dbRiskProfile.rto_percentage) || 0;
+      const historyScore = Math.min(30, Math.round((customerRtoPct / 100) * 30));
       if (historyScore > 0) {
         score += historyScore;
-        signals.push(`Customer Past RTO Rate (${dbRiskProfile.rto_percentage}%)`);
+        signals.push(`Customer Past RTO Rate (${customerRtoPct}%)`);
+      }
+      if (customerRtoPct > 35) {
+        requiresDeposit = true;
+        depositAmount = Math.max(depositAmount, config.partial_deposit.default_amount || 99);
+        signals.push(`Customer RTO Rate > 35% (${customerRtoPct}% — Partial Payment Required)`);
       }
 
       // Phone age (0 - 10 pts)
@@ -376,10 +387,17 @@ export function useCartRtoValidation({
       riskTier = "blocked";
     }
 
+    // Require partial payment whenever overall RTO risk score > 35% (unless COD is blocked)
+    if (finalScore > 35 && riskTier !== "blocked") {
+      requiresDeposit = true;
+      depositAmount = Math.max(depositAmount, config.partial_deposit.default_amount || 99);
+    }
+
     // Block COD if Critical/Blocked score
     let allowed = true;
     if (riskTier === "blocked") {
       allowed = false;
+      requiresDeposit = false;
       blockReason = "Cash on Delivery is not available for this order due to elevated delivery risk. Please complete checkout with online payment.";
     }
 
