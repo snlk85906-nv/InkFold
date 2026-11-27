@@ -16,10 +16,14 @@ import {
   Search,
   X,
   Link as LinkIcon,
+  Download,
+  Share,
+  PlusSquare,
 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/Accordion";
 import { useAuth } from "@/hooks/useAuth";
+import { usePwa } from "@/context/PwaContext";
 import { useCategoryTree } from "@/hooks/useCategories";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useLabel } from "@/hooks/useLabel";
@@ -113,7 +117,11 @@ function renderNavIcon(iconOrId?: string, className: string = "h-4 w-4 shrink-0"
 export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const { isAuthenticated, user, avatarUrl, displayName, signOut, isAuthInitializing } = useAuth();
+  const { isInstalled, canInstall, isIos, promptInstall } = usePwa();
   const { categoriesTree } = useCategoryTree();
+
+  // Local state for iOS install instructions inside drawer
+  const [showIosInstallSteps, setShowIosInstallSteps] = useState(false);
 
   // Fetch navigation & store info from Supabase store_settings
   const { data: navConfig, isLoading: isNavLoading } =
@@ -187,6 +195,15 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
       navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
       onClose();
       setSearchQuery("");
+    }
+  };
+
+  const handleInstallApp = async () => {
+    const outcome = await promptInstall();
+    if (outcome === "accepted") {
+      onClose();
+    } else if (outcome === "ios-instructions") {
+      setShowIosInstallSteps((prev) => !prev);
     }
   };
 
@@ -475,8 +492,57 @@ export const MobileDrawerMenu: React.FC<MobileDrawerMenuProps> = ({ isOpen, onCl
           </div>
         </div>
 
-        {/* Bottom User & Social Section */}
+        {/* Bottom User, Install App & Social Section */}
         <div className="border-t border-slate-100 bg-slate-50/70 p-3.5 sm:p-4 space-y-3 shrink-0">
+          {/* Install PWA App CTA (visible when installable & not already installed) */}
+          {!isInstalled && canInstall && (
+            <div className="rounded-xl border border-[var(--color-primary)]/20 bg-white p-2.5 shadow-2xs space-y-2">
+              <button
+                type="button"
+                onClick={handleInstallApp}
+                className="flex w-full items-center justify-between gap-2.5 rounded-lg text-left transition hover:opacity-90 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <img
+                    src="/icons/icon-192.svg"
+                    alt=""
+                    width={32}
+                    height={32}
+                    className="h-8 w-8 shrink-0 rounded-lg border border-slate-100"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900 truncate">
+                      Install {storeInfo?.store_name || "Inkfold"} App
+                    </p>
+                    <p className="text-[10px] text-slate-500 truncate">
+                      Quick access &amp; offline browsing
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[var(--color-primary)] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-2xs">
+                  <Download className="h-3 w-3" aria-hidden="true" />
+                  {isIos ? (showIosInstallSteps ? "Hide" : "Install") : "Install"}
+                </span>
+              </button>
+
+              {showIosInstallSteps && isIos && (
+                <ol className="rounded-lg bg-[var(--color-paper,#FAF9F5)] border border-[var(--color-border,#E8E6DD)] p-2.5 text-[11px] text-slate-600 space-y-1.5">
+                  <li className="flex items-center gap-1.5">
+                    <span>1. Tap</span>
+                    <Share className="inline h-3.5 w-3.5 text-[var(--color-primary)]" aria-hidden="true" />
+                    <span className="font-semibold text-slate-800">Share</span>
+                    <span>in Safari’s toolbar.</span>
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <span>2. Select</span>
+                    <PlusSquare className="inline h-3.5 w-3.5 text-[var(--color-primary)]" aria-hidden="true" />
+                    <span className="font-semibold text-slate-800">Add to Home Screen</span>.
+                  </li>
+                </ol>
+              )}
+            </div>
+          )}
+
           {/* User Account State (toggled via mobile_drawer.show_account) */}
           {showAccount && (
             <div>
