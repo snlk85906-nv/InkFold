@@ -11,10 +11,12 @@ import {
   Clock,
   Lock,
   Award,
+  Download,
 } from "lucide-react";
 import { useCategories } from "@/hooks/useCategories";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useLabel } from "@/hooks/useLabel";
+import { usePwa } from "@/context/PwaContext";
 import type { NavigationConfig, StoreInfo } from "@/types/storeSettings";
 import {
   DEFAULT_SOCIAL_LINKS,
@@ -96,6 +98,7 @@ export const Footer: React.FC = () => {
   const { data: categories = [] } = useCategories();
   const { data: navConfig } = useStoreSettings<NavigationConfig>("navigation_config");
   const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
+  const { isInstalled, canInstall, promptInstall } = usePwa();
 
   // Call hooks unconditionally at top level
   const defaultNewsletterTitle = useLabel("footer_newsletter_title");
@@ -301,6 +304,45 @@ export const Footer: React.FC = () => {
     </div>
   );
 
+  // Desktop-only PWA install card (mobile has its own card in MobileDrawerMenu)
+  const renderDesktopInstallCard = () => {
+    if (isInstalled || !canInstall) return null;
+
+    return (
+      <div className="hidden lg:block pt-2">
+        <div className="rounded-xl border border-white/10 bg-white/5 p-3 backdrop-blur-xs">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <img
+                src="/icons/icon-192.svg"
+                alt=""
+                width={34}
+                height={34}
+                className="h-8.5 w-8.5 shrink-0 rounded-lg border border-white/15"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[var(--color-text-inverse)] truncate">
+                  Install {storeName} App
+                </p>
+                <p className="text-[11px] text-[var(--color-text-muted)] truncate">
+                  Quick launch &amp; offline browsing
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void promptInstall()}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-button,10px)] bg-[var(--color-primary)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--color-primary-hover)] transition cursor-pointer shadow-xs"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Install
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   // Helper to render individual payment icon
   const renderPaymentIcon = (method: string) => {
     const m = (method || "").toLowerCase().trim();
@@ -440,6 +482,7 @@ export const Footer: React.FC = () => {
                 Your destination for thoughtfully designed stationery, notebooks, pens, and desk essentials. Stock your desk. Feed your ideas.
               </p>
               {renderSocialChannels()}
+              {renderDesktopInstallCard()}
             </div>
 
             {/* Dynamic Link Groups */}
@@ -479,6 +522,7 @@ export const Footer: React.FC = () => {
               </p>
 
               {renderSocialChannels()}
+              {renderDesktopInstallCard()}
             </div>
 
             {/* DYNAMIC COLUMNS (Columns 2, 3, 4...) */}
