@@ -151,3 +151,142 @@ export function sanitizeHtml(dirtyHtml?: string | null): string {
     return "";
   }
 }
+
+const PRINT_ALLOWED_TAGS = new Set([
+  ...ALLOWED_TAGS,
+  "header",
+  "footer",
+  "aside",
+  "nav",
+  "colgroup",
+  "col",
+  "svg",
+  "g",
+  "rect",
+  "path",
+  "line",
+  "circle",
+  "polygon",
+  "polyline",
+  "text",
+  "tspan",
+]);
+
+const PRINT_ALLOWED_ATTRS = new Set([
+  ...ALLOWED_ATTRS,
+  "xmlns",
+  "viewbox",
+  "preserveaspectratio",
+  "x",
+  "y",
+  "x1",
+  "y1",
+  "x2",
+  "y2",
+  "rx",
+  "ry",
+  "cx",
+  "cy",
+  "r",
+  "d",
+  "points",
+  "fill",
+  "stroke",
+  "stroke-width",
+  "text-anchor",
+  "font-size",
+  "font-family",
+  "font-weight",
+  "letter-spacing",
+  "transform",
+  "align",
+  "valign",
+  "cellpadding",
+  "cellspacing",
+  "border",
+]);
+
+const PRINT_DANGEROUS_PROTOCOLS = /^(javascript|vbscript):/i;
+
+/**
+ * Sanitizes custom print template HTML while preserving SVG barcodes and safe data:image/* logos.
+ */
+export function sanitizePrintTemplateHtml(dirtyHtml?: string | null): string {
+  if (!dirtyHtml || typeof dirtyHtml !== "string") return "";
+  if (typeof window === "undefined" || !window.DOMParser) return dirtyHtml;
+
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(dirtyHtml, "text/html");
+
+    function cleanNode(node: Node) {
+      const children = Array.from(node.childNodes);
+      for (const child of children) {
+        if (child.nodeType === Node.ELEMENT_NODE) {
+          const el = child as HTMLElement;
+          const tagName = el.tagName.toLowerCase();
+
+          if (!PRINT_ALLOWED_TAGS.has(tagName)) {
+            el.remove();
+            continue;
+          }
+
+          const attrNames = el.getAttributeNames();
+          for (const attr of attrNames) {
+            const lowerAttr = attr.toLowerCase();
+            const attrVal = el.getAttribute(attr) || "";
+
+            if (lowerAttr.startsWith("on")) {
+              el.removeAttribute(attr);
+              continue;
+            }
+
+            if (!PRINT_ALLOWED_ATTRS.has(lowerAttr)) {
+              el.removeAttribute(attr);
+              continue;
+            }
+
+            if (
+              (lowerAttr === "href" || lowerAttr === "src") &&
+              PRINT_DANGEROUS_PROTOCOLS.test(attrVal.trim())
+            ) {
+              el.removeAttribute(attr);
+              continue;
+            }
+
+            if (
+              lowerAttr === "src" &&
+              attrVal.trim().toLowerCase().startsWith("data:") &&
+              !/^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);/i.test(attrVal.trim())
+            ) {
+              el.removeAttribute(attr);
+              continue;
+            }
+          }
+
+          cleanNode(el);
+        } else if (child.nodeType === Node.COMMENT_NODE) {
+          child.remove();
+        }
+      }
+    }
+
+    cleanNode(doc.body);
+    return doc.body.innerHTML;
+  } catch (err) {
+    console.warn("[sanitizePrintTemplateHtml] Parsing fallback:", err);
+    return "";
+  }
+}
+
+/**
+ * Sanitizes custom CSS for print templates by stripping script/style breakout vectors.
+ */
+export function sanitizePrintTemplateCss(dirtyCss?: string | null): string {
+  if (!dirtyCss || typeof dirtyCss !== "string") return "";
+  return dirtyCss
+    .replace(/<\/style/gi, "")
+    .replace(/expression\s*\(/gi, "")
+    .replace(/javascript\s*:/gi, "")
+    .replace(/behavior\s*:/gi, "");
+}

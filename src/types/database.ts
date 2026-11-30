@@ -893,6 +893,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      print_templates: {
+        Row: {
+          id: string;
+          name: string;
+          description: string;
+          type: "invoice" | "shipping_label";
+          html_content: string;
+          css_content: string;
+          default_page_size: string;
+          is_default: boolean;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          description?: string;
+          type: "invoice" | "shipping_label";
+          html_content: string;
+          css_content?: string;
+          default_page_size?: string;
+          is_default?: boolean;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          description?: string;
+          type?: "invoice" | "shipping_label";
+          html_content?: string;
+          css_content?: string;
+          default_page_size?: string;
+          is_default?: boolean;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       pages: {
         Row: TableRow<Page>;
         Insert: {

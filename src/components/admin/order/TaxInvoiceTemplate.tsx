@@ -21,6 +21,7 @@ interface TaxInvoiceTemplateProps {
   };
   storeInfo?: StoreInfo | null;
   taxConfig?: TaxConfig | null;
+  gstin?: string | null;
   id?: string;
   pageSize?: InvoicePageSize;
 }
@@ -35,9 +36,11 @@ export const TaxInvoiceTemplate: React.FC<TaxInvoiceTemplateProps> = ({
   order,
   storeInfo,
   taxConfig,
+  gstin,
   id = "tax-invoice-printable",
   pageSize = "A4",
 }) => {
+  const storeGstin = gstin || "27AABCN1234F1Z5";
   const storeName = storeInfo?.store_name || "NETRAVA";
   const legalName = storeInfo?.legal_name || "NETRAVA Tech Pvt. Ltd.";
   const storeAddress = storeInfo?.address || {
@@ -91,7 +94,7 @@ export const TaxInvoiceTemplate: React.FC<TaxInvoiceTemplateProps> = ({
           <p className="text-[8px] font-sans text-neutral-600">
             {storeAddress.line1}, {storeAddress.city} - {storeAddress.pincode}
           </p>
-          <p className="text-[8px]">GSTIN: 27AABCN1234F1Z5 | Tel: {storePhone}</p>
+          <p className="text-[8px]">GSTIN: {storeGstin} | Tel: {storePhone}</p>
           <p className="mt-1 font-sans font-black text-[10px] uppercase tracking-wider border border-black inline-block px-2 py-0.5">
             TAX INVOICE
           </p>
@@ -216,7 +219,7 @@ export const TaxInvoiceTemplate: React.FC<TaxInvoiceTemplateProps> = ({
               <div>
                 <span className="text-sm font-black uppercase tracking-tight">{storeName}</span>
                 <p className="text-[8px] text-neutral-600">{legalName}</p>
-                <p className="text-[7.5px] text-neutral-600">GSTIN: 27AABCN1234F1Z5</p>
+                <p className="text-[7.5px] text-neutral-600">GSTIN: {storeGstin}</p>
               </div>
               <div className="text-right">
                 <span className="text-xs font-black uppercase">TAX INVOICE</span>
@@ -363,7 +366,7 @@ export const TaxInvoiceTemplate: React.FC<TaxInvoiceTemplateProps> = ({
             {storeAddress.city}, {storeAddress.state} - <strong>{storeAddress.pincode}</strong>
           </p>
           <p className="text-neutral-700">
-            <strong>GSTIN:</strong> 27AABCN1234F1Z5 &nbsp;|&nbsp; <strong>State Code:</strong> {supplierStateCode} ({supplierState})
+            <strong>GSTIN:</strong> {storeGstin} &nbsp;|&nbsp; <strong>State Code:</strong> {supplierStateCode} ({supplierState})
           </p>
           <p className="text-neutral-700">
             <strong>PAN:</strong> AABCN1234F &nbsp;|&nbsp; <strong>CIN:</strong> U74999MH2022PTC384912

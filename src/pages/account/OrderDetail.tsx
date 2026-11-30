@@ -711,6 +711,7 @@ export default function OrderDetail() {
         isOpen={isInvoiceModalOpen}
         onClose={() => setIsInvoiceModalOpen(false)}
         initialTab="invoice"
+        allowTemplateSelection={false}
       />
     </AccountLayout>
   );

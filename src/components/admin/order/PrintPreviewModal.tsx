@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import {
   X,
@@ -11,29 +11,44 @@ import {
   CheckCircle2,
   HelpCircle,
   RotateCcw,
+  LayoutTemplate,
 } from "lucide-react";
 import type { Order } from "@/types/database";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useGstSettings } from "@/hooks/useGstSettings";
+import { usePrintTemplates } from "@/hooks/usePrintTemplates";
 import type { StoreInfo, TaxConfig } from "@/types/storeSettings";
+import type { PrintTemplate } from "@/types/printTemplate";
 import { TaxInvoiceTemplate } from "./TaxInvoiceTemplate";
 import { ShippingLabelTemplate } from "./ShippingLabelTemplate";
 import {
   printHtmlElement,
   openStandalonePrintWindow,
+  printCustomHtmlDocument,
+  openCustomStandalonePrintWindow,
+  buildCustomTemplateDocument,
   PRINT_PAGE_SIZES,
   LABEL_SIZE_OPTIONS,
   INVOICE_SIZE_OPTIONS,
   type LabelPageSize,
   type InvoicePageSize,
 } from "@/utils/printDocument";
+import {
+  buildPrintTemplateContext,
+  renderPrintTemplate,
+} from "@/utils/templateEngine";
 
 export type PrintTemplateType = "invoice" | "label";
+
+const STORAGE_INVOICE_SIZE_KEY = "netrava_print_invoice_size";
+const STORAGE_LABEL_SIZE_KEY = "netrava_print_label_size";
 
 interface PrintPreviewModalProps {
   order: Order;
   isOpen: boolean;
   onClose: () => void;
   initialTab?: PrintTemplateType;
+  allowTemplateSelection?: boolean;
 }
 
 export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
@@ -41,14 +56,70 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   isOpen,
   onClose,
   initialTab = "invoice",
+  allowTemplateSelection = true,
 }) => {
   const [activeTab, setActiveTab] = useState<PrintTemplateType>(initialTab);
-  const [invoiceSize, setInvoiceSize] = useState<InvoicePageSize>("A4");
-  const [labelSize, setLabelSize] = useState<LabelPageSize>("4x6");
+  const [invoiceSize, setInvoiceSize] = useState<InvoicePageSize>(() => {
+    const saved = typeof window !== "undefined" ? localStorage.getItem(STORAGE_INVOICE_SIZE_KEY) : null;
+    return saved && INVOICE_SIZE_OPTIONS.includes(saved as InvoicePageSize)
+      ? (saved as InvoicePageSize)
+      : "A4";
+  });
+  const [labelSize, setLabelSize] = useState<LabelPageSize>(() => {
+    const saved = typeof window !== "undefined" ? localStorage.getItem(STORAGE_LABEL_SIZE_KEY) : null;
+    return saved && LABEL_SIZE_OPTIONS.includes(saved as LabelPageSize)
+      ? (saved as LabelPageSize)
+      : "4x6";
+  });
   const [zoomLevel, setZoomLevel] = useState<number>(100);
+
+  const [selectedInvoiceTemplateId, setSelectedInvoiceTemplateId] = useState<string>("system");
+  const [selectedLabelTemplateId, setSelectedLabelTemplateId] = useState<string>("system");
+  const [hasInitializedInvoiceTpl, setHasInitializedInvoiceTpl] = useState(false);
+  const [hasInitializedLabelTpl, setHasInitializedLabelTpl] = useState(false);
 
   const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
   const { data: taxConfig } = useStoreSettings<TaxConfig>("tax_config");
+  const { data: gstSettings } = useGstSettings();
+
+  const { data: invoiceTemplates = [] } = usePrintTemplates("invoice", true);
+  const { data: labelTemplates = [] } = usePrintTemplates("shipping_label", true);
+
+  // Auto-select default custom template (if configured) on first load
+  useEffect(() => {
+    if (!hasInitializedInvoiceTpl && invoiceTemplates.length > 0) {
+      const def = invoiceTemplates.find((t) => t.is_default);
+      if (def) {
+        setSelectedInvoiceTemplateId(def.id);
+        if (INVOICE_SIZE_OPTIONS.includes(def.default_page_size as InvoicePageSize)) {
+          setInvoiceSize(def.default_page_size as InvoicePageSize);
+        }
+      }
+      setHasInitializedInvoiceTpl(true);
+    }
+  }, [invoiceTemplates, hasInitializedInvoiceTpl]);
+
+  useEffect(() => {
+    if (!hasInitializedLabelTpl && labelTemplates.length > 0) {
+      const def = labelTemplates.find((t) => t.is_default);
+      if (def) {
+        setSelectedLabelTemplateId(def.id);
+        if (LABEL_SIZE_OPTIONS.includes(def.default_page_size as LabelPageSize)) {
+          setLabelSize(def.default_page_size as LabelPageSize);
+        }
+      }
+      setHasInitializedLabelTpl(true);
+    }
+  }, [labelTemplates, hasInitializedLabelTpl]);
+
+  const activeTemplates: PrintTemplate[] =
+    activeTab === "invoice" ? invoiceTemplates : labelTemplates;
+  const activeTemplateId =
+    activeTab === "invoice" ? selectedInvoiceTemplateId : selectedLabelTemplateId;
+  const selectedCustomTemplate: PrintTemplate | undefined =
+    activeTemplateId === "system"
+      ? undefined
+      : activeTemplates.find((t) => t.id === activeTemplateId);
 
   const activeSize = activeTab === "invoice" ? invoiceSize : labelSize;
   const activeSizeSpec = PRINT_PAGE_SIZES[activeSize];
@@ -74,18 +145,68 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
+  const renderedCustom = useMemo(() => {
+    if (!selectedCustomTemplate) return null;
+    const context = buildPrintTemplateContext(order, storeInfo, taxConfig, gstSettings);
+    const { html, css } = renderPrintTemplate(
+      selectedCustomTemplate.html_content,
+      selectedCustomTemplate.css_content,
+      context
+    );
+    const title =
+      activeTab === "invoice"
+        ? `Tax_Invoice_${order.order_number}`
+        : `Shipping_Label_${order.tracking_number || order.order_number}`;
+    const srcDoc = buildCustomTemplateDocument(
+      html,
+      css,
+      title,
+      { pageSize: activeSize },
+      false
+    );
+    return { html, css, title, srcDoc };
+  }, [selectedCustomTemplate, order, storeInfo, taxConfig, gstSettings, activeTab, activeSize]);
+
   if (!isOpen) return null;
 
   const handleSelectSize = (size: InvoicePageSize | LabelPageSize) => {
     if (activeTab === "invoice") {
       setInvoiceSize(size as InvoicePageSize);
+      localStorage.setItem(STORAGE_INVOICE_SIZE_KEY, size);
     } else {
       setLabelSize(size as LabelPageSize);
+      localStorage.setItem(STORAGE_LABEL_SIZE_KEY, size);
     }
     setZoomLevel(PRINT_PAGE_SIZES[size].defaultZoom);
   };
 
+  const handleSelectTemplate = (templateId: string) => {
+    if (activeTab === "invoice") {
+      setSelectedInvoiceTemplateId(templateId);
+      const tpl = invoiceTemplates.find((t) => t.id === templateId);
+      if (tpl && INVOICE_SIZE_OPTIONS.includes(tpl.default_page_size as InvoicePageSize)) {
+        handleSelectSize(tpl.default_page_size as InvoicePageSize);
+      }
+    } else {
+      setSelectedLabelTemplateId(templateId);
+      const tpl = labelTemplates.find((t) => t.id === templateId);
+      if (tpl && LABEL_SIZE_OPTIONS.includes(tpl.default_page_size as LabelPageSize)) {
+        handleSelectSize(tpl.default_page_size as LabelPageSize);
+      }
+    }
+  };
+
   const handlePrint = () => {
+    if (renderedCustom) {
+      printCustomHtmlDocument(
+        renderedCustom.html,
+        renderedCustom.css,
+        renderedCustom.title,
+        { pageSize: activeSize }
+      );
+      return;
+    }
+
     if (activeTab === "invoice") {
       printHtmlElement(
         "tax-invoice-printable",
@@ -102,6 +223,16 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   };
 
   const handleOpenPopout = () => {
+    if (renderedCustom) {
+      openCustomStandalonePrintWindow(
+        renderedCustom.html,
+        renderedCustom.css,
+        renderedCustom.title,
+        { pageSize: activeSize }
+      );
+      return;
+    }
+
     if (activeTab === "invoice") {
       openStandalonePrintWindow(
         "tax-invoice-printable",
@@ -241,6 +372,39 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
         <div className="flex-1 flex overflow-hidden">
           {/* Left Control Rail (Light Theme) */}
           <div className="hidden md:flex flex-col w-72 shrink-0 border-r border-slate-200/90 bg-slate-50/70 p-4 space-y-4 overflow-y-auto">
+            {/* Template Selection Card */}
+            {allowTemplateSelection && (
+              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+                    <LayoutTemplate className="h-3 w-3 text-emerald-600" />
+                    Print Template
+                  </span>
+                  <span className="text-[10px] font-semibold text-slate-400">
+                    {activeTemplates.length + 1} available
+                  </span>
+                </div>
+
+                <select
+                  value={activeTemplateId}
+                  onChange={(e) => handleSelectTemplate(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-none cursor-pointer"
+                >
+                  <option value="system">Built-in System Default</option>
+                  {activeTemplates.map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>
+                      {tpl.name} {tpl.is_default ? "★" : ""}
+                    </option>
+                  ))}
+                </select>
+                {selectedCustomTemplate?.description && (
+                  <p className="text-[10px] text-slate-500 leading-snug">
+                    {selectedCustomTemplate.description}
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Format Selection Card */}
             <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs space-y-2.5">
               <div className="flex items-center justify-between">
@@ -352,20 +516,40 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
 
           {/* Right Document Preview Workspace (Light Slate Canvas) */}
           <div className="flex-1 bg-slate-100/90 overflow-auto p-4 sm:p-8 flex flex-col items-center">
-            {/* Mobile Size Selector */}
-            <div className="md:hidden w-full max-w-md mb-3 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-2xs">
-              <span className="font-bold text-slate-600 shrink-0">Paper Size:</span>
-              <select
-                value={activeSize}
-                onChange={(e) => handleSelectSize(e.target.value as InvoicePageSize | LabelPageSize)}
-                className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-900"
-              >
-                {(activeTab === "label" ? LABEL_SIZE_OPTIONS : INVOICE_SIZE_OPTIONS).map((sizeKey) => (
-                  <option key={sizeKey} value={sizeKey}>
-                    {PRINT_PAGE_SIZES[sizeKey].label} ({PRINT_PAGE_SIZES[sizeKey].dimensionsText})
-                  </option>
-                ))}
-              </select>
+            {/* Mobile Template & Size Selector */}
+            <div className="md:hidden w-full max-w-md mb-3 space-y-2">
+              {allowTemplateSelection && activeTemplates.length > 0 && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-2xs">
+                  <span className="font-bold text-slate-600 shrink-0">Template:</span>
+                  <select
+                    value={activeTemplateId}
+                    onChange={(e) => handleSelectTemplate(e.target.value)}
+                    className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-900"
+                  >
+                    <option value="system">Built-in System Default</option>
+                    {activeTemplates.map((tpl) => (
+                      <option key={tpl.id} value={tpl.id}>
+                        {tpl.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-2xs">
+                <span className="font-bold text-slate-600 shrink-0">Paper Size:</span>
+                <select
+                  value={activeSize}
+                  onChange={(e) => handleSelectSize(e.target.value as InvoicePageSize | LabelPageSize)}
+                  className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-900"
+                >
+                  {(activeTab === "label" ? LABEL_SIZE_OPTIONS : INVOICE_SIZE_OPTIONS).map((sizeKey) => (
+                    <option key={sizeKey} value={sizeKey}>
+                      {PRINT_PAGE_SIZES[sizeKey].label} ({PRINT_PAGE_SIZES[sizeKey].dimensionsText})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div
@@ -377,11 +561,25 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
             >
               {/* Paper Sheet Shadow */}
               <div className="shadow-[0_12px_36px_rgba(0,0,0,0.12)] border border-slate-300/80 rounded-sm overflow-hidden bg-white text-black">
-                {activeTab === "invoice" ? (
+                {renderedCustom ? (
+                  <iframe
+                    title={renderedCustom.title}
+                    sandbox="allow-same-origin"
+                    srcDoc={renderedCustom.srcDoc}
+                    style={{
+                      width: activeSizeSpec.previewWidth,
+                      height: activeSizeSpec.previewHeight || "280mm",
+                      border: 0,
+                      display: "block",
+                      background: "#ffffff",
+                    }}
+                  />
+                ) : activeTab === "invoice" ? (
                   <TaxInvoiceTemplate
                     order={order}
                     storeInfo={storeInfo}
                     taxConfig={taxConfig}
+                    gstin={gstSettings?.gstin}
                     pageSize={invoiceSize}
                   />
                 ) : (
@@ -401,9 +599,10 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
             <span className="font-medium text-slate-600">
-              {activeTab === "invoice"
-                ? `Tax invoice formatted for ${activeSizeSpec.label} (${activeSizeSpec.dimensionsText}).`
-                : `Shipping label formatted for ${activeSizeSpec.label} (${activeSizeSpec.dimensionsText}).`}
+              {selectedCustomTemplate
+                ? `${selectedCustomTemplate.name} · `
+                : "System Default · "}
+              {activeSizeSpec.label} ({activeSizeSpec.dimensionsText})
             </span>
           </div>
 

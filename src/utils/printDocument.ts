@@ -277,3 +277,120 @@ export function openStandalonePrintWindow(
   win.document.close();
   win.focus();
 }
+
+/**
+ * Builds an isolated HTML document string for custom uploaded HTML/CSS templates.
+ */
+export function buildCustomTemplateDocument(
+  renderedHtml: string,
+  customCss: string,
+  documentTitle: string = "Document",
+  options: PrintOptions = {},
+  standalonePreview: boolean = false
+): string {
+  const pageRule = resolvePageRule(options.pageSize);
+  const safeTitle = documentTitle.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  const bodyWrapper = standalonePreview
+    ? `<div class="standalone-print-frame" style="background:#fff; box-shadow:0 10px 25px rgba(0,0,0,0.15); border-radius:4px;">${renderedHtml}</div>`
+    : renderedHtml;
+
+  const baseBodyCss = standalonePreview
+    ? `body { margin: 0; padding: 20px; background: #f1f5f9; display: flex; justify-content: center; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }`
+    : `html, body { margin: 0 !important; padding: 0 !important; background: #ffffff !important; color: #000000 !important; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }`;
+
+  return `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${safeTitle}</title>
+    <style>
+      ${pageRule}
+      * { box-sizing: border-box; }
+      ${baseBodyCss}
+      @media print {
+        html, body {
+          width: 100%;
+          height: auto;
+          padding: 0 !important;
+          margin: 0 !important;
+          background: #ffffff !important;
+        }
+        .standalone-print-frame {
+          box-shadow: none !important;
+          border-radius: 0 !important;
+          background: #ffffff !important;
+        }
+        .no-print { display: none !important; }
+      }
+      ${customCss}
+    </style>
+  </head>
+  <body>
+    ${bodyWrapper}
+  </body>
+</html>`;
+}
+
+/**
+ * Prints a custom HTML/CSS template inside an isolated iframe without inheriting app Tailwind styles.
+ */
+export function printCustomHtmlDocument(
+  renderedHtml: string,
+  customCss: string,
+  documentTitle: string = "Document",
+  options: PrintOptions = {}
+) {
+  const iframe = document.createElement("iframe");
+  iframe.style.position = "fixed";
+  iframe.style.right = "0";
+  iframe.style.bottom = "0";
+  iframe.style.width = "0";
+  iframe.style.height = "0";
+  iframe.style.border = "0";
+  iframe.title = documentTitle;
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentWindow?.document;
+  if (!doc) {
+    document.body.removeChild(iframe);
+    return;
+  }
+
+  doc.open();
+  doc.write(
+    buildCustomTemplateDocument(renderedHtml, customCss, documentTitle, options, false)
+  );
+  doc.close();
+
+  iframe.contentWindow?.focus();
+  setTimeout(() => {
+    iframe.contentWindow?.print();
+    setTimeout(() => {
+      if (iframe.parentNode) {
+        iframe.parentNode.removeChild(iframe);
+      }
+    }, 1500);
+  }, 350);
+}
+
+/**
+ * Opens a custom HTML/CSS template in a standalone browser window.
+ */
+export function openCustomStandalonePrintWindow(
+  renderedHtml: string,
+  customCss: string,
+  documentTitle: string = "Print Document",
+  options: PrintOptions = {}
+) {
+  const win = window.open("", "_blank", "width=850,height=950,menubar=0,toolbar=0,status=0");
+  if (!win) return;
+
+  win.document.open();
+  win.document.write(
+    buildCustomTemplateDocument(renderedHtml, customCss, documentTitle, options, true)
+  );
+  win.document.close();
+  win.focus();
+}

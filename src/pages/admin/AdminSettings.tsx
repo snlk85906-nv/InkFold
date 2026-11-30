@@ -12,6 +12,7 @@ import {
   CreditCard,
   Languages,
   Mail,
+  Printer,
   Loader2,
 } from "lucide-react";
 import { StoreInfoTab } from "./settings/StoreInfoTab";
@@ -25,6 +26,7 @@ import { ShippingTaxTab } from "./settings/ShippingTaxTab";
 import { CheckoutPaymentTab } from "./settings/CheckoutPaymentTab";
 import { LocalizationTab } from "./settings/LocalizationTab";
 import { EmailTemplatesTab } from "./settings/EmailTemplatesTab";
+import { PrintTemplatesTab } from "./settings/PrintTemplatesTab";
 import { cn } from "@/lib/utils";
 
 export type SettingsTab =
@@ -41,6 +43,7 @@ export type SettingsTab =
   | "checkout"
   | "localization"
   | "email_templates"
+  | "print_templates"
   | "reels_config";
 
 export default function AdminSettings() {
@@ -58,6 +61,7 @@ export default function AdminSettings() {
     { id: "checkout", label: "Payments, Security & Checkout", icon: CreditCard },
     { id: "localization", label: "Labels & Localization", icon: Languages },
     { id: "email_templates", label: "Email Templates", icon: Mail },
+    { id: "print_templates", label: "Print Templates", icon: Printer },
   ];
 
   return (
@@ -163,6 +167,9 @@ export default function AdminSettings() {
 
           {/* TAB 11: EMAIL TEMPLATES */}
           {activeTab === "email_templates" && <EmailTemplatesTab />}
+
+          {/* TAB 12: PRINT TEMPLATES */}
+          {activeTab === "print_templates" && <PrintTemplatesTab />}
         </div>
       </div>
     </div>

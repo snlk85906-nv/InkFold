@@ -91,4 +91,10 @@ export const queryKeys = {
     user: (userId: string) => [...queryKeys.profile.all, userId] as const,
     addresses: (userId: string) => [...queryKeys.profile.all, "addresses", userId] as const,
   },
+
+  printTemplates: {
+    all: ["printTemplates"] as const,
+    list: (type?: string, activeOnly?: boolean) =>
+      [...queryKeys.printTemplates.all, "list", { type, activeOnly }] as const,
+  },
 } as const;

@@ -71,6 +71,8 @@ const AdminCoupons = lazy(() => import("@/pages/admin/AdminCoupons"));
 const AdminPages = lazy(() => import("@/pages/admin/AdminPages"));
 const AdminPageForm = lazy(() => import("@/pages/admin/AdminPageForm"));
 const AdminMedia = lazy(() => import("@/pages/admin/AdminMedia"));
+const AdminPrintTemplates = lazy(() => import("@/pages/admin/AdminPrintTemplates"));
+const AdminPrintTemplateEditor = lazy(() => import("@/pages/admin/AdminPrintTemplateEditor"));
 const AdminSettings = lazy(() => import("@/pages/admin/AdminSettings"));
 
 // ─── Admin RTO Control Pages ─────────────────────────────────
@@ -214,6 +216,9 @@ export const router = createBrowserRouter([
           { path: "pages/:id", element: withSuspense(AdminPageForm) },
           { path: "pages/:id/edit", element: withSuspense(AdminPageForm) },
           { path: "media", element: withSuspense(AdminMedia) },
+          { path: "print-templates", element: withSuspense(AdminPrintTemplates) },
+          { path: "print-templates/new", element: withSuspense(AdminPrintTemplateEditor) },
+          { path: "print-templates/:id/edit", element: withSuspense(AdminPrintTemplateEditor) },
           { path: "settings", element: withSuspense(AdminSettings) },
 
           // RTO Control System Routes (Prompt 27.5 / PRD Section 18.7)

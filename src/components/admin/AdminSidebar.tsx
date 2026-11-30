@@ -23,6 +23,7 @@ import {
   Sliders,
   Images,
   FileSpreadsheet,
+  Printer,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRtoDashboard } from "@/hooks/useAdminRto";
@@ -50,6 +51,7 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
   { label: "Coupons", href: "/admin/coupons", icon: Tag },
   { label: "Pages", href: "/admin/pages", icon: FileText },
   { label: "Media Files", href: "/admin/media", icon: Images },
+  { label: "Print Templates", href: "/admin/print-templates", icon: Printer },
   { label: "Settings", href: "/admin/settings", icon: Settings },
 ];
 
