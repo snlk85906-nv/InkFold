@@ -77,7 +77,7 @@ const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "Pens & Writing",
     slug: "pens-writing",
     description: "Gel pens, fountain pens, markers & archival ink refills",
-    image_url: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=800&q=80",
+    image_url: "/images/categories/pens-writing.jpg",
     parent_id: null,
     sort_order: 1,
     is_active: true,
@@ -92,7 +92,7 @@ const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "Notebooks & Journals",
     slug: "notebooks-journals",
     description: "160 GSM dotted bullet journals, planners & hardcover diaries",
-    image_url: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&q=80",
+    image_url: "/images/categories/notebooks-journals.jpg",
     parent_id: null,
     sort_order: 2,
     is_active: true,
@@ -107,7 +107,7 @@ const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "Art & Craft",
     slug: "art-craft",
     description: "Watercolor sketchbooks, brush pens & creative craft paper",
-    image_url: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=800&q=80",
+    image_url: "/images/categories/art-craft.jpg",
     parent_id: null,
     sort_order: 3,
     is_active: true,
@@ -122,7 +122,7 @@ const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "Paper & Pads",
     slug: "paper-pads",
     description: "Sticky notes, desk notepads, index cards & memo pads",
-    image_url: "https://images.unsplash.com/photo-1586075010923-2dd4570fb338?w=800&q=80",
+    image_url: "/images/categories/paper-pads.jpg",
     parent_id: null,
     sort_order: 4,
     is_active: true,
@@ -137,7 +137,7 @@ const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "Office Essentials",
     slug: "office-essentials",
     description: "Staplers, desk folders, binders, paper clips & correction tape",
-    image_url: "https://images.unsplash.com/photo-1586075010923-2dd4570fb338?w=800&q=80",
+    image_url: "/images/categories/office-essentials.jpg",
     parent_id: null,
     sort_order: 5,
     is_active: true,
@@ -152,7 +152,7 @@ const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "School Supplies",
     slug: "school-supplies",
     description: "Geometry boxes, aesthetic pencil cases, rulers & colored pencils",
-    image_url: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=800&q=80",
+    image_url: "/images/categories/school-supplies.jpg",
     parent_id: null,
     sort_order: 6,
     is_active: true,
@@ -167,7 +167,7 @@ const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "Desk Organization",
     slug: "desk-organization",
     description: "Wooden pen stands, document trays, desk mats & cable tidies",
-    image_url: "https://images.unsplash.com/photo-1507842229451-7f01be44c067?w=800&q=80",
+    image_url: "/images/categories/desk-organization.jpg",
     parent_id: null,
     sort_order: 7,
     is_active: true,
@@ -182,7 +182,7 @@ const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "Gift Sets",
     slug: "gift-sets",
     description: "Curated study kits, calligraphy sets & executive pen hampers",
-    image_url: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&q=80",
+    image_url: "/images/categories/gift-sets.jpg",
     parent_id: null,
     sort_order: 8,
     is_active: true,
@@ -335,15 +335,15 @@ const INSTAGRAM_REELS = [
 ];
 
 const STATIONERY_BRANDS = [
-  { name: "Midori", country: "Japan", highlight: "MD Paper", image: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=200&q=80" },
-  { name: "Tombow", country: "Japan", highlight: "Dual Brush", image: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=200&q=80" },
-  { name: "Zebra", country: "Japan", highlight: "Sarasa Clip", image: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=200&q=80" },
-  { name: "Sakura", country: "Japan", highlight: "Pigma Micron", image: "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=200&q=80" },
-  { name: "Rhodia", country: "France", highlight: "80g Vellum", image: "https://images.unsplash.com/photo-1531346878377-a5be20888e57?w=200&q=80" },
-  { name: "Kokuyo", country: "Japan", highlight: "Campus Paper", image: "https://images.unsplash.com/photo-1585776245991-cf89dd7fc73a?w=200&q=80" },
-  { name: "Uni-ball", country: "Japan", highlight: "Signo & One", image: "https://images.unsplash.com/photo-1586075010923-2dd4570fb338?w=200&q=80" },
-  { name: "Kaweco", country: "Germany", highlight: "Sport Fountain", image: "https://images.unsplash.com/photo-1507842229451-7f01be44c067?w=200&q=80" },
-  { name: "Pilot", country: "Japan", highlight: "G2 & Custom", image: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=200&q=80" },
+  { name: "Midori", country: "Japan", highlight: "MD Paper", image: "/images/brands/midori.jpg" },
+  { name: "Tombow", country: "Japan", highlight: "Dual Brush", image: "/images/brands/tombow.jpg" },
+  { name: "Zebra", country: "Japan", highlight: "Sarasa Clip", image: "/images/brands/zebra.jpg" },
+  { name: "Sakura", country: "Japan", highlight: "Pigma Micron", image: "/images/brands/sakura.jpg" },
+  { name: "Rhodia", country: "France", highlight: "80g Vellum", image: "/images/brands/rhodia.jpg" },
+  { name: "Kokuyo", country: "Japan", highlight: "Campus Paper", image: "/images/brands/kokuyo.jpg" },
+  { name: "Uni-ball", country: "Japan", highlight: "Signo & One", image: "/images/brands/uni-ball.jpg" },
+  { name: "Kaweco", country: "Germany", highlight: "Sport Fountain", image: "/images/brands/kaweco.jpg" },
+  { name: "Pilot", country: "Japan", highlight: "G2 & Custom", image: "/images/brands/pilot.jpg" },
 ];
 
 interface NormalizedReel {
@@ -749,8 +749,8 @@ export function HomePage() {
           {[...categories, ...categories].map((cat, idx) => {
             const accent = CATEGORY_ACCENT_MAP[cat.slug] || "var(--color-primary,#4F46E5)";
             const pillImage =
-              cat.image_url ||
               FALLBACK_CATEGORIES.find((f) => f.slug === cat.slug)?.image_url ||
+              cat.image_url ||
               null;
             return (
               <Link
