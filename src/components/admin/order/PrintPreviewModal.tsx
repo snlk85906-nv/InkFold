@@ -10,7 +10,6 @@ import {
   ZoomOut,
   CheckCircle2,
   HelpCircle,
-  Receipt,
   RotateCcw,
 } from "lucide-react";
 import type { Order } from "@/types/database";
@@ -21,6 +20,11 @@ import { ShippingLabelTemplate } from "./ShippingLabelTemplate";
 import {
   printHtmlElement,
   openStandalonePrintWindow,
+  PRINT_PAGE_SIZES,
+  LABEL_SIZE_OPTIONS,
+  INVOICE_SIZE_OPTIONS,
+  type LabelPageSize,
+  type InvoicePageSize,
 } from "@/utils/printDocument";
 
 export type PrintTemplateType = "invoice" | "label";
@@ -39,22 +43,22 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   initialTab = "invoice",
 }) => {
   const [activeTab, setActiveTab] = useState<PrintTemplateType>(initialTab);
-  const [isThermal, setIsThermal] = useState(true);
+  const [invoiceSize, setInvoiceSize] = useState<InvoicePageSize>("A4");
+  const [labelSize, setLabelSize] = useState<LabelPageSize>("4x6");
   const [zoomLevel, setZoomLevel] = useState<number>(100);
 
   const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
   const { data: taxConfig } = useStoreSettings<TaxConfig>("tax_config");
 
+  const activeSize = activeTab === "invoice" ? invoiceSize : labelSize;
+  const activeSizeSpec = PRINT_PAGE_SIZES[activeSize];
+
   // Keep state in sync with initialTab when opened
   useEffect(() => {
     if (isOpen) {
       setActiveTab(initialTab);
-      // Auto-fit zoom on opening
-      if (initialTab === "invoice") {
-        setZoomLevel(85);
-      } else {
-        setZoomLevel(100);
-      }
+      const targetSize = initialTab === "invoice" ? invoiceSize : labelSize;
+      setZoomLevel(PRINT_PAGE_SIZES[targetSize].defaultZoom);
     }
   }, [isOpen, initialTab]);
 
@@ -72,18 +76,27 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
 
   if (!isOpen) return null;
 
+  const handleSelectSize = (size: InvoicePageSize | LabelPageSize) => {
+    if (activeTab === "invoice") {
+      setInvoiceSize(size as InvoicePageSize);
+    } else {
+      setLabelSize(size as LabelPageSize);
+    }
+    setZoomLevel(PRINT_PAGE_SIZES[size].defaultZoom);
+  };
+
   const handlePrint = () => {
     if (activeTab === "invoice") {
       printHtmlElement(
         "tax-invoice-printable",
         `Tax_Invoice_${order.order_number}`,
-        { pageSize: "A4" }
+        { pageSize: invoiceSize }
       );
     } else {
       printHtmlElement(
         "shipping-label-printable",
         `Shipping_Label_${order.tracking_number || order.order_number}`,
-        { pageSize: isThermal ? "thermal" : "A4" }
+        { pageSize: labelSize }
       );
     }
   };
@@ -93,13 +106,13 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
       openStandalonePrintWindow(
         "tax-invoice-printable",
         `Tax_Invoice_${order.order_number}`,
-        { pageSize: "A4" }
+        { pageSize: invoiceSize }
       );
     } else {
       openStandalonePrintWindow(
         "shipping-label-printable",
         `Shipping_Label_${order.tracking_number || order.order_number}`,
-        { pageSize: isThermal ? "thermal" : "A4" }
+        { pageSize: labelSize }
       );
     }
   };
@@ -148,7 +161,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
               type="button"
               onClick={() => {
                 setActiveTab("invoice");
-                setZoomLevel(85);
+                setZoomLevel(PRINT_PAGE_SIZES[invoiceSize].defaultZoom);
               }}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                 activeTab === "invoice"
@@ -157,14 +170,14 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
               }`}
             >
               <FileText className={`h-3.5 w-3.5 ${activeTab === "invoice" ? "text-emerald-600" : "text-slate-400"}`} />
-              <span>Tax Invoice (A4)</span>
+              <span>Tax Invoice</span>
             </button>
 
             <button
               type="button"
               onClick={() => {
                 setActiveTab("label");
-                setZoomLevel(100);
+                setZoomLevel(PRINT_PAGE_SIZES[labelSize].defaultZoom);
               }}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                 activeTab === "label"
@@ -173,7 +186,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
               }`}
             >
               <Tag className={`h-3.5 w-3.5 ${activeTab === "label" ? "text-blue-600" : "text-slate-400"}`} />
-              <span>Shipping Label (AWB)</span>
+              <span>Shipping Label</span>
             </button>
           </div>
 
@@ -230,73 +243,50 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           <div className="hidden md:flex flex-col w-72 shrink-0 border-r border-slate-200/90 bg-slate-50/70 p-4 space-y-4 overflow-y-auto">
             {/* Format Selection Card */}
             <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs space-y-2.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                Print Format / Media
-              </span>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Printer / Paper Size
+                </span>
+                <span className="text-[10px] font-mono font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.5 rounded">
+                  {activeSizeSpec.dimensionsText}
+                </span>
+              </div>
 
-              {activeTab === "label" ? (
-                <div className="space-y-2">
-                  <label
-                    onClick={() => setIsThermal(true)}
-                    className={`flex items-start gap-2.5 rounded-xl border p-2.5 cursor-pointer transition ${
-                      isThermal
-                        ? "border-emerald-500 bg-emerald-50/60 text-emerald-950 shadow-2xs"
-                        : "border-slate-200 bg-slate-50/50 text-slate-600 hover:bg-slate-100/70"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="label_format"
-                      checked={isThermal}
-                      onChange={() => setIsThermal(true)}
-                      className="mt-0.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                    />
-                    <div>
-                      <span className="text-xs font-bold block text-slate-900">
-                        4" × 6" Thermal Roll
-                      </span>
-                      <span className="text-[10px] text-slate-500 block leading-tight">
-                        Standard for Zebra, TVS, TSC & courier sticker rolls
-                      </span>
-                    </div>
-                  </label>
-
-                  <label
-                    onClick={() => setIsThermal(false)}
-                    className={`flex items-start gap-2.5 rounded-xl border p-2.5 cursor-pointer transition ${
-                      !isThermal
-                        ? "border-emerald-500 bg-emerald-50/60 text-emerald-950 shadow-2xs"
-                        : "border-slate-200 bg-slate-50/50 text-slate-600 hover:bg-slate-100/70"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="label_format"
-                      checked={!isThermal}
-                      onChange={() => setIsThermal(false)}
-                      className="mt-0.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                    />
-                    <div>
-                      <span className="text-xs font-bold block text-slate-900">
-                        Standard A4 Sheet
-                      </span>
-                      <span className="text-[10px] text-slate-500 block leading-tight">
-                        For standard desktop laser or inkjet printers
-                      </span>
-                    </div>
-                  </label>
-                </div>
-              ) : (
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-xs text-slate-700">
-                  <div className="flex items-center gap-1.5 font-bold text-slate-900 mb-1">
-                    <Receipt className="h-4 w-4 text-emerald-600" />
-                    <span>A4 Portrait Document</span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 leading-relaxed">
-                    Formatted with standard 6mm margins in compliance with Rule 46 of Indian CGST Rules.
-                  </p>
-                </div>
-              )}
+              <div className="space-y-1.5">
+                {(activeTab === "label" ? LABEL_SIZE_OPTIONS : INVOICE_SIZE_OPTIONS).map((sizeKey) => {
+                  const spec = PRINT_PAGE_SIZES[sizeKey];
+                  const isSelected = activeSize === sizeKey;
+                  return (
+                    <label
+                      key={sizeKey}
+                      onClick={() => handleSelectSize(sizeKey)}
+                      className={`flex items-start gap-2.5 rounded-xl border p-2 cursor-pointer transition ${
+                        isSelected
+                          ? "border-emerald-500 bg-emerald-50/60 text-emerald-950 shadow-2xs"
+                          : "border-slate-200 bg-slate-50/50 text-slate-600 hover:bg-slate-100/70"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`${activeTab}_format`}
+                        checked={isSelected}
+                        onChange={() => handleSelectSize(sizeKey)}
+                        className="mt-0.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs font-bold text-slate-900 truncate">
+                            {spec.label}
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-slate-500 block leading-tight mt-0.5">
+                          {spec.description}
+                        </span>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Consignment Quick Details Card */}
@@ -361,7 +351,23 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           </div>
 
           {/* Right Document Preview Workspace (Light Slate Canvas) */}
-          <div className="flex-1 bg-slate-100/90 overflow-auto p-4 sm:p-8 flex items-start justify-center">
+          <div className="flex-1 bg-slate-100/90 overflow-auto p-4 sm:p-8 flex flex-col items-center">
+            {/* Mobile Size Selector */}
+            <div className="md:hidden w-full max-w-md mb-3 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-2xs">
+              <span className="font-bold text-slate-600 shrink-0">Paper Size:</span>
+              <select
+                value={activeSize}
+                onChange={(e) => handleSelectSize(e.target.value as InvoicePageSize | LabelPageSize)}
+                className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-900"
+              >
+                {(activeTab === "label" ? LABEL_SIZE_OPTIONS : INVOICE_SIZE_OPTIONS).map((sizeKey) => (
+                  <option key={sizeKey} value={sizeKey}>
+                    {PRINT_PAGE_SIZES[sizeKey].label} ({PRINT_PAGE_SIZES[sizeKey].dimensionsText})
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div
               className="transition-transform duration-200 ease-out origin-top flex justify-center w-full"
               style={{
@@ -376,12 +382,13 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                     order={order}
                     storeInfo={storeInfo}
                     taxConfig={taxConfig}
+                    pageSize={invoiceSize}
                   />
                 ) : (
                   <ShippingLabelTemplate
                     order={order}
                     storeInfo={storeInfo}
-                    isThermal={isThermal}
+                    pageSize={labelSize}
                   />
                 )}
               </div>
@@ -395,10 +402,8 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
             <span className="font-medium text-slate-600">
               {activeTab === "invoice"
-                ? "Tax invoice is formatted and scaled for standard A4 sheets."
-                : `Shipping label is rendered in high-density barcode vector format (${
-                    isThermal ? "4×6 Thermal Roll" : "A4 Sheet"
-                  }).`}
+                ? `Tax invoice formatted for ${activeSizeSpec.label} (${activeSizeSpec.dimensionsText}).`
+                : `Shipping label formatted for ${activeSizeSpec.label} (${activeSizeSpec.dimensionsText}).`}
             </span>
           </div>
 

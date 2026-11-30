@@ -8,6 +8,7 @@ import {
   calculateGstBreakdown,
 } from "@/utils/gstUtils";
 import { Barcode } from "@/components/common/Barcode";
+import type { InvoicePageSize } from "@/utils/printDocument";
 
 interface TaxInvoiceTemplateProps {
   order: Order & {
@@ -21,13 +22,21 @@ interface TaxInvoiceTemplateProps {
   storeInfo?: StoreInfo | null;
   taxConfig?: TaxConfig | null;
   id?: string;
+  pageSize?: InvoicePageSize;
 }
+
+const SHEET_INVOICE_CLASSES: Record<"A4" | "letter" | "A5", string> = {
+  A4: "p-6 sm:p-8 w-[194mm] max-w-full text-[11px]",
+  letter: "p-6 sm:p-8 w-[7.8in] max-w-full text-[11px]",
+  A5: "p-3.5 w-[136mm] max-w-full text-[9px]",
+};
 
 export const TaxInvoiceTemplate: React.FC<TaxInvoiceTemplateProps> = ({
   order,
   storeInfo,
   taxConfig,
   id = "tax-invoice-printable",
+  pageSize = "A4",
 }) => {
   const storeName = storeInfo?.store_name || "NETRAVA";
   const legalName = storeInfo?.legal_name || "NETRAVA Tech Pvt. Ltd.";
@@ -69,10 +78,244 @@ export const TaxInvoiceTemplate: React.FC<TaxInvoiceTemplateProps> = ({
     buyerState
   );
 
+  // ── Thermal 80mm POS Receipt Layout ──
+  if (pageSize === "80mm") {
+    return (
+      <div
+        id={id}
+        className="bg-white text-black w-[80mm] p-2.5 mx-auto box-border text-[10px] leading-snug font-mono print:w-[80mm] print:m-0"
+      >
+        <div className="text-center border-b border-dashed border-black pb-2">
+          <p className="text-sm font-black uppercase tracking-tight">{storeName}</p>
+          <p className="text-[8.5px] font-sans text-neutral-700">{legalName}</p>
+          <p className="text-[8px] font-sans text-neutral-600">
+            {storeAddress.line1}, {storeAddress.city} - {storeAddress.pincode}
+          </p>
+          <p className="text-[8px]">GSTIN: 27AABCN1234F1Z5 | Tel: {storePhone}</p>
+          <p className="mt-1 font-sans font-black text-[10px] uppercase tracking-wider border border-black inline-block px-2 py-0.5">
+            TAX INVOICE
+          </p>
+        </div>
+
+        <div className="py-1.5 border-b border-dashed border-black text-[9px] space-y-0.5">
+          <div className="flex justify-between">
+            <span>Inv #:</span>
+            <span className="font-bold">{invoiceNumber}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Order #:</span>
+            <span className="font-bold">{order.order_number}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Date:</span>
+            <span>{invoiceDate}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Mode:</span>
+            <span className="uppercase font-bold">
+              {order.payment_method === "cod" ? "COD" : "Prepaid"}
+            </span>
+          </div>
+        </div>
+
+        <div className="py-1.5 border-b border-dashed border-black text-[9px] font-sans">
+          <p className="font-bold uppercase text-[8px] text-neutral-600">Customer:</p>
+          <p className="font-bold text-black">
+            {buyerAddress.full_name || order.customer?.full_name || "Guest Customer"}
+          </p>
+          <p className="text-neutral-700">
+            {buyerAddress.address_line_1}, {buyerAddress.city} - {buyerAddress.pin_code}
+          </p>
+          <p>Ph: {buyerAddress.phone || order.phone}</p>
+        </div>
+
+        <div className="py-1.5 border-b border-dashed border-black">
+          <div className="flex justify-between font-bold text-[8.5px] border-b border-black pb-0.5 mb-1">
+            <span>ITEM</span>
+            <span>QTY × RATE = AMT</span>
+          </div>
+          <div className="space-y-1">
+            {(order.order_items || []).map((item) => {
+              const itemTotal = item.total_price || item.unit_price * item.quantity;
+              return (
+                <div key={item.id} className="text-[9px]">
+                  <p className="font-sans font-bold text-black leading-tight">{item.product_name}</p>
+                  <div className="flex justify-between text-neutral-700">
+                    <span className="text-[8px]">HSN {hsnDefault}</span>
+                    <span>
+                      {item.quantity} × ₹{item.unit_price.toFixed(2)} = <strong>₹{itemTotal.toFixed(2)}</strong>
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="py-1.5 border-b border-dashed border-black text-[9px] space-y-0.5">
+          <div className="flex justify-between">
+            <span>Taxable Value:</span>
+            <span>₹{gstBreakdown.taxableAmount.toFixed(2)}</span>
+          </div>
+          {isInterState ? (
+            <div className="flex justify-between">
+              <span>IGST ({gstRate}%):</span>
+              <span>₹{gstBreakdown.igstAmount.toFixed(2)}</span>
+            </div>
+          ) : (
+            <>
+              <div className="flex justify-between">
+                <span>CGST ({gstRate / 2}%):</span>
+                <span>₹{gstBreakdown.cgstAmount.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>SGST ({gstRate / 2}%):</span>
+                <span>₹{gstBreakdown.sgstAmount.toFixed(2)}</span>
+              </div>
+            </>
+          )}
+          {order.discount_amount > 0 && (
+            <div className="flex justify-between">
+              <span>Discount:</span>
+              <span>-₹{order.discount_amount.toFixed(2)}</span>
+            </div>
+          )}
+          <div className="flex justify-between">
+            <span>Shipping:</span>
+            <span>{order.shipping_amount === 0 ? "FREE" : `₹${order.shipping_amount.toFixed(2)}`}</span>
+          </div>
+          <div className="flex justify-between border-t border-black pt-1 mt-1 text-xs font-black">
+            <span>GRAND TOTAL:</span>
+            <span>₹{order.total.toFixed(2)}</span>
+          </div>
+        </div>
+
+        <div className="pt-2 text-center space-y-1">
+          <Barcode value={order.order_number} height={26} barWidth={1.2} displayValue={false} />
+          <p className="text-[8px] font-sans text-neutral-600">
+            Thank you for shopping with {storeName}!
+          </p>
+          <p className="text-[7.5px] font-sans text-neutral-500">
+            Computer-generated GST Tax Invoice
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Thermal 4" × 6" Invoice / Packing Slip Layout ──
+  if (pageSize === "4x6") {
+    return (
+      <div
+        id={id}
+        className="bg-white text-black w-[4in] min-h-[6in] p-[0.12in] mx-auto box-border text-[9px] leading-tight font-sans print:w-[4in] print:m-0"
+      >
+        <div className="border-2 border-black p-2 flex flex-col justify-between min-h-[5.76in]">
+          <div>
+            <div className="flex items-start justify-between border-b-2 border-black pb-1.5">
+              <div>
+                <span className="text-sm font-black uppercase tracking-tight">{storeName}</span>
+                <p className="text-[8px] text-neutral-600">{legalName}</p>
+                <p className="text-[7.5px] text-neutral-600">GSTIN: 27AABCN1234F1Z5</p>
+              </div>
+              <div className="text-right">
+                <span className="text-xs font-black uppercase">TAX INVOICE</span>
+                <p className="font-mono text-[8px] font-bold">{invoiceNumber}</p>
+                <p className="text-[7.5px] text-neutral-600">{invoiceDate}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 py-1.5 border-b border-black text-[8px]">
+              <div>
+                <span className="font-bold uppercase text-neutral-500 block text-[7px]">Bill / Ship To:</span>
+                <p className="font-bold text-black text-[9px] truncate">
+                  {buyerAddress.full_name || order.customer?.full_name || "Guest Customer"}
+                </p>
+                <p className="text-neutral-700 line-clamp-2">{buyerAddress.address_line_1}</p>
+                <p className="text-neutral-800 font-semibold">
+                  {buyerAddress.city}, {buyerAddress.state} - {buyerAddress.pin_code}
+                </p>
+                <p className="font-mono">Ph: {buyerAddress.phone || order.phone}</p>
+              </div>
+              <div className="text-right space-y-0.5">
+                <p><span className="text-neutral-500">Order:</span> <strong className="font-mono">{order.order_number}</strong></p>
+                <p><span className="text-neutral-500">Place of Supply:</span> <strong>{buyerState} ({buyerStateCode})</strong></p>
+                <p><span className="text-neutral-500">Payment:</span> <strong className="uppercase">{order.payment_method === "cod" ? "COD" : "Prepaid"}</strong></p>
+                {order.tracking_number && (
+                  <p><span className="text-neutral-500">AWB:</span> <strong className="font-mono">{order.tracking_number}</strong></p>
+                )}
+              </div>
+            </div>
+
+            <table className="w-full text-left border-collapse border border-black text-[8px] mt-1.5">
+              <thead>
+                <tr className="bg-neutral-100 border-b border-black font-bold">
+                  <th className="p-1 border-r border-black">Item</th>
+                  <th className="p-1 border-r border-black text-center w-7">Qty</th>
+                  <th className="p-1 border-r border-black text-right w-12">Taxable</th>
+                  <th className="p-1 border-r border-black text-right w-11">GST</th>
+                  <th className="p-1 text-right w-13">Total</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-300">
+                {(order.order_items || []).map((item) => {
+                  const itemTotal = item.total_price || item.unit_price * item.quantity;
+                  const itemBreakdown = calculateGstBreakdown(itemTotal, gstRate, supplierState, buyerState);
+                  const totalTax = isInterState
+                    ? itemBreakdown.igstAmount
+                    : itemBreakdown.cgstAmount + itemBreakdown.sgstAmount;
+                  return (
+                    <tr key={item.id}>
+                      <td className="p-1 border-r border-black">
+                        <span className="font-bold text-black">{item.product_name}</span>
+                        <span className="block text-[7px] text-neutral-500 font-mono">HSN {hsnDefault}</span>
+                      </td>
+                      <td className="p-1 border-r border-black text-center font-bold">{item.quantity}</td>
+                      <td className="p-1 border-r border-black text-right font-mono">₹{itemBreakdown.taxableAmount.toFixed(0)}</td>
+                      <td className="p-1 border-r border-black text-right font-mono">₹{totalTax.toFixed(0)}</td>
+                      <td className="p-1 text-right font-mono font-bold">₹{itemTotal.toFixed(2)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="pt-2 border-t border-black mt-2 space-y-1.5">
+            <div className="flex justify-between items-end text-[8.5px]">
+              <div className="space-y-0.5 text-neutral-600">
+                <p>Taxable: <strong className="text-black font-mono">₹{gstBreakdown.taxableAmount.toFixed(2)}</strong></p>
+                {isInterState ? (
+                  <p>IGST ({gstRate}%): <strong className="text-black font-mono">₹{gstBreakdown.igstAmount.toFixed(2)}</strong></p>
+                ) : (
+                  <p>CGST+SGST ({gstRate}%): <strong className="text-black font-mono">₹{(gstBreakdown.cgstAmount + gstBreakdown.sgstAmount).toFixed(2)}</strong></p>
+                )}
+                <p>Shipping: <strong className="text-black font-mono">{order.shipping_amount === 0 ? "FREE" : `₹${order.shipping_amount.toFixed(2)}`}</strong></p>
+              </div>
+              <div className="text-right border border-black bg-neutral-100 px-2 py-1">
+                <span className="text-[7.5px] uppercase font-bold block text-neutral-600">Grand Total</span>
+                <span className="text-sm font-black font-mono">₹{order.total.toFixed(2)}</span>
+              </div>
+            </div>
+
+            <div className="text-center border-t border-dashed border-neutral-400 pt-1">
+              <Barcode value={order.order_number} height={22} barWidth={1.2} displayValue={false} />
+              <p className="text-[7px] text-neutral-500 mt-0.5">
+                Computer-generated Rule 46 GST Tax Invoice • {storeEmail}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const sheetClass = SHEET_INVOICE_CLASSES[pageSize === "letter" || pageSize === "A5" ? pageSize : "A4"];
+
   return (
     <div
       id={id}
-      className="bg-white text-black p-6 sm:p-8 max-w-[800px] mx-auto border border-slate-300 shadow-sm print:border-0 print:shadow-none print:p-0 print:max-w-none text-[11px] leading-tight font-sans"
+      className={`bg-white text-black mx-auto border border-slate-300 shadow-sm print:border-0 print:shadow-none print:p-0 print:max-w-none leading-tight font-sans ${sheetClass}`}
       style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}
     >
       {/* ── 1. Invoice Top Header ── */}

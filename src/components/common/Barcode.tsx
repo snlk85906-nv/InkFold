@@ -24,13 +24,14 @@ export const Barcode: React.FC<BarcodeProps> = ({
     const { totalWidth, bars, text } = generateBarcodeSvgData(value, barWidth, height);
 
     return (
-      <div className={`inline-flex flex-col items-center select-none ${className}`}>
+      <div className={`inline-flex max-w-full flex-col items-center select-none ${className}`}>
         <svg
           width={totalWidth}
           height={height}
           viewBox={`0 0 ${totalWidth} ${height}`}
           xmlns="http://www.w3.org/2000/svg"
-          className="overflow-visible"
+          className="overflow-visible max-w-full h-auto"
+          preserveAspectRatio="xMidYMid meet"
         >
           {bars.map((bar, idx) => (
             <rect

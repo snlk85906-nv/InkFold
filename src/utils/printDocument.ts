@@ -1,12 +1,123 @@
 /**
  * Document Print Engine.
  * Opens an isolated print preview iframe or triggers clean printing without any UI chrome.
- * Configured with exact CSS @page rules for A4 and 4"x6" Thermal shipping rolls.
+ * Configured with exact physical CSS @page rules for standard thermal & sheet sizes.
  */
 
+export type LabelPageSize = "4x6" | "4x4" | "6x4" | "A5" | "A4" | "letter";
+export type InvoicePageSize = "A4" | "letter" | "A5" | "4x6" | "80mm";
+export type PrintPageSize = LabelPageSize | InvoicePageSize | "thermal";
+
+export interface PageSizeSpec {
+  id: Exclude<PrintPageSize, "thermal">;
+  label: string;
+  dimensionsText: string;
+  description: string;
+  cssSize: string;
+  margin: string;
+  isThermal: boolean;
+  /** Preview width in CSS (physical units so preview matches print aspect ratio) */
+  previewWidth: string;
+  /** Optional fixed preview height for thermal/label formats */
+  previewHeight?: string;
+  defaultZoom: number;
+}
+
+export const PRINT_PAGE_SIZES: Record<Exclude<PrintPageSize, "thermal">, PageSizeSpec> = {
+  "4x6": {
+    id: "4x6",
+    label: '4" × 6" Thermal Roll',
+    dimensionsText: "101.6 × 152.4 mm",
+    description: "Standard courier roll (Zebra, TSC, TVS, Rollo, Shiprocket)",
+    cssSize: "4in 6in",
+    margin: "0mm",
+    isThermal: true,
+    previewWidth: "4in",
+    previewHeight: "6in",
+    defaultZoom: 100,
+  },
+  "4x4": {
+    id: "4x4",
+    label: '4" × 4" Square Thermal',
+    dimensionsText: "101.6 × 101.6 mm",
+    description: "Compact square shipping & warehouse sticker roll",
+    cssSize: "4in 4in",
+    margin: "0mm",
+    isThermal: true,
+    previewWidth: "4in",
+    previewHeight: "4in",
+    defaultZoom: 100,
+  },
+  "6x4": {
+    id: "6x4",
+    label: '6" × 4" Landscape Thermal',
+    dimensionsText: "152.4 × 101.6 mm",
+    description: "Wide-format landscape courier & freight label",
+    cssSize: "6in 4in",
+    margin: "0mm",
+    isThermal: true,
+    previewWidth: "6in",
+    previewHeight: "4in",
+    defaultZoom: 95,
+  },
+  "80mm": {
+    id: "80mm",
+    label: '80mm (3.15") Thermal Receipt',
+    dimensionsText: "80 × auto mm",
+    description: "POS thermal receipt roll (Epson TM-T82, TVS, Star)",
+    cssSize: "80mm auto",
+    margin: "0mm",
+    isThermal: true,
+    previewWidth: "80mm",
+    defaultZoom: 100,
+  },
+  A5: {
+    id: "A5",
+    label: "A5 Half-Sheet",
+    dimensionsText: "148 × 210 mm",
+    description: "Compact half-A4 sheet for laser/inkjet pouch slips",
+    cssSize: "A5 portrait",
+    margin: "6mm",
+    isThermal: false,
+    previewWidth: "148mm",
+    defaultZoom: 95,
+  },
+  A4: {
+    id: "A4",
+    label: "Standard A4 Sheet",
+    dimensionsText: "210 × 297 mm",
+    description: "Standard Indian/ISO office laser & inkjet paper",
+    cssSize: "A4 portrait",
+    margin: "8mm",
+    isThermal: false,
+    previewWidth: "210mm",
+    defaultZoom: 80,
+  },
+  letter: {
+    id: "letter",
+    label: "US Letter",
+    dimensionsText: '8.5" × 11" (215.9 × 279.4 mm)',
+    description: "North American standard office laser & inkjet paper",
+    cssSize: "letter portrait",
+    margin: "8mm",
+    isThermal: false,
+    previewWidth: "8.5in",
+    defaultZoom: 80,
+  },
+};
+
+export const LABEL_SIZE_OPTIONS: LabelPageSize[] = ["4x6", "4x4", "6x4", "A5", "A4", "letter"];
+export const INVOICE_SIZE_OPTIONS: InvoicePageSize[] = ["A4", "letter", "A5", "4x6", "80mm"];
+
 export interface PrintOptions {
-  pageSize?: "A4" | "thermal";
+  pageSize?: PrintPageSize;
   landscape?: boolean;
+}
+
+function resolvePageRule(pageSize: PrintPageSize = "A4"): string {
+  const normalized = pageSize === "thermal" ? "4x6" : pageSize;
+  const spec = PRINT_PAGE_SIZES[normalized] || PRINT_PAGE_SIZES.A4;
+  return `@page { size: ${spec.cssSize}; margin: ${spec.margin}; }`;
 }
 
 export function printHtmlElement(
@@ -43,10 +154,7 @@ export function printHtmlElement(
     stylesHtml += node.outerHTML;
   });
 
-  const pageRule =
-    options.pageSize === "thermal"
-      ? `@page { size: 100mm 150mm; margin: 0mm; }`
-      : `@page { size: A4 portrait; margin: 6mm; }`;
+  const pageRule = resolvePageRule(options.pageSize);
 
   doc.open();
   doc.write(`
@@ -72,9 +180,16 @@ export function printHtmlElement(
             box-sizing: border-box;
           }
           @media print {
-            body {
+            html, body {
+              width: 100%;
+              height: auto;
               padding: 0 !important;
               margin: 0 !important;
+            }
+            .print-sheet-wrapper {
+              box-shadow: none !important;
+              border-radius: 0 !important;
+              background: #fff !important;
             }
             .no-print {
               display: none !important;
@@ -118,10 +233,7 @@ export function openStandalonePrintWindow(
     stylesHtml += node.outerHTML;
   });
 
-  const pageRule =
-    options.pageSize === "thermal"
-      ? `@page { size: 100mm 150mm; margin: 0mm; }`
-      : `@page { size: A4 portrait; margin: 6mm; }`;
+  const pageRule = resolvePageRule(options.pageSize);
 
   win.document.open();
   win.document.write(`
@@ -142,15 +254,21 @@ export function openStandalonePrintWindow(
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
           }
           @media print {
-            body {
+            html, body {
               padding: 0 !important;
+              margin: 0 !important;
+              background: #fff !important;
+            }
+            .standalone-print-frame {
+              box-shadow: none !important;
+              border-radius: 0 !important;
               background: #fff !important;
             }
           }
         </style>
       </head>
       <body>
-        <div style="background:#fff; box-shadow:0 10px 25px rgba(0,0,0,0.15); border-radius:4px;">
+        <div class="standalone-print-frame" style="background:#fff; box-shadow:0 10px 25px rgba(0,0,0,0.15); border-radius:4px;">
           ${element.outerHTML}
         </div>
       </body>
