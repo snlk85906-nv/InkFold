@@ -31,7 +31,12 @@ export interface UseOtpVerificationReturn {
   isVerified: boolean;
   error: string | null;
   debugOtp: string | null;
-  sendOtp: (overridePhone?: string, overrideMethod?: "whatsapp" | "sms" | "both") => Promise<boolean>;
+  sendOtp: (
+    overridePhone?: string,
+    overrideMethod?: "whatsapp" | "sms" | "both",
+    action?: "send" | "resend",
+    retryType?: "text" | "voice"
+  ) => Promise<boolean>;
   verifyOtp: (codeToVerify?: string) => Promise<boolean>;
   reset: () => void;
   formattedTimer: string;
@@ -117,7 +122,9 @@ export function useOtpVerification({
   const sendOtp = useCallback(
     async (
       overridePhone?: string,
-      overrideMethod?: "whatsapp" | "sms" | "both"
+      overrideMethod?: "whatsapp" | "sms" | "both",
+      action: "send" | "resend" = "send",
+      retryType: "text" | "voice" = "text"
     ): Promise<boolean> => {
       const targetPhone = (overridePhone || phone).replace(/\D/g, "").slice(-10);
       const targetMethod = overrideMethod || method;
@@ -141,6 +148,8 @@ export function useOtpVerification({
               phone: targetPhone,
               orderId: orderId || null,
               method: targetMethod,
+              action,
+              retryType,
             },
           }
         );
@@ -148,7 +157,9 @@ export function useOtpVerification({
         setIsActive(true);
 
         if (invokeErr || !data?.success) {
-          throw new Error(invokeErr?.message || data?.error || "Failed to send verification code");
+          throw new Error(
+            data?.message || data?.error || invokeErr?.message || "Failed to send verification code"
+          );
         }
 
         const isDevEnv = import.meta.env.DEV && import.meta.env.VITE_APP_ENV !== "production";

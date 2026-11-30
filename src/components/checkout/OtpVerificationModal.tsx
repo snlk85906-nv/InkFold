@@ -204,7 +204,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
           <div className="space-y-5">
             <div className="text-center sm:text-left space-y-1">
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                We've sent a 4-digit code via WhatsApp/SMS to:
+                We've sent a 4-digit code on WhatsApp to:
               </p>
               <div className="flex items-center justify-center sm:justify-start gap-1.5 font-mono text-base font-bold text-[var(--color-text-primary)] bg-[var(--color-bg-tertiary)]/80 px-3 py-1.5 rounded-[var(--radius-button)] w-fit">
                 <span>+91 {cleanDisplayPhone}</span>
@@ -258,15 +258,30 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
               </span>
 
               {canResend ? (
-                <button
-                  type="button"
-                  onClick={handleResend}
-                  disabled={isSending}
-                  className="flex items-center gap-1 font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] underline cursor-pointer"
-                >
-                  <RefreshCw className={cn("h-3 w-3", isSending && "animate-spin")} />
-                  <span>Resend Code</span>
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleResend}
+                    disabled={isSending}
+                    className="flex items-center gap-1 font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] underline cursor-pointer"
+                  >
+                    <RefreshCw className={cn("h-3 w-3", isSending && "animate-spin")} />
+                    <span>Resend WhatsApp</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (canResend) {
+                        sendOtp(phone, "sms", "resend", "text");
+                        inputRefs.current[0]?.focus();
+                      }
+                    }}
+                    disabled={isSending}
+                    className="font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer"
+                  >
+                    Send via SMS
+                  </button>
+                </div>
               ) : (
                 <span className="text-[var(--color-text-muted)] text-[11px]">Resend in {resendCooldown}s</span>
               )}

@@ -353,63 +353,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setPhoneState(fullPhone);
         setStep("sending_otp");
 
-        // 1. Check Rate Limit
-        try {
-          const { data: rateCheck } = await (supabase.rpc as any)("check_otp_rate_limit", {
-            p_phone: fullPhone,
-          });
+        // Dispatch OTP via Edge Function (rate limit & audit logging handled server-side)
+        const { data: edgeData, error: edgeErr } = await supabase.functions.invoke("send-phone-otp", {
+          body: { phone: fullPhone, otpType: "login" },
+        });
 
-          const rateResult = rateCheck as { allowed?: boolean; message?: string } | null;
-          if (rateResult && rateResult.allowed === false) {
-            const msg = rateResult.message || "Too many OTP requests. Please try again later.";
-            setError(msg);
-            setStep("error");
-            setIsLoading(false);
-            return { success: false, error: msg, rateLimited: true };
-          }
-        } catch (rpcErr) {
-          console.warn("[AuthContext] Rate limit check skipped:", rpcErr);
-        }
-
-        // 2. Dispatch OTP via Edge Function with fallback
-        let sendSuccess = false;
-        try {
-          const { data: edgeData, error: edgeErr } = await supabase.functions.invoke("send-phone-otp", {
-            body: { phone: fullPhone, otpType: "login" },
-          });
-
-          if (!edgeErr && edgeData?.success) {
-            sendSuccess = true;
-          } else if (edgeErr) {
-            console.warn("[AuthContext] Edge function failed, trying supabase signInWithOtp:", edgeErr);
-          }
-        } catch (e) {
-          console.warn("[AuthContext] Invoking send-phone-otp failed, fallback to direct auth:", e);
-        }
-
-        if (!sendSuccess) {
-          const { error: otpErr } = await supabase.auth.signInWithOtp({
-            phone: fullPhone,
-          });
-          if (otpErr) {
-            console.warn("[AuthContext] Direct signInWithOtp warning:", otpErr.message);
-          }
-        }
-
-        // Record audit
-        try {
-          await (supabase.from("otp_audit_log") as any).insert({
-            phone: fullPhone,
-            otp_type: "login",
-            status: "sent",
-          });
-        } catch {
-          // ignore
+        if (edgeErr || !edgeData?.success) {
+          const msg =
+            edgeData?.message ||
+            edgeData?.error ||
+            edgeErr?.message ||
+            "Failed to send verification code. Please try again.";
+          setError(msg);
+          setStep("error");
+          return {
+            success: false,
+            error: msg,
+            ...(edgeData?.rateLimited ? { rateLimited: true } : {}),
+          };
         }
 
         setStep("verifying_otp");
         setOtpAttempts(0);
-        startCooldown(RESEND_COOLDOWN_SECONDS);
+        startCooldown(edgeData?.cooldownSeconds || RESEND_COOLDOWN_SECONDS);
         return { success: true };
       } catch (err: any) {
         const msg = err.message || "Failed to send verification code";
@@ -442,38 +408,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         let authSession: Session | null = null;
         let authUser: User | null = null;
         let isNewUser = false;
+        let serverErrorMsg: string | null = null;
+        let serverAttemptsRemaining: number | undefined;
 
-        // Try verify-phone-otp edge function
-        try {
-          const { data: edgeData, error: edgeErr } = await supabase.functions.invoke("verify-phone-otp", {
-            body: { phone, code: cleanCode, otpType: "login" },
-          });
+        const { data: edgeData, error: edgeErr } = await supabase.functions.invoke("verify-phone-otp", {
+          body: { phone, code: cleanCode, otpType: "login" },
+        });
 
-          if (!edgeErr && edgeData?.verified) {
-            verified = true;
-            isNewUser = Boolean(edgeData.isNewUser);
-            if (edgeData.session) authSession = edgeData.session;
-            if (edgeData.user) authUser = edgeData.user;
+        if (!edgeErr && edgeData?.verified) {
+          verified = true;
+          isNewUser = Boolean(edgeData.isNewUser);
+          if (edgeData.session) authSession = edgeData.session;
+          if (edgeData.user) authUser = edgeData.user;
+        } else {
+          serverErrorMsg = edgeData?.error || edgeErr?.message || null;
+          if (typeof edgeData?.attempts_remaining === "number") {
+            serverAttemptsRemaining = edgeData.attempts_remaining;
           }
-        } catch (e) {
-          console.warn("[AuthContext] verify-phone-otp function call fallback:", e);
         }
 
-        // Supabase Auth fallback (uses configured Supabase Phone/Twilio provider)
-        if (!verified) {
-          const { data: verifyData, error: verifyErr } = await supabase.auth.verifyOtp({
-            phone,
-            token: cleanCode,
-            type: "sms",
-          });
-
-          if (!verifyErr && verifyData?.user) {
-            verified = true;
-            authSession = verifyData.session;
-            authUser = verifyData.user;
-          }
-        } else if (authSession?.access_token && authSession?.refresh_token) {
-          // Persist session returned by verify-phone-otp edge function into Supabase client
+        if (verified && authSession?.access_token && authSession?.refresh_token) {
           await supabase.auth.setSession({
             access_token: authSession.access_token,
             refresh_token: authSession.refresh_token,
@@ -483,15 +437,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!verified) {
           const newAttempts = otpAttempts + 1;
           setOtpAttempts(newAttempts);
+          const remaining =
+            typeof serverAttemptsRemaining === "number"
+              ? serverAttemptsRemaining
+              : Math.max(0, MAX_OTP_ATTEMPTS - newAttempts);
 
-          if (newAttempts >= MAX_OTP_ATTEMPTS) {
-            const maxErr = "Too many wrong attempts. Please request a new OTP.";
+          if (remaining <= 0 || newAttempts >= MAX_OTP_ATTEMPTS) {
+            const maxErr = serverErrorMsg || "Too many wrong attempts. Please request a new OTP.";
             setError(maxErr);
             setStep("error");
             return { success: false, error: maxErr };
           } else {
-            const remaining = MAX_OTP_ATTEMPTS - newAttempts;
-            const attemptErr = `Invalid OTP. ${remaining} ${remaining === 1 ? "attempt" : "attempts"} remaining.`;
+            const attemptErr =
+              serverErrorMsg ||
+              `Invalid OTP. ${remaining} ${remaining === 1 ? "attempt" : "attempts"} remaining.`;
             setError(attemptErr);
             return { success: false, error: attemptErr };
           }
@@ -593,34 +552,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const fullPhone = `+91${cleanDigits}`;
         setPhoneState(fullPhone);
 
-        // Rate limit check
-        try {
-          const { data: rateCheck } = await (supabase.rpc as any)("check_otp_rate_limit", {
-            p_phone: fullPhone,
-          });
-          const rateResult = rateCheck as { allowed?: boolean; message?: string } | null;
-          if (rateResult && rateResult.allowed === false) {
-            const msg = rateResult.message || "Too many OTP requests. Please try again later.";
-            setError(msg);
-            setIsLoading(false);
-            return { success: false, error: msg, rateLimited: true };
-          }
-        } catch (rpcErr) {
-          console.warn("[AuthContext] Rate check error:", rpcErr);
-        }
+        const { data: edgeData, error: edgeErr } = await supabase.functions.invoke("send-phone-otp", {
+          body: { phone: fullPhone, otpType: "phone_link" },
+        });
 
-        // Send OTP
-        try {
-          await supabase.functions.invoke("send-phone-otp", {
-            body: { phone: fullPhone, otpType: "phone_link" },
-          });
-        } catch {
-          await supabase.auth.signInWithOtp({ phone: fullPhone });
+        if (edgeErr || !edgeData?.success) {
+          const msg =
+            edgeData?.message ||
+            edgeData?.error ||
+            edgeErr?.message ||
+            "Failed to send phone linking OTP";
+          setError(msg);
+          return {
+            success: false,
+            error: msg,
+            ...(edgeData?.rateLimited ? { rateLimited: true } : {}),
+          };
         }
 
         setStep("linking_otp");
         setOtpAttempts(0);
-        startCooldown(RESEND_COOLDOWN_SECONDS);
+        startCooldown(edgeData?.cooldownSeconds || RESEND_COOLDOWN_SECONDS);
         return { success: true };
       } catch (err: any) {
         const msg = err.message || "Failed to send phone linking OTP";

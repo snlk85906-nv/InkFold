@@ -2,13 +2,24 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
+import {
+  normalizeIndianPhone,
+  extractRequestMeta,
+  generateNumericOtp,
+  hashOtp,
+  isDevOtpBypassAllowed,
+} from "../_shared/crypto.ts";
+import {
+  sendMsg91Otp,
+  sendMsg91WhatsAppOtp,
+  retryMsg91Otp,
+  verifyTurnstileToken,
+} from "../_shared/msg91.ts";
 
 /**
- * Send OTP Verification Edge Function
- * PRD v2.0 Section 18.8 & Prompt 33.5
- * Generates OTP and sends via MSG91 SMS API and/or WhatsApp Cloud API
+ * Send Checkout / RTO OTP Verification Edge Function (Production MSG91 + WhatsApp)
+ * Receives: { orderId?, phone, method?: "sms" | "whatsapp" | "both", action?: "send" | "resend", retryType?: "text" | "voice", turnstileToken? }
  */
-
 serve(async (req: Request) => {
   const corsRes = handleCors(req);
   if (corsRes) return corsRes;
@@ -19,17 +30,93 @@ serve(async (req: Request) => {
 
   try {
     const payload = await req.json().catch(() => ({}));
-    const { orderId, phone, method = "whatsapp" } = payload;
+    const {
+      orderId,
+      phone,
+      method = "whatsapp",
+      action = "send",
+      retryType = "text",
+      turnstileToken,
+    } = payload;
 
-    if (!phone) {
-      return errorResponse("Phone number is required", 400);
+    const normalized = normalizeIndianPhone(phone);
+    if (!normalized) {
+      return errorResponse(
+        "Please enter a valid 10-digit Indian mobile number (starting with 6, 7, 8, or 9).",
+        400
+      );
     }
 
-    const cleanPhone = String(phone).replace(/\D/g, "").slice(-10);
-    const countryCode = "91";
-    const fullPhone = `${countryCode}${cleanPhone}`;
+    const { cleanDigits, e164, msg91Mobile } = normalized;
+    const { clientIp, userAgent } = extractRequestMeta(req);
 
-    // 1. Fetch store settings for OTP configuration and API keys
+    // 1. Optional Cloudflare Turnstile verification
+    const turnstile = await verifyTurnstileToken(turnstileToken, clientIp);
+    if (!turnstile.ok) {
+      return errorResponse(turnstile.error || "Security verification failed.", 403);
+    }
+
+    // 2. Fail-closed rate limit check
+    const { data: rateLimitResult, error: rpcErr } = await supabase.rpc("check_otp_rate_limit", {
+      p_phone: e164,
+      p_ip: clientIp,
+    });
+
+    if (rpcErr) {
+      console.error("[send-otp-verification] check_otp_rate_limit RPC error:", rpcErr.message);
+      return errorResponse("OTP service temporarily unavailable. Please try again shortly.", 503);
+    }
+
+    if (rateLimitResult && rateLimitResult.allowed === false) {
+      await supabase.from("otp_audit_log").insert({
+        phone: e164,
+        otp_type: "checkout",
+        status: "rate_limited",
+        ip_address: clientIp,
+        user_agent: userAgent,
+      });
+
+      return jsonResponse(
+        {
+          success: false,
+          rateLimited: true,
+          reason: rateLimitResult.reason || "rate_limited",
+          retry_after: rateLimitResult.retry_after_seconds || (rateLimitResult.retry_after_minutes || 1) * 60,
+          message: rateLimitResult.message || "Too many OTP requests. Please try again later.",
+        },
+        429
+      );
+    }
+
+    const msg91AuthKey = Deno.env.get("MSG91_AUTH_KEY") || "";
+    const msg91TemplateId =
+      Deno.env.get("MSG91_RTO_TEMPLATE_ID") || Deno.env.get("MSG91_OTP_TEMPLATE_ID") || "";
+    const devBypass = isDevOtpBypassAllowed();
+
+    // 3. Voice retry via MSG91 /otp/retry when explicitly requested on resend
+    if (action === "resend" && retryType === "voice" && msg91AuthKey) {
+      const retryRes = await retryMsg91Otp(msg91Mobile, "voice");
+      if (!retryRes.ok) {
+        return errorResponse(retryRes.message || "Failed to initiate voice OTP call.", 502);
+      }
+
+      await supabase.from("otp_audit_log").insert({
+        phone: e164,
+        otp_type: "checkout",
+        status: "sent",
+        ip_address: clientIp,
+        user_agent: userAgent,
+      });
+
+      return jsonResponse({
+        success: true,
+        phone: cleanDigits,
+        method: "voice",
+        message: "Voice OTP call initiated.",
+      });
+    }
+
+    // 4. Fetch RTO OTP expiry config
     let rtoConfig: any = null;
     try {
       const { data: configRow } = await supabase
@@ -38,112 +125,71 @@ serve(async (req: Request) => {
         .eq("key", "rto_config")
         .maybeSingle();
       rtoConfig = configRow?.value;
-    } catch (e) {
-      console.warn("Could not fetch rto_config:", e);
+    } catch {
+      // use default
     }
 
     const expiryMinutes = rtoConfig?.otp_verification?.expiry_minutes || 5;
     const expiresAt = new Date(Date.now() + expiryMinutes * 60 * 1000).toISOString();
 
-    // 2. Generate secure random 4-digit OTP
-    const otpCode = Math.floor(1000 + Math.random() * 9000).toString();
+    // 5. Generate CSPRNG 4-digit OTP and store SHA-256 hash (no plaintext otp_code)
+    const otpCode = generateNumericOtp(4);
+    const otpHash = await hashOtp(cleanDigits, otpCode, "checkout");
 
-    // 3. Store OTP record in `rto_verifications` table
-    const verificationType =
-      method === "sms"
-        ? "otp_sms"
-        : method === "both"
-        ? "otp_whatsapp"
-        : "otp_whatsapp";
+    const verificationType = method === "whatsapp" ? "otp_whatsapp" : "otp_sms";
 
     const { data: verificationRecord, error: dbError } = await supabase
       .from("rto_verifications")
       .insert({
         order_id: orderId || null,
-        phone: cleanPhone,
+        phone: cleanDigits,
         verification_type: verificationType,
         status: "sent",
-        otp_code: otpCode,
+        otp_code: null,
+        otp_hash: otpHash,
+        attempt_count: 0,
         otp_expires_at: expiresAt,
-        response_data: { method, expiryMinutes },
+        response_data: { method, expiryMinutes, attempts: 0 },
       })
       .select("id")
       .single();
 
     if (dbError) {
-      console.warn("Could not insert rto_verifications record:", dbError);
+      console.error("[send-otp-verification] DB insert error:", dbError.message);
+      return errorResponse("Failed to create verification challenge.", 500);
     }
 
-    const verificationId = verificationRecord?.id || `ver-${Date.now()}`;
+    const verificationId = verificationRecord?.id;
 
-    // 4. Send via Twilio Programmable SMS (primary) or MSG91 (secondary)
-    const twilioAccountSid = Deno.env.get("TWILIO_ACCOUNT_SID") || "";
-    const twilioAuthToken = Deno.env.get("TWILIO_AUTH_TOKEN") || "";
-    const twilioFromNumber = Deno.env.get("TWILIO_FROM_NUMBER") || "";
-    const twilioMessagingServiceSid = Deno.env.get("TWILIO_MESSAGING_SERVICE_SID") || "";
-
-    const msg91AuthKey = Deno.env.get("MSG91_AUTH_KEY") || "";
-    const msg91TemplateId = Deno.env.get("MSG91_OTP_TEMPLATE_ID") || "";
-
-    const isProd = Deno.env.get("ENVIRONMENT") === "production";
+    // 6. Dispatch via MSG91 WhatsApp (primary), Meta Cloud API, or MSG91 SMS (fallback / explicit)
     let smsSuccess = false;
+    let waSuccess = false;
     const wantsSms = method === "sms" || method === "both";
+    const wantsWa = method === "whatsapp" || method === "both";
+
+    const msg91WaNumber = Deno.env.get("MSG91_WHATSAPP_NUMBER") || "";
+    const msg91WaTemplate =
+      Deno.env.get("MSG91_WA_RTO_TEMPLATE_NAME") || Deno.env.get("MSG91_WA_TEMPLATE_NAME") || "";
+    const hasMsg91Wa = Boolean(msg91AuthKey && msg91WaNumber && msg91WaTemplate);
+
     const waToken = Deno.env.get("WHATSAPP_ACCESS_TOKEN") || "";
     const waPhoneNumberId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID") || "";
-    const hasWhatsApp = Boolean(waToken && waPhoneNumberId);
+    const waTemplateName = Deno.env.get("WHATSAPP_OTP_TEMPLATE_NAME") || "netrava_order_otp";
+    const hasMetaWa = Boolean(waToken && waPhoneNumberId);
 
-    // Send SMS via Twilio when SMS is requested, or as fallback when WhatsApp is requested but unconfigured
-    if (wantsSms || (!hasWhatsApp && twilioAccountSid && twilioAuthToken)) {
-      if (twilioAccountSid && twilioAuthToken && (twilioFromNumber || twilioMessagingServiceSid)) {
-        try {
-          const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${twilioAccountSid}/Messages.json`;
-          const bodyParams = new URLSearchParams({
-            To: `+${fullPhone}`,
-            Body: `Your NETRAVA InkFold verification code is ${otpCode}. Valid for ${expiryMinutes} minutes.`,
-          });
-          if (twilioMessagingServiceSid) {
-            bodyParams.set("MessagingServiceSid", twilioMessagingServiceSid);
-          } else {
-            bodyParams.set("From", twilioFromNumber);
-          }
-
-          const res = await fetch(twilioUrl, {
-            method: "POST",
-            headers: {
-              Authorization: `Basic ${btoa(`${twilioAccountSid}:${twilioAuthToken}`)}`,
-              "Content-Type": "application/x-www-form-urlencoded",
-            },
-            body: bodyParams.toString(),
-          });
-          const resJson = await res.json().catch(() => ({}));
-          smsSuccess = res.ok && !resJson.error_code;
-          console.log("[send-otp-verification] Twilio SMS response:", res.status, resJson.sid || resJson.message);
-        } catch (twilioErr) {
-          console.error("Twilio SMS sending failed:", twilioErr);
+    if (wantsWa) {
+      if (hasMsg91Wa) {
+        const waRes = await sendMsg91WhatsAppOtp({
+          mobile: msg91Mobile,
+          templateName: msg91WaTemplate,
+          otp: otpCode,
+          includeCopyButton: true,
+        });
+        waSuccess = waRes.ok;
+        if (!waSuccess) {
+          console.error("[send-otp-verification] MSG91 WhatsApp error:", waRes);
         }
-      } else if (msg91AuthKey) {
-        try {
-          const msg91Url = `https://api.msg91.com/api/v5/otp?template_id=${msg91TemplateId}&mobile=${fullPhone}&authkey=${msg91AuthKey}&otp=${otpCode}`;
-          const res = await fetch(msg91Url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-          });
-          const resJson = await res.json().catch(() => ({}));
-          smsSuccess = res.ok && resJson.type !== "error";
-          console.log("[send-otp-verification] MSG91 response:", resJson);
-        } catch (smsErr) {
-          console.error("MSG91 sending failed:", smsErr);
-        }
-      } else if (!isProd) {
-        console.log(`[DEV MODE] Mock SMS OTP sent to +${fullPhone} with OTP: ${otpCode}`);
-        smsSuccess = true;
-      }
-    }
-
-    // 5. Send via WhatsApp Cloud API
-    let waSuccess = false;
-    if (method === "whatsapp" || method === "both") {
-      if (hasWhatsApp) {
+      } else if (hasMetaWa) {
         try {
           const waUrl = `https://graph.facebook.com/v19.0/${waPhoneNumberId}/messages`;
           const res = await fetch(waUrl, {
@@ -154,10 +200,10 @@ serve(async (req: Request) => {
             },
             body: JSON.stringify({
               messaging_product: "whatsapp",
-              to: fullPhone,
+              to: msg91Mobile,
               type: "template",
               template: {
-                name: "cervicalpro_order_otp",
+                name: waTemplateName,
                 language: { code: "en" },
                 components: [
                   {
@@ -174,21 +220,45 @@ serve(async (req: Request) => {
               },
             }),
           });
-          const waResJson = await res.json().catch(() => ({}));
           waSuccess = res.ok;
-          console.log("[send-otp-verification] WhatsApp API response:", waResJson);
         } catch (waErr) {
-          console.error("WhatsApp API sending failed:", waErr);
+          console.error("[send-otp-verification] Meta WhatsApp API error:", waErr);
         }
-      } else if (!isProd && !smsSuccess) {
-        console.log(`[DEV MODE] Mock WhatsApp OTP sent to +${fullPhone} with OTP: ${otpCode}`);
-        waSuccess = true;
       }
     }
 
-    if (isProd && !smsSuccess && !waSuccess) {
+    if (wantsSms || (wantsWa && !waSuccess)) {
+      if (msg91AuthKey && msg91TemplateId) {
+        const msg91Res = await sendMsg91Otp({
+          mobile: msg91Mobile,
+          templateId: msg91TemplateId,
+          otp: otpCode,
+          otpLength: 4,
+          otpExpiryMinutes: expiryMinutes,
+        });
+        smsSuccess = msg91Res.ok;
+        if (!smsSuccess) {
+          console.error("[send-otp-verification] MSG91 SMS error:", msg91Res);
+        }
+      } else if (devBypass && !waSuccess) {
+        console.log(`[DEV MODE] Mock MSG91 Checkout OTP for +${msg91Mobile}: ${otpCode}`);
+        smsSuccess = true;
+      }
+    }
+
+    const overallSuccess = smsSuccess || waSuccess;
+
+    await supabase.from("otp_audit_log").insert({
+      phone: e164,
+      otp_type: "checkout",
+      status: overallSuccess ? "sent" : "failed",
+      ip_address: clientIp,
+      user_agent: userAgent,
+    });
+
+    if (!overallSuccess) {
       return errorResponse(
-        "Failed to dispatch OTP via SMS/WhatsApp provider. Check Twilio/WhatsApp credentials.",
+        "Failed to dispatch OTP via MSG91/WhatsApp. Please try again or pay online.",
         502
       );
     }
@@ -196,16 +266,15 @@ serve(async (req: Request) => {
     return jsonResponse({
       success: true,
       verificationId,
-      phone: cleanPhone,
-      method,
+      phone: cleanDigits,
+      method: smsSuccess && !waSuccess ? "sms" : method,
       expiresAt,
       expiryMinutes,
-      message: `OTP sent successfully via ${method.toUpperCase()}.`,
-      // For development ease, include otp in response when not in production
-      ...(Deno.env.get("ENVIRONMENT") !== "production" ? { debugOtp: otpCode } : {}),
+      message: `OTP sent successfully to +91 ${cleanDigits}.`,
+      ...(devBypass ? { debugOtp: otpCode } : {}),
     });
   } catch (err: any) {
     console.error("[send-otp-verification] error:", err);
-    return errorResponse(err.message || "Failed to send OTP verification", 500);
+    return errorResponse(err.message || "Failed to send OTP verification.", 500);
   }
 });

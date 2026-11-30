@@ -2,13 +2,18 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
+import {
+  normalizeIndianPhone,
+  extractRequestMeta,
+  hashOtp,
+  constantTimeEqual,
+  isDevOtpBypassAllowed,
+} from "../_shared/crypto.ts";
 
 /**
- * Link Phone to Google OAuth Account Edge Function
- * PRD v2.0 Section 19.7 & Prompt 33.7
- * Receives: { phone, otp_token } (from authenticated Google user)
+ * Link Phone to Google OAuth Account Edge Function (Production MSG91 + Hashed Challenge)
+ * Receives: { phone, otp_token?, code? } (from authenticated Google user)
  */
-
 serve(async (req: Request) => {
   const corsRes = handleCors(req);
   if (corsRes) return corsRes;
@@ -38,46 +43,83 @@ serve(async (req: Request) => {
       return errorResponse("Unauthorized. Missing or invalid authentication session.", 401);
     }
 
-    if (!phone) {
-      return errorResponse("Mobile number is required", 400);
+    const normalized = normalizeIndianPhone(phone);
+    if (!normalized) {
+      return errorResponse("Please enter a valid 10-digit Indian mobile number.", 400);
     }
 
-    if (!resolvedToken || resolvedToken.length !== 6) {
+    if (!/^\d{6}$/.test(resolvedToken)) {
       return errorResponse("A valid 6-digit OTP code is required to link your phone number.", 400);
     }
 
-    const cleanDigits = String(phone).replace(/\D/g, "").slice(-10);
-    if (cleanDigits.length !== 10) {
-      return errorResponse("Please enter a valid 10-digit mobile number", 400);
-    }
+    const { e164 } = normalized;
+    const { clientIp, userAgent } = extractRequestMeta(req);
 
-    const fullPhone = `+91${cleanDigits}`;
-    const rawIp = req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || null;
-    const clientIp = rawIp ? rawIp.split(",")[0].trim() : null;
-    const userAgent = req.headers.get("user-agent") || null;
+    // 2. Verify OTP against hashed otp_challenges (or strict dev bypass)
+    const devBypass =
+      isDevOtpBypassAllowed() && (resolvedToken === "123456" || resolvedToken === "000000");
 
-    // 2. Verify OTP for the phone number (mandatory)
-    const isDevBypass =
-      Deno.env.get("ENVIRONMENT") !== "production" &&
-      (resolvedToken === "123456" || resolvedToken === "000000");
+    if (!devBypass) {
+      const { data: challenge, error: fetchErr } = await supabase
+        .from("otp_challenges")
+        .select("*")
+        .eq("phone", e164)
+        .eq("otp_type", "phone_link")
+        .is("consumed_at", null)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
-    if (!isDevBypass) {
-      const { error: otpVerifyErr } = await supabase.auth.verifyOtp({
-        phone: fullPhone,
-        token: resolvedToken,
-        type: "sms",
-      });
-
-      if (otpVerifyErr) {
-        console.warn("[link-phone-oauth] OTP verification failed:", otpVerifyErr.message);
-        return errorResponse("Invalid or expired OTP code. Please enter the correct verification code.", 400);
+      if (fetchErr || !challenge) {
+        return errorResponse("No active OTP request found. Please request a new code.", 400);
       }
+
+      if (new Date(challenge.expires_at) < new Date()) {
+        await supabase
+          .from("otp_challenges")
+          .update({ consumed_at: new Date().toISOString() })
+          .eq("id", challenge.id);
+        return errorResponse("OTP code has expired. Please request a new one.", 400);
+      }
+
+      if (challenge.attempts >= challenge.max_attempts) {
+        return errorResponse("Maximum verification attempts exceeded. Please request a new OTP.", 429);
+      }
+
+      const submittedHash = await hashOtp(e164, resolvedToken, "phone_link");
+      if (!constantTimeEqual(submittedHash, challenge.otp_hash)) {
+        const nextAttempts = challenge.attempts + 1;
+        await supabase
+          .from("otp_challenges")
+          .update({
+            attempts: nextAttempts,
+            ...(nextAttempts >= challenge.max_attempts
+              ? { consumed_at: new Date().toISOString() }
+              : {}),
+          })
+          .eq("id", challenge.id);
+
+        await supabase.from("otp_audit_log").insert({
+          phone: e164,
+          otp_type: "phone_link",
+          status: "failed",
+          ip_address: clientIp,
+          user_agent: userAgent,
+        });
+
+        return errorResponse("Invalid OTP code. Please enter the correct verification code.", 400);
+      }
+
+      await supabase
+        .from("otp_challenges")
+        .update({ consumed_at: new Date().toISOString() })
+        .eq("id", challenge.id);
     }
 
     // 3. Call link_phone_to_account() RPC with user_id and phone
     const { error: rpcErr } = await supabase.rpc("link_phone_to_account", {
       p_user_id: authenticatedUserId,
-      p_phone: fullPhone,
+      p_phone: e164,
     });
 
     if (rpcErr) {
@@ -88,9 +130,9 @@ serve(async (req: Request) => {
       return errorResponse(rpcErr.message || "Failed to link phone number to account", 400);
     }
 
-    // 4. Log to otp_audit_log: type='phone_link', status='verified'
+    // 4. Log to otp_audit_log
     await supabase.from("otp_audit_log").insert({
-      phone: fullPhone,
+      phone: e164,
       otp_type: "phone_link",
       status: "verified",
       ip_address: clientIp,
@@ -108,15 +150,14 @@ serve(async (req: Request) => {
       console.warn("[link-phone-oauth] fetch profile note:", profileErr.message);
     }
 
-    // 6. Return 200: { success: true, profile: updated_profile }
     return jsonResponse({
       success: true,
-      phone: fullPhone,
+      phone: e164,
       profile: updatedProfile || null,
       message: "Phone number linked and verified successfully.",
     });
   } catch (err: any) {
     console.error("[link-phone-oauth] unexpected error:", err);
-    return errorResponse(err.message || "An unexpected error occurred while linking phone", 500);
+    return errorResponse(err.message || "An unexpected error occurred while linking phone.", 500);
   }
 });

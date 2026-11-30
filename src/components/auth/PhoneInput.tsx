@@ -141,7 +141,7 @@ export function PhoneInput({
             ref={inputRef}
             type="tel"
             inputMode="numeric"
-            pattern="[0-9]*"
+            pattern="[0-9 ]*"
             maxLength={11} // Allow space in display
             autoComplete="tel-national"
             disabled={disabled}
@@ -179,7 +179,7 @@ export function PhoneInput({
         </div>
       ) : (
         <p className="text-[11px] text-slate-500">
-          We will send a 6-digit verification code to this mobile number via SMS.
+          We will send a 6-digit verification code to this mobile number via WhatsApp/SMS.
         </p>
       )}
     </div>

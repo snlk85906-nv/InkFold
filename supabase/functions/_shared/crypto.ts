@@ -1,0 +1,120 @@
+// @ts-nocheck
+/**
+ * Cryptographic & validation helpers for production OTP Edge Functions.
+ */
+
+const textEncoder = new TextEncoder();
+
+export interface NormalizedIndianPhone {
+  cleanDigits: string; // 10-digit: 9876543210
+  e164: string;        // +919876543210
+  msg91Mobile: string; // 919876543210
+}
+
+/**
+ * Validates and normalizes an Indian 10-digit mobile number (starts with 6-9).
+ */
+export function normalizeIndianPhone(raw: unknown): NormalizedIndianPhone | null {
+  if (!raw) return null;
+  const digits = String(raw).replace(/\D/g, "").slice(-10);
+  if (digits.length !== 10 || !/^[6-9]\d{9}$/.test(digits)) {
+    return null;
+  }
+  return {
+    cleanDigits: digits,
+    e164: `+91${digits}`,
+    msg91Mobile: `91${digits}`,
+  };
+}
+
+/**
+ * Extracts client IP and User-Agent from standard proxy headers.
+ */
+export function extractRequestMeta(req: Request): { clientIp: string | null; userAgent: string | null } {
+  const rawIp = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || null;
+  const clientIp = rawIp ? rawIp.split(",")[0].trim() : null;
+  const userAgent = req.headers.get("user-agent") || null;
+  return { clientIp, userAgent };
+}
+
+/**
+ * Generates a cryptographically secure numeric OTP of `length` digits (4 or 6)
+ * using rejection sampling to avoid modulo bias.
+ */
+export function generateNumericOtp(length: 4 | 6 = 6): string {
+  const digits: string[] = [];
+  const buf = new Uint8Array(1);
+  while (digits.length < length) {
+    crypto.getRandomValues(buf);
+    // Reject values >= 250 so 0..249 maps uniformly to 0..9
+    if (buf[0] < 250) {
+      digits.push(String(buf[0] % 10));
+    }
+  }
+  return digits.join("");
+}
+
+function getOtpPepper(): string {
+  return (
+    Deno.env.get("OTP_HASH_PEPPER") ||
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ||
+    "netrava-dev-pepper"
+  );
+}
+
+/**
+ * Computes a salted/peppered SHA-256 hex digest for an OTP challenge.
+ */
+export async function hashOtp(phone: string, otp: string, purpose: string): Promise<string> {
+  const payload = `${getOtpPepper()}:${purpose}:${phone}:${otp}`;
+  const digest = await crypto.subtle.digest("SHA-256", textEncoder.encode(payload));
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/**
+ * Constant-time string comparison to prevent timing side-channels.
+ */
+export function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+/**
+ * Signs a short-lived HMAC-SHA256 verification proof for checkout order creation.
+ */
+export async function signVerificationProof(payload: {
+  verificationId: string;
+  phone: string;
+  verifiedAt: string;
+}): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    textEncoder.encode(getOtpPepper()),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const message = `${payload.verificationId}.${payload.phone}.${payload.verifiedAt}`;
+  const sig = await crypto.subtle.sign("HMAC", key, textEncoder.encode(message));
+  const sigHex = Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return `${message}.${sigHex}`;
+}
+
+/**
+ * Strict opt-in check for dev test OTPs.
+ * Never active when ENVIRONMENT is unset or "production".
+ */
+export function isDevOtpBypassAllowed(): boolean {
+  return (
+    Deno.env.get("ENVIRONMENT") === "development" &&
+    Deno.env.get("ALLOW_DEV_OTP_BYPASS") === "true"
+  );
+}

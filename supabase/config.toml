@@ -113,3 +113,18 @@ verify_jwt = false
 
 [functions.sync-shopify-products]
 verify_jwt = false
+
+[functions.send-phone-otp]
+verify_jwt = false
+
+[functions.verify-phone-otp]
+verify_jwt = false
+
+[functions.link-phone-oauth]
+verify_jwt = true
+
+[functions.send-otp-verification]
+verify_jwt = false
+
+[functions.verify-otp]
+verify_jwt = false
