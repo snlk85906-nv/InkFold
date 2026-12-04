@@ -63,16 +63,30 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
     },
   });
 
-  // When modal opens, auto-send OTP and focus first box
+  // When modal opens, auto-send OTP
   useEffect(() => {
     if (isOpen) {
       reset();
       sendOtp(phone);
-      setTimeout(() => {
-        inputRefs.current[0]?.focus();
-      }, 200);
     }
   }, [isOpen, phone]);
+
+  // Keep OTP field auto-focused whenever inputs are enabled (after open, send/resend, or failed verify)
+  useEffect(() => {
+    if (!isOpen || isSending || isVerifying || isVerified) return;
+
+    const timer = setTimeout(() => {
+      const activeEl = document.activeElement;
+      const isAnyOtpInputFocused = inputRefs.current.some((el) => el === activeEl);
+      if (!isAnyOtpInputFocused) {
+        const firstEmptyIndex = otpDigits.findIndex((d) => !d);
+        const targetIndex = firstEmptyIndex === -1 ? otpDigits.length - 1 : firstEmptyIndex;
+        inputRefs.current[targetIndex]?.focus();
+      }
+    }, 50);
+
+    return () => clearTimeout(timer);
+  }, [isOpen, isSending, isVerifying, isVerified]);
 
   // Lock body scroll and handle Escape key while modal is open
   useEffect(() => {
@@ -96,24 +110,27 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
 
   if (!isOpen || typeof document === "undefined") return null;
 
+  const applyPastedCode = (rawText: string) => {
+    const clean = rawText.replace(/\D/g, "").slice(0, 4);
+    if (!clean) return;
+
+    const chars = clean.split("");
+    const newDigits = ["", "", "", ""];
+    chars.forEach((c, idx) => {
+      if (idx < 4) newDigits[idx] = c;
+    });
+    setOtpDigits(newDigits);
+    const targetFocusIdx = Math.min(chars.length, 3);
+    inputRefs.current[targetFocusIdx]?.focus();
+  };
+
   const handleInputChange = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
     const rawVal = e.target.value;
     const clean = rawVal.replace(/\D/g, "");
 
-    // Handle paste of full 4-digit code
+    // Handle multi-digit input (e.g. mobile SMS autofill or paste) without auto-verifying
     if (clean.length > 1) {
-      const chars = clean.slice(0, 4).split("");
-      const newDigits = ["", "", "", ""];
-      chars.forEach((c, idx) => {
-        if (idx < 4) newDigits[idx] = c;
-      });
-      setOtpDigits(newDigits);
-      const targetFocusIdx = Math.min(chars.length, 3);
-      inputRefs.current[targetFocusIdx]?.focus();
-
-      if (chars.length === 4) {
-        verifyOtp(clean.slice(0, 4));
-      }
+      applyPastedCode(clean);
       return;
     }
 
@@ -123,6 +140,11 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
     if (clean && index < 3) {
       inputRefs.current[index + 1]?.focus();
     }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    applyPastedCode(e.clipboardData.getData("text"));
   };
 
   const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -226,6 +248,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
                   value={otpDigits[index]}
                   onChange={(e) => handleInputChange(index, e)}
                   onKeyDown={(e) => handleKeyDown(index, e)}
+                  onPaste={handlePaste}
                   disabled={isVerifying || isSending}
                   className={cn(
                     "h-14 w-14 rounded-2xl border-2 bg-[var(--color-bg-secondary)]/80 text-center font-heading text-2xl font-extrabold text-[var(--color-text-primary)] transition-all duration-200 focus:bg-white focus:outline-hidden focus:ring-4",
