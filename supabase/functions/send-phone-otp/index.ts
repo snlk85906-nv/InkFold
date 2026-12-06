@@ -57,6 +57,144 @@ serve(async (req: Request) => {
       return errorResponse(turnstile.error || "Security verification failed.", 403);
     }
 
+    // 1B. Handle client-side Firebase send failure reporting & automatic server fallback
+    if (action === "firebase_failed") {
+      const { auditLogId, firebaseErrorCode } = payload;
+
+      if (!auditLogId) {
+        return errorResponse("Missing auditLogId for Firebase failure report.", 400);
+      }
+
+      const twoMinutesAgoIso = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+      const { data: existingAudit } = await supabase
+        .from("otp_audit_log")
+        .select("id")
+        .eq("id", auditLogId)
+        .eq("phone", e164)
+        .eq("provider", "firebase")
+        .eq("status", "sent")
+        .gte("created_at", twoMinutesAgoIso)
+        .maybeSingle();
+
+      if (!existingAudit) {
+        return errorResponse("No matching active Firebase audit entry found.", 404);
+      }
+
+      await supabase
+        .from("otp_audit_log")
+        .update({ status: "failed" })
+        .eq("id", auditLogId);
+
+      const otpConfig = await getOtpWhatsappConfig();
+      const authCfg = otpConfig.auth_otp;
+      const fallbackProvider = authCfg.fallback_provider || "none";
+      const cooldownSeconds = authCfg.resend_cooldown_seconds || 60;
+
+      if (fallbackProvider !== "msg91" && fallbackProvider !== "2factor") {
+        return jsonResponse({
+          success: false,
+          fallbackUsed: false,
+          firebaseErrorCode: firebaseErrorCode || "unknown",
+          message: "Firebase OTP send failure recorded.",
+        });
+      }
+
+      const otpLength: 4 | 6 = 6;
+      const otpCode = generateNumericOtp(otpLength);
+      const otpHash = await hashOtp(e164, otpCode, resolvedType);
+      const expirySeconds = authCfg.expiry_seconds || 300;
+      const expiryMinutes = Math.max(1, Math.round(expirySeconds / 60));
+      const expiresAt = new Date(Date.now() + expirySeconds * 1000).toISOString();
+      const maxAttempts = authCfg.max_attempts || 3;
+
+      await supabase
+        .from("otp_challenges")
+        .update({ consumed_at: new Date().toISOString() })
+        .eq("phone", e164)
+        .eq("otp_type", resolvedType)
+        .is("consumed_at", null);
+
+      const { data: insertedChallenge, error: challengeErr } = await supabase
+        .from("otp_challenges")
+        .insert({
+          phone: e164,
+          otp_type: resolvedType,
+          otp_hash: otpHash,
+          attempts: 0,
+          max_attempts: maxAttempts,
+          expires_at: expiresAt,
+          provider: fallbackProvider,
+          channel: authCfg.channel_priority === "sms_only" ? "sms" : "whatsapp",
+          ip_address: clientIp,
+          user_agent: userAgent,
+        })
+        .select("id")
+        .single();
+
+      if (challengeErr) {
+        return errorResponse("Failed to create fallback verification challenge.", 500);
+      }
+
+      const dispatchRes = await dispatchOtpViaProviders({
+        flow: "auth",
+        e164Phone: e164,
+        msg91Mobile,
+        cleanDigits,
+        otpCode,
+        otpLength,
+        expiryMinutes,
+        providerOverride: fallbackProvider,
+        retryType,
+      });
+
+      const devBypass = isDevOtpBypassAllowed();
+      let sendSuccess = dispatchRes.ok;
+      let usedProvider = dispatchRes.providerUsed;
+      let usedMethod: "whatsapp" | "sms" | "voice" =
+        dispatchRes.channelUsed === "none" ? "sms" : dispatchRes.channelUsed;
+      let debugOtp: string | null = null;
+
+      if (!sendSuccess && devBypass) {
+        sendSuccess = true;
+        usedProvider = "dev_mock";
+        debugOtp = otpCode;
+      }
+
+      if (sendSuccess && insertedChallenge?.id) {
+        await supabase
+          .from("otp_challenges")
+          .update({ provider: usedProvider, channel: usedMethod })
+          .eq("id", insertedChallenge.id);
+      }
+
+      await supabase.from("otp_audit_log").insert({
+        phone: e164,
+        otp_type: resolvedType,
+        status: sendSuccess ? "sent" : "failed",
+        provider: usedProvider === "none" ? fallbackProvider : usedProvider,
+        channel: usedMethod,
+        ip_address: clientIp,
+        user_agent: userAgent,
+      });
+
+      if (!sendSuccess) {
+        return errorResponse(dispatchRes.error || "Failed to dispatch fallback OTP.", 502);
+      }
+
+      return jsonResponse({
+        success: true,
+        clientDriven: false,
+        fallbackUsed: true,
+        provider: usedProvider,
+        method: usedMethod,
+        phone: e164,
+        otpLength,
+        message: `OTP sent via fallback (${usedProvider}) to ${e164}`,
+        cooldownSeconds,
+        ...(devBypass && debugOtp ? { debugOtp } : {}),
+      });
+    }
+
     // 2. Fail-closed rate limit check (runs for ALL providers including Firebase)
     const { data: rateLimitResult, error: rpcErr } = await supabase.rpc("check_otp_rate_limit", {
       p_phone: e164,
@@ -97,20 +235,26 @@ serve(async (req: Request) => {
 
     // 3. Firebase Phone Auth is client-driven (SDK + reCAPTCHA dispatches SMS on browser)
     if (activeProvider === "firebase") {
-      await supabase.from("otp_audit_log").insert({
-        phone: e164,
-        otp_type: resolvedType,
-        status: "sent",
-        provider: "firebase",
-        channel: "sms",
-        ip_address: clientIp,
-        user_agent: userAgent,
-      });
+      const { data: auditRow } = await supabase
+        .from("otp_audit_log")
+        .insert({
+          phone: e164,
+          otp_type: resolvedType,
+          status: "sent",
+          provider: "firebase",
+          channel: "sms",
+          ip_address: clientIp,
+          user_agent: userAgent,
+        })
+        .select("id")
+        .single();
 
       return jsonResponse({
         success: true,
         clientDriven: true,
         provider: "firebase",
+        fallbackProvider: authCfg.fallback_provider || "none",
+        auditLogId: auditRow?.id || null,
         method: "sms",
         phone: e164,
         otpLength: 6,

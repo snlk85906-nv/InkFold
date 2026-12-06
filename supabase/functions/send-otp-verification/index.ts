@@ -53,6 +53,153 @@ serve(async (req: Request) => {
       return errorResponse(turnstile.error || "Security verification failed.", 403);
     }
 
+    // 1B. Handle client-side Firebase send failure reporting & automatic server fallback
+    if (action === "firebase_failed") {
+      const { auditLogId, verificationId, firebaseErrorCode } = payload;
+
+      if (!verificationId) {
+        return errorResponse("Missing verificationId for Firebase failure report.", 400);
+      }
+
+      const twoMinutesAgoIso = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+      const { data: existingVer } = await supabase
+        .from("rto_verifications")
+        .select("*")
+        .eq("id", verificationId)
+        .eq("phone", cleanDigits)
+        .eq("status", "sent")
+        .gte("created_at", twoMinutesAgoIso)
+        .maybeSingle();
+
+      if (!existingVer || existingVer?.response_data?.provider !== "firebase") {
+        return errorResponse("No matching active Firebase verification challenge found.", 404);
+      }
+
+      if (auditLogId) {
+        await supabase
+          .from("otp_audit_log")
+          .update({ status: "failed" })
+          .eq("id", auditLogId)
+          .eq("phone", e164)
+          .eq("provider", "firebase")
+          .eq("status", "sent");
+      }
+
+      const otpConfig = await getOtpWhatsappConfig();
+      const checkoutCfg = otpConfig.checkout_otp;
+      const fallbackProvider = checkoutCfg.fallback_provider || "none";
+
+      if (fallbackProvider !== "msg91" && fallbackProvider !== "2factor") {
+        await supabase
+          .from("rto_verifications")
+          .update({
+            status: "failed",
+            response_data: {
+              ...(existingVer.response_data || {}),
+              firebaseErrorCode: firebaseErrorCode || "unknown",
+            },
+          })
+          .eq("id", verificationId);
+
+        return jsonResponse({
+          success: false,
+          fallbackUsed: false,
+          message: "Firebase OTP send failure recorded.",
+        });
+      }
+
+      const otpLength: 4 | 6 = checkoutCfg.otp_length === 6 ? 6 : 4;
+      const otpCode = generateNumericOtp(otpLength);
+      const otpHash = await hashOtp(cleanDigits, otpCode, "checkout");
+      const expiryMinutes = checkoutCfg.expiry_minutes || 5;
+      const expiresAt = new Date(Date.now() + expiryMinutes * 60 * 1000).toISOString();
+      const cooldownSeconds = checkoutCfg.resend_cooldown_seconds || 60;
+      const requestedMethod = method || "whatsapp";
+      const verificationType = requestedMethod === "sms" ? "otp_sms" : "otp_whatsapp";
+
+      await supabase
+        .from("rto_verifications")
+        .update({
+          verification_type: verificationType,
+          status: "sent",
+          otp_hash: otpHash,
+          attempt_count: 0,
+          otp_expires_at: expiresAt,
+          response_data: {
+            provider: fallbackProvider,
+            method: requestedMethod,
+            expiryMinutes,
+            otpLength,
+            attempts: 0,
+            fallbackFrom: "firebase",
+            firebaseErrorCode: firebaseErrorCode || "unknown",
+          },
+        })
+        .eq("id", verificationId);
+
+      const dispatchRes = await dispatchOtpViaProviders({
+        flow: "checkout",
+        e164Phone: e164,
+        msg91Mobile,
+        cleanDigits,
+        otpCode,
+        otpLength,
+        expiryMinutes,
+        methodOverride: method || null,
+        providerOverride: fallbackProvider,
+        retryType,
+        orderId,
+      });
+
+      const devBypass = isDevOtpBypassAllowed();
+      let overallSuccess = dispatchRes.ok;
+      let usedProvider = dispatchRes.providerUsed;
+      let usedChannel = dispatchRes.channelUsed === "none" ? "sms" : dispatchRes.channelUsed;
+
+      if (!overallSuccess && devBypass) {
+        overallSuccess = true;
+        usedProvider = "dev_mock";
+      }
+
+      await supabase.from("otp_audit_log").insert({
+        phone: e164,
+        otp_type: "checkout",
+        status: overallSuccess ? "sent" : "failed",
+        provider: usedProvider === "none" ? fallbackProvider : usedProvider,
+        channel: usedChannel,
+        ip_address: clientIp,
+        user_agent: userAgent,
+      });
+
+      if (!overallSuccess) {
+        await supabase
+          .from("rto_verifications")
+          .update({ status: "failed" })
+          .eq("id", verificationId);
+
+        return errorResponse(
+          dispatchRes.error || "Failed to dispatch fallback OTP. Please try again or pay online.",
+          502
+        );
+      }
+
+      return jsonResponse({
+        success: true,
+        clientDriven: false,
+        fallbackUsed: true,
+        provider: usedProvider,
+        verificationId,
+        phone: cleanDigits,
+        method: usedChannel,
+        otpLength,
+        expiresAt,
+        expiryMinutes,
+        cooldownSeconds,
+        message: `OTP sent via fallback (${usedProvider}) to +91 ${cleanDigits}.`,
+        ...(devBypass ? { debugOtp: otpCode } : {}),
+      });
+    }
+
     // 2. Fail-closed rate limit check
     const { data: rateLimitResult, error: rpcErr } = await supabase.rpc("check_otp_rate_limit", {
       p_phone: e164,
@@ -129,20 +276,26 @@ serve(async (req: Request) => {
         return errorResponse("Failed to initialize verification challenge.", 500);
       }
 
-      await supabase.from("otp_audit_log").insert({
-        phone: e164,
-        otp_type: "checkout",
-        status: "sent",
-        provider: "firebase",
-        channel: "sms",
-        ip_address: clientIp,
-        user_agent: userAgent,
-      });
+      const { data: auditRow } = await supabase
+        .from("otp_audit_log")
+        .insert({
+          phone: e164,
+          otp_type: "checkout",
+          status: "sent",
+          provider: "firebase",
+          channel: "sms",
+          ip_address: clientIp,
+          user_agent: userAgent,
+        })
+        .select("id")
+        .single();
 
       return jsonResponse({
         success: true,
         clientDriven: true,
         provider: "firebase",
+        fallbackProvider: checkoutCfg.fallback_provider || "none",
+        auditLogId: auditRow?.id || null,
         verificationId: verificationRecord?.id,
         phone: cleanDigits,
         method: "sms",

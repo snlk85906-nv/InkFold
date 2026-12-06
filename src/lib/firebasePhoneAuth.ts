@@ -5,6 +5,7 @@ export interface FirebaseConfirmationHandle {
 }
 
 let activeRecaptchaVerifier: { clear: () => void } | null = null;
+let activeRecaptchaContainerId: string | null = null;
 const initializedAppCheckApps = new Set<string>();
 
 function ensureRecaptchaContainer(containerId: string): HTMLElement {
@@ -20,6 +21,7 @@ function ensureRecaptchaContainer(containerId: string): HTMLElement {
   const el = document.createElement("div");
   el.id = containerId;
   document.body.appendChild(el);
+  activeRecaptchaContainerId = containerId;
   return el;
 }
 
@@ -31,6 +33,10 @@ export function clearFirebaseRecaptcha() {
       // Ignore cleanup error
     }
     activeRecaptchaVerifier = null;
+  }
+  if (typeof document !== "undefined" && activeRecaptchaContainerId) {
+    document.getElementById(activeRecaptchaContainerId)?.remove();
+    activeRecaptchaContainerId = null;
   }
 }
 
@@ -118,18 +124,24 @@ export async function sendFirebasePhoneOtp(
       code || "unknown",
       err?.message || ""
     );
+    const throwCoded = (message: string): never => {
+      const wrapped = new Error(message);
+      (wrapped as any).code = code;
+      throw wrapped;
+    };
+
     if (code === "auth/billing-not-enabled") {
-      throw new Error(
+      throwCoded(
         "Firebase billing is not enabled (Blaze plan required for real SMS), or use a test phone number configured in Firebase Console."
       );
     }
     if (code === "auth/unauthorized-domain") {
-      throw new Error(
+      throwCoded(
         `Current domain (${window.location.hostname}) is not authorized in Firebase Console → Authentication → Settings → Authorized domains.`
       );
     }
     if (code === "auth/operation-not-allowed") {
-      throw new Error(
+      throwCoded(
         "Phone sign-in is disabled or +91 is blocked in Firebase Console → Authentication → Sign-in method / SMS region policy."
       );
     }
@@ -138,22 +150,22 @@ export async function sendFirebasePhoneOtp(
       code === "auth/captcha-check-failed" ||
       code === "auth/invalid-recaptcha-token"
     ) {
-      throw new Error(
+      throwCoded(
         "Firebase reCAPTCHA / App credential check failed. Verify reCAPTCHA Enterprise key type (Score-based), Domain allowlist (localhost / 127.0.0.1), and Authorized Domains."
       );
     }
     if (code === "auth/too-many-requests") {
-      throw new Error(
+      throwCoded(
         "Firebase temporarily blocked OTP requests for this phone number or device due to repeated attempts. Please wait a few minutes or try a different mobile number."
       );
     }
     if (code === "auth/quota-exceeded") {
-      throw new Error(
+      throwCoded(
         "Firebase daily SMS quota exceeded for this project. Check your Firebase Blaze plan or SMS quota settings."
       );
     }
     if (code === "auth/firebase-app-check-token-is-invalid") {
-      throw new Error(
+      throwCoded(
         "Firebase App Check rejected the request (401). Either set App Check → Authentication to Unenforced in Firebase Console, or configure your App Check reCAPTCHA Enterprise Site Key (and localhost debug token) in Admin Settings."
       );
     }

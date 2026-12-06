@@ -156,7 +156,13 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
 
   const handleResend = () => {
     if (canResend) {
-      sendOtp(phone, activeChannel === "whatsapp" ? "whatsapp" : "sms", "resend", "text");
+      const resendMethod =
+        activeProvider === "firebase"
+          ? undefined
+          : activeChannel === "whatsapp"
+          ? "whatsapp"
+          : "sms";
+      sendOtp(phone, resendMethod, "resend", "text");
       inputRefs.current[0]?.focus();
     }
   };

@@ -329,7 +329,6 @@ export function OtpMessagingTab() {
                   Auto-Fallback
                 </label>
                 <select
-                  disabled={config.auth_otp.primary_provider === "firebase"}
                   value={config.auth_otp.fallback_provider}
                   onChange={(e) =>
                     setConfig((prev) => ({
@@ -340,7 +339,7 @@ export function OtpMessagingTab() {
                       },
                     }))
                   }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 disabled:opacity-50"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900"
                 >
                   <option value="none">No Fallback</option>
                   <option value="msg91">Fallback to MSG91</option>
@@ -478,7 +477,6 @@ export function OtpMessagingTab() {
                   Auto-Fallback
                 </label>
                 <select
-                  disabled={config.checkout_otp.primary_provider === "firebase"}
                   value={config.checkout_otp.fallback_provider}
                   onChange={(e) =>
                     setConfig((prev) => ({
@@ -489,7 +487,7 @@ export function OtpMessagingTab() {
                       },
                     }))
                   }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 disabled:opacity-50"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900"
                 >
                   <option value="none">No Fallback</option>
                   <option value="msg91">Fallback to MSG91</option>
@@ -1030,11 +1028,29 @@ export function OtpMessagingTab() {
                   onClick={() =>
                     setConfig((p) => ({
                       ...p,
-                      auth_otp: { ...p.auth_otp, primary_provider: "firebase", fallback_provider: "none" },
+                      auth_otp: {
+                        ...p.auth_otp,
+                        primary_provider: "firebase",
+                        fallback_provider:
+                          p.auth_otp.fallback_provider !== "none"
+                            ? p.auth_otp.fallback_provider
+                            : secretStatus.msg91_auth_key?.isSet
+                            ? "msg91"
+                            : secretStatus.twofactor_api_key?.isSet
+                            ? "2factor"
+                            : "none",
+                      },
                       checkout_otp: {
                         ...p.checkout_otp,
                         primary_provider: "firebase",
-                        fallback_provider: "none",
+                        fallback_provider:
+                          p.checkout_otp.fallback_provider !== "none"
+                            ? p.checkout_otp.fallback_provider
+                            : secretStatus.msg91_auth_key?.isSet
+                            ? "msg91"
+                            : secretStatus.twofactor_api_key?.isSet
+                            ? "2factor"
+                            : "none",
                         otp_length: 6,
                       },
                     }))

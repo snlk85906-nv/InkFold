@@ -391,15 +391,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         // If Firebase is the active auth OTP provider, trigger Firebase client SDK SMS
+        let finalEdgeData = edgeData;
         if (edgeData?.clientDriven && edgeData?.provider === "firebase") {
-          const confirmation = await sendFirebasePhoneOtp(fullPhone, firebaseConfig);
-          firebaseConfirmRef.current = confirmation;
+          try {
+            const confirmation = await sendFirebasePhoneOtp(fullPhone, firebaseConfig);
+            firebaseConfirmRef.current = confirmation;
+          } catch (fbErr: any) {
+            const { data: fbData, error: fbInvokeErr } = await supabase.functions.invoke(
+              "send-phone-otp",
+              {
+                body: {
+                  phone: fullPhone,
+                  otpType: "login",
+                  action: "firebase_failed",
+                  auditLogId: edgeData?.auditLogId || null,
+                  firebaseErrorCode: fbErr?.code || "unknown",
+                },
+              }
+            );
+            if (!fbInvokeErr && fbData?.success) {
+              finalEdgeData = fbData;
+            } else {
+              throw fbErr;
+            }
+          }
         }
 
         setStep("verifying_otp");
         setOtpAttempts(0);
         startCooldown(
-          edgeData?.cooldownSeconds ||
+          finalEdgeData?.cooldownSeconds ||
             otpWhatsappConfig.auth_otp.resend_cooldown_seconds ||
             RESEND_COOLDOWN_SECONDS
         );
@@ -615,14 +636,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           };
         }
 
+        let finalEdgeData = edgeData;
         if (edgeData?.clientDriven && edgeData?.provider === "firebase") {
-          const confirmation = await sendFirebasePhoneOtp(fullPhone, firebaseConfig);
-          firebaseConfirmRef.current = confirmation;
+          try {
+            const confirmation = await sendFirebasePhoneOtp(fullPhone, firebaseConfig);
+            firebaseConfirmRef.current = confirmation;
+          } catch (fbErr: any) {
+            const { data: fbData, error: fbInvokeErr } = await supabase.functions.invoke(
+              "send-phone-otp",
+              {
+                body: {
+                  phone: fullPhone,
+                  otpType: "phone_link",
+                  action: "firebase_failed",
+                  auditLogId: edgeData?.auditLogId || null,
+                  firebaseErrorCode: fbErr?.code || "unknown",
+                },
+              }
+            );
+            if (!fbInvokeErr && fbData?.success) {
+              finalEdgeData = fbData;
+            } else {
+              throw fbErr;
+            }
+          }
         }
 
         setStep("linking_otp");
         setOtpAttempts(0);
-        startCooldown(edgeData?.cooldownSeconds || RESEND_COOLDOWN_SECONDS);
+        startCooldown(finalEdgeData?.cooldownSeconds || RESEND_COOLDOWN_SECONDS);
         return { success: true };
       } catch (err: any) {
         const msg = err.message || "Failed to send phone linking OTP";
