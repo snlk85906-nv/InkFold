@@ -146,7 +146,7 @@ export interface RtoConfig {
     enabled: boolean;
     method: "whatsapp" | "sms" | "both";
     expiry_minutes: number;
-    provider: "msg91" | "custom";
+    provider: "msg91" | "2factor" | "firebase" | "custom";
   };
   wa_interactive_confirmation: {
     enabled: boolean;

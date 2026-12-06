@@ -1,7 +1,7 @@
 // @ts-nocheck
 /**
- * MSG91 v5 OTP API & Cloudflare Turnstile client for Supabase Edge Functions.
- * Uses `https://control.msg91.com/api/v5/otp*` with `authkey` in HTTP headers.
+ * MSG91 v5 OTP, WhatsApp Outbound & SMS Flow client + Cloudflare Turnstile helper
+ * for Supabase Edge Functions.
  */
 
 const MSG91_BASE_URL = "https://control.msg91.com/api/v5";
@@ -13,6 +13,7 @@ export interface Msg91SendParams {
   otpLength?: number;
   otpExpiryMinutes?: number;
   extraParams?: Record<string, string | number>;
+  authKey?: string;
 }
 
 export interface Msg91ApiResult {
@@ -23,20 +24,20 @@ export interface Msg91ApiResult {
   raw?: Record<string, unknown>;
 }
 
-function getMsg91AuthKey(): string {
-  return Deno.env.get("MSG91_AUTH_KEY") || "";
+function resolveAuthKey(overrideKey?: string): string {
+  return (overrideKey || Deno.env.get("MSG91_AUTH_KEY") || "").trim();
 }
 
 /**
  * Dispatches an OTP via MSG91 v5 Send OTP API.
  */
 export async function sendMsg91Otp(params: Msg91SendParams): Promise<Msg91ApiResult> {
-  const authKey = getMsg91AuthKey();
+  const authKey = resolveAuthKey(params.authKey);
   if (!authKey || !params.templateId) {
     return {
       ok: false,
       status: 500,
-      message: "MSG91 credentials (MSG91_AUTH_KEY / template ID) are not configured.",
+      message: "MSG91 credentials (authKey / templateId) are not configured.",
     };
   }
 
@@ -80,10 +81,13 @@ export async function sendMsg91Otp(params: Msg91SendParams): Promise<Msg91ApiRes
 
 /**
  * Verifies an OTP via MSG91 v5 Verify OTP API.
- * Note: MSG91 returns HTTP 200 even on invalid/expired OTPs, so `data.type === "success"` is required.
  */
-export async function verifyMsg91Otp(mobile: string, otp: string): Promise<Msg91ApiResult> {
-  const authKey = getMsg91AuthKey();
+export async function verifyMsg91Otp(
+  mobile: string,
+  otp: string,
+  authKeyOverride?: string
+): Promise<Msg91ApiResult> {
+  const authKey = resolveAuthKey(authKeyOverride);
   if (!authKey) {
     return { ok: false, status: 500, message: "MSG91_AUTH_KEY is not configured." };
   }
@@ -121,9 +125,10 @@ export async function verifyMsg91Otp(mobile: string, otp: string): Promise<Msg91
  */
 export async function retryMsg91Otp(
   mobile: string,
-  retryType: "text" | "voice" = "text"
+  retryType: "text" | "voice" = "text",
+  authKeyOverride?: string
 ): Promise<Msg91ApiResult> {
-  const authKey = getMsg91AuthKey();
+  const authKey = resolveAuthKey(authKeyOverride);
   if (!authKey) {
     return { ok: false, status: 500, message: "MSG91_AUTH_KEY is not configured." };
   }
@@ -166,6 +171,8 @@ export interface Msg91WhatsAppOtpParams {
   languageCode?: string;
   namespace?: string;
   includeCopyButton?: boolean;
+  authKey?: string;
+  integratedNumber?: string;
 }
 
 /**
@@ -174,22 +181,6 @@ export interface Msg91WhatsAppOtpParams {
 export async function sendMsg91WhatsAppOtp(
   params: Msg91WhatsAppOtpParams
 ): Promise<Msg91ApiResult> {
-  const authKey = getMsg91AuthKey();
-  const integratedNumber = Deno.env.get("MSG91_WHATSAPP_NUMBER") || "";
-
-  if (!authKey || !integratedNumber || !params.templateName) {
-    return {
-      ok: false,
-      status: 500,
-      message:
-        "MSG91 WhatsApp credentials (MSG91_AUTH_KEY / MSG91_WHATSAPP_NUMBER / template name) are not configured.",
-    };
-  }
-
-  const languageCode = params.languageCode || Deno.env.get("MSG91_WHATSAPP_LANGUAGE") || "en";
-  const namespace = params.namespace || Deno.env.get("MSG91_WHATSAPP_NAMESPACE") || undefined;
-  const includeCopyButton = params.includeCopyButton ?? true;
-
   const components: Record<string, unknown> = {
     body_1: {
       type: "text",
@@ -197,7 +188,7 @@ export async function sendMsg91WhatsAppOtp(
     },
   };
 
-  if (includeCopyButton) {
+  if (params.includeCopyButton ?? true) {
     components.button_1 = {
       subtype: "url",
       type: "text",
@@ -205,8 +196,62 @@ export async function sendMsg91WhatsAppOtp(
     };
   }
 
+  return await sendMsg91WhatsAppBulk({
+    authKey: params.authKey,
+    integratedNumber: params.integratedNumber,
+    templateName: params.templateName,
+    languageCode: params.languageCode,
+    namespace: params.namespace,
+    recipients: [
+      {
+        to: [params.mobile],
+        components,
+      },
+    ],
+  });
+}
+
+export interface Msg91WhatsAppRecipient {
+  to: string[];
+  components: Record<string, unknown>;
+}
+
+export interface Msg91WhatsAppBulkParams {
+  templateName: string;
+  recipients: Msg91WhatsAppRecipient[];
+  languageCode?: string;
+  namespace?: string;
+  authKey?: string;
+  integratedNumber?: string;
+}
+
+/**
+ * Generic MSG91 WhatsApp Bulk Outbound API client (Authentication, Utility & Marketing templates).
+ */
+export async function sendMsg91WhatsAppBulk(
+  params: Msg91WhatsAppBulkParams
+): Promise<Msg91ApiResult> {
+  const authKey = resolveAuthKey(params.authKey);
+  const integratedNumber = (
+    params.integratedNumber ||
+    Deno.env.get("MSG91_WHATSAPP_NUMBER") ||
+    ""
+  ).replace(/\D/g, "");
+
+  if (!authKey || !integratedNumber || !params.templateName) {
+    return {
+      ok: false,
+      status: 500,
+      message:
+        "MSG91 WhatsApp credentials (authKey / integratedNumber / templateName) are not configured.",
+    };
+  }
+
+  const languageCode = params.languageCode || Deno.env.get("MSG91_WHATSAPP_LANGUAGE") || "en";
+  const namespace = params.namespace || Deno.env.get("MSG91_WHATSAPP_NAMESPACE") || undefined;
+
   const body = {
-    integrated_number: integratedNumber.replace(/\D/g, ""),
+    integrated_number: integratedNumber,
     content_type: "template",
     payload: {
       messaging_product: "whatsapp",
@@ -218,12 +263,7 @@ export async function sendMsg91WhatsAppOtp(
           policy: "deterministic",
         },
         ...(namespace ? { namespace } : {}),
-        to_and_components: [
-          {
-            to: [params.mobile],
-            components,
-          },
-        ],
+        to_and_components: params.recipients,
       },
     },
   };
@@ -245,11 +285,18 @@ export async function sendMsg91WhatsAppOtp(
       data?.status !== "fail" &&
       data?.hasError !== true;
 
+    const errDetail =
+      data?.message ||
+      data?.errors?.[0]?.message ||
+      (typeof data?.errors === "string" ? data.errors : undefined) ||
+      (typeof data?.data === "string" ? data.data : undefined) ||
+      (!ok ? JSON.stringify(data) : undefined);
+
     return {
       ok,
       status: res.status,
-      requestId: data?.request_id || data?.data?.id,
-      message: data?.message || data?.errors?.[0]?.message,
+      requestId: data?.request_id || data?.data?.id || data?.message_id,
+      message: errDetail,
       raw: data,
     };
   } catch (err: any) {
@@ -257,6 +304,56 @@ export async function sendMsg91WhatsAppOtp(
       ok: false,
       status: 502,
       message: err?.message || "MSG91 WhatsApp network request failed",
+    };
+  }
+}
+
+/**
+ * Dispatches a transactional SMS via MSG91 v5 Flow API (e.g. NDR / Order updates).
+ */
+export async function sendMsg91SmsFlow(params: {
+  templateId: string;
+  recipients: Array<Record<string, string | number>>;
+  authKey?: string;
+  shortUrl?: "0" | "1";
+}): Promise<Msg91ApiResult> {
+  const authKey = resolveAuthKey(params.authKey);
+  if (!authKey || !params.templateId) {
+    return {
+      ok: false,
+      status: 500,
+      message: "MSG91 Flow credentials (authKey / templateId) are not configured.",
+    };
+  }
+
+  try {
+    const res = await fetch(`${MSG91_BASE_URL}/flow/`, {
+      method: "POST",
+      headers: {
+        authkey: authKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        template_id: params.templateId,
+        short_url: params.shortUrl || "1",
+        recipients: params.recipients,
+      }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    const ok = res.ok && data?.type !== "error";
+    return {
+      ok,
+      status: res.status,
+      requestId: data?.request_id || data?.message,
+      message: data?.message,
+      raw: data,
+    };
+  } catch (err: any) {
+    return {
+      ok: false,
+      status: 502,
+      message: err?.message || "MSG91 Flow request failed",
     };
   }
 }

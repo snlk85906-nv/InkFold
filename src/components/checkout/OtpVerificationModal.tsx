@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Lock, X, Clock, RefreshCw, CheckCircle2, ShieldCheck, Zap, AlertTriangle } from "lucide-react";
+import { Lock, X, Clock, RefreshCw, CheckCircle2, Zap, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useOtpVerification } from "@/hooks/useOtpVerification";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 export interface OtpVerificationModalProps {
   isOpen: boolean;
@@ -31,15 +31,16 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const {
+    otpLength,
+    activeProvider,
+    activeChannel,
     otpDigits,
     setDigit,
     setOtpDigits,
-    enteredCode,
     isComplete,
     resendCooldown,
     canResend,
     isExpired,
-    remainingAttempts,
     isSending,
     isVerifying,
     isVerified,
@@ -58,9 +59,6 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
         onSuccess(data);
       }, 1000);
     },
-    onMaxAttemptsExceeded: () => {
-      // Optional callback
-    },
   });
 
   // When modal opens, auto-send OTP
@@ -71,7 +69,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
     }
   }, [isOpen, phone]);
 
-  // Keep OTP field auto-focused whenever inputs are enabled (after open, send/resend, or failed verify)
+  // Keep OTP field auto-focused whenever inputs are enabled
   useEffect(() => {
     if (!isOpen || isSending || isVerifying || isVerified) return;
 
@@ -86,7 +84,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
     }, 50);
 
     return () => clearTimeout(timer);
-  }, [isOpen, isSending, isVerifying, isVerified]);
+  }, [isOpen, isSending, isVerifying, isVerified, otpDigits]);
 
   // Lock body scroll and handle Escape key while modal is open
   useEffect(() => {
@@ -110,17 +108,16 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
 
   if (!isOpen || typeof document === "undefined") return null;
 
+  const lastIndex = otpLength - 1;
+
   const applyPastedCode = (rawText: string) => {
-    const clean = rawText.replace(/\D/g, "").slice(0, 4);
+    const clean = rawText.replace(/\D/g, "").slice(0, otpLength);
     if (!clean) return;
 
     const chars = clean.split("");
-    const newDigits = ["", "", "", ""];
-    chars.forEach((c, idx) => {
-      if (idx < 4) newDigits[idx] = c;
-    });
+    const newDigits = Array.from({ length: otpLength }, (_, i) => chars[i] || "");
     setOtpDigits(newDigits);
-    const targetFocusIdx = Math.min(chars.length, 3);
+    const targetFocusIdx = Math.min(chars.length, lastIndex);
     inputRefs.current[targetFocusIdx]?.focus();
   };
 
@@ -128,7 +125,6 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
     const rawVal = e.target.value;
     const clean = rawVal.replace(/\D/g, "");
 
-    // Handle multi-digit input (e.g. mobile SMS autofill or paste) without auto-verifying
     if (clean.length > 1) {
       applyPastedCode(clean);
       return;
@@ -136,8 +132,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
 
     setDigit(index, clean);
 
-    // Auto focus next box
-    if (clean && index < 3) {
+    if (clean && index < lastIndex) {
       inputRefs.current[index + 1]?.focus();
     }
   };
@@ -152,7 +147,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
       inputRefs.current[index - 1]?.focus();
     } else if (e.key === "ArrowLeft" && index > 0) {
       inputRefs.current[index - 1]?.focus();
-    } else if (e.key === "ArrowRight" && index < 3) {
+    } else if (e.key === "ArrowRight" && index < lastIndex) {
       inputRefs.current[index + 1]?.focus();
     } else if (e.key === "Enter" && isComplete) {
       verifyOtp();
@@ -161,7 +156,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
 
   const handleResend = () => {
     if (canResend) {
-      sendOtp(phone);
+      sendOtp(phone, activeChannel === "whatsapp" ? "whatsapp" : "sms", "resend", "text");
       inputRefs.current[0]?.focus();
     }
   };
@@ -173,6 +168,8 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
   };
 
   const cleanDisplayPhone = phone ? phone.replace(/\D/g, "").slice(-10) : "XXXXXXXXXX";
+  const channelLabel =
+    activeChannel === "whatsapp" ? "WhatsApp" : activeChannel === "voice" ? "Voice Call" : "SMS";
 
   const modalContent = (
     <div
@@ -210,7 +207,6 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
 
         {/* Content Body */}
         {isVerified ? (
-          /* Success Animation State */
           <div className="py-6 text-center space-y-4 animate-scale-in">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[var(--radius-badge)] bg-[var(--color-primary)]/15 text-[var(--color-primary)] shadow-md">
               <CheckCircle2 className="h-10 w-10 animate-bounce" />
@@ -226,16 +222,16 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
           <div className="space-y-5">
             <div className="text-center sm:text-left space-y-1">
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                We've sent a 4-digit code on WhatsApp to:
+                We&apos;ve sent a {otpLength}-digit code via <strong>{channelLabel}</strong> to:
               </p>
               <div className="flex items-center justify-center sm:justify-start gap-1.5 font-mono text-base font-bold text-[var(--color-text-primary)] bg-[var(--color-bg-tertiary)]/80 px-3 py-1.5 rounded-[var(--radius-button)] w-fit">
                 <span>+91 {cleanDisplayPhone}</span>
               </div>
             </div>
 
-            {/* 4-Box OTP Input */}
-            <div className="flex justify-center gap-3 py-1">
-              {[0, 1, 2, 3].map((index) => (
+            {/* Dynamic 4 or 6 Box OTP Input */}
+            <div className={cn("flex justify-center py-1", otpLength === 6 ? "gap-2" : "gap-3")}>
+              {Array.from({ length: otpLength }, (_, index) => (
                 <input
                   key={index}
                   ref={(el) => {
@@ -245,13 +241,14 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   maxLength={1}
-                  value={otpDigits[index]}
+                  value={otpDigits[index] || ""}
                   onChange={(e) => handleInputChange(index, e)}
                   onKeyDown={(e) => handleKeyDown(index, e)}
                   onPaste={handlePaste}
                   disabled={isVerifying || isSending}
                   className={cn(
-                    "h-14 w-14 rounded-2xl border-2 bg-[var(--color-bg-secondary)]/80 text-center font-heading text-2xl font-extrabold text-[var(--color-text-primary)] transition-all duration-200 focus:bg-white focus:outline-hidden focus:ring-4",
+                    "rounded-2xl border-2 bg-[var(--color-bg-secondary)]/80 text-center font-heading font-extrabold text-[var(--color-text-primary)] transition-all duration-200 focus:bg-white focus:outline-hidden focus:ring-4",
+                    otpLength === 6 ? "h-12 w-11 text-xl" : "h-14 w-14 text-2xl",
                     error
                       ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/15 text-rose-900"
                       : "border-slate-200 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)]/15"
@@ -289,21 +286,23 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
                     className="flex items-center gap-1 font-bold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] underline cursor-pointer"
                   >
                     <RefreshCw className={cn("h-3 w-3", isSending && "animate-spin")} />
-                    <span>Resend WhatsApp</span>
+                    <span>Resend {channelLabel}</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (canResend) {
-                        sendOtp(phone, "sms", "resend", "text");
-                        inputRefs.current[0]?.focus();
-                      }
-                    }}
-                    disabled={isSending}
-                    className="font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer"
-                  >
-                    Send via SMS
-                  </button>
+                  {activeProvider === "msg91" && activeChannel === "whatsapp" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (canResend) {
+                          sendOtp(phone, "sms", "resend", "text");
+                          inputRefs.current[0]?.focus();
+                        }
+                      }}
+                      disabled={isSending}
+                      className="font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer"
+                    >
+                      Send via SMS
+                    </button>
+                  )}
                 </div>
               ) : (
                 <span className="text-[var(--color-text-muted)] text-[11px]">Resend in {resendCooldown}s</span>

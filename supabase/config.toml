@@ -128,3 +128,18 @@ verify_jwt = false
 
 [functions.verify-otp]
 verify_jwt = false
+
+[functions.manage-integration-secrets]
+verify_jwt = true
+
+[functions.send-wa-campaign]
+verify_jwt = true
+
+[functions.handle-msg91-wa-webhook]
+verify_jwt = false
+
+[functions.send-wa-confirmation]
+verify_jwt = false
+
+[functions.ndr-auto-outreach]
+verify_jwt = false

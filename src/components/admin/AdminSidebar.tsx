@@ -24,6 +24,7 @@ import {
   Images,
   FileSpreadsheet,
   Printer,
+  MessageSquare,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRtoDashboard } from "@/hooks/useAdminRto";
@@ -52,6 +53,7 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
   { label: "Pages", href: "/admin/pages", icon: FileText },
   { label: "Media Files", href: "/admin/media", icon: Images },
   { label: "Print Templates", href: "/admin/print-templates", icon: Printer },
+  { label: "WhatsApp Marketing", href: "/admin/whatsapp", icon: MessageSquare },
   { label: "Settings", href: "/admin/settings", icon: Settings },
 ];
 

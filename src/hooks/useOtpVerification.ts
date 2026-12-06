@@ -1,6 +1,14 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
+import { useOtpConfig } from "@/hooks/useOtpConfig";
+import {
+  sendFirebasePhoneOtp,
+  confirmFirebasePhoneOtp,
+  clearFirebaseRecaptcha,
+  type FirebaseConfirmationHandle,
+} from "@/lib/firebasePhoneAuth";
+import type { OtpProviderId } from "@/types/otpMessaging";
 
 export interface UseOtpVerificationOptions {
   phone?: string;
@@ -14,6 +22,9 @@ export interface UseOtpVerificationOptions {
 }
 
 export interface UseOtpVerificationReturn {
+  otpLength: 4 | 6;
+  activeProvider: OtpProviderId;
+  activeChannel: "whatsapp" | "sms" | "voice";
   otpDigits: string[];
   setDigit: (index: number, value: string) => void;
   setOtpDigits: React.Dispatch<React.SetStateAction<string[]>>;
@@ -42,18 +53,29 @@ export interface UseOtpVerificationReturn {
   formattedTimer: string;
 }
 
+function emptyDigits(len: number): string[] {
+  return Array.from({ length: len }, () => "");
+}
+
 export function useOtpVerification({
   phone: initialPhone = "",
   orderId,
   method = "whatsapp",
-  expiryMinutes = 5,
-  resendCooldownSeconds = 60,
-  maxAttempts = 3,
+  expiryMinutes: overrideExpiryMinutes,
+  resendCooldownSeconds: overrideCooldownSeconds,
+  maxAttempts: overrideMaxAttempts,
   onSuccess,
   onMaxAttemptsExceeded,
 }: UseOtpVerificationOptions = {}): UseOtpVerificationReturn {
+  const { checkoutProvider, checkoutOtpLength, firebaseConfig, config } = useOtpConfig();
+
+  const expiryMinutes = overrideExpiryMinutes ?? config.checkout_otp.expiry_minutes ?? 5;
+  const resendCooldownSeconds =
+    overrideCooldownSeconds ?? config.checkout_otp.resend_cooldown_seconds ?? 60;
+  const maxAttempts = overrideMaxAttempts ?? config.checkout_otp.max_attempts ?? 3;
+
   const [phone, setPhone] = useState(initialPhone);
-  const [otpDigits, setOtpDigits] = useState<string[]>(["", "", "", ""]);
+  const [otpDigits, setOtpDigits] = useState<string[]>(() => emptyDigits(checkoutOtpLength));
   const [timerSeconds, setTimerSeconds] = useState(expiryMinutes * 60);
   const [resendCooldown, setResendCooldown] = useState(resendCooldownSeconds);
   const [attempts, setAttempts] = useState(0);
@@ -63,14 +85,22 @@ export function useOtpVerification({
   const [error, setError] = useState<string | null>(null);
   const [debugOtp, setDebugOtp] = useState<string | null>(null);
   const [isActive, setIsActive] = useState(false);
+  const [activeChannel, setActiveChannel] = useState<"whatsapp" | "sms" | "voice">(
+    checkoutProvider === "msg91" && method !== "sms" ? "whatsapp" : "sms"
+  );
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const firebaseConfirmRef = useRef<FirebaseConfirmationHandle | null>(null);
 
   useEffect(() => {
     if (initialPhone) {
       setPhone(initialPhone);
     }
   }, [initialPhone]);
+
+  useEffect(() => {
+    setOtpDigits(emptyDigits(checkoutOtpLength));
+  }, [checkoutOtpLength]);
 
   // Countdown timer handler
   useEffect(() => {
@@ -87,7 +117,7 @@ export function useOtpVerification({
   }, [isActive]);
 
   const enteredCode = otpDigits.join("");
-  const isComplete = enteredCode.length === 4;
+  const isComplete = enteredCode.length === checkoutOtpLength;
   const isExpired = timerSeconds <= 0;
   const canResend = resendCooldown <= 0;
   const remainingAttempts = Math.max(0, maxAttempts - attempts);
@@ -107,7 +137,7 @@ export function useOtpVerification({
   }, []);
 
   const reset = useCallback(() => {
-    setOtpDigits(["", "", "", ""]);
+    setOtpDigits(emptyDigits(checkoutOtpLength));
     setTimerSeconds(expiryMinutes * 60);
     setResendCooldown(resendCooldownSeconds);
     setAttempts(0);
@@ -117,7 +147,9 @@ export function useOtpVerification({
     setError(null);
     setDebugOtp(null);
     setIsActive(false);
-  }, [expiryMinutes, resendCooldownSeconds]);
+    firebaseConfirmRef.current = null;
+    clearFirebaseRecaptcha();
+  }, [checkoutOtpLength, expiryMinutes, resendCooldownSeconds]);
 
   const sendOtp = useCallback(
     async (
@@ -136,9 +168,10 @@ export function useOtpVerification({
 
       setIsSending(true);
       setError(null);
-      setOtpDigits(["", "", "", ""]);
+      setOtpDigits(emptyDigits(checkoutOtpLength));
       setTimerSeconds(expiryMinutes * 60);
       setResendCooldown(resendCooldownSeconds);
+      firebaseConfirmRef.current = null;
 
       try {
         const { data, error: invokeErr } = await supabase.functions.invoke(
@@ -154,13 +187,21 @@ export function useOtpVerification({
           }
         );
 
-        setIsActive(true);
-
         if (invokeErr || !data?.success) {
           throw new Error(
             data?.message || data?.error || invokeErr?.message || "Failed to send verification code"
           );
         }
+
+        if (data?.clientDriven && data?.provider === "firebase") {
+          const confirmation = await sendFirebasePhoneOtp(`+91${targetPhone}`, firebaseConfig);
+          firebaseConfirmRef.current = confirmation;
+          setActiveChannel("sms");
+        } else {
+          setActiveChannel(data?.method === "whatsapp" ? "whatsapp" : data?.method === "voice" ? "voice" : "sms");
+        }
+
+        setIsActive(true);
 
         const isDevEnv = import.meta.env.DEV && import.meta.env.VITE_APP_ENV !== "production";
         const serverDebugOtp = isDevEnv && data?.debugOtp ? String(data.debugOtp) : null;
@@ -184,7 +225,7 @@ export function useOtpVerification({
         return false;
       }
     },
-    [phone, method, expiryMinutes, resendCooldownSeconds, orderId]
+    [phone, method, checkoutOtpLength, expiryMinutes, resendCooldownSeconds, orderId, firebaseConfig]
   );
 
   const verifyOtp = useCallback(
@@ -192,8 +233,8 @@ export function useOtpVerification({
       const finalCode = (codeToVerify || enteredCode).trim();
       const targetPhone = phone.replace(/\D/g, "").slice(-10);
 
-      if (finalCode.length !== 4) {
-        setError("Please enter the full 4-digit code");
+      if (finalCode.length !== checkoutOtpLength) {
+        setError(`Please enter the full ${checkoutOtpLength}-digit code`);
         return false;
       }
 
@@ -206,10 +247,15 @@ export function useOtpVerification({
       setError(null);
 
       try {
+        let firebaseIdToken: string | undefined;
+        if (checkoutProvider === "firebase" && firebaseConfirmRef.current) {
+          firebaseIdToken = await confirmFirebasePhoneOtp(firebaseConfirmRef.current, finalCode);
+        }
+
         const { data, error: verifyErr } = await supabase.functions.invoke("verify-otp", {
           body: {
             phone: targetPhone,
-            code: finalCode,
+            ...(firebaseIdToken ? { firebaseIdToken } : { code: finalCode }),
             orderId: orderId || null,
           },
         });
@@ -222,7 +268,6 @@ export function useOtpVerification({
           return true;
         }
 
-        // Handle attempt failure
         const nextAttempts = attempts + 1;
         setAttempts(nextAttempts);
         setIsVerifying(false);
@@ -251,7 +296,9 @@ export function useOtpVerification({
           setIsActive(false);
           if (onMaxAttemptsExceeded) onMaxAttemptsExceeded();
         } else {
-          setError(`Verification failed. ${maxAttempts - nextAttempts} attempt(s) remaining.`);
+          setError(
+            err?.message || `Verification failed. ${maxAttempts - nextAttempts} attempt(s) remaining.`
+          );
         }
 
         return false;
@@ -260,6 +307,8 @@ export function useOtpVerification({
     [
       enteredCode,
       phone,
+      checkoutOtpLength,
+      checkoutProvider,
       orderId,
       isExpired,
       attempts,
@@ -270,6 +319,9 @@ export function useOtpVerification({
   );
 
   return {
+    otpLength: checkoutOtpLength,
+    activeProvider: checkoutProvider,
+    activeChannel,
     otpDigits,
     setDigit,
     setOtpDigits,

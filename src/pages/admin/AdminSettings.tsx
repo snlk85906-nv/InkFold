@@ -14,6 +14,7 @@ import {
   Mail,
   Printer,
   Loader2,
+  MessageSquare,
 } from "lucide-react";
 import { StoreInfoTab } from "./settings/StoreInfoTab";
 import { BrandThemeTab } from "./settings/BrandThemeTab";
@@ -27,6 +28,7 @@ import { CheckoutPaymentTab } from "./settings/CheckoutPaymentTab";
 import { LocalizationTab } from "./settings/LocalizationTab";
 import { EmailTemplatesTab } from "./settings/EmailTemplatesTab";
 import { PrintTemplatesTab } from "./settings/PrintTemplatesTab";
+import { OtpMessagingTab } from "./settings/OtpMessagingTab";
 import { cn } from "@/lib/utils";
 
 export type SettingsTab =
@@ -44,6 +46,7 @@ export type SettingsTab =
   | "localization"
   | "email_templates"
   | "print_templates"
+  | "otp_messaging"
   | "reels_config";
 
 export default function AdminSettings() {
@@ -56,6 +59,7 @@ export default function AdminSettings() {
     { id: "navigation", label: "Navigation & Layout", icon: Compass },
     { id: "seo_defaults", label: "SEO Engine", icon: Globe },
     { id: "integrations", label: "Integrations & APIs", icon: Plug },
+    { id: "otp_messaging", label: "OTP & WhatsApp Providers", icon: MessageSquare },
     { id: "cro", label: "CRO & Urgency", icon: Zap },
     { id: "shipping_tax", label: "Shipping & Tax", icon: Truck },
     { id: "checkout", label: "Payments, Security & Checkout", icon: CreditCard },
@@ -170,6 +174,9 @@ export default function AdminSettings() {
 
           {/* TAB 12: PRINT TEMPLATES */}
           {activeTab === "print_templates" && <PrintTemplatesTab />}
+
+          {/* TAB 13: OTP & WHATSAPP PROVIDERS */}
+          {activeTab === "otp_messaging" && <OtpMessagingTab />}
         </div>
       </div>
     </div>

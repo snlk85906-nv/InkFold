@@ -10,10 +10,12 @@ import {
   constantTimeEqual,
   isDevOtpBypassAllowed,
 } from "../_shared/crypto.ts";
+import { getOtpWhatsappConfig } from "../_shared/secrets.ts";
+import { verifyFirebasePhoneIdToken } from "../_shared/firebaseAuth.ts";
 
 /**
- * Verify Phone OTP Edge Function (Production MSG91 + Hashed Challenge + Supabase Session Mint)
- * Receives: { phone, token?, code?, type?, otpType? }
+ * Verify Phone OTP Edge Function (MSG91 / 2Factor Hashed Challenge OR Firebase ID Token + Supabase Session Mint)
+ * Receives: { phone, token?, code?, firebaseIdToken?, type?, otpType? }
  */
 serve(async (req: Request) => {
   const corsRes = handleCors(req);
@@ -25,131 +27,177 @@ serve(async (req: Request) => {
 
   try {
     const payload = await req.json().catch(() => ({}));
-    const { phone, token, code, type, otpType } = payload;
+    const { phone, token, code, firebaseIdToken, type, otpType } = payload;
     const resolvedToken = String(token || code || "").trim();
     const resolvedType = ["signup", "login", "phone_link", "checkout"].includes(type || otpType)
       ? (type || otpType)
       : "login";
 
     const normalized = normalizeIndianPhone(phone);
-    if (!normalized || !/^\d{6}$/.test(resolvedToken)) {
-      return errorResponse("Valid 10-digit mobile number and 6-digit OTP code are required.", 400);
+    if (!normalized) {
+      return errorResponse("Valid 10-digit mobile number is required.", 400);
     }
 
     const { cleanDigits, e164 } = normalized;
     const { clientIp, userAgent } = extractRequestMeta(req);
 
-    // 1. Verify against hashed challenge in otp_challenges (or strict dev bypass)
-    const devBypass =
-      isDevOtpBypassAllowed() && (resolvedToken === "123456" || resolvedToken === "000000");
+    let verifySuccess = false;
+    let verifiedProvider = "msg91";
 
-    let verifySuccess = devBypass;
-    let isExpired = false;
-    let attemptsRemaining = 3;
+    // 1A. Firebase ID Token Verification Branch
+    if (firebaseIdToken) {
+      const otpConfig = await getOtpWhatsappConfig();
+      const projectId =
+        otpConfig.firebase?.project_id || Deno.env.get("FIREBASE_PROJECT_ID") || "";
 
-    if (!devBypass) {
-      const { data: challenge, error: fetchErr } = await supabase
-        .from("otp_challenges")
-        .select("*")
-        .eq("phone", e164)
-        .eq("otp_type", resolvedType)
-        .is("consumed_at", null)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      if (!otpConfig.firebase?.enabled && otpConfig.auth_otp?.primary_provider !== "firebase") {
+        return errorResponse("Firebase phone authentication is not enabled.", 400);
+      }
 
-      if (fetchErr || !challenge) {
+      const fbResult = await verifyFirebasePhoneIdToken({
+        idToken: String(firebaseIdToken),
+        expectedProjectId: projectId,
+        expectedE164Phone: e164,
+      });
+
+      if (!fbResult.ok) {
+        await supabase.from("otp_audit_log").insert({
+          phone: e164,
+          otp_type: resolvedType,
+          status: "failed",
+          provider: "firebase",
+          channel: "sms",
+          ip_address: clientIp,
+          user_agent: userAgent,
+        });
         return jsonResponse(
-          {
-            success: false,
-            error: "No active OTP request found. Please request a new code.",
-            attempts_remaining: 0,
-          },
+          { success: false, error: fbResult.error || "Firebase verification failed." },
           401
         );
       }
 
-      if (new Date(challenge.expires_at) < new Date()) {
-        isExpired = true;
+      verifySuccess = true;
+      verifiedProvider = "firebase";
+    } else {
+      // 1B. Server-Generated Hashed Challenge Verification (MSG91 / 2Factor.in)
+      if (!/^\d{6}$/.test(resolvedToken)) {
+        return errorResponse("Valid 10-digit mobile number and 6-digit OTP code are required.", 400);
+      }
+
+      const devBypass =
+        isDevOtpBypassAllowed() && (resolvedToken === "123456" || resolvedToken === "000000");
+
+      verifySuccess = devBypass;
+      let attemptsRemaining = 3;
+
+      if (!devBypass) {
+        const { data: challenge, error: fetchErr } = await supabase
+          .from("otp_challenges")
+          .select("*")
+          .eq("phone", e164)
+          .eq("otp_type", resolvedType)
+          .is("consumed_at", null)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (fetchErr || !challenge) {
+          return jsonResponse(
+            {
+              success: false,
+              error: "No active OTP request found. Please request a new code.",
+              attempts_remaining: 0,
+            },
+            401
+          );
+        }
+
+        verifiedProvider = challenge.provider || "msg91";
+
+        if (new Date(challenge.expires_at) < new Date()) {
+          await supabase
+            .from("otp_challenges")
+            .update({ consumed_at: new Date().toISOString() })
+            .eq("id", challenge.id);
+
+          await supabase.from("otp_audit_log").insert({
+            phone: e164,
+            otp_type: resolvedType,
+            status: "expired",
+            provider: verifiedProvider,
+            channel: challenge.channel || "sms",
+            ip_address: clientIp,
+            user_agent: userAgent,
+          });
+
+          return jsonResponse(
+            {
+              success: false,
+              error: "OTP expired. Please request a new one.",
+              expired: true,
+            },
+            401
+          );
+        }
+
+        if (challenge.attempts >= challenge.max_attempts) {
+          return jsonResponse(
+            {
+              success: false,
+              error: "Maximum verification attempts exceeded. Please request a new OTP.",
+              attempts_remaining: 0,
+            },
+            429
+          );
+        }
+
+        const submittedHash = await hashOtp(e164, resolvedToken, challenge.otp_type);
+        const isMatch = constantTimeEqual(submittedHash, challenge.otp_hash);
+
+        if (!isMatch) {
+          const nextAttempts = challenge.attempts + 1;
+          attemptsRemaining = Math.max(0, challenge.max_attempts - nextAttempts);
+
+          await supabase
+            .from("otp_challenges")
+            .update({
+              attempts: nextAttempts,
+              ...(nextAttempts >= challenge.max_attempts
+                ? { consumed_at: new Date().toISOString() }
+                : {}),
+            })
+            .eq("id", challenge.id);
+
+          await supabase.from("otp_audit_log").insert({
+            phone: e164,
+            otp_type: resolvedType,
+            status: "failed",
+            provider: verifiedProvider,
+            channel: challenge.channel || "sms",
+            ip_address: clientIp,
+            user_agent: userAgent,
+          });
+
+          return jsonResponse(
+            {
+              success: false,
+              error:
+                attemptsRemaining === 0
+                  ? "Too many wrong attempts. Please request a new OTP."
+                  : `Invalid OTP. ${attemptsRemaining} ${attemptsRemaining === 1 ? "attempt" : "attempts"} remaining.`,
+              attempts_remaining: attemptsRemaining,
+            },
+            401
+          );
+        }
+
         await supabase
           .from("otp_challenges")
           .update({ consumed_at: new Date().toISOString() })
           .eq("id", challenge.id);
 
-        await supabase.from("otp_audit_log").insert({
-          phone: e164,
-          otp_type: resolvedType,
-          status: "expired",
-          ip_address: clientIp,
-          user_agent: userAgent,
-        });
-
-        return jsonResponse(
-          {
-            success: false,
-            error: "OTP expired. Please request a new one.",
-            expired: true,
-          },
-          401
-        );
+        verifySuccess = true;
       }
-
-      if (challenge.attempts >= challenge.max_attempts) {
-        return jsonResponse(
-          {
-            success: false,
-            error: "Maximum verification attempts exceeded. Please request a new OTP.",
-            attempts_remaining: 0,
-          },
-          429
-        );
-      }
-
-      const submittedHash = await hashOtp(e164, resolvedToken, challenge.otp_type);
-      const isMatch = constantTimeEqual(submittedHash, challenge.otp_hash);
-
-      if (!isMatch) {
-        const nextAttempts = challenge.attempts + 1;
-        attemptsRemaining = Math.max(0, challenge.max_attempts - nextAttempts);
-
-        await supabase
-          .from("otp_challenges")
-          .update({
-            attempts: nextAttempts,
-            ...(nextAttempts >= challenge.max_attempts
-              ? { consumed_at: new Date().toISOString() }
-              : {}),
-          })
-          .eq("id", challenge.id);
-
-        await supabase.from("otp_audit_log").insert({
-          phone: e164,
-          otp_type: resolvedType,
-          status: "failed",
-          ip_address: clientIp,
-          user_agent: userAgent,
-        });
-
-        return jsonResponse(
-          {
-            success: false,
-            error:
-              attemptsRemaining === 0
-                ? "Too many wrong attempts. Please request a new OTP."
-                : `Invalid OTP. ${attemptsRemaining} ${attemptsRemaining === 1 ? "attempt" : "attempts"} remaining.`,
-            attempts_remaining: attemptsRemaining,
-          },
-          401
-        );
-      }
-
-      // Mark challenge consumed (single-use)
-      await supabase
-        .from("otp_challenges")
-        .update({ consumed_at: new Date().toISOString() })
-        .eq("id", challenge.id);
-
-      verifySuccess = true;
     }
 
     if (!verifySuccess) {
@@ -161,6 +209,7 @@ serve(async (req: Request) => {
       phone: e164,
       otp_type: resolvedType,
       status: "verified",
+      provider: verifiedProvider,
       ip_address: clientIp,
       user_agent: userAgent,
     });
@@ -194,7 +243,6 @@ serve(async (req: Request) => {
       });
 
       if (createErr) {
-        // User may already exist in auth.users without profile.phone synced
         const { data: listData } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
         authUser =
           listData?.users?.find(
@@ -207,7 +255,6 @@ serve(async (req: Request) => {
 
     let authSession: any = null;
     if (authUser) {
-      // Ensure authUser has an email for magiclink session generation
       let sessionEmail = authUser.email;
       if (!sessionEmail) {
         sessionEmail = `${cleanDigits}@phone.netrava.local`;
@@ -245,6 +292,7 @@ serve(async (req: Request) => {
     return jsonResponse({
       success: true,
       verified: true,
+      provider: verifiedProvider,
       phone: e164,
       session: authSession
         ? {

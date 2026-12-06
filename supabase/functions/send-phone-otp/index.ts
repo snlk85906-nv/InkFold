@@ -9,15 +9,12 @@ import {
   hashOtp,
   isDevOtpBypassAllowed,
 } from "../_shared/crypto.ts";
-import {
-  sendMsg91Otp,
-  sendMsg91WhatsAppOtp,
-  retryMsg91Otp,
-  verifyTurnstileToken,
-} from "../_shared/msg91.ts";
+import { retryMsg91Otp, verifyTurnstileToken } from "../_shared/msg91.ts";
+import { getIntegrationSecret, getOtpWhatsappConfig } from "../_shared/secrets.ts";
+import { dispatchOtpViaProviders } from "../_shared/otpProviders.ts";
 
 /**
- * Send Phone OTP Edge Function (Production MSG91 v5)
+ * Send Phone OTP Edge Function (Multi-Provider: MSG91, 2Factor.in, Google Firebase)
  * Receives: { phone, type?, otpType?, action?: "send" | "resend", retryType?: "text" | "voice", turnstileToken? }
  */
 serve(async (req: Request) => {
@@ -51,7 +48,7 @@ serve(async (req: Request) => {
       );
     }
 
-    const { e164, msg91Mobile } = normalized;
+    const { cleanDigits, e164, msg91Mobile } = normalized;
     const { clientIp, userAgent } = extractRequestMeta(req);
 
     // 1. Optional Cloudflare Turnstile verification
@@ -60,7 +57,7 @@ serve(async (req: Request) => {
       return errorResponse(turnstile.error || "Security verification failed.", 403);
     }
 
-    // 2. Fail-closed rate limit check
+    // 2. Fail-closed rate limit check (runs for ALL providers including Firebase)
     const { data: rateLimitResult, error: rpcErr } = await supabase.rpc("check_otp_rate_limit", {
       p_phone: e164,
       p_ip: clientIp,
@@ -85,21 +82,49 @@ serve(async (req: Request) => {
           success: false,
           rateLimited: true,
           reason: rateLimitResult.reason || "rate_limited",
-          retry_after: rateLimitResult.retry_after_seconds || (rateLimitResult.retry_after_minutes || 1) * 60,
+          retry_after:
+            rateLimitResult.retry_after_seconds || (rateLimitResult.retry_after_minutes || 1) * 60,
           message: rateLimitResult.message || "Too many OTP requests. Please try again later.",
         },
         429
       );
     }
 
-    // 3. Voice retry via MSG91 /otp/retry when explicitly requested on resend
-    const msg91AuthKey = Deno.env.get("MSG91_AUTH_KEY") || "";
-    const msg91TemplateId =
-      Deno.env.get("MSG91_AUTH_TEMPLATE_ID") || Deno.env.get("MSG91_OTP_TEMPLATE_ID") || "";
+    const otpConfig = await getOtpWhatsappConfig();
+    const authCfg = otpConfig.auth_otp;
+    const cooldownSeconds = authCfg.resend_cooldown_seconds || 60;
+    const activeProvider = authCfg.primary_provider || "msg91";
+
+    // 3. Firebase Phone Auth is client-driven (SDK + reCAPTCHA dispatches SMS on browser)
+    if (activeProvider === "firebase") {
+      await supabase.from("otp_audit_log").insert({
+        phone: e164,
+        otp_type: resolvedType,
+        status: "sent",
+        provider: "firebase",
+        channel: "sms",
+        ip_address: clientIp,
+        user_agent: userAgent,
+      });
+
+      return jsonResponse({
+        success: true,
+        clientDriven: true,
+        provider: "firebase",
+        method: "sms",
+        phone: e164,
+        otpLength: 6,
+        cooldownSeconds,
+        message: `Ready to dispatch Firebase SMS verification to ${e164}`,
+      });
+    }
+
+    const msg91AuthKey = await getIntegrationSecret("msg91_auth_key", "MSG91_AUTH_KEY");
     const devBypass = isDevOtpBypassAllowed();
 
-    if (action === "resend" && retryType === "voice" && msg91AuthKey) {
-      const retryRes = await retryMsg91Otp(msg91Mobile, "voice");
+    // 4. Voice retry via MSG91 /otp/retry when explicitly requested on resend with MSG91
+    if (action === "resend" && retryType === "voice" && activeProvider === "msg91" && msg91AuthKey) {
+      const retryRes = await retryMsg91Otp(msg91Mobile, "voice", msg91AuthKey);
       if (!retryRes.ok) {
         console.error("[send-phone-otp] MSG91 voice retry failed:", retryRes);
         return errorResponse(retryRes.message || "Failed to initiate voice OTP retry.", 502);
@@ -109,24 +134,30 @@ serve(async (req: Request) => {
         phone: e164,
         otp_type: resolvedType,
         status: "sent",
+        provider: "msg91",
+        channel: "voice",
         ip_address: clientIp,
         user_agent: userAgent,
       });
 
       return jsonResponse({
         success: true,
+        provider: "msg91",
         method: "voice",
         phone: e164,
         message: `Voice OTP call initiated to ${e164}`,
-        cooldownSeconds: 60,
+        cooldownSeconds,
       });
     }
 
-    // 4. Generate CSPRNG 6-digit OTP, store SHA-256 hash in otp_challenges
-    const otpCode = generateNumericOtp(6);
+    // 5. Generate CSPRNG 6-digit OTP & store SHA-256 hash in otp_challenges
+    const otpLength: 4 | 6 = 6;
+    const otpCode = generateNumericOtp(otpLength);
     const otpHash = await hashOtp(e164, otpCode, resolvedType);
-    const expiryMinutes = 10;
-    const expiresAt = new Date(Date.now() + expiryMinutes * 60 * 1000).toISOString();
+    const expirySeconds = authCfg.expiry_seconds || 300;
+    const expiryMinutes = Math.max(1, Math.round(expirySeconds / 60));
+    const expiresAt = new Date(Date.now() + expirySeconds * 1000).toISOString();
+    const maxAttempts = authCfg.max_attempts || 3;
 
     // Invalidate previous unconsumed challenges for this phone + type
     await supabase
@@ -136,91 +167,86 @@ serve(async (req: Request) => {
       .eq("otp_type", resolvedType)
       .is("consumed_at", null);
 
-    const { error: challengeErr } = await supabase.from("otp_challenges").insert({
-      phone: e164,
-      otp_type: resolvedType,
-      otp_hash: otpHash,
-      attempts: 0,
-      max_attempts: 3,
-      expires_at: expiresAt,
-      ip_address: clientIp,
-      user_agent: userAgent,
-    });
+    const { data: insertedChallenge, error: challengeErr } = await supabase
+      .from("otp_challenges")
+      .insert({
+        phone: e164,
+        otp_type: resolvedType,
+        otp_hash: otpHash,
+        attempts: 0,
+        max_attempts: maxAttempts,
+        expires_at: expiresAt,
+        provider: activeProvider,
+        channel: authCfg.channel_priority === "sms_only" ? "sms" : "whatsapp",
+        ip_address: clientIp,
+        user_agent: userAgent,
+      })
+      .select("id")
+      .single();
 
     if (challengeErr) {
       console.error("[send-phone-otp] Failed to store otp_challenges:", challengeErr.message);
       return errorResponse("Failed to create verification challenge.", 500);
     }
 
-    // 5. Dispatch via MSG91 WhatsApp (primary) or MSG91 SMS (fallback / explicit)
-    const msg91WaNumber = Deno.env.get("MSG91_WHATSAPP_NUMBER") || "";
-    const msg91WaTemplate =
-      Deno.env.get("MSG91_WA_AUTH_TEMPLATE_NAME") || Deno.env.get("MSG91_WA_TEMPLATE_NAME") || "";
-    const hasMsg91Wa = Boolean(msg91AuthKey && msg91WaNumber && msg91WaTemplate);
-    const hasMsg91Sms = Boolean(msg91AuthKey && msg91TemplateId);
+    // 6. Dispatch via unified multi-provider router (MSG91 / 2Factor + automatic fallback)
+    const dispatchRes = await dispatchOtpViaProviders({
+      flow: "auth",
+      e164Phone: e164,
+      msg91Mobile,
+      cleanDigits,
+      otpCode,
+      otpLength,
+      expiryMinutes,
+      methodOverride: action === "resend" && retryType === "text" ? null : null,
+      retryType,
+    });
 
-    let sendSuccess = false;
-    let usedMethod: "whatsapp" | "sms" = "whatsapp";
+    let sendSuccess = dispatchRes.ok;
+    let usedProvider = dispatchRes.providerUsed;
+    let usedMethod: "whatsapp" | "sms" | "voice" =
+      dispatchRes.channelUsed === "none" ? "sms" : dispatchRes.channelUsed;
     let debugOtp: string | null = null;
 
-    if (hasMsg91Wa && !(action === "resend" && retryType === "sms")) {
-      const waRes = await sendMsg91WhatsAppOtp({
-        mobile: msg91Mobile,
-        templateName: msg91WaTemplate,
-        otp: otpCode,
-        includeCopyButton: true,
-      });
-      sendSuccess = waRes.ok;
-      usedMethod = "whatsapp";
-      if (!sendSuccess) {
-        console.error("[send-phone-otp] MSG91 WhatsApp send failed:", waRes);
-      }
+    if (!sendSuccess && devBypass) {
+      console.log(`[DEV MODE] Mock Auth OTP (${activeProvider}) for ${e164}: ${otpCode}`);
+      sendSuccess = true;
+      usedProvider = "dev_mock";
+      debugOtp = otpCode;
     }
 
-    if (!sendSuccess && hasMsg91Sms) {
-      const msg91Res = await sendMsg91Otp({
-        mobile: msg91Mobile,
-        templateId: msg91TemplateId,
-        otp: otpCode,
-        otpLength: 6,
-        otpExpiryMinutes: expiryMinutes,
-      });
-
-      sendSuccess = msg91Res.ok;
-      usedMethod = "sms";
-      if (!sendSuccess) {
-        console.error("[send-phone-otp] MSG91 SMS send failed:", msg91Res);
-      }
-    }
-
-    if (!sendSuccess && !hasMsg91Wa && !hasMsg91Sms) {
-      if (devBypass) {
-        console.log(`[DEV MODE] Mock MSG91 WhatsApp/SMS Auth OTP for ${e164}: ${otpCode}`);
-        sendSuccess = true;
-        debugOtp = otpCode;
-      } else {
-        return errorResponse("MSG91 WhatsApp/SMS provider is not configured on the server.", 500);
-      }
+    if (sendSuccess && insertedChallenge?.id) {
+      await supabase
+        .from("otp_challenges")
+        .update({ provider: usedProvider, channel: usedMethod })
+        .eq("id", insertedChallenge.id);
     }
 
     await supabase.from("otp_audit_log").insert({
       phone: e164,
       otp_type: resolvedType,
       status: sendSuccess ? "sent" : "failed",
+      provider: usedProvider === "none" ? activeProvider : usedProvider,
+      channel: usedMethod,
       ip_address: clientIp,
       user_agent: userAgent,
     });
 
     if (!sendSuccess) {
-      return errorResponse("Failed to dispatch OTP. Please try again.", 502);
+      return errorResponse(dispatchRes.error || "Failed to dispatch OTP. Please try again.", 502);
     }
 
     return jsonResponse({
       success: true,
+      clientDriven: false,
+      provider: usedProvider,
       method: usedMethod,
       phone: e164,
-      message: `OTP sent successfully via ${usedMethod === "whatsapp" ? "WhatsApp" : "SMS"} to ${e164}`,
-      cooldownSeconds: 60,
+      otpLength,
+      message: `OTP sent successfully via ${
+        usedMethod === "whatsapp" ? "WhatsApp" : usedMethod === "voice" ? "Voice Call" : "SMS"
+      } to ${e164}`,
+      cooldownSeconds,
       ...(devBypass && debugOtp ? { debugOtp } : {}),
     });
   } catch (err: any) {

@@ -1,4 +1,5 @@
 import type { StoreSettingsRegistry } from "@/types/storeSettings";
+import { DEFAULT_OTP_WHATSAPP_CONFIG } from "@/types/otpMessaging";
 
 export const DEFAULT_STORE_INFO: StoreSettingsRegistry["store_info"] = {
   store_name: "InkFold",
@@ -899,5 +900,24 @@ export const DEFAULT_STORE_SETTINGS_REGISTRY: StoreSettingsRegistry = {
   tax_config: DEFAULT_TAX_CONFIG,
   email_templates: DEFAULT_EMAIL_TEMPLATES,
   localization_config: DEFAULT_LOCALIZATION_CONFIG,
+  otp_whatsapp_config: DEFAULT_OTP_WHATSAPP_CONFIG,
+  auth_config: {
+    primary_method: "phone_otp",
+    google_oauth_enabled: true,
+    guest_checkout_enabled: true,
+    otp_provider: "msg91",
+    otp_length: 6,
+    otp_expiry_seconds: 300,
+    otp_max_attempts: 3,
+    otp_resend_cooldown_seconds: 60,
+    otp_hourly_limit: 5,
+    otp_daily_limit: 10,
+    otp_ip_hourly_limit: 20,
+    country_code_default: "+91",
+    country_codes_allowed: ["+91"],
+    phone_linking_required_for_google: true,
+    profile_completion_required: false,
+    checkout_auth_required: true,
+  },
 };
 

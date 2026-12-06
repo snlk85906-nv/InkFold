@@ -2,13 +2,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
+import { getIntegrationSecretsMap, getOtpWhatsappConfig } from "../_shared/secrets.ts";
+import { sendMsg91WhatsAppBulk } from "../_shared/msg91.ts";
 
 /**
- * Send WhatsApp Interactive Confirmation Edge Function
- * PRD v2.0 Section 18.8 & Prompt 33.5
- * Dispatches 2-button Interactive confirmation message (Confirm/Cancel) via WhatsApp Cloud API
+ * Send WhatsApp Order Confirmation Edge Function
+ * Supports MSG91 WhatsApp Outbound Template (primary) with Meta Cloud API fallback.
  */
-
 serve(async (req: Request) => {
   const corsRes = handleCors(req);
   if (corsRes) return corsRes;
@@ -27,10 +27,11 @@ serve(async (req: Request) => {
 
     const cleanPhone = String(phone).replace(/\D/g, "").slice(-10);
     const fullPhone = `91${cleanPhone}`;
+    const e164Phone = `+${fullPhone}`;
 
     // 1. Fetch Order details if not fully provided
     let customerName = orderDetails?.customerName || "Valued Customer";
-    let orderNumber = orderDetails?.orderNumber || "CP-ORDER";
+    let orderNumber = orderDetails?.orderNumber || "ORDER";
     let total = orderDetails?.total || 0;
 
     if (orderId && (!orderDetails?.orderNumber || !orderDetails?.total)) {
@@ -42,7 +43,7 @@ serve(async (req: Request) => {
           .maybeSingle();
 
         if (orderData) {
-          orderNumber = orderData.order_number || `CP-${orderData.id.slice(0, 8)}`;
+          orderNumber = orderData.order_number || `ORD-${orderData.id.slice(0, 8)}`;
           total = orderData.total;
           customerName = orderData.shipping_address?.full_name || customerName;
         }
@@ -51,7 +52,13 @@ serve(async (req: Request) => {
       }
     }
 
-    // 2. Fetch Store Settings for timeout & template name
+    // 2. Fetch Store Settings
+    const otpConfig = await getOtpWhatsappConfig();
+    const secrets = await getIntegrationSecretsMap({
+      msg91_auth_key: "MSG91_AUTH_KEY",
+      meta_whatsapp_access_token: "WHATSAPP_ACCESS_TOKEN",
+    });
+
     let rtoConfig: any = null;
     try {
       const { data: configRow } = await supabase
@@ -67,7 +74,7 @@ serve(async (req: Request) => {
     const timeoutHours = rtoConfig?.wa_interactive_confirmation?.timeout_hours || 6;
     const expiresAt = new Date(Date.now() + timeoutHours * 3600 * 1000).toISOString();
 
-    // 3. Store record in `rto_verifications` table
+    // 3. Store record in `rto_verifications`
     const { data: verificationRecord, error: dbErr } = await supabase
       .from("rto_verifications")
       .insert({
@@ -91,73 +98,132 @@ serve(async (req: Request) => {
     }
 
     const verificationId = verificationRecord?.id || `ver-${Date.now()}`;
-
-    // 4. Send Interactive Message via WhatsApp Cloud API
-    const waToken = Deno.env.get("WHATSAPP_ACCESS_TOKEN") || "";
-    const waPhoneNumberId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID") || "";
-
-    const messageBody = `Hi ${customerName}, your Cervical Pro order #${orderNumber} for ₹${total} is ready to ship. Please confirm your delivery availability below:`;
-
     let waSuccess = false;
-    if (waToken && waPhoneNumberId) {
-      try {
-        const waUrl = `https://graph.facebook.com/v19.0/${waPhoneNumberId}/messages`;
-        const res = await fetch(waUrl, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${waToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            messaging_product: "whatsapp",
-            recipient_type: "individual",
-            to: fullPhone,
-            type: "interactive",
-            interactive: {
-              type: "button",
-              body: { text: messageBody },
-              action: {
-                buttons: [
-                  {
-                    type: "reply",
-                    reply: {
-                      id: `confirm_${orderId || verificationId}`,
-                      title: "✅ Confirm Order",
-                    },
-                  },
-                  {
-                    type: "reply",
-                    reply: {
-                      id: `cancel_${orderId || verificationId}`,
-                      title: "❌ Cancel Order",
-                    },
-                  },
-                ],
-              },
-            },
-          }),
-        });
+    let usedProvider: "msg91" | "meta" = "msg91";
+    let providerRequestId: string | undefined;
+    let templateNameUsed =
+      otpConfig.msg91.wa_order_confirm_template ||
+      rtoConfig?.wa_interactive_confirmation?.template_name ||
+      "order_confirm_interactive";
 
-        const waResJson = await res.json().catch(() => ({}));
-        waSuccess = res.ok;
-        console.log("[send-wa-confirmation] WhatsApp API response:", waResJson);
-      } catch (waErr) {
-        console.error("WhatsApp interactive API sending error:", waErr);
+    const msg91WaNumber =
+      otpConfig.msg91.whatsapp_number || (Deno.env.get("MSG91_WHATSAPP_NUMBER") || "").trim();
+
+    // 4A. Try MSG91 WhatsApp Outbound API first
+    if (secrets.msg91_auth_key && msg91WaNumber && templateNameUsed) {
+      const msg91Res = await sendMsg91WhatsAppBulk({
+        authKey: secrets.msg91_auth_key,
+        integratedNumber: msg91WaNumber,
+        templateName: templateNameUsed,
+        languageCode: otpConfig.msg91.whatsapp_language || "en",
+        namespace: otpConfig.msg91.whatsapp_namespace || undefined,
+        recipients: [
+          {
+            to: [fullPhone],
+            components: {
+              body_1: { type: "text", value: String(customerName) },
+              body_2: { type: "text", value: String(orderNumber) },
+              body_3: { type: "text", value: String(total) },
+            },
+          },
+        ],
+      });
+
+      waSuccess = msg91Res.ok;
+      providerRequestId = msg91Res.requestId;
+      usedProvider = "msg91";
+
+      await supabase.from("wa_message_logs").insert({
+        order_id: orderId || null,
+        phone: e164Phone,
+        provider: "msg91",
+        purpose: "order_confirm",
+        template_name: templateNameUsed,
+        provider_request_id: providerRequestId || null,
+        status: waSuccess ? "sent" : "failed",
+        error_message: waSuccess ? null : msg91Res.message || "MSG91 order confirm failed",
+        raw_payload: msg91Res.raw || {},
+      });
+    }
+
+    // 4B. Fallback to Meta WhatsApp Cloud API if configured
+    if (!waSuccess) {
+      const waToken = secrets.meta_whatsapp_access_token;
+      const waPhoneNumberId = (Deno.env.get("WHATSAPP_PHONE_NUMBER_ID") || "").trim();
+      const messageBody = `Hi ${customerName}, your order #${orderNumber} for ₹${total} is ready to ship. Please confirm your delivery availability below:`;
+
+      if (waToken && waPhoneNumberId) {
+        try {
+          const waUrl = `https://graph.facebook.com/v19.0/${waPhoneNumberId}/messages`;
+          const res = await fetch(waUrl, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${waToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              messaging_product: "whatsapp",
+              recipient_type: "individual",
+              to: fullPhone,
+              type: "interactive",
+              interactive: {
+                type: "button",
+                body: { text: messageBody },
+                action: {
+                  buttons: [
+                    {
+                      type: "reply",
+                      reply: {
+                        id: `confirm_${orderId || verificationId}`,
+                        title: "✅ Confirm Order",
+                      },
+                    },
+                    {
+                      type: "reply",
+                      reply: {
+                        id: `cancel_${orderId || verificationId}`,
+                        title: "❌ Cancel Order",
+                      },
+                    },
+                  ],
+                },
+              },
+            }),
+          });
+          const waResJson = await res.json().catch(() => ({}));
+          waSuccess = res.ok;
+          usedProvider = "meta";
+          providerRequestId = waResJson?.messages?.[0]?.id;
+
+          await supabase.from("wa_message_logs").insert({
+            order_id: orderId || null,
+            phone: e164Phone,
+            provider: "meta",
+            purpose: "order_confirm",
+            template_name: "interactive_order_confirm",
+            provider_request_id: providerRequestId || null,
+            status: waSuccess ? "sent" : "failed",
+            error_message: waSuccess ? null : waResJson?.error?.message || "Meta WA failed",
+            raw_payload: waResJson,
+          });
+        } catch (waErr) {
+          console.error("WhatsApp interactive API sending error:", waErr);
+        }
+      } else {
+        console.log(`[DEV MODE] Mock WhatsApp Order Confirmation to +${fullPhone}: #${orderNumber}`);
+        waSuccess = true;
       }
-    } else {
-      console.log(`[DEV MODE] Mock WhatsApp Interactive message dispatched to +${fullPhone}:`);
-      console.log(`Body: "${messageBody}" | Buttons: [✅ Confirm Order, ❌ Cancel Order]`);
-      waSuccess = true;
     }
 
     return jsonResponse({
-      success: true,
+      success: waSuccess,
+      provider: usedProvider,
       verificationId,
       phone: cleanPhone,
       orderNumber,
       timeoutHours,
       expiresAt,
-      message: "WhatsApp interactive confirmation dispatched successfully.",
+      message: "WhatsApp order confirmation dispatched successfully.",
     });
   } catch (err: any) {
     console.error("[send-wa-confirmation] error:", err);

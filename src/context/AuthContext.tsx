@@ -5,6 +5,12 @@ import { clearPersistedQueryCache, queryClient } from "@/lib/queryClient";
 import type { Profile } from "@/types/database";
 import type { AuthStep, AuthContextType } from "@/types/user";
 import { getUserAvatarUrl, getUserDisplayName } from "@/lib/avatar";
+import { useOtpConfig } from "@/hooks/useOtpConfig";
+import {
+  sendFirebasePhoneOtp,
+  confirmFirebasePhoneOtp,
+  type FirebaseConfirmationHandle,
+} from "@/lib/firebasePhoneAuth";
 
 export { AuthStep, AuthContextType };
 
@@ -35,6 +41,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isCheckoutGate, setIsCheckoutGate] = useState<boolean>(false);
 
   const cooldownTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const firebaseConfirmRef = useRef<FirebaseConfirmationHandle | null>(null);
+  const { authProvider, firebaseConfig, config: otpWhatsappConfig } = useOtpConfig();
 
   // Helper to persist redirectUrl across reloads and OAuth redirects
   const setRedirectUrl = useCallback((url: string | null) => {
@@ -352,6 +360,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const fullPhone = `+91${cleanDigits}`;
         setPhoneState(fullPhone);
         setStep("sending_otp");
+        firebaseConfirmRef.current = null;
 
         // Dispatch OTP via Edge Function (rate limit & audit logging handled server-side)
         const { data: edgeData, error: edgeErr } = await supabase.functions.invoke("send-phone-otp", {
@@ -359,9 +368,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
 
         if (edgeErr || !edgeData?.success) {
+          let errBody: any = edgeData;
+          if (!errBody && (edgeErr as any)?.context?.json) {
+            try {
+              errBody = await (edgeErr as any).context.json();
+            } catch {
+              // ignore parse failure
+            }
+          }
           const msg =
-            edgeData?.message ||
-            edgeData?.error ||
+            errBody?.message ||
+            errBody?.error ||
             edgeErr?.message ||
             "Failed to send verification code. Please try again.";
           setError(msg);
@@ -369,13 +386,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return {
             success: false,
             error: msg,
-            ...(edgeData?.rateLimited ? { rateLimited: true } : {}),
+            ...(errBody?.rateLimited ? { rateLimited: true } : {}),
           };
+        }
+
+        // If Firebase is the active auth OTP provider, trigger Firebase client SDK SMS
+        if (edgeData?.clientDriven && edgeData?.provider === "firebase") {
+          const confirmation = await sendFirebasePhoneOtp(fullPhone, firebaseConfig);
+          firebaseConfirmRef.current = confirmation;
         }
 
         setStep("verifying_otp");
         setOtpAttempts(0);
-        startCooldown(edgeData?.cooldownSeconds || RESEND_COOLDOWN_SECONDS);
+        startCooldown(
+          edgeData?.cooldownSeconds ||
+            otpWhatsappConfig.auth_otp.resend_cooldown_seconds ||
+            RESEND_COOLDOWN_SECONDS
+        );
         return { success: true };
       } catch (err: any) {
         const msg = err.message || "Failed to send verification code";
@@ -386,7 +413,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false);
       }
     },
-    [startCooldown]
+    [startCooldown, firebaseConfig, otpWhatsappConfig.auth_otp.resend_cooldown_seconds]
   );
 
   // Method 2: Verify OTP
@@ -411,8 +438,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         let serverErrorMsg: string | null = null;
         let serverAttemptsRemaining: number | undefined;
 
+        let firebaseIdToken: string | undefined;
+        if (authProvider === "firebase" && firebaseConfirmRef.current) {
+          firebaseIdToken = await confirmFirebasePhoneOtp(firebaseConfirmRef.current, cleanCode);
+        }
+
         const { data: edgeData, error: edgeErr } = await supabase.functions.invoke("verify-phone-otp", {
-          body: { phone, code: cleanCode, otpType: "login" },
+          body: {
+            phone,
+            ...(firebaseIdToken ? { firebaseIdToken } : { code: cleanCode }),
+            otpType: "login",
+          },
         });
 
         if (!edgeErr && edgeData?.verified) {
@@ -551,23 +587,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         const fullPhone = `+91${cleanDigits}`;
         setPhoneState(fullPhone);
+        firebaseConfirmRef.current = null;
 
         const { data: edgeData, error: edgeErr } = await supabase.functions.invoke("send-phone-otp", {
           body: { phone: fullPhone, otpType: "phone_link" },
         });
 
         if (edgeErr || !edgeData?.success) {
+          let errBody: any = edgeData;
+          if (!errBody && (edgeErr as any)?.context?.json) {
+            try {
+              errBody = await (edgeErr as any).context.json();
+            } catch {
+              // ignore parse failure
+            }
+          }
           const msg =
-            edgeData?.message ||
-            edgeData?.error ||
+            errBody?.message ||
+            errBody?.error ||
             edgeErr?.message ||
             "Failed to send phone linking OTP";
           setError(msg);
           return {
             success: false,
             error: msg,
-            ...(edgeData?.rateLimited ? { rateLimited: true } : {}),
+            ...(errBody?.rateLimited ? { rateLimited: true } : {}),
           };
+        }
+
+        if (edgeData?.clientDriven && edgeData?.provider === "firebase") {
+          const confirmation = await sendFirebasePhoneOtp(fullPhone, firebaseConfig);
+          firebaseConfirmRef.current = confirmation;
         }
 
         setStep("linking_otp");
@@ -582,7 +632,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false);
       }
     },
-    [startCooldown]
+    [startCooldown, firebaseConfig]
   );
 
   // Method 5: Verify Linked Phone
@@ -604,9 +654,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           throw new Error("User session expired. Please sign in again.");
         }
 
+        let firebaseIdToken: string | undefined;
+        if (authProvider === "firebase" && firebaseConfirmRef.current) {
+          firebaseIdToken = await confirmFirebasePhoneOtp(firebaseConfirmRef.current, cleanCode);
+        }
+
         // Verify OTP and link phone via edge function (never bypass OTP on client)
         const { data: linkData, error: linkErr } = await supabase.functions.invoke("link-phone-oauth", {
-          body: { phone, code: cleanCode },
+          body: {
+            phone,
+            ...(firebaseIdToken ? { firebaseIdToken } : { code: cleanCode }),
+          },
         });
 
         if (linkErr || !linkData?.success) {

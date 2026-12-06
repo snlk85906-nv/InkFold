@@ -2,13 +2,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
+import { getIntegrationSecretsMap, getOtpWhatsappConfig } from "../_shared/secrets.ts";
+import { sendMsg91SmsFlow, sendMsg91WhatsAppBulk } from "../_shared/msg91.ts";
 
 /**
  * NDR Auto Outreach Edge Function
- * PRD v2.0 Section 18.8 & Prompt 33.5
- * Automatically engages customers after a failed delivery attempt with WhatsApp & SMS rescheduling options
+ * Routes WhatsApp NDR outreach through MSG91 WhatsApp Outbound (with Meta Cloud API & MSG91 SMS fallback).
  */
-
 serve(async (req: Request) => {
   const corsRes = handleCors(req);
   if (corsRes) return corsRes;
@@ -25,7 +25,7 @@ serve(async (req: Request) => {
       attemptNumber = 1,
       customerPhone,
       customerName = "Customer",
-      orderNumber = "CP-ORDER",
+      orderNumber = "ORDER",
     } = payload;
 
     if (!customerPhone) {
@@ -34,75 +34,118 @@ serve(async (req: Request) => {
 
     const cleanPhone = String(customerPhone).replace(/\D/g, "").slice(-10);
     const fullPhone = `91${cleanPhone}`;
+    const e164Phone = `+${fullPhone}`;
 
-    const outreachMessage = `Hi ${customerName}, we attempted delivery for your Cervical Pro order #${orderNumber} (AWB: ${awb || "Express"}), but our courier could not reach you.\n\nReply 1 to Reschedule for Tomorrow\nReply 2 to Confirm Delivery Address & Landmark\n\nOr click here to update: https://cervicalpro.com/track?order=${orderNumber}`;
+    const otpConfig = await getOtpWhatsappConfig();
+    const secrets = await getIntegrationSecretsMap({
+      msg91_auth_key: "MSG91_AUTH_KEY",
+      meta_whatsapp_access_token: "WHATSAPP_ACCESS_TOKEN",
+    });
+
+    const msg91AuthKey = secrets.msg91_auth_key;
+    const msg91WaNumber =
+      otpConfig.msg91.whatsapp_number || (Deno.env.get("MSG91_WHATSAPP_NUMBER") || "").trim();
+    const ndrWaTemplate = otpConfig.msg91.wa_ndr_template || Deno.env.get("MSG91_WA_NDR_TEMPLATE") || "";
+    const ndrSmsTemplate =
+      otpConfig.msg91.sms_ndr_template_id || Deno.env.get("MSG91_NDR_TEMPLATE_ID") || "";
 
     let waDispatched = false;
     let smsFallbackDispatched = false;
 
-    // 1. Try WhatsApp Cloud API Dispatch
-    const waToken = Deno.env.get("WHATSAPP_ACCESS_TOKEN") || "";
-    const waPhoneNumberId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID") || "";
-
-    if (waToken && waPhoneNumberId) {
-      try {
-        const waUrl = `https://graph.facebook.com/v19.0/${waPhoneNumberId}/messages`;
-        const waRes = await fetch(waUrl, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${waToken}`,
-            "Content-Type": "application/json",
+    // 1A. Try MSG91 WhatsApp Template Dispatch
+    if (msg91AuthKey && msg91WaNumber && ndrWaTemplate) {
+      const msg91Wa = await sendMsg91WhatsAppBulk({
+        authKey: msg91AuthKey,
+        integratedNumber: msg91WaNumber,
+        templateName: ndrWaTemplate,
+        languageCode: otpConfig.msg91.whatsapp_language || "en",
+        namespace: otpConfig.msg91.whatsapp_namespace || undefined,
+        recipients: [
+          {
+            to: [fullPhone],
+            components: {
+              body_1: { type: "text", value: String(customerName) },
+              body_2: { type: "text", value: String(orderNumber) },
+              body_3: { type: "text", value: String(awb || "Express") },
+            },
           },
-          body: JSON.stringify({
-            messaging_product: "whatsapp",
-            recipient_type: "individual",
-            to: fullPhone,
-            type: "text",
-            text: { body: outreachMessage },
-          }),
-        });
-        waDispatched = waRes.ok;
-      } catch (waErr) {
-        console.warn("NDR WhatsApp outreach error:", waErr);
-      }
-    } else {
-      console.log(`[DEV MODE] Mock WhatsApp NDR outreach sent to +${fullPhone}:`);
-      console.log(outreachMessage);
-      waDispatched = true;
+        ],
+      });
+
+      waDispatched = msg91Wa.ok;
+      await supabase.from("wa_message_logs").insert({
+        order_id: orderId || null,
+        phone: e164Phone,
+        provider: "msg91",
+        purpose: "ndr",
+        template_name: ndrWaTemplate,
+        provider_request_id: msg91Wa.requestId || null,
+        status: waDispatched ? "sent" : "failed",
+        error_message: waDispatched ? null : msg91Wa.message || "MSG91 NDR WA failed",
+        raw_payload: msg91Wa.raw || {},
+      });
     }
 
-    // 2. If WhatsApp fails or as fallback, dispatch SMS via MSG91
+    // 1B. Fallback to Meta WhatsApp Cloud API if configured
     if (!waDispatched) {
-      const msg91AuthKey = Deno.env.get("MSG91_AUTH_KEY") || "";
-      if (msg91AuthKey) {
+      const waToken = secrets.meta_whatsapp_access_token;
+      const waPhoneNumberId = (Deno.env.get("WHATSAPP_PHONE_NUMBER_ID") || "").trim();
+      const outreachMessage = `Hi ${customerName}, we attempted delivery for your order #${orderNumber} (AWB: ${awb || "Express"}), but our courier could not reach you.\n\nReply 1 to Reschedule for Tomorrow\nReply 2 to Confirm Delivery Address`;
+
+      if (waToken && waPhoneNumberId) {
         try {
-          const smsUrl = `https://api.msg91.com/api/v5/flow/`;
-          const smsRes = await fetch(smsUrl, {
+          const waUrl = `https://graph.facebook.com/v19.0/${waPhoneNumberId}/messages`;
+          const waRes = await fetch(waUrl, {
             method: "POST",
             headers: {
-              authkey: msg91AuthKey,
+              Authorization: `Bearer ${waToken}`,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              template_id: Deno.env.get("MSG91_NDR_TEMPLATE_ID") || "ndr_flow",
-              short_url: "1",
-              recipients: [
-                {
-                  mobiles: fullPhone,
-                  name: customerName,
-                  order: orderNumber,
-                },
-              ],
+              messaging_product: "whatsapp",
+              recipient_type: "individual",
+              to: fullPhone,
+              type: "text",
+              text: { body: outreachMessage },
             }),
           });
-          smsFallbackDispatched = smsRes.ok;
-        } catch (smsErr) {
-          console.error("NDR SMS fallback error:", smsErr);
+          const raw = await waRes.json().catch(() => ({}));
+          waDispatched = waRes.ok;
+
+          await supabase.from("wa_message_logs").insert({
+            order_id: orderId || null,
+            phone: e164Phone,
+            provider: "meta",
+            purpose: "ndr",
+            template_name: "meta_text_ndr",
+            provider_request_id: raw?.messages?.[0]?.id || null,
+            status: waDispatched ? "sent" : "failed",
+            error_message: waDispatched ? null : raw?.error?.message || "Meta NDR failed",
+            raw_payload: raw,
+          });
+        } catch (waErr) {
+          console.warn("NDR WhatsApp outreach error:", waErr);
         }
-      } else {
-        console.log(`[DEV MODE] Mock SMS NDR outreach sent to +${fullPhone}`);
-        smsFallbackDispatched = true;
       }
+    }
+
+    // 2. If WhatsApp failed or unavailable, dispatch SMS via MSG91 Flow
+    if (!waDispatched && msg91AuthKey && ndrSmsTemplate) {
+      const smsRes = await sendMsg91SmsFlow({
+        authKey: msg91AuthKey,
+        templateId: ndrSmsTemplate,
+        recipients: [
+          {
+            mobiles: fullPhone,
+            name: customerName,
+            order: orderNumber,
+          },
+        ],
+      });
+      smsFallbackDispatched = smsRes.ok;
+    } else if (!waDispatched && !msg91AuthKey) {
+      console.log(`[DEV MODE] Mock NDR outreach for +${fullPhone} (Order #${orderNumber})`);
+      smsFallbackDispatched = true;
     }
 
     // 3. Update action_taken in `ndr_events`
@@ -123,7 +166,7 @@ serve(async (req: Request) => {
     }
 
     return jsonResponse({
-      success: true,
+      success: waDispatched || smsFallbackDispatched,
       phone: cleanPhone,
       orderNumber,
       attemptNumber,

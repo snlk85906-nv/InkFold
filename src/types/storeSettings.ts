@@ -1,3 +1,5 @@
+import type { OtpWhatsappConfig, AuthConfig } from "./otpMessaging";
+
 /**
  * Store Settings Configuration Types & Schemas
  * Single Source of Truth for all Supabase `store_settings` rows as defined in PRD Section 4.2.
@@ -835,7 +837,9 @@ export type StoreSettingsKey =
   | 'shipping_config'
   | 'email_templates'
   | 'localization_config'
-  | 'tax_config';
+  | 'tax_config'
+  | 'otp_whatsapp_config'
+  | 'auth_config';
 
 export interface StoreSettingsMap {
   store_info: StoreInfo;
@@ -853,6 +857,8 @@ export interface StoreSettingsMap {
   email_templates: EmailTemplatesConfig;
   localization_config: LocalizationConfig;
   tax_config: TaxConfig;
+  otp_whatsapp_config: OtpWhatsappConfig;
+  auth_config: AuthConfig;
 }
 
 /**

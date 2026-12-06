@@ -10,10 +10,13 @@ import {
   signVerificationProof,
   isDevOtpBypassAllowed,
 } from "../_shared/crypto.ts";
+import { getOtpWhatsappConfig } from "../_shared/secrets.ts";
+import { verifyFirebasePhoneIdToken } from "../_shared/firebaseAuth.ts";
 
 /**
- * Verify Checkout / RTO OTP Edge Function (Production Hashed Verification + Signed Proof)
- * Receives: { orderId?, phone, code }
+ * Verify Checkout / RTO OTP Edge Function
+ * Supports MSG91 / 2Factor hashed verification (4 or 6 digits) AND Firebase ID Token verification.
+ * Receives: { orderId?, phone, code?, firebaseIdToken? }
  */
 serve(async (req: Request) => {
   const corsRes = handleCors(req);
@@ -25,13 +28,17 @@ serve(async (req: Request) => {
 
   try {
     const payload = await req.json().catch(() => ({}));
-    const { orderId, phone, code } = payload;
+    const { orderId, phone, code, firebaseIdToken } = payload;
 
     const normalized = normalizeIndianPhone(phone);
     const cleanCode = String(code || "").trim();
 
-    if (!normalized || !/^\d{4}$/.test(cleanCode)) {
-      return errorResponse("Valid 10-digit mobile number and 4-digit OTP code are required.", 400);
+    if (!normalized) {
+      return errorResponse("Valid 10-digit mobile number is required.", 400);
+    }
+
+    if (!firebaseIdToken && !/^\d{4}$|^\d{6}$/.test(cleanCode)) {
+      return errorResponse("Valid 10-digit mobile number and OTP code are required.", 400);
     }
 
     const { cleanDigits, e164 } = normalized;
@@ -62,7 +69,8 @@ serve(async (req: Request) => {
     const verification = verifications[0];
     const responseData = verification.response_data || {};
     const currentAttempts = verification.attempt_count ?? responseData.attempts ?? 0;
-    const maxAttempts = 3;
+    const otpConfig = await getOtpWhatsappConfig();
+    const maxAttempts = otpConfig.checkout_otp?.max_attempts || 3;
 
     // 2. Check Expiry
     if (verification.otp_expires_at && new Date(verification.otp_expires_at) < new Date()) {
@@ -75,6 +83,7 @@ serve(async (req: Request) => {
         phone: e164,
         otp_type: "checkout",
         status: "expired",
+        provider: responseData.provider || "msg91",
         ip_address: clientIp,
         user_agent: userAgent,
       });
@@ -92,12 +101,43 @@ serve(async (req: Request) => {
       );
     }
 
-    // 3. Constant-time SHA-256 hash comparison (with strict dev bypass only)
-    const devBypass = isDevOtpBypassAllowed() && cleanCode === "1234";
-    const submittedHash = await hashOtp(cleanDigits, cleanCode, "checkout");
-    const isCodeMatch =
-      devBypass ||
-      (verification.otp_hash ? constantTimeEqual(submittedHash, verification.otp_hash) : false);
+    let isCodeMatch = false;
+    let verifiedProvider = responseData.provider || "msg91";
+
+    // 3A. Firebase ID Token Verification
+    if (firebaseIdToken) {
+      const projectId =
+        otpConfig.firebase?.project_id || Deno.env.get("FIREBASE_PROJECT_ID") || "";
+
+      const fbRes = await verifyFirebasePhoneIdToken({
+        idToken: String(firebaseIdToken),
+        expectedProjectId: projectId,
+        expectedE164Phone: e164,
+      });
+
+      if (!fbRes.ok) {
+        await supabase.from("otp_audit_log").insert({
+          phone: e164,
+          otp_type: "checkout",
+          status: "failed",
+          provider: "firebase",
+          ip_address: clientIp,
+          user_agent: userAgent,
+        });
+        return errorResponse(fbRes.error || "Firebase verification failed.", 401);
+      }
+
+      isCodeMatch = true;
+      verifiedProvider = "firebase";
+    } else {
+      // 3B. Constant-time SHA-256 hash comparison (with strict dev bypass only)
+      const devBypass =
+        isDevOtpBypassAllowed() && (cleanCode === "1234" || cleanCode === "123456");
+      const submittedHash = await hashOtp(cleanDigits, cleanCode, "checkout");
+      isCodeMatch =
+        devBypass ||
+        (verification.otp_hash ? constantTimeEqual(submittedHash, verification.otp_hash) : false);
+    }
 
     if (!isCodeMatch) {
       const nextAttempts = currentAttempts + 1;
@@ -120,6 +160,7 @@ serve(async (req: Request) => {
         phone: e164,
         otp_type: "checkout",
         status: "failed",
+        provider: verifiedProvider,
         ip_address: clientIp,
         user_agent: userAgent,
       });
@@ -155,7 +196,12 @@ serve(async (req: Request) => {
         verified_ip: clientIp,
         verification_token: verificationProof,
         attempt_count: currentAttempts + 1,
-        response_data: { ...responseData, attempts: currentAttempts + 1, verifiedAt: nowIso },
+        response_data: {
+          ...responseData,
+          provider: verifiedProvider,
+          attempts: currentAttempts + 1,
+          verifiedAt: nowIso,
+        },
       })
       .eq("id", verification.id);
 
@@ -163,6 +209,7 @@ serve(async (req: Request) => {
       phone: e164,
       otp_type: "checkout",
       status: "verified",
+      provider: verifiedProvider,
       ip_address: clientIp,
       user_agent: userAgent,
     });
@@ -193,6 +240,7 @@ serve(async (req: Request) => {
     return jsonResponse({
       success: true,
       verified: true,
+      provider: verifiedProvider,
       verificationId: verification.id,
       verificationProof,
       orderId: targetOrderId,

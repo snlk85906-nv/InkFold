@@ -40,7 +40,7 @@ const rtoSettingsSchema = z.object({
     enabled: z.boolean(),
     method: z.enum(["whatsapp", "sms", "both"]),
     expiry_minutes: z.number().min(1).max(60),
-    provider: z.enum(["msg91", "custom"]),
+    provider: z.enum(["msg91", "2factor", "firebase", "custom"]),
   }),
   wa_interactive_confirmation: z.object({
     enabled: z.boolean(),
@@ -375,6 +375,8 @@ export default function AdminRtoSettings() {
                     className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden cursor-pointer font-medium"
                   >
                     <option value="msg91">MSG91 Enterprise Gateway</option>
+                    <option value="2factor">2Factor.in SMS / Voice</option>
+                    <option value="firebase">Google Firebase Phone Auth</option>
                     <option value="custom">Custom Webhook Gateway</option>
                   </select>
                 </div>
