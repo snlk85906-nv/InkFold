@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { getPaymentProvider } from "@/integrations";
 import { formatPrice, generateId, cn } from "@/lib/utils";
 import type { CartItem } from "@/types/cart";
+import { useOrderNumberSettings } from "@/hooks/useOrderNumberingSettings";
 import { toast } from "sonner";
 
 export interface PartialDepositFlowProps {
@@ -41,6 +42,7 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [isPaidSuccess, setIsPaidSuccess] = useState(false);
+  const { data: orderNumberSettings } = useOrderNumberSettings();
 
   // Lock background page scroll while drawer/modal is open
   useEffect(() => {
@@ -69,7 +71,14 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
 
     try {
       const tempId = generateId("dep");
-      const orderNumber = `DEP-${Math.floor(10000 + Math.random() * 90000)}`;
+      const depositPrefix =
+        orderNumberSettings?.channel_overrides?.deposit?.enabled &&
+        orderNumberSettings.channel_overrides.deposit.prefix
+          ? orderNumberSettings.channel_overrides.deposit.prefix
+          : "DEP";
+      const orderNumber = orderNumberSettings
+        ? `${depositPrefix}${orderNumberSettings.separator || "-"}${Math.floor(10000 + Math.random() * 90000)}`
+        : `${depositPrefix}-${Math.floor(10000 + Math.random() * 90000)}`;
 
       const session = await provider.createPaymentSession({
         id: tempId,

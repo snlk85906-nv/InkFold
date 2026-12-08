@@ -378,9 +378,24 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
           query = query.gte("created_at", sinceDate.toISOString());
         }
 
-        // Search by order_number
+        // Search by order_number (with or without leading '#'), email, phone, or exact UUID
         if (search) {
-          query = query.ilike("order_number", `%${search}%`);
+          const cleanSearch = search.trim().replace(/^#/, "");
+          if (cleanSearch) {
+            const isUuid =
+              /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+                cleanSearch
+              );
+            if (isUuid) {
+              query = query.or(
+                `id.eq.${cleanSearch},order_number.ilike.%${cleanSearch}%`
+              );
+            } else {
+              query = query.or(
+                `order_number.ilike.%${cleanSearch}%,email.ilike.%${cleanSearch}%,phone.ilike.%${cleanSearch}%`
+              );
+            }
+          }
         }
 
         // Sort & Paginate
@@ -737,14 +752,17 @@ export function useCreateAdminOrder() {
 
   return useMutation({
     mutationFn: async (payload: CreateAdminOrderInput) => {
-      const generatedOrderNumber =
-        payload.order_number ||
-        `ORD-${Math.floor(10000 + Math.random() * 90000)}`;
+      const manualOrderNumber = payload.order_number
+        ? payload.order_number.trim().replace(/^#/, "")
+        : "";
+      const fallbackOrderNumber =
+        manualOrderNumber || `INK-${Math.floor(10000 + Math.random() * 90000)}`;
 
       try {
         const orderInsertPayload: any = {
           user_id: payload.user_id || null,
-          order_number: generatedOrderNumber,
+          ...(manualOrderNumber ? { order_number: manualOrderNumber } : {}),
+          order_source: "admin",
           email: payload.email,
           phone: payload.phone,
           status: payload.status || "pending",
@@ -805,7 +823,7 @@ export function useCreateAdminOrder() {
         const newId = `ord-admin-${Date.now()}`;
         const newMockOrder: AdminOrderListItem = {
           id: newId,
-          order_number: generatedOrderNumber,
+          order_number: fallbackOrderNumber,
           created_at: new Date().toISOString(),
           customer_name: payload.shipping_address?.full_name || "Guest Customer",
           customer_email: payload.email,
@@ -825,7 +843,7 @@ export function useCreateAdminOrder() {
 
         const newDetail: AdminOrderDetailData = {
           id: newId,
-          order_number: generatedOrderNumber,
+          order_number: fallbackOrderNumber,
           user_id: payload.user_id || null,
           email: payload.email,
           phone: payload.phone,
@@ -895,6 +913,9 @@ export function useUpdateAdminOrder() {
       try {
         const orderUpdatePayload: any = {
           user_id: payload.user_id || null,
+          ...(payload.order_number?.trim()
+            ? { order_number: payload.order_number.trim().replace(/^#/, "") }
+            : {}),
           email: payload.email,
           phone: payload.phone,
           status: payload.status,

@@ -238,7 +238,7 @@ export const ShippingLabelTemplate: React.FC<ShippingLabelTemplateProps> = ({
         </div>
         <div className="flex justify-between">
           <span className="text-neutral-500">Invoice Ref:</span>
-          <span className="font-mono font-bold">INV-{order.order_number.slice(-6)}</span>
+          <span className="font-mono font-bold truncate max-w-[110px]">INV-{order.order_number}</span>
         </div>
       </div>
     </div>

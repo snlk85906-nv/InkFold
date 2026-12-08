@@ -574,12 +574,8 @@ export const CheckoutPage: React.FC = () => {
     const isCod = snap.isCod;
     const isPartial = Boolean(options.isPartialDeposit);
 
-    // Format Order Number (ORD-XXXXXX)
-    const randomDigits = Math.floor(100000 + Math.random() * 900000);
-    const orderNumber = `ORD-${randomDigits}`;
-
     try {
-      // ── 1. COD Path: Create order in `orders` only after OTP + optional deposit succeeded ──
+      // ── 1. COD Path: Create order in `orders`; DB trigger assigns customized order_number ──
       if (isCod) {
         const initialStatus: TablesInsert<"orders">["status"] = options.isVerifiedCod
           ? "confirmed"
@@ -589,7 +585,6 @@ export const CheckoutPage: React.FC = () => {
           : "pending";
 
         const codOrderPayload: any = {
-          order_number: orderNumber,
           user_id: user?.id || null,
           email: data.email,
           phone: data.phone,
@@ -670,7 +665,7 @@ export const CheckoutPage: React.FC = () => {
       const session = await provider.createPaymentSession({
         id: abandonedCartId || checkoutSessionToken,
         abandonedCartId: abandonedCartId || undefined,
-        order_number: orderNumber,
+        order_number: "",
         amount: snap.finalPayable,
         currency: "INR",
         email: data.email,
@@ -680,6 +675,8 @@ export const CheckoutPage: React.FC = () => {
         shipping_address: snap.orderShippingAddress,
       });
 
+      const reservedOrderNumber = session.notes?.order_number || "";
+
       if (session.providerOrderId) {
         await markAbandonedCartOutcome("payment_initiated", session.providerOrderId);
       }
@@ -687,7 +684,7 @@ export const CheckoutPage: React.FC = () => {
       await provider.openCheckout(session, {
         onSuccess: async (paymentRes) => {
           let verifiedOrderId = "";
-          let verifiedOrderNumber = orderNumber;
+          let verifiedOrderNumber = reservedOrderNumber;
 
           try {
             const verification = await provider.verifyPayment(paymentRes);
@@ -721,7 +718,7 @@ export const CheckoutPage: React.FC = () => {
           if (!verifiedOrderId) {
             try {
               const fallbackPayload: any = {
-                order_number: orderNumber,
+                ...(reservedOrderNumber ? { order_number: reservedOrderNumber } : {}),
                 user_id: user?.id || null,
                 email: data.email,
                 phone: data.phone,

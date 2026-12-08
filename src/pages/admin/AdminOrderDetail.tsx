@@ -28,7 +28,11 @@ import {
   Edit,
   Trash2,
   FileSpreadsheet,
+  Copy,
+  Check,
 } from "lucide-react";
+import { useOrderNumberSettings } from "@/hooks/useOrderNumberingSettings";
+import { formatDisplayOrderNumber } from "@/lib/orderNumbering";
 import {
   useAdminOrderDetail,
   useUpdateOrderStatus,
@@ -266,6 +270,8 @@ export default function AdminOrderDetail() {
 
   // Automatic Logistics Shipment Creation
   const [isCreatingShipment, setIsCreatingShipment] = useState(false);
+  const [copiedUuid, setCopiedUuid] = useState(false);
+  const { data: orderNumberSettings } = useOrderNumberSettings();
   const handleCreateShipment = async () => {
     if (!order) return;
     setIsCreatingShipment(true);
@@ -354,6 +360,10 @@ export default function AdminOrderDetail() {
   // Active step index for status stepper
   const currentStepIndex = ORDER_STATUS_STEPS.findIndex((s) => s.status === order.status);
   const isTerminalState = order.status === "cancelled" || order.status === "refunded";
+  const displayOrderNo = formatDisplayOrderNumber(
+    order.order_number,
+    orderNumberSettings?.show_hash_prefix
+  );
 
   return (
     <div className="space-y-6">
@@ -368,9 +378,9 @@ export default function AdminOrderDetail() {
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl sm:text-2xl font-extrabold font-heading text-slate-900 tracking-tight">
-                Order {order.order_number}
+                Order {displayOrderNo}
               </h1>
               <span
                 className={cn(
@@ -384,6 +394,24 @@ export default function AdminOrderDetail() {
               >
                 {order.payment_status.toUpperCase()}
               </span>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(order.id);
+                  setCopiedUuid(true);
+                  toast.success("Internal order UUID copied");
+                  setTimeout(() => setCopiedUuid(false), 1800);
+                }}
+                title={`Internal DB UUID: ${order.id} (Click to copy)`}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition cursor-pointer"
+              >
+                <span>Ref: {order.id.slice(0, 8)}</span>
+                {copiedUuid ? (
+                  <Check className="h-2.5 w-2.5 text-emerald-600" />
+                ) : (
+                  <Copy className="h-2.5 w-2.5" />
+                )}
+              </button>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
               Placed on{" "}

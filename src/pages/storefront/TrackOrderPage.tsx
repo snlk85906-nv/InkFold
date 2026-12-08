@@ -30,6 +30,8 @@ import { formatPrice, formatDate, cn } from "@/lib/utils";
 import { WhatsAppBrandIcon } from "@/components/icons";
 import { DEFAULT_SUPPORT_INFO } from "@/config/constants";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useOrderNumberSettings } from "@/hooks/useOrderNumberingSettings";
+import { formatDisplayOrderNumber, previewOrderNumber } from "@/lib/orderNumbering";
 import type { StoreInfo } from "@/types/storeSettings";
 import type { Order, OrderItem } from "@/types/database";
 
@@ -49,6 +51,10 @@ export const TrackOrderPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialOrderId = searchParams.get("orderId") || "";
   const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
+  const { data: orderNumberSettings } = useOrderNumberSettings();
+  const sampleOrderExample = orderNumberSettings
+    ? previewOrderNumber(orderNumberSettings, { seqValue: orderNumberSettings.start_number || 1 })
+    : "INK-2627-00001";
 
   const whatsappUrl = storeInfo?.whatsapp_number
     ? `https://wa.me/${storeInfo.whatsapp_number.replace(/\D/g, "")}`
@@ -62,7 +68,7 @@ export const TrackOrderPage: React.FC = () => {
   const [orderResult, setOrderResult] = useState<TrackedOrderData | null>(null);
 
   const fetchOrder = useCallback(async (orderNum: string, contactIdentifier?: string) => {
-    const cleanOrderNum = orderNum.trim().toUpperCase();
+    const cleanOrderNum = orderNum.trim().replace(/^#/, "").toUpperCase();
     if (!cleanOrderNum) {
       setSearchError("Please enter your Order ID.");
       return;
@@ -120,8 +126,9 @@ export const TrackOrderPage: React.FC = () => {
       setSearchError("Please enter your Order ID.");
       return;
     }
-    setSearchParams({ orderId: orderNumberInput.trim().toUpperCase() });
-    fetchOrder(orderNumberInput, contactInput);
+    const normalized = orderNumberInput.trim().replace(/^#/, "").toUpperCase();
+    setSearchParams({ orderId: normalized });
+    fetchOrder(normalized, contactInput);
   };
 
   // Helper to determine stage index based on order.status
@@ -174,7 +181,7 @@ export const TrackOrderPage: React.FC = () => {
             </h1>
           </div>
           <p className="mt-2 text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
-            Enter your Order ID (e.g. <strong className="text-slate-700 font-mono">ORD-729415</strong>) and phone or email to view live dispatch and courier tracking updates.
+            Enter your Order ID (e.g. <strong className="text-slate-700 font-mono">{sampleOrderExample}</strong>) and phone or email to view live dispatch and courier tracking updates.
           </p>
         </div>
 
@@ -185,7 +192,7 @@ export const TrackOrderPage: React.FC = () => {
               <div className="sm:col-span-5">
                 <Input
                   label="Order Number"
-                  placeholder="e.g. ORD-729415"
+                  placeholder={`e.g. ${sampleOrderExample}`}
                   required
                   value={orderNumberInput}
                   onChange={(e) => {
@@ -237,12 +244,12 @@ export const TrackOrderPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    setOrderNumberInput("ORD-729415");
-                    fetchOrder("ORD-729415");
+                    setOrderNumberInput(sampleOrderExample);
+                    fetchOrder(sampleOrderExample);
                   }}
                   className="inline-flex items-center font-mono font-bold text-[var(--color-primary)] bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 border border-[var(--color-primary)]/20 px-2 py-0.5 rounded transition-colors cursor-pointer"
                 >
-                  ORD-729415
+                  {sampleOrderExample}
                 </button>
               </div>
             </div>
@@ -258,7 +265,7 @@ export const TrackOrderPage: React.FC = () => {
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <h2 className="font-heading text-lg sm:text-xl font-extrabold text-[var(--color-text-primary)]">
-                      Order #{orderResult.order_number}
+                      Order {formatDisplayOrderNumber(orderResult.order_number, orderNumberSettings?.show_hash_prefix ?? true)}
                     </h2>
                     <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 px-3 py-0.5 text-xs font-extrabold uppercase tracking-wide text-[var(--color-primary-dark)]">
                       <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] animate-pulse" />

@@ -179,7 +179,7 @@ export class RazorpayProvider implements PaymentProvider {
             customer_name: order.customer_name,
             customer_email: order.email,
             customer_phone: order.phone,
-            order_number: order.order_number,
+            order_number: data.orderNumber || order.order_number || "",
           },
         };
       }

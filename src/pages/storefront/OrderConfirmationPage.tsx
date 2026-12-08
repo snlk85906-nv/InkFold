@@ -23,6 +23,8 @@ import { formatPrice, formatDate } from "@/lib/utils";
 import { WhatsAppBrandIcon } from "@/components/icons";
 import { DEFAULT_SUPPORT_INFO } from "@/config/constants";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useOrderNumberSettings } from "@/hooks/useOrderNumberingSettings";
+import { formatDisplayOrderNumber, previewOrderNumber } from "@/lib/orderNumbering";
 import type { StoreInfo } from "@/types/storeSettings";
 import { integrationManager } from "@/integrations";
 import type { CartItem } from "@/types/cart";
@@ -57,13 +59,21 @@ export const OrderConfirmationPage: React.FC = () => {
   const location = useLocation();
   const order: LocationStateOrder | undefined = location.state?.order;
   const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
+  const { data: orderNumberSettings } = useOrderNumberSettings();
 
   const whatsappUrl = storeInfo?.whatsapp_number
     ? `https://wa.me/${storeInfo.whatsapp_number.replace(/\D/g, "")}`
     : DEFAULT_SUPPORT_INFO.whatsappUrl;
 
   // Fallback defaults if accessed directly or on page refresh
-  const orderNumber = order?.order_number || "ORD-729415";
+  const fallbackOrderNumber = orderNumberSettings
+    ? previewOrderNumber(orderNumberSettings, { seqValue: orderNumberSettings.start_number || 1 })
+    : "INK-2627-00001";
+  const orderNumber = order?.order_number || fallbackOrderNumber;
+  const displayOrderNumber = formatDisplayOrderNumber(
+    orderNumber,
+    orderNumberSettings?.show_hash_prefix ?? true
+  );
   const orderDate = order?.created_at ? formatDate(order.created_at, "long") : formatDate(new Date(), "long");
   const recipientEmail = order?.email || "customer@example.com";
   const recipientPhone = order?.phone || "+91 98765 43210";
@@ -173,7 +183,7 @@ export const OrderConfirmationPage: React.FC = () => {
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <div className="rounded-xl bg-white/10 px-4 py-2 text-xs font-mono font-bold tracking-wide backdrop-blur-xs border border-white/20">
-                  Order ID: #{orderNumber}
+                  Order ID: {displayOrderNumber}
                 </div>
                 <div className="rounded-xl bg-white/10 px-4 py-2 text-xs font-medium backdrop-blur-xs border border-white/20">
                   Date: {orderDate}

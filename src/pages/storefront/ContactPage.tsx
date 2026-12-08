@@ -32,6 +32,8 @@ import { DEFAULT_SUPPORT_INFO } from "@/config/constants";
 import { useAuth } from "@/hooks/useAuth";
 import { usePageContent } from "@/hooks/usePageContent";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useOrderNumberSettings } from "@/hooks/useOrderNumberingSettings";
+import { previewOrderNumber } from "@/lib/orderNumbering";
 import type { StoreInfo } from "@/types/storeSettings";
 
 const contactSchema = z.object({
@@ -52,6 +54,10 @@ export const ContactPage: React.FC = () => {
   const { user, profile } = useAuth();
   const { data: pageData } = usePageContent("contact");
   const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
+  const { data: orderNumberSettings } = useOrderNumberSettings();
+  const sampleOrderPlaceholder = orderNumberSettings
+    ? previewOrderNumber(orderNumberSettings, { seqValue: orderNumberSettings.start_number || 1 })
+    : "INK-2627-00001";
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
@@ -222,7 +228,7 @@ export const ContactPage: React.FC = () => {
 
                 <Input
                   label="Order Number (Optional)"
-                  placeholder="e.g. ORD-729415 (if applicable)"
+                  placeholder={`e.g. ${sampleOrderPlaceholder} (if applicable)`}
                   error={errors.orderNumber?.message}
                   {...register("orderNumber")}
                 />

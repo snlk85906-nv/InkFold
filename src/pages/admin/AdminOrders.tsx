@@ -25,7 +25,10 @@ import {
   MoreVertical,
   Layers,
   Loader2,
+  Hash,
 } from "lucide-react";
+import { useOrderNumberSettings } from "@/hooks/useOrderNumberingSettings";
+import { formatDisplayOrderNumber, previewOrderNumber } from "@/lib/orderNumbering";
 import { DataTable, type ColumnDef } from "@/components/admin/DataTable";
 import {
   useAdminOrders,
@@ -71,6 +74,10 @@ export default function AdminOrders() {
     limit: pageSize,
   });
   const { data: abandonedCount = 0 } = useAbandonedCartCount();
+  const { data: orderNumberSettings } = useOrderNumberSettings();
+  const sampleOrderPlaceholder = orderNumberSettings
+    ? previewOrderNumber(orderNumberSettings, { seqValue: orderNumberSettings.start_number || 1 })
+    : "INK-2627-00001";
 
   const deleteOrderMutation = useDeleteAdminOrder();
   const bulkDeleteMutation = useBulkDeleteAdminOrders();
@@ -318,7 +325,7 @@ export default function AdminOrders() {
             to={`/admin/orders/${order.id}`}
             className="font-mono text-xs font-bold text-slate-900 hover:text-emerald-600 transition"
           >
-            {order.order_number}
+            {formatDisplayOrderNumber(order.order_number, orderNumberSettings?.show_hash_prefix)}
           </Link>
           <span className="block text-[10px] text-slate-400">
             {new Date(order.created_at).toLocaleDateString("en-IN", {
@@ -454,6 +461,16 @@ export default function AdminOrders() {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Customize Order IDs Shortcut */}
+          <Link
+            to="/admin/settings?tab=order_numbering"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-emerald-700 transition"
+            title="Customize Order ID prefix, suffix & numbering format"
+          >
+            <Hash className="h-3.5 w-3.5 text-emerald-600" />
+            <span className="hidden sm:inline">Order ID Format</span>
+          </Link>
+
           {/* Create Order Button */}
           <Link
             to="/admin/orders/new"
@@ -544,7 +561,7 @@ export default function AdminOrders() {
                 setSearch(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Search by Order # (e.g. ORD-10492), customer name, email..."
+              placeholder={`Search by Order # (e.g. ${sampleOrderPlaceholder}), email, phone...`}
               className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-1.5 pl-9 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-hidden"
             />
             {search && (

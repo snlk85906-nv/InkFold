@@ -16,6 +16,7 @@ import {
   Printer,
   Loader2,
   MessageSquare,
+  Hash,
 } from "lucide-react";
 import { StoreInfoTab } from "./settings/StoreInfoTab";
 import { BrandThemeTab } from "./settings/BrandThemeTab";
@@ -30,6 +31,7 @@ import { LocalizationTab } from "./settings/LocalizationTab";
 import { EmailTemplatesTab } from "./settings/EmailTemplatesTab";
 import { PrintTemplatesTab } from "./settings/PrintTemplatesTab";
 import { OtpMessagingTab } from "./settings/OtpMessagingTab";
+import { OrderNumberingTab } from "./settings/OrderNumberingTab";
 import { cn } from "@/lib/utils";
 
 export type SettingsTab =
@@ -48,6 +50,7 @@ export type SettingsTab =
   | "email_templates"
   | "print_templates"
   | "otp_messaging"
+  | "order_numbering"
   | "reels_config";
 
 export default function AdminSettings() {
@@ -64,6 +67,7 @@ export default function AdminSettings() {
     { id: "cro", label: "CRO & Urgency", icon: Zap },
     { id: "shipping_tax", label: "Shipping & Tax", icon: Truck },
     { id: "checkout", label: "Payments, Security & Checkout", icon: CreditCard },
+    { id: "order_numbering", label: "Order IDs & Numbering", icon: Hash },
     { id: "localization", label: "Labels & Localization", icon: Languages },
     { id: "email_templates", label: "Email Templates", icon: Mail },
     { id: "print_templates", label: "Print Templates", icon: Printer },
@@ -197,6 +201,9 @@ export default function AdminSettings() {
 
           {/* TAB 13: OTP & WHATSAPP PROVIDERS */}
           {activeTab === "otp_messaging" && <OtpMessagingTab />}
+
+          {/* TAB 14: ORDER NUMBERING & CUSTOM IDS */}
+          {activeTab === "order_numbering" && <OrderNumberingTab />}
         </div>
       </div>
     </div>

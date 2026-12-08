@@ -90,33 +90,56 @@ serve(async (req: Request) => {
 
       // Resolve authoritative amount server-side for persisted orders or abandoned carts
       let authoritativeAmount = Number(amount);
+      let resolvedOrderNumber = order_number || "";
       const isDepositSession = typeof order_id === "string" && order_id.startsWith("dep_");
 
       if (abandoned_cart_id) {
         const { data: cartRow, error: cartLookupError } = await supabase
           .from("abandoned_carts")
-          .select("id, total, currency")
+          .select("id, total, currency, reserved_order_number")
           .eq("id", abandoned_cart_id)
           .maybeSingle();
 
         if (!cartLookupError && cartRow && Number(cartRow.total) > 0) {
           authoritativeAmount = Number(cartRow.total);
         }
+
+        if (cartRow?.reserved_order_number) {
+          resolvedOrderNumber = cartRow.reserved_order_number;
+        } else {
+          try {
+            const { data: reservedNum } = await supabase.rpc(
+              "reserve_abandoned_cart_order_number",
+              { p_abandoned_cart_id: abandoned_cart_id }
+            );
+            if (typeof reservedNum === "string" && reservedNum.trim()) {
+              resolvedOrderNumber = reservedNum.trim();
+            }
+          } catch (reserveErr) {
+            console.warn("Order number reservation notice:", reserveErr);
+          }
+        }
       } else if (order_id && !isDepositSession) {
         const { data: orderRow, error: orderLookupError } = await supabase
           .from("orders")
-          .select("id, total, currency")
+          .select("id, total, currency, order_number")
           .eq("id", order_id)
           .maybeSingle();
 
         if (!orderLookupError && orderRow && Number(orderRow.total) > 0) {
           authoritativeAmount = Number(orderRow.total);
         }
+        if (orderRow?.order_number) {
+          resolvedOrderNumber = orderRow.order_number;
+        }
       }
 
       if (!Number.isFinite(authoritativeAmount) || authoritativeAmount <= 0) {
         return errorResponse("Invalid payment amount.", 400);
       }
+
+      // Razorpay enforces a 40-char limit on receipt
+      const rzpReceipt = (resolvedOrderNumber || `rcpt_${Date.now()}`).slice(0, 40);
 
       // Call Razorpay Orders API
       const rzpResponse = await fetch("https://api.razorpay.com/v1/orders", {
@@ -128,10 +151,11 @@ serve(async (req: Request) => {
         body: JSON.stringify({
           amount: Math.round(authoritativeAmount * 100), // Amount in paise
           currency: currency || "INR",
-          receipt: order_number || `rcpt_${Date.now()}`,
+          receipt: rzpReceipt,
           notes: {
             order_id: order_id || "",
             abandoned_cart_id: abandoned_cart_id || "",
+            order_number: resolvedOrderNumber || "",
             customer_name: customer_name || "",
             customer_email: customer_email || "",
             customer_phone: customer_phone || "",
@@ -161,6 +185,7 @@ serve(async (req: Request) => {
         success: true,
         sessionId: order_id || abandoned_cart_id,
         abandonedCartId: abandoned_cart_id || null,
+        orderNumber: resolvedOrderNumber || null,
         providerOrderId: rzpData.id,
         amount: authoritativeAmount,
         currency: currency || "INR",

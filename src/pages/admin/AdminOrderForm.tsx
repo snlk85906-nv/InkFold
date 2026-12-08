@@ -20,7 +20,15 @@ import {
   Search,
   ChevronRight,
   Sparkles,
+  Hash,
 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import {
+  useOrderNumberSettings,
+  useOrderNumberCounters,
+  useNextOrderNumberEstimate,
+} from "@/hooks/useOrderNumberingSettings";
+import { previewOrderNumber } from "@/lib/orderNumbering";
 import {
   useAdminOrderDetail,
   useCreateAdminOrder,
@@ -165,8 +173,26 @@ export default function AdminOrderForm() {
   const [trackingNumber, setTrackingNumber] = useState<string>("");
   const [trackingUrl, setTrackingUrl] = useState<string>("");
 
-  // Notes State
+  // Notes & Order ID Override State
   const [notes, setNotes] = useState<string>("");
+  const [customOrderNumber, setCustomOrderNumber] = useState<string>("");
+  const [orderNumberError, setOrderNumberError] = useState<string | null>(null);
+
+  const { data: orderNumberSettings } = useOrderNumberSettings();
+  const { data: orderCounters = [] } = useOrderNumberCounters();
+  const nextAdminSeq = useNextOrderNumberEstimate(
+    orderNumberSettings || ({} as any),
+    orderCounters,
+    "admin"
+  );
+  const autoOrderNumberPreview = useMemo(() => {
+    if (!orderNumberSettings) return "INK-2627-00001";
+    return previewOrderNumber(orderNumberSettings, {
+      seqValue: nextAdminSeq,
+      channel: "admin",
+      paymentMethod: paymentMethod,
+    });
+  }, [orderNumberSettings, nextAdminSeq, paymentMethod]);
 
   // Prepopulate form in Edit Mode
   useEffect(() => {
@@ -243,6 +269,7 @@ export default function AdminOrderForm() {
       setTrackingNumber(existingOrder.tracking_number || "");
       setTrackingUrl(existingOrder.tracking_url || "");
       setNotes(existingOrder.notes || "");
+      setCustomOrderNumber(existingOrder.order_number || "");
     }
   }, [isEditMode, existingOrder]);
 
@@ -395,8 +422,35 @@ export default function AdminOrderForm() {
       return;
     }
 
+    const cleanedOrderNumber = customOrderNumber.trim().replace(/^#/, "");
+    if (cleanedOrderNumber && orderNumberSettings?.allow_admin_override) {
+      if (cleanedOrderNumber.length > 32) {
+        toast.error("Custom Order ID cannot exceed 32 characters.");
+        return;
+      }
+      try {
+        const { data: isAvailable } = await (supabase.rpc as any)(
+          "check_order_number_available",
+          {
+            p_order_number: cleanedOrderNumber,
+            p_exclude_order_id: isEditMode && id ? id : null,
+          }
+        );
+        if (isAvailable === false) {
+          setOrderNumberError(`Order ID "${cleanedOrderNumber}" is already in use.`);
+          toast.error(`Order ID "${cleanedOrderNumber}" already exists.`);
+          return;
+        }
+      } catch {
+        // Proceed and let DB unique constraint enforce if RPC unavailable
+      }
+    }
+
     const payload: any = {
       user_id: selectedCustomerId || null,
+      ...(cleanedOrderNumber && orderNumberSettings?.allow_admin_override
+        ? { order_number: cleanedOrderNumber }
+        : {}),
       email: customerEmail.trim(),
       phone: customerPhone.trim(),
       status: orderStatus,
@@ -1086,6 +1140,59 @@ export default function AdminOrderForm() {
             </div>
 
             <div className="space-y-3">
+              {/* Order Number (Auto or Manual Override) */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                    <Hash className="h-3 w-3 text-emerald-600" />
+                    <span>Order ID</span>
+                  </label>
+                  <Link
+                    to="/admin/settings?tab=order_numbering"
+                    className="text-[10px] font-semibold text-emerald-600 hover:underline"
+                  >
+                    Configure Format
+                  </Link>
+                </div>
+                {orderNumberSettings?.allow_admin_override ? (
+                  <>
+                    <input
+                      type="text"
+                      maxLength={32}
+                      value={customOrderNumber}
+                      onChange={(e) => {
+                        setCustomOrderNumber(e.target.value.replace(/\s+/g, ""));
+                        setOrderNumberError(null);
+                      }}
+                      placeholder={`Auto: ${autoOrderNumberPreview}`}
+                      className={cn(
+                        "w-full rounded-xl border px-3 py-1.5 text-xs font-mono font-bold text-slate-900 focus:outline-hidden",
+                        orderNumberError
+                          ? "border-rose-400 bg-rose-50/40 focus:border-rose-500"
+                          : "border-slate-200 focus:border-emerald-500"
+                      )}
+                    />
+                    {orderNumberError ? (
+                      <p className="mt-1 text-[10px] font-semibold text-rose-600">
+                        {orderNumberError}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-[10px] text-slate-400">
+                        {isEditMode
+                          ? "Leave unchanged to keep existing Order ID."
+                          : `Leave blank to auto-assign (${autoOrderNumberPreview}).`}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-mono font-bold text-slate-600">
+                    {isEditMode
+                      ? existingOrder?.order_number
+                      : `Auto: ${autoOrderNumberPreview}`}
+                  </div>
+                )}
+              </div>
+
               {/* Order Status */}
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">

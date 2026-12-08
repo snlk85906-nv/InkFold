@@ -23,9 +23,15 @@ import { PageTransition } from "@/components/common/PageTransition";
 import { cn } from "@/lib/utils";
 import { getUserInitials } from "@/lib/avatar";
 import { supabase } from "@/lib/supabase";
+import { useAdminOrderDetail } from "@/hooks/useAdminOrders";
+import { useOrderNumberSettings } from "@/hooks/useOrderNumberingSettings";
+import { formatDisplayOrderNumber } from "@/lib/orderNumbering";
 
 // Route title mapping helper
-function getPageBreadcrumbs(pathname: string): { title: string; crumbs: { label: string; href?: string }[] } {
+function getPageBreadcrumbs(
+  pathname: string,
+  resolvedOrderNumber?: string
+): { title: string; crumbs: { label: string; href?: string }[] } {
   const parts = pathname.split("/").filter(Boolean); // ['admin', 'products', 'new']
 
   if (parts.length <= 1 || parts[1] === "dashboard") {
@@ -92,6 +98,42 @@ function getPageBreadcrumbs(pathname: string): { title: string; crumbs: { label:
   }
 
   const subAction = parts[2];
+
+  if (section === "orders") {
+    if (subAction === "new") {
+      return {
+        title: "Create New Order",
+        crumbs: [
+          { label: "Admin", href: "/admin" },
+          { label: "Orders", href: "/admin/orders" },
+          { label: "New Order" },
+        ],
+      };
+    }
+
+    const displayLabel = resolvedOrderNumber || "Order Details";
+    if (parts[3] === "edit") {
+      return {
+        title: resolvedOrderNumber ? `Edit Order ${resolvedOrderNumber}` : "Edit Order",
+        crumbs: [
+          { label: "Admin", href: "/admin" },
+          { label: "Orders", href: "/admin/orders" },
+          { label: displayLabel, href: `/admin/orders/${subAction}` },
+          { label: "Edit" },
+        ],
+      };
+    }
+
+    return {
+      title: resolvedOrderNumber ? `Order ${resolvedOrderNumber}` : "Order Details",
+      crumbs: [
+        { label: "Admin", href: "/admin" },
+        { label: "Orders", href: "/admin/orders" },
+        { label: displayLabel },
+      ],
+    };
+  }
+
   let subTitle = subAction;
   if (subAction === "new") subTitle = "Add New";
   else if (parts[3] === "edit") subTitle = "Edit Item";
@@ -139,7 +181,24 @@ export function AdminLayout() {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const { title: pageTitle, crumbs } = getPageBreadcrumbs(location.pathname);
+  const pathParts = location.pathname.split("/").filter(Boolean);
+  const activeOrderRouteId =
+    pathParts[1] === "orders" && pathParts[2] && pathParts[2] !== "new"
+      ? pathParts[2]
+      : undefined;
+  const { data: activeOrderDetail } = useAdminOrderDetail(activeOrderRouteId);
+  const { data: orderNumberSettings } = useOrderNumberSettings();
+  const resolvedOrderLabel = activeOrderDetail?.order_number
+    ? formatDisplayOrderNumber(
+        activeOrderDetail.order_number,
+        orderNumberSettings?.show_hash_prefix
+      )
+    : undefined;
+
+  const { title: pageTitle, crumbs } = getPageBreadcrumbs(
+    location.pathname,
+    resolvedOrderLabel
+  );
 
   // Close profile dropdown when clicking outside
   useEffect(() => {

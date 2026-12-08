@@ -494,8 +494,20 @@ serve(async (req: Request) => {
       );
     }
 
-    const orderNumber = order.order_number || `ORD-${order.id.slice(0, 8)}`;
-    const invoiceNumber = `INV-${orderNumber.replace(/^ORD-/, "")}`;
+    const orderNumber = order.order_number || order.id.slice(0, 8).toUpperCase();
+    let invoiceNumber = `INV-${orderNumber}`;
+    try {
+      const { data: gstInvoice } = await supabase
+        .from("gst_invoices")
+        .select("invoice_number")
+        .eq("order_id", order.id)
+        .maybeSingle();
+      if (gstInvoice?.invoice_number) {
+        invoiceNumber = gstInvoice.invoice_number;
+      }
+    } catch {
+      // Fallback to INV-<orderNumber>
+    }
     const invoiceDate = new Date(order.created_at || Date.now()).toLocaleDateString("en-IN", {
       day: "2-digit",
       month: "short",

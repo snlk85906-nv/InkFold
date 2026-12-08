@@ -233,13 +233,13 @@ export function useConvertAbandonedCartToOrder() {
 
   return useMutation({
     mutationFn: async (cart: AbandonedCart) => {
-      const orderNumber = `ORD-${Math.floor(100000 + Math.random() * 900000)}`;
+      const reservedNum = (cart as any).reserved_order_number?.trim();
 
       const { data: createdOrder, error: orderErr } = await (supabase
         .from("orders") as any)
         .insert({
           user_id: cart.user_id || null,
-          order_number: orderNumber,
+          ...(reservedNum ? { order_number: reservedNum } : {}),
           email: cart.email,
           phone: cart.phone,
           status: "confirmed",

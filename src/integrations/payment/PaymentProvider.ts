@@ -7,7 +7,7 @@ import type { PaymentIntegrationConfig } from "@/types/integration";
 export interface PaymentOrderData {
   id: string;
   abandonedCartId?: string;
-  order_number: string;
+  order_number?: string;
   amount: number; // in INR (Rupees)
   currency?: string;
   email: string;
