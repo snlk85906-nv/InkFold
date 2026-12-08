@@ -28,6 +28,7 @@ import {
 } from "@/hooks/useUserAddresses";
 import { AccountLayout } from "@/components/account/AccountLayout";
 import { ErrorState } from "@/components/common/ErrorState";
+import { sanitizeMobileNumber } from "@/lib/utils";
 import type { Address } from "@/types/database";
 
 
@@ -119,6 +120,8 @@ export default function AddressBook() {
     },
   });
 
+  const phoneRegister = register("phone");
+
   const openAddModal = () => {
     setEditingAddress(null);
     reset({
@@ -141,7 +144,7 @@ export default function AddressBook() {
     reset({
       label: addr.label || "Home",
       full_name: addr.full_name,
-      phone: addr.phone,
+      phone: sanitizeMobileNumber(addr.phone),
       address_line_1: addr.address_line_1,
       address_line_2: addr.address_line_2 || "",
       city: addr.city,
@@ -154,19 +157,20 @@ export default function AddressBook() {
   };
 
   const onSubmit = async (values: AddressFormValues) => {
+    const sanitizedValues = {
+      ...values,
+      phone: sanitizeMobileNumber(values.phone),
+      address_line_2: values.address_line_2 || null,
+    };
     try {
       if (editingAddress) {
         await updateAddress({
           id: editingAddress.id,
-          ...values,
-          address_line_2: values.address_line_2 || null,
+          ...sanitizedValues,
         });
         toast.success("Address updated successfully!");
       } else {
-        await addAddress({
-          ...values,
-          address_line_2: values.address_line_2 || null,
-        });
+        await addAddress(sanitizedValues);
         toast.success("New address added successfully!");
       }
       setIsModalOpen(false);
@@ -458,9 +462,15 @@ export default function AddressBook() {
                   </label>
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
                     placeholder="10-digit mobile"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
-                    {...register("phone")}
+                    {...phoneRegister}
+                    onChange={(e) => {
+                      e.target.value = sanitizeMobileNumber(e.target.value);
+                      phoneRegister.onChange(e);
+                    }}
                   />
                   {errors.phone && (
                     <p className="text-xs text-red-600 mt-1 font-medium">

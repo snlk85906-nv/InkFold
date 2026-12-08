@@ -23,6 +23,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { AccountLayout } from "@/components/account/AccountLayout";
 import { getUserInitials } from "@/lib/avatar";
+import { sanitizeMobileNumber } from "@/lib/utils";
 
 // ─── Validation Schemas ─────────────────────────────────────
 const profileInfoSchema = z.object({
@@ -34,7 +35,7 @@ const profileInfoSchema = z.object({
     .string()
     .optional()
     .refine(
-      (val) => !val || /^[6-9]\d{9}$/.test(val.replace(/[\s-+]/g, "").slice(-10)),
+      (val) => !val || /^[6-9]\d{9}$/.test(sanitizeMobileNumber(val)),
       "Please enter a valid 10-digit Indian phone number"
     ),
 });
@@ -117,15 +118,17 @@ export default function ProfileSettings() {
     resolver: zodResolver(profileInfoSchema),
     defaultValues: {
       full_name: profile?.full_name || "",
-      phone: profile?.phone || "",
+      phone: sanitizeMobileNumber(profile?.phone),
     },
   });
+
+  const phoneRegister = registerProfile("phone");
 
   useEffect(() => {
     if (profile) {
       resetProfile({
         full_name: profile.full_name || "",
-        phone: profile.phone || "",
+        phone: sanitizeMobileNumber(profile.phone),
       });
     }
   }, [profile, resetProfile]);
@@ -155,7 +158,7 @@ export default function ProfileSettings() {
     try {
       setIsUpdatingProfile(true);
       const cleanPhone = values.phone
-        ? values.phone.replace(/[\s-+]/g, "").slice(-10)
+        ? sanitizeMobileNumber(values.phone)
         : null;
 
       const { error } = await updateProfile({
@@ -366,10 +369,16 @@ export default function ProfileSettings() {
                 <input
                   id="profile-phone"
                   type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
                   placeholder="10-digit Indian Mobile"
                   disabled={isUpdatingProfile}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/15"
-                  {...registerProfile("phone")}
+                  {...phoneRegister}
+                  onChange={(e) => {
+                    e.target.value = sanitizeMobileNumber(e.target.value);
+                    phoneRegister.onChange(e);
+                  }}
                 />
               </div>
               {profileErrors.phone && (

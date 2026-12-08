@@ -3,8 +3,9 @@ import type { User, Session, Provider } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { clearPersistedQueryCache, queryClient } from "@/lib/queryClient";
 import type { Profile } from "@/types/database";
-import type { AuthStep, AuthContextType } from "@/types/user";
+import type { AuthStep, AuthContextType, AuthOtpFlow } from "@/types/user";
 import { getUserAvatarUrl, getUserDisplayName } from "@/lib/avatar";
+import { sanitizeMobileNumber } from "@/lib/utils";
 import { useOtpConfig } from "@/hooks/useOtpConfig";
 import {
   sendFirebasePhoneOtp,
@@ -19,6 +20,35 @@ export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 const REDIRECT_URL_STORAGE_KEY = "cervicalpro_auth_redirect_url";
 const MAX_OTP_ATTEMPTS = 3;
 const RESEND_COOLDOWN_SECONDS = 60;
+
+async function parseAuthOtpError(edgeErr: any, edgeData: any, fallback: string) {
+  let errBody: any = edgeData;
+  if (!errBody && edgeErr?.context) {
+    try {
+      const ctx = edgeErr.context;
+      if (typeof ctx.clone === "function") {
+        errBody = await ctx.clone().json();
+      } else if (typeof ctx.json === "function") {
+        errBody = await ctx.json();
+      }
+    } catch {
+      // ignore parse failure
+    }
+  }
+  return {
+    message: errBody?.message || errBody?.error || edgeErr?.message || fallback,
+    rateLimited: Boolean(errBody?.rateLimited),
+    alreadyVerified: Boolean(errBody?.alreadyVerified),
+    errorCode: errBody?.errorCode as string | undefined,
+    retryAfterSeconds: Number(errBody?.retryAfterSeconds ?? errBody?.retry_after) || undefined,
+    attemptsRemaining:
+      typeof errBody?.attempts_remaining === "number"
+        ? errBody.attempts_remaining
+        : typeof errBody?.remainingAttempts === "number"
+        ? errBody.remainingAttempts
+        : undefined,
+  };
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [step, setStep] = useState<AuthStep>("idle");
@@ -42,6 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const cooldownTimerRef = useRef<NodeJS.Timeout | null>(null);
   const firebaseConfirmRef = useRef<FirebaseConfirmationHandle | null>(null);
+  const activeAuthFlowRef = useRef<AuthOtpFlow>("LOGIN");
   const { authProvider, firebaseConfig, config: otpWhatsappConfig } = useOtpConfig();
 
   // Helper to persist redirectUrl across reloads and OAuth redirects
@@ -342,13 +373,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [fetchProfile]);
 
-  // Method 1: Start Phone Auth (Flow A)
+  // Method 1: Start Phone Auth (Flow A: LOGIN | SIGNUP)
   const startPhoneAuth = useCallback(
-    async (rawPhone: string) => {
+    async (rawPhone: string, flow: AuthOtpFlow = "LOGIN") => {
       try {
         setError(null);
         setIsLoading(true);
-        const cleanDigits = rawPhone.replace(/\D/g, "").slice(-10);
+        activeAuthFlowRef.current = flow;
+        const cleanDigits = sanitizeMobileNumber(rawPhone);
 
         if (cleanDigits.length !== 10 || !/^[6-9]\d{9}$/.test(cleanDigits)) {
           const errText = "Please enter a valid 10-digit Indian mobile number (starting with 6, 7, 8, or 9).";
@@ -362,31 +394,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setStep("sending_otp");
         firebaseConfirmRef.current = null;
 
-        // Dispatch OTP via Edge Function (rate limit & audit logging handled server-side)
-        const { data: edgeData, error: edgeErr } = await supabase.functions.invoke("send-phone-otp", {
-          body: { phone: fullPhone, otpType: "login" },
+        // Dispatch OTP via centralized otp-dispatch Edge Function
+        const { data: edgeData, error: edgeErr } = await supabase.functions.invoke("otp-dispatch", {
+          body: { flow, phone: fullPhone },
         });
 
         if (edgeErr || !edgeData?.success) {
-          let errBody: any = edgeData;
-          if (!errBody && (edgeErr as any)?.context?.json) {
-            try {
-              errBody = await (edgeErr as any).context.json();
-            } catch {
-              // ignore parse failure
+          const parsed = await parseAuthOtpError(
+            edgeErr,
+            edgeData,
+            "Failed to send verification code. Please try again."
+          );
+          setError(parsed.message);
+          if (parsed.rateLimited) {
+            if (parsed.retryAfterSeconds && parsed.errorCode === "OTP_COOLDOWN_ACTIVE") {
+              startCooldown(parsed.retryAfterSeconds);
             }
+            setStep("entering_phone");
+          } else if (parsed.alreadyVerified) {
+            setStep("entering_phone");
+          } else {
+            setStep("error");
           }
-          const msg =
-            errBody?.message ||
-            errBody?.error ||
-            edgeErr?.message ||
-            "Failed to send verification code. Please try again.";
-          setError(msg);
-          setStep("error");
           return {
             success: false,
-            error: msg,
-            ...(errBody?.rateLimited ? { rateLimited: true } : {}),
+            error: parsed.message,
+            ...(parsed.rateLimited ? { rateLimited: true } : {}),
+            ...(parsed.alreadyVerified ? { alreadyVerified: true } : {}),
+            ...(parsed.errorCode ? { errorCode: parsed.errorCode } : {}),
           };
         }
 
@@ -398,11 +433,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             firebaseConfirmRef.current = confirmation;
           } catch (fbErr: any) {
             const { data: fbData, error: fbInvokeErr } = await supabase.functions.invoke(
-              "send-phone-otp",
+              "otp-dispatch",
               {
                 body: {
+                  flow,
                   phone: fullPhone,
-                  otpType: "login",
                   action: "firebase_failed",
                   auditLogId: edgeData?.auditLogId || null,
                   firebaseErrorCode: fbErr?.code || "unknown",
@@ -439,10 +474,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Method 2: Verify OTP
   const verifyOtp = useCallback(
-    async (code: string) => {
+    async (code: string, flow?: AuthOtpFlow) => {
       try {
         setError(null);
         setIsLoading(true);
+        const resolvedFlow = flow || activeAuthFlowRef.current || "LOGIN";
         const cleanCode = code.trim();
 
         if (cleanCode.length !== 6) {
@@ -464,11 +500,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           firebaseIdToken = await confirmFirebasePhoneOtp(firebaseConfirmRef.current, cleanCode);
         }
 
-        const { data: edgeData, error: edgeErr } = await supabase.functions.invoke("verify-phone-otp", {
+        const { data: edgeData, error: edgeErr } = await supabase.functions.invoke("otp-verify", {
           body: {
+            flow: resolvedFlow,
             phone,
             ...(firebaseIdToken ? { firebaseIdToken } : { code: cleanCode }),
-            otpType: "login",
           },
         });
 
@@ -478,10 +514,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (edgeData.session) authSession = edgeData.session;
           if (edgeData.user) authUser = edgeData.user;
         } else {
-          serverErrorMsg = edgeData?.error || edgeErr?.message || null;
-          if (typeof edgeData?.attempts_remaining === "number") {
-            serverAttemptsRemaining = edgeData.attempts_remaining;
-          }
+          const parsed = await parseAuthOtpError(edgeErr, edgeData, "");
+          serverErrorMsg = parsed.message || null;
+          serverAttemptsRemaining = parsed.attemptsRemaining;
         }
 
         if (verified && authSession?.access_token && authSession?.refresh_token) {
@@ -597,7 +632,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         setError(null);
         setIsLoading(true);
-        const cleanDigits = rawPhone.replace(/\D/g, "").slice(-10);
+        const cleanDigits = sanitizeMobileNumber(rawPhone);
 
         if (cleanDigits.length !== 10 || !/^[6-9]\d{9}$/.test(cleanDigits)) {
           const errText = "Please enter a valid 10-digit mobile number.";
@@ -610,29 +645,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setPhoneState(fullPhone);
         firebaseConfirmRef.current = null;
 
-        const { data: edgeData, error: edgeErr } = await supabase.functions.invoke("send-phone-otp", {
-          body: { phone: fullPhone, otpType: "phone_link" },
+        const { data: edgeData, error: edgeErr } = await supabase.functions.invoke("otp-dispatch", {
+          body: { flow: "PHONE_LINK", phone: fullPhone },
         });
 
         if (edgeErr || !edgeData?.success) {
-          let errBody: any = edgeData;
-          if (!errBody && (edgeErr as any)?.context?.json) {
-            try {
-              errBody = await (edgeErr as any).context.json();
-            } catch {
-              // ignore parse failure
-            }
+          const parsed = await parseAuthOtpError(
+            edgeErr,
+            edgeData,
+            "Failed to send phone linking OTP"
+          );
+          setError(parsed.message);
+          if (parsed.rateLimited && parsed.retryAfterSeconds && parsed.errorCode === "OTP_COOLDOWN_ACTIVE") {
+            startCooldown(parsed.retryAfterSeconds);
           }
-          const msg =
-            errBody?.message ||
-            errBody?.error ||
-            edgeErr?.message ||
-            "Failed to send phone linking OTP";
-          setError(msg);
           return {
             success: false,
-            error: msg,
-            ...(errBody?.rateLimited ? { rateLimited: true } : {}),
+            error: parsed.message,
+            ...(parsed.rateLimited ? { rateLimited: true } : {}),
+            ...(parsed.alreadyVerified ? { alreadyVerified: true } : {}),
+            ...(parsed.errorCode ? { errorCode: parsed.errorCode } : {}),
           };
         }
 
@@ -643,11 +675,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             firebaseConfirmRef.current = confirmation;
           } catch (fbErr: any) {
             const { data: fbData, error: fbInvokeErr } = await supabase.functions.invoke(
-              "send-phone-otp",
+              "otp-dispatch",
               {
                 body: {
+                  flow: "PHONE_LINK",
                   phone: fullPhone,
-                  otpType: "phone_link",
                   action: "firebase_failed",
                   auditLogId: edgeData?.auditLogId || null,
                   firebaseErrorCode: fbErr?.code || "unknown",
@@ -701,27 +733,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           firebaseIdToken = await confirmFirebasePhoneOtp(firebaseConfirmRef.current, cleanCode);
         }
 
-        // Verify OTP and link phone via edge function (never bypass OTP on client)
-        const { data: linkData, error: linkErr } = await supabase.functions.invoke("link-phone-oauth", {
+        // Verify OTP and link phone via centralized otp-verify edge function
+        const { data: linkData, error: linkErr } = await supabase.functions.invoke("otp-verify", {
           body: {
+            flow: "PHONE_LINK",
             phone,
             ...(firebaseIdToken ? { firebaseIdToken } : { code: cleanCode }),
           },
         });
 
         if (linkErr || !linkData?.success) {
+          const parsed = await parseAuthOtpError(linkErr, linkData, "");
           const newAttempts = otpAttempts + 1;
           setOtpAttempts(newAttempts);
           if (newAttempts >= MAX_OTP_ATTEMPTS) {
-            const maxErr = "Too many wrong attempts. Please request a new OTP.";
+            const maxErr = parsed.message || "Too many wrong attempts. Please request a new OTP.";
             setError(maxErr);
             setStep("error");
             return { success: false, error: maxErr };
           }
           const remaining = MAX_OTP_ATTEMPTS - newAttempts;
           const errMsg =
-            linkData?.error ||
-            linkErr?.message ||
+            parsed.message ||
             `Invalid OTP. ${remaining} ${remaining === 1 ? "attempt" : "attempts"} remaining.`;
           throw new Error(errMsg);
         }
@@ -800,7 +833,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (step === "linking_otp") {
       return await linkPhone(phone);
     } else {
-      return await startPhoneAuth(phone);
+      return await startPhoneAuth(phone, activeAuthFlowRef.current);
     }
   }, [resendCooldown, phone, step, linkPhone, startPhoneAuth]);
 

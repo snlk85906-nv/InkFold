@@ -44,7 +44,7 @@ import {
   useOrderGstRecord,
 } from "@/hooks/useAdminOrders";
 import { shiprocketProvider, resendProvider } from "@/integrations";
-import { formatPrice, cn } from "@/lib/utils";
+import { formatPrice, cn, sanitizeMobileNumber } from "@/lib/utils";
 import type { OrderStatus, PaymentStatus, OrderAddressJson } from "@/types/database";
 import { toast } from "sonner";
 import {
@@ -140,7 +140,7 @@ export default function AdminOrderDetail() {
       if (order.shipping_address) {
         setEditAddress({
           full_name: order.shipping_address.full_name || "",
-          phone: order.shipping_address.phone || "",
+          phone: sanitizeMobileNumber(order.shipping_address.phone),
           email: order.shipping_address.email || order.email || "",
           address_line_1: order.shipping_address.address_line_1 || "",
           address_line_2: order.shipping_address.address_line_2 || "",
@@ -1372,9 +1372,11 @@ export default function AdminOrderDetail() {
                   </label>
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
                     value={editAddress.phone}
                     onChange={(e) =>
-                      setEditAddress((prev) => ({ ...prev, phone: e.target.value }))
+                      setEditAddress((prev) => ({ ...prev, phone: sanitizeMobileNumber(e.target.value) }))
                     }
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono text-slate-900 focus:border-emerald-500 focus:outline-hidden"
                     required

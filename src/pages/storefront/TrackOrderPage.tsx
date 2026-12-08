@@ -18,6 +18,7 @@ import {
   MessageCircle,
   HelpCircle,
   RotateCcw,
+  XCircle,
 } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
@@ -26,7 +27,7 @@ import { SEOHead } from "@/components/common/SEOHead";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import { supabase } from "@/lib/supabase";
-import { formatPrice, formatDate, cn } from "@/lib/utils";
+import { formatPrice, formatDate, cn, sanitizeMobileNumber } from "@/lib/utils";
 import { WhatsAppBrandIcon } from "@/components/icons";
 import { DEFAULT_SUPPORT_INFO } from "@/config/constants";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
@@ -37,6 +38,11 @@ import type { Order, OrderItem } from "@/types/database";
 
 interface TrackedOrderData extends Partial<Order> {
   order_items?: OrderItem[];
+  customer_name?: string | null;
+  masked_phone?: string | null;
+  city?: string | null;
+  state?: string | null;
+  pin_code?: string | null;
 }
 
 const TIMELINE_STAGES = [
@@ -79,7 +85,11 @@ export const TrackOrderPage: React.FC = () => {
     setHasSearched(true);
 
     try {
-      const cleanContact = (contactIdentifier || "").trim();
+      const rawContact = (contactIdentifier || "").trim();
+      const cleanContact =
+        rawContact && !rawContact.includes("@")
+          ? sanitizeMobileNumber(rawContact) || rawContact
+          : rawContact;
 
       // 1. Query secure order tracking RPC function
       const { data, error } = await supabase.rpc("get_order_tracking", {
@@ -132,9 +142,17 @@ export const TrackOrderPage: React.FC = () => {
   };
 
   // Helper to determine stage index based on order.status
+  const normalizedStatus = orderResult?.status?.toLowerCase();
+  const normalizedPaymentStatus = orderResult?.payment_status?.toLowerCase();
+  const isCancelled = normalizedStatus === "cancelled";
+  const isRefunded = normalizedStatus === "refunded" || normalizedPaymentStatus === "refunded";
+  const isRto = normalizedStatus === "rto";
+  const isTerminalException = isCancelled || normalizedStatus === "refunded" || isRto;
+
   const getStageIndex = (status?: string): number => {
     switch (status?.toLowerCase()) {
       case "pending":
+      case "pending_verification":
         return 0;
       case "confirmed":
         return 1;
@@ -145,12 +163,59 @@ export const TrackOrderPage: React.FC = () => {
         return 3;
       case "delivered":
         return 4;
+      case "cancelled":
+      case "refunded":
+      case "rto":
+        return -1;
       default:
-        return 2;
+        return 0;
     }
   };
 
   const currentStageIndex = getStageIndex(orderResult?.status);
+
+  const statusBadgeMeta = (() => {
+    if (isCancelled && isRefunded) {
+      return {
+        label: "Cancelled & Refunded",
+        badgeClass: "bg-rose-50 border-rose-200 text-rose-700",
+        dotClass: "bg-rose-600",
+      };
+    }
+    if (isCancelled) {
+      return {
+        label: "Cancelled",
+        badgeClass: "bg-rose-50 border-rose-200 text-rose-700",
+        dotClass: "bg-rose-600",
+      };
+    }
+    if (normalizedStatus === "refunded" || isRefunded) {
+      return {
+        label: "Refunded",
+        badgeClass: "bg-slate-100 border-slate-300 text-slate-700",
+        dotClass: "bg-slate-600",
+      };
+    }
+    if (isRto) {
+      return {
+        label: "Returned (RTO)",
+        badgeClass: "bg-rose-50 border-rose-200 text-rose-700",
+        dotClass: "bg-rose-600",
+      };
+    }
+    if (normalizedStatus === "pending_verification") {
+      return {
+        label: "Verification Pending",
+        badgeClass: "bg-amber-50 border-amber-200 text-amber-800",
+        dotClass: "bg-amber-500 animate-pulse",
+      };
+    }
+    return {
+      label: orderResult?.status?.replace(/_/g, " ") || "Order Placed",
+      badgeClass: "bg-[var(--color-primary)]/10 border-[var(--color-primary)]/20 text-[var(--color-primary-dark)]",
+      dotClass: "bg-[var(--color-primary)] animate-pulse",
+    };
+  })();
 
   return (
     <div className="min-h-screen bg-[var(--color-bg-secondary)]/60 pb-20 pt-4 sm:pt-6">
@@ -206,7 +271,7 @@ export const TrackOrderPage: React.FC = () => {
               <div className="sm:col-span-5">
                 <Input
                   label="Phone or Email (Optional)"
-                  placeholder="e.g. 9876543210"
+                  placeholder="e.g. 9876543210 or email@example.com"
                   value={contactInput}
                   onChange={(e) => {
                     setContactInput(e.target.value);
@@ -245,7 +310,7 @@ export const TrackOrderPage: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setOrderNumberInput(sampleOrderExample);
-                    fetchOrder(sampleOrderExample);
+                    fetchOrder(sampleOrderExample, contactInput);
                   }}
                   className="inline-flex items-center font-mono font-bold text-[var(--color-primary)] bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 border border-[var(--color-primary)]/20 px-2 py-0.5 rounded transition-colors cursor-pointer"
                 >
@@ -267,9 +332,14 @@ export const TrackOrderPage: React.FC = () => {
                     <h2 className="font-heading text-lg sm:text-xl font-extrabold text-[var(--color-text-primary)]">
                       Order {formatDisplayOrderNumber(orderResult.order_number, orderNumberSettings?.show_hash_prefix ?? true)}
                     </h2>
-                    <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 px-3 py-0.5 text-xs font-extrabold uppercase tracking-wide text-[var(--color-primary-dark)]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] animate-pulse" />
-                      {orderResult.status?.replace("_", " ")}
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] border px-3 py-0.5 text-xs font-extrabold uppercase tracking-wide",
+                        statusBadgeMeta.badgeClass
+                      )}
+                    >
+                      <span className={cn("h-1.5 w-1.5 rounded-full", statusBadgeMeta.dotClass)} />
+                      {statusBadgeMeta.label}
                     </span>
                   </div>
                   <p className="text-xs text-[var(--color-text-muted)] mt-1.5 flex items-center gap-1.5">
@@ -310,25 +380,83 @@ export const TrackOrderPage: React.FC = () => {
                     <Clock className="h-4 w-4 text-[var(--color-primary)]" />
                     Shipment Progress Timeline
                   </h3>
-                  <span className="text-xs font-semibold text-[var(--color-primary-dark)] bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 px-2.5 py-0.5 rounded-full">
-                    Step {Math.min(currentStageIndex + 1, TIMELINE_STAGES.length)} of {TIMELINE_STAGES.length}
-                  </span>
+                  {isTerminalException ? (
+                    <span
+                      className={cn(
+                        "text-xs font-semibold border px-2.5 py-0.5 rounded-full",
+                        statusBadgeMeta.badgeClass
+                      )}
+                    >
+                      {statusBadgeMeta.label}
+                    </span>
+                  ) : (
+                    <span className="text-xs font-semibold text-[var(--color-primary-dark)] bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 px-2.5 py-0.5 rounded-full">
+                      Step {Math.min(currentStageIndex + 1, TIMELINE_STAGES.length)} of {TIMELINE_STAGES.length}
+                    </span>
+                  )}
                 </div>
 
-                {/* Desktop View (Horizontal Stepper with properly aligned connector bar at circle center) */}
-                <div className="hidden sm:block relative py-2">
-                  {/* Connecting Line Track & Progress (Aligned with center of 40px/h-10 circle at top-5) */}
-                  <div className="absolute top-5 left-[10%] right-[10%] -translate-y-1/2 h-1.5 bg-slate-200 rounded-full z-0">
+                {isTerminalException ? (
+                  <div
+                    className={cn(
+                      "rounded-2xl border p-5 sm:p-6 flex items-start gap-3.5",
+                      isCancelled || isRto
+                        ? "bg-rose-50/70 border-rose-200 text-rose-900"
+                        : "bg-slate-100/80 border-slate-200 text-slate-800"
+                    )}
+                  >
                     <div
-                      className="h-full bg-[var(--color-primary)] rounded-full transition-all duration-500 ease-out"
-                      style={{
-                        width: `${(currentStageIndex / (TIMELINE_STAGES.length - 1)) * 100}%`,
-                      }}
-                    />
+                      className={cn(
+                        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
+                        isCancelled || isRto
+                          ? "bg-rose-100 text-rose-600"
+                          : "bg-slate-200 text-slate-700"
+                      )}
+                    >
+                      {isRefunded && !isCancelled ? (
+                        <RotateCcw className="h-5 w-5" />
+                      ) : (
+                        <XCircle className="h-5 w-5" />
+                      )}
+                    </div>
+                    <div className="space-y-1">
+                      <h4 className="font-heading text-sm sm:text-base font-bold">
+                        {isCancelled && isRefunded
+                          ? "Order Cancelled & Refunded"
+                          : isCancelled
+                          ? "Order Cancelled"
+                          : isRto
+                          ? "Shipment Returned to Origin (RTO)"
+                          : "Order Refunded"}
+                      </h4>
+                      <p className="text-xs leading-relaxed opacity-85">
+                        {isCancelled && isRefunded
+                          ? "This order was cancelled and your refund has been processed. It typically reflects in your original payment method within 5–7 business days."
+                          : isCancelled
+                          ? "This order has been cancelled and will not be dispatched."
+                          : isRto
+                          ? "This shipment could not be delivered and is being returned to our fulfillment center."
+                          : "A refund has been issued for this order. It typically reflects in your original payment method within 5–7 business days."}
+                      </p>
+                    </div>
                   </div>
+                ) : (
+                  <>
+                    {/* Desktop View (Horizontal Stepper with connector bar centered on h-10 circles) */}
+                <div className="hidden sm:block py-2">
+                  <div className="relative">
+                    {/* Connecting Line Track & Progress (Aligned at exact center of 40px/h-10 circle: top-5) */}
+                    <div className="absolute top-5 left-[10%] right-[10%] -translate-y-1/2 h-1.5 bg-slate-200 rounded-full z-0">
+                      <div
+                        className="h-full bg-[var(--color-primary)] rounded-full transition-all duration-500 ease-out"
+                        style={{
+                          width: `${(currentStageIndex / (TIMELINE_STAGES.length - 1)) * 100}%`,
+                        }}
+                      />
+                    </div>
 
-                  {/* Stage Points */}
-                  <div className="grid grid-cols-5 relative z-10">
+                    {/* Stage Points */}
+                    <div className="grid grid-cols-5 relative z-10">
                     {TIMELINE_STAGES.map((stage, idx) => {
                       const isCompleted = idx < currentStageIndex;
                       const isCurrent = idx === currentStageIndex;
@@ -377,6 +505,7 @@ export const TrackOrderPage: React.FC = () => {
                         </div>
                       );
                     })}
+                  </div>
                   </div>
                 </div>
 
@@ -446,6 +575,8 @@ export const TrackOrderPage: React.FC = () => {
                     );
                   })}
                 </div>
+                  </>
+                )}
               </div>
             </div>
 
@@ -492,7 +623,13 @@ export const TrackOrderPage: React.FC = () => {
                 </div>
 
                 <div className="border-t border-slate-100 pt-3 flex justify-between text-xs font-bold text-[var(--color-text-primary)]">
-                  <span>Total Amount Paid</span>
+                  <span>
+                    {isRefunded
+                      ? "Total Amount (Refunded)"
+                      : orderResult.payment_method === "cod" && normalizedPaymentStatus !== "paid"
+                      ? "Total Payable (COD)"
+                      : "Total Amount Paid"}
+                  </span>
                   <span className="text-[var(--color-primary-dark)] text-sm">{formatPrice(orderResult.total)}</span>
                 </div>
               </div>
@@ -517,9 +654,46 @@ export const TrackOrderPage: React.FC = () => {
                       {orderResult.shipping_address.city}, {orderResult.shipping_address.state} —{" "}
                       {orderResult.shipping_address.pin_code}
                     </p>
-                    <p className="text-slate-500 pt-1">
-                      📞 {orderResult.shipping_address.phone || orderResult.phone}
-                    </p>
+                    {(orderResult.shipping_address.phone || orderResult.phone) && (
+                      <p className="text-slate-500 pt-1">
+                        📞 {orderResult.shipping_address.phone || orderResult.phone}
+                      </p>
+                    )}
+                  </div>
+                ) : orderResult.customer_name ||
+                  orderResult.city ||
+                  orderResult.state ||
+                  orderResult.pin_code ||
+                  orderResult.masked_phone ||
+                  orderResult.phone ? (
+                  <div className="text-xs text-slate-700 space-y-1.5">
+                    {orderResult.customer_name && (
+                      <p className="font-bold text-[var(--color-text-primary)] text-sm">
+                        {orderResult.customer_name}
+                      </p>
+                    )}
+                    {(orderResult.city || orderResult.state || orderResult.pin_code) && (
+                      <p className="text-slate-700">
+                        {[orderResult.city, orderResult.state].filter(Boolean).join(", ")}
+                        {orderResult.pin_code ? ` — ${orderResult.pin_code}` : ""}
+                      </p>
+                    )}
+                    {(orderResult.phone || orderResult.masked_phone) && (
+                      <p className="text-slate-500">
+                        📞 {orderResult.phone || orderResult.masked_phone}
+                      </p>
+                    )}
+                    {(orderResult.payment_method || orderResult.payment_status) && (
+                      <p className="text-[11px] text-slate-500 pt-1">
+                        Payment:{" "}
+                        <span className="font-semibold text-slate-700 uppercase">
+                          {orderResult.payment_method || "Order"}
+                        </span>
+                        {orderResult.payment_status && (
+                          <span className="ml-1.5 capitalize">({orderResult.payment_status})</span>
+                        )}
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <p className="text-xs text-slate-500">Address recorded on file.</p>

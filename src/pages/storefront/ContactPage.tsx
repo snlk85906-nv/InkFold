@@ -34,6 +34,7 @@ import { usePageContent } from "@/hooks/usePageContent";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useOrderNumberSettings } from "@/hooks/useOrderNumberingSettings";
 import { previewOrderNumber } from "@/lib/orderNumbering";
+import { sanitizeMobileNumber } from "@/lib/utils";
 import type { StoreInfo } from "@/types/storeSettings";
 
 const contactSchema = z.object({
@@ -84,12 +85,14 @@ export const ContactPage: React.FC = () => {
     defaultValues: {
       fullName: profile?.full_name || "",
       email: user?.email || "",
-      phone: profile?.phone || "",
+      phone: sanitizeMobileNumber(profile?.phone),
       subject: "Order Tracking & Delivery",
       orderNumber: "",
       message: "",
     },
   });
+
+  const phoneRegister = register("phone");
 
   const onSubmit = async (data: ContactFormData) => {
     setIsSubmitting(true);
@@ -205,10 +208,16 @@ export const ContactPage: React.FC = () => {
                   <Input
                     label="Mobile Phone"
                     type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
                     placeholder="10-digit mobile number"
                     required
                     error={errors.phone?.message}
-                    {...register("phone")}
+                    {...phoneRegister}
+                    onChange={(e) => {
+                      e.target.value = sanitizeMobileNumber(e.target.value);
+                      phoneRegister.onChange(e);
+                    }}
                   />
 
                   <Select

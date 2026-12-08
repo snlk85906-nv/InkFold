@@ -37,7 +37,7 @@ import {
 } from "@/hooks/useAdminOrders";
 import { useAdminProducts } from "@/hooks/useAdminProducts";
 import { useAdminCustomers } from "@/hooks/useAdminCustomers";
-import { formatPrice, cn } from "@/lib/utils";
+import { formatPrice, cn, sanitizeMobileNumber } from "@/lib/utils";
 import type {
   OrderStatus,
   PaymentStatus,
@@ -199,7 +199,7 @@ export default function AdminOrderForm() {
     if (isEditMode && existingOrder) {
       setCustomerName(existingOrder.customer?.full_name || (existingOrder.shipping_address?.full_name ?? ""));
       setCustomerEmail(existingOrder.email || (existingOrder.customer?.email ?? ""));
-      setCustomerPhone(existingOrder.phone || (existingOrder.customer?.phone ?? ""));
+      setCustomerPhone(sanitizeMobileNumber(existingOrder.phone || existingOrder.customer?.phone));
 
       if (existingOrder.user_id) {
         setSelectedCustomerId(existingOrder.user_id);
@@ -209,7 +209,7 @@ export default function AdminOrderForm() {
       if (existingOrder.shipping_address) {
         setShippingAddress({
           full_name: existingOrder.shipping_address.full_name || "",
-          phone: existingOrder.shipping_address.phone || "",
+          phone: sanitizeMobileNumber(existingOrder.shipping_address.phone),
           email: existingOrder.shipping_address.email || existingOrder.email || "",
           address_line_1: existingOrder.shipping_address.address_line_1 || "",
           address_line_2: existingOrder.shipping_address.address_line_2 || "",
@@ -224,7 +224,7 @@ export default function AdminOrderForm() {
         setSameAsShipping(false);
         setBillingAddress({
           full_name: existingOrder.billing_address.full_name || "",
-          phone: existingOrder.billing_address.phone || "",
+          phone: sanitizeMobileNumber(existingOrder.billing_address.phone),
           email: existingOrder.billing_address.email || existingOrder.email || "",
           address_line_1: existingOrder.billing_address.address_line_1 || "",
           address_line_2: existingOrder.billing_address.address_line_2 || "",
@@ -278,14 +278,15 @@ export default function AdminOrderForm() {
     setSelectedCustomerId(custId);
     const cust = availableCustomers.find((c) => c.id === custId);
     if (cust) {
+      const cleanCustPhone = sanitizeMobileNumber(cust.phone);
       setCustomerName(cust.full_name || "");
       setCustomerEmail(cust.email || "");
-      setCustomerPhone(cust.phone || "");
+      setCustomerPhone(cleanCustPhone);
       setShippingAddress((prev) => ({
         ...prev,
         full_name: cust.full_name || prev.full_name,
         email: cust.email || prev.email,
-        phone: cust.phone || prev.phone,
+        phone: cleanCustPhone || prev.phone,
       }));
     }
   };
@@ -666,12 +667,15 @@ export default function AdminOrderForm() {
                 </label>
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
                   value={customerPhone}
                   onChange={(e) => {
-                    setCustomerPhone(e.target.value);
-                    setShippingAddress((prev) => ({ ...prev, phone: e.target.value }));
+                    const cleaned = sanitizeMobileNumber(e.target.value);
+                    setCustomerPhone(cleaned);
+                    setShippingAddress((prev) => ({ ...prev, phone: cleaned }));
                   }}
-                  placeholder="+91 98765 43210"
+                  placeholder="9876543210"
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono text-slate-800 focus:border-emerald-500 focus:outline-hidden"
                   required
                 />

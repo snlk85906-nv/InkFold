@@ -8,7 +8,7 @@ import {
   Tag,
   IndianRupee,
   Layers,
-  Sparkles,
+  ChevronDown,
 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -54,6 +54,56 @@ const PRICE_PRESETS = [
   { label: "Above ₹500", min: 500, max: undefined },
 ];
 
+type FilterSectionKey = "category" | "price" | "availability" | "rating" | "tags";
+
+interface FilterAccordionSectionProps {
+  title: string;
+  icon?: React.ReactNode;
+  isOpen: boolean;
+  onToggle: () => void;
+  hasBorder?: boolean;
+  activeCount?: number;
+  children: React.ReactNode;
+}
+
+const FilterAccordionSection: React.FC<FilterAccordionSectionProps> = ({
+  title,
+  icon,
+  isOpen,
+  onToggle,
+  hasBorder = true,
+  activeCount = 0,
+  children,
+}) => (
+  <div className={cn(hasBorder && "pb-4 border-b border-slate-200/80")}>
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={isOpen}
+      className="flex w-full items-center justify-between py-1 text-left font-heading text-xs font-bold uppercase tracking-wider text-slate-900 hover:text-[var(--color-primary-dark)] transition-colors cursor-pointer select-none"
+    >
+      <span className="flex items-center gap-1.5">
+        <span>{title}</span>
+        {!isOpen && activeCount > 0 && (
+          <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--color-primary)]/15 px-1 text-[10px] font-bold text-[var(--color-primary-dark)]">
+            {activeCount}
+          </span>
+        )}
+      </span>
+      <span className="flex items-center gap-1.5">
+        {icon}
+        <ChevronDown
+          className={cn(
+            "h-3.5 w-3.5 text-slate-400 transition-transform duration-200",
+            isOpen && "rotate-180"
+          )}
+        />
+      </span>
+    </button>
+    {isOpen && <div className="pt-3">{children}</div>}
+  </div>
+);
+
 export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   filters,
   onFilterChange,
@@ -65,6 +115,19 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   totalProducts,
 }) => {
   const { data: categories = [] } = useCategories();
+
+  // Individual collapsible state for each filter section
+  const [openSections, setOpenSections] = useState<Record<FilterSectionKey, boolean>>({
+    category: true,
+    price: true,
+    availability: true,
+    rating: true,
+    tags: true,
+  });
+
+  const toggleSection = (key: FilterSectionKey) => {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   // Local state for mobile Sheet before applying
   const [localFilters, setLocalFilters] = useState<ProductFilterState>(filters);
@@ -198,14 +261,16 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
     const activeState = isMobile ? localFilters : filters;
 
     return (
-      <div className="space-y-6 text-slate-800">
+      <div className="space-y-4 text-slate-800">
         {/* 1. Category Multi-select */}
         {!hideCategoryFilter && categories.length > 0 && (
-          <div className="space-y-3 pb-6 border-b border-slate-200/80">
-            <h4 className="font-heading text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center justify-between">
-              <span>Category</span>
-              <Layers className="h-3.5 w-3.5 text-slate-400" />
-            </h4>
+          <FilterAccordionSection
+            title="Category"
+            icon={<Layers className="h-3.5 w-3.5 text-slate-400" />}
+            isOpen={openSections.category}
+            onToggle={() => toggleSection("category")}
+            activeCount={activeCats.length}
+          >
             <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
               {categories.map((cat) => {
                 const isSelected = activeCats.includes(cat.slug);
@@ -250,18 +315,21 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 );
               })}
             </div>
-          </div>
+          </FilterAccordionSection>
         )}
 
         {/* 2. Price Range */}
-        <div className="space-y-3 pb-6 border-b border-slate-200/80">
-          <h4 className="font-heading text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center justify-between">
-            <span>Price Range (₹)</span>
-            <IndianRupee className="h-3.5 w-3.5 text-slate-400" />
-          </h4>
-
+        <FilterAccordionSection
+          title="Price Range (₹)"
+          icon={<IndianRupee className="h-3.5 w-3.5 text-slate-400" />}
+          isOpen={openSections.price}
+          onToggle={() => toggleSection("price")}
+          activeCount={
+            activeState.minPrice !== undefined || activeState.maxPrice !== undefined ? 1 : 0
+          }
+        >
           {/* Preset Buttons */}
-          <div className="grid grid-cols-2 gap-1.5 pt-1">
+          <div className="grid grid-cols-2 gap-1.5">
             {PRICE_PRESETS.map((preset, idx) => {
               const isSelected =
                 activeState.minPrice === preset.min &&
@@ -285,7 +353,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
           </div>
 
           {/* Min / Max Inputs */}
-          <div className="flex items-center gap-2 pt-2">
+          <div className="flex items-center gap-2 pt-3">
             <div className="relative flex-1">
               <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--color-text-muted)]">₹</span>
               <input
@@ -319,13 +387,15 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
               </button>
             )}
           </div>
-        </div>
+        </FilterAccordionSection>
 
         {/* 3. Availability & On Sale Toggles */}
-        <div className="space-y-3 pb-6 border-b border-slate-200/80">
-          <h4 className="font-heading text-xs font-bold uppercase tracking-wider text-slate-900">
-            Availability & Deals
-          </h4>
+        <FilterAccordionSection
+          title="Availability & Deals"
+          isOpen={openSections.availability}
+          onToggle={() => toggleSection("availability")}
+          activeCount={(activeState.inStockOnly ? 1 : 0) + (activeState.onSale ? 1 : 0)}
+        >
           <div className="space-y-2.5">
             <label className="flex items-center gap-2.5 cursor-pointer text-xs select-none">
               <Checkbox
@@ -351,14 +421,16 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
               <span className="text-slate-700 font-medium">On Sale / Discounted</span>
             </label>
           </div>
-        </div>
+        </FilterAccordionSection>
 
         {/* 4. Customer Rating */}
-        <div className="space-y-3 pb-6 border-b border-slate-200/80">
-          <h4 className="font-heading text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center justify-between">
-            <span>Customer Rating</span>
-            <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />
-          </h4>
+        <FilterAccordionSection
+          title="Customer Rating"
+          icon={<Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />}
+          isOpen={openSections.rating}
+          onToggle={() => toggleSection("rating")}
+          activeCount={activeState.minRating !== undefined ? 1 : 0}
+        >
           <div className="space-y-2">
             {RATING_OPTIONS.map((opt) => {
               const isSelected = activeState.minRating === opt.value;
@@ -410,14 +482,17 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
               );
             })}
           </div>
-        </div>
+        </FilterAccordionSection>
 
         {/* 5. Tags Multi-select */}
-        <div className="space-y-3">
-          <h4 className="font-heading text-xs font-bold uppercase tracking-wider text-[var(--color-text-primary)] flex items-center justify-between">
-            <span>Popular Tags</span>
-            <Tag className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-          </h4>
+        <FilterAccordionSection
+          title="Popular Tags"
+          icon={<Tag className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />}
+          isOpen={openSections.tags}
+          onToggle={() => toggleSection("tags")}
+          hasBorder={false}
+          activeCount={activeState.tags?.length || 0}
+        >
           <div className="flex flex-wrap gap-1.5">
             {COMMON_TAGS.map((tag) => {
               const isSelected = (activeState.tags || []).includes(tag.id);
@@ -447,7 +522,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
               );
             })}
           </div>
-        </div>
+        </FilterAccordionSection>
       </div>
     );
   };
@@ -457,7 +532,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
       {/* ─── DESKTOP FILTER SIDEBAR ────────────────────────────────── */}
       <aside
         className={cn(
-          "hidden lg:block w-[260px] shrink-0 sticky top-24 self-start rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs max-h-[calc(100vh-120px)] overflow-y-auto scrollbar-thin",
+          "hidden lg:block w-[260px] shrink-0 sticky top-24 self-start rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs",
           className
         )}
       >

@@ -31,7 +31,7 @@ import {
   type OtpChannelPriority,
 } from "@/types/otpMessaging";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, sanitizeMobileNumber } from "@/lib/utils";
 
 const PROVIDER_META: Record<
   OtpProviderId,
@@ -1087,9 +1087,10 @@ export function OtpMessagingTab() {
             </label>
             <input
               type="tel"
+              inputMode="numeric"
               placeholder="9876543210"
               value={testPhone}
-              onChange={(e) => setTestPhone(e.target.value)}
+              onChange={(e) => setTestPhone(sanitizeMobileNumber(e.target.value))}
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono"
             />
           </div>

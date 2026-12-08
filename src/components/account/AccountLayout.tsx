@@ -125,26 +125,28 @@ export const AccountLayout: React.FC<AccountLayoutProps> = ({
           <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div className="flex items-center gap-4 sm:gap-5">
               {/* Avatar / Initials / Google Profile Picture */}
-              <div className="relative flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 font-heading text-xl sm:text-2xl font-bold text-white shadow-lg shadow-emerald-500/25 ring-4 ring-white/10 overflow-hidden">
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={displayName}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLElement).style.display = "none";
-                      const fallback = e.currentTarget.parentElement?.querySelector(".account-avatar-fallback");
-                      if (fallback) (fallback as HTMLElement).classList.remove("hidden");
-                    }}
-                  />
-                ) : (
-                  userInitials
-                )}
-                <span className="account-avatar-fallback hidden flex items-center justify-center h-full w-full text-white font-bold text-xl sm:text-2xl">
-                  {userInitials}
-                </span>
-                <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-slate-900 z-10">
+              <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-2xl shadow-lg shadow-emerald-500/25 ring-4 ring-white/10">
+                <div className="flex h-full w-full items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 font-heading text-xl sm:text-2xl font-bold text-white overflow-hidden">
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt={displayName}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = "none";
+                        const fallback = e.currentTarget.parentElement?.querySelector(".account-avatar-fallback");
+                        if (fallback) (fallback as HTMLElement).classList.remove("hidden");
+                      }}
+                    />
+                  ) : (
+                    userInitials
+                  )}
+                  <span className="account-avatar-fallback hidden flex items-center justify-center h-full w-full text-white font-bold text-xl sm:text-2xl">
+                    {userInitials}
+                  </span>
+                </div>
+                <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-slate-900 z-10 shadow-sm">
                   <ShieldCheck className="h-3.5 w-3.5" />
                 </span>
               </div>

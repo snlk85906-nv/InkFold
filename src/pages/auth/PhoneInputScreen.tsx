@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ArrowRight, ArrowLeft, Loader2 } from "lucide-react";
 import { PhoneInput, AuthHeader, AuthFooter } from "@/components/auth";
 import { useAuth } from "@/hooks/useAuth";
+import { sanitizeMobileNumber } from "@/lib/utils";
 
 interface PhoneInputScreenProps {
   onBack?: () => void;
@@ -15,10 +16,10 @@ export function PhoneInputScreen({
   isLoading = false,
 }: PhoneInputScreenProps) {
   const { phone: currentPhone, error, clearError } = useAuth();
-  const [phoneNumber, setPhoneNumber] = useState(currentPhone || "");
+  const [phoneNumber, setPhoneNumber] = useState(sanitizeMobileNumber(currentPhone));
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const cleanDigits = phoneNumber.replace(/\D/g, "");
+  const cleanDigits = sanitizeMobileNumber(phoneNumber);
   const isValid = cleanDigits.length === 10 && /^[6-9]/.test(cleanDigits);
 
   const handleSubmit = async (e?: React.FormEvent) => {

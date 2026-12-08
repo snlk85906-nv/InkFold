@@ -53,14 +53,24 @@ export interface AuthState {
   displayName: string;
 }
 
+export type AuthOtpFlow = "LOGIN" | "SIGNUP";
+
 /**
  * Authentication context methods and properties (PRD Section 19.6.1 & Prompt 5.5).
  */
 export interface AuthContextType extends AuthState {
-  startPhoneAuth: (phone: string) => Promise<{ success: boolean; error?: string; rateLimited?: boolean }>;
-  verifyOtp: (code: string) => Promise<{ success: boolean; error?: string; isNewUser?: boolean }>;
+  startPhoneAuth: (
+    phone: string,
+    flow?: AuthOtpFlow
+  ) => Promise<{ success: boolean; error?: string; rateLimited?: boolean; alreadyVerified?: boolean; errorCode?: string }>;
+  verifyOtp: (
+    code: string,
+    flow?: AuthOtpFlow
+  ) => Promise<{ success: boolean; error?: string; isNewUser?: boolean }>;
   startGoogleAuth: (options?: { redirectUrl?: string }) => Promise<{ error: Error | null }>;
-  linkPhone: (phone: string) => Promise<{ success: boolean; error?: string; rateLimited?: boolean }>;
+  linkPhone: (
+    phone: string
+  ) => Promise<{ success: boolean; error?: string; rateLimited?: boolean; alreadyVerified?: boolean; errorCode?: string }>;
   verifyLinkedPhone: (code: string) => Promise<{ success: boolean; error?: string }>;
   completeProfile: (fullName: string, email?: string) => Promise<{ success: boolean; error?: string }>;
   resendOtp: () => Promise<{ success: boolean; error?: string }>;

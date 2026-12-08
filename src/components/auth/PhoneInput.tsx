@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CheckCircle2, AlertCircle, ChevronDown } from "lucide-react";
+import { sanitizeMobileNumber } from "@/lib/utils";
 
 export interface CountryOption {
   code: string;
@@ -59,15 +60,15 @@ export function PhoneInput({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Format 10 digits as XXXXX XXXXX visually
-  const cleanDigits = (value || "").replace(/\D/g, "").slice(0, 10);
+  // Format 10 digits as XXXXX XXXXX visually (never allowing leading 0)
+  const cleanDigits = sanitizeMobileNumber(value);
   const formattedDisplay =
     cleanDigits.length > 5
       ? `${cleanDigits.slice(0, 5)} ${cleanDigits.slice(5)}`
       : cleanDigits;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value.replace(/\D/g, "").slice(0, 10);
+    const raw = sanitizeMobileNumber(e.target.value);
     onChange(raw);
   };
 
@@ -142,7 +143,7 @@ export function PhoneInput({
             type="tel"
             inputMode="numeric"
             pattern="[0-9 ]*"
-            maxLength={11} // Allow space in display
+            maxLength={20} // Allow autofill/paste with +91 or leading 0 before sanitizing to 10 digits
             autoComplete="tel-national"
             disabled={disabled}
             value={formattedDisplay}

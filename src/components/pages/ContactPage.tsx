@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Icon } from '../icons/Icon';
 import { PageLayout } from './PageLayout';
 import { siteConfig } from '../../config/siteConfig';
+import { sanitizeMobileNumber } from '../../lib/utils';
 
 interface ContactPageProps {
   onBack: () => void;
@@ -31,9 +32,10 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onBack }) => {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const value = e.target.name === 'phone' ? sanitizeMobileNumber(e.target.value) : e.target.value;
     setFormData(prev => ({
       ...prev,
-      [e.target.name]: e.target.value,
+      [e.target.name]: value,
     }));
   };
 

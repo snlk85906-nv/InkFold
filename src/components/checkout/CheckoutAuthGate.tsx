@@ -7,6 +7,7 @@ import { GoogleOAuthButton } from "@/components/auth/GoogleOAuthButton";
 import { ResendTimer } from "@/components/auth/ResendTimer";
 import { useAuth } from "@/hooks/useAuth";
 import { useCheckoutSettings } from "@/hooks/useStoreSettings";
+import { sanitizeMobileNumber } from "@/lib/utils";
 
 export interface CheckoutAuthGateProps {
   isOpen: boolean;
@@ -66,7 +67,7 @@ export function CheckoutAuthGate({
     }
   }, [isOpen, clearError, setIsCheckoutGate, setRedirectUrl, redirectUrl]);
 
-  const cleanDigits = phoneNumber.replace(/\D/g, "").slice(-10);
+  const cleanDigits = sanitizeMobileNumber(phoneNumber);
   const isPhoneValid = cleanDigits.length === 10 && /^[6-9]/.test(cleanDigits);
 
   const handleSendOtp = async (e?: React.FormEvent) => {

@@ -3,6 +3,7 @@ import { ArrowRight, Loader2, Check, ShieldCheck, Truck, Lock } from "lucide-rea
 import { Link } from "react-router-dom";
 import { PhoneInput, GoogleOAuthButton } from "@/components/auth";
 import { useAuth } from "@/hooks/useAuth";
+import { sanitizeMobileNumber } from "@/lib/utils";
 
 interface AuthChoiceScreenProps {
   onContinuePhone: (phone: string) => Promise<void>;
@@ -20,7 +21,7 @@ export function AuthChoiceScreen({
   const [isPhoneSubmitting, setIsPhoneSubmitting] = useState(false);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
 
-  const cleanDigits = phoneNumber.replace(/\D/g, "");
+  const cleanDigits = sanitizeMobileNumber(phoneNumber);
   const isPhoneValid = cleanDigits.length === 10 && /^[6-9]/.test(cleanDigits);
 
   const handlePhoneSubmit = async (e?: React.FormEvent) => {

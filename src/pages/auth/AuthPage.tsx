@@ -84,10 +84,13 @@ export function AuthPage({ initialStep }: AuthPageProps) {
     }
   }, [isAuthenticated, step, redirectUrl, navigate, isAuthInitializing]);
 
+  const authFlow: "LOGIN" | "SIGNUP" =
+    location.pathname === "/register" ? "SIGNUP" : "LOGIN";
+
   // Action Handlers
   const handleContinuePhone = async (phoneDigits: string) => {
     clearError();
-    await startPhoneAuth(phoneDigits);
+    await startPhoneAuth(phoneDigits, authFlow);
   };
 
   const handleContinueGoogle = async () => {
@@ -97,7 +100,7 @@ export function AuthPage({ initialStep }: AuthPageProps) {
 
   const handleVerifyOtp = async (code: string) => {
     clearError();
-    await verifyOtp(code);
+    await verifyOtp(code, authFlow);
   };
 
   const handleSendLinkingOtp = async (phoneDigits: string) => {

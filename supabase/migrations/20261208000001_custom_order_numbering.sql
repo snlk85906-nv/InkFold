@@ -475,7 +475,7 @@ BEGIN
 
   v_reserved := public.fn_allocate_order_number(
     'checkout',
-    v_cart.payment_method,
+    v_cart.payment_method::TEXT,
     NOW()
   );
 
@@ -504,7 +504,7 @@ BEGIN
     v_channel := COALESCE(NULLIF(TRIM(NEW.order_source), ''), 'checkout');
     NEW.order_number := public.fn_allocate_order_number(
       v_channel,
-      NEW.payment_method,
+      NEW.payment_method::TEXT,
       COALESCE(NEW.created_at, NOW())
     );
   ELSE
@@ -584,7 +584,7 @@ BEGIN
   IF v_new_order_number IS NULL THEN
     v_new_order_number := public.fn_allocate_order_number(
       'checkout',
-      COALESCE(v_cart.payment_method, 'razorpay'),
+      COALESCE(v_cart.payment_method::TEXT, 'razorpay'),
       NOW()
     );
   END IF;
@@ -827,27 +827,25 @@ BEGIN
     RETURN jsonb_build_object('success', false, 'error', 'Order not found.');
   END IF;
 
-  IF public.is_admin_or_manager() THEN
-    v_is_authorized := TRUE;
-  ELSIF auth.uid() IS NOT NULL AND v_order.user_id = auth.uid() THEN
-    v_is_authorized := TRUE;
-  ELSIF v_clean_contact <> '' THEN
+  -- Phone or email is optional: when provided, verify it matches the order
+  IF v_clean_contact <> '' AND NOT public.is_admin_or_manager() AND NOT (auth.uid() IS NOT NULL AND v_order.user_id = auth.uid()) THEN
     IF v_clean_contact LIKE '%@%' THEN
       IF LOWER(COALESCE(v_order.email, '')) = v_clean_contact THEN
         v_is_authorized := TRUE;
       END IF;
     ELSE
-      IF RIGHT(REGEXP_REPLACE(COALESCE(v_order.phone, ''), '\D', '', 'g'), 10) = RIGHT(REGEXP_REPLACE(v_clean_contact, '\D', '', 'g'), 10) THEN
+      IF LENGTH(REGEXP_REPLACE(v_clean_contact, '\D', '', 'g')) >= 10
+         AND RIGHT(REGEXP_REPLACE(COALESCE(v_order.phone, ''), '\D', '', 'g'), 10) = RIGHT(REGEXP_REPLACE(v_clean_contact, '\D', '', 'g'), 10) THEN
         v_is_authorized := TRUE;
       END IF;
     END IF;
-  END IF;
 
-  IF NOT v_is_authorized THEN
-    RETURN jsonb_build_object(
-      'success', false,
-      'error', 'Please provide the phone number or email address associated with this order to view tracking details.'
-    );
+    IF NOT v_is_authorized THEN
+      RETURN jsonb_build_object(
+        'success', false,
+        'error', 'Contact details do not match this order. Please check your phone number or email.'
+      );
+    END IF;
   END IF;
 
   SELECT jsonb_agg(
@@ -881,6 +879,12 @@ BEGIN
       'shipping_amount', v_order.shipping_amount,
       'currency', v_order.currency,
       'created_at', v_order.created_at,
+      'customer_name', v_order.shipping_address->>'full_name',
+      'masked_phone', CASE
+        WHEN length(regexp_replace(COALESCE(v_order.phone, ''), '\D', '', 'g')) >= 4
+        THEN '+91 ••••••' || right(regexp_replace(COALESCE(v_order.phone, ''), '\D', '', 'g'), 4)
+        ELSE NULL
+      END,
       'city', v_order.shipping_address->>'city',
       'state', v_order.shipping_address->>'state',
       'pin_code', v_order.shipping_address->>'pin_code',

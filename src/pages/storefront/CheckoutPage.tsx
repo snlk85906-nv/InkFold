@@ -48,7 +48,7 @@ import { useCheckoutSettings, useStoreSettings } from "@/hooks/useStoreSettings"
 import type { IntegrationsConfig } from "@/types/storeSettings";
 import { supabase } from "@/lib/supabase";
 import { integrationManager, getPaymentProvider, resendProvider } from "@/integrations";
-import { formatPrice, cn, generateId } from "@/lib/utils";
+import { formatPrice, cn, generateId, sanitizeMobileNumber } from "@/lib/utils";
 import type { TablesInsert } from "@/lib/supabase";
 
 export const INDIAN_STATES = [
@@ -139,7 +139,7 @@ export const CheckoutPage: React.FC = () => {
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
       email: user?.email || "",
-      phone: profile?.phone || "",
+      phone: sanitizeMobileNumber(profile?.phone),
       fullName: profile?.full_name || "",
       addressLine1: "",
       addressLine2: "",
@@ -155,6 +155,11 @@ export const CheckoutPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [verifiedPhone, setVerifiedPhone] = useState<string>("");
+  const [verifiedCodPhone, setVerifiedCodPhone] = useState<string>("");
+  const [verifiedProof, setVerifiedProof] = useState<{
+    verificationId?: string | null;
+    verificationProof?: string | null;
+  } | null>(null);
 
   // Switch to COD automatically if Razorpay is disabled in admin
   useEffect(() => {
@@ -230,8 +235,17 @@ export const CheckoutPage: React.FC = () => {
   const watchPinCode = watch("pinCode");
   const watchState = watch("state");
 
-  const cleanWatchPhone = (watchPhone || "").replace(/\D/g, "").slice(-10);
-  const isPhoneVerified = cleanWatchPhone.length === 10 && verifiedPhone === cleanWatchPhone;
+  const phoneRegister = register("phone");
+
+  const cleanWatchPhone = sanitizeMobileNumber(watchPhone);
+  const isProfilePhoneVerifiedForWatch =
+    Boolean(profile?.phone_verified) &&
+    sanitizeMobileNumber(profile?.phone) === cleanWatchPhone;
+  const isPhoneVerified =
+    cleanWatchPhone.length === 10 &&
+    (verifiedCodPhone === cleanWatchPhone ||
+      (selectedPaymentMethod !== "cod" &&
+        (verifiedPhone === cleanWatchPhone || isProfilePhoneVerifiedForWatch)));
 
   // RTO Validation Hook (PRD Section 18.5)
   const rtoValidation = useCartRtoValidation({
@@ -278,7 +292,7 @@ export const CheckoutPage: React.FC = () => {
     }
     const activePhone = profile?.phone || user?.phone;
     if (activePhone) {
-      const clean = activePhone.replace(/\D/g, "").slice(-10);
+      const clean = sanitizeMobileNumber(activePhone);
       setValue("phone", clean);
     }
 
@@ -298,7 +312,7 @@ export const CheckoutPage: React.FC = () => {
             const addr = data as any;
             if (addr.full_name) setValue("fullName", addr.full_name);
             if (addr.phone) {
-              const cleanPhone = addr.phone.replace(/\D/g, "").slice(-10);
+              const cleanPhone = sanitizeMobileNumber(addr.phone);
               setValue("phone", cleanPhone);
             }
             if (addr.address_line_1) setValue("addressLine1", addr.address_line_1);
@@ -362,9 +376,20 @@ export const CheckoutPage: React.FC = () => {
       return;
     }
 
-    // Verify customer's phone number via OTP after filling checkout details
-    const cleanSubmittedPhone = data.phone.replace(/\D/g, "").slice(-10);
-    if (verifiedPhone !== cleanSubmittedPhone) {
+    // Verify customer's phone number via OTP:
+    // - COD_RTO_VERIFICATION: ALWAYS triggers OTP regardless of prior profile verification status
+    // - CHECKOUT (Prepaid): Skips OTP if authenticated user's own profile phone is already verified
+    const cleanSubmittedPhone = sanitizeMobileNumber(data.phone);
+    const isCodFlow = data.paymentMethod === "cod";
+    const isOwnProfilePhoneAlreadyVerified =
+      Boolean(isAuthenticated && profile?.phone_verified) &&
+      sanitizeMobileNumber(profile?.phone) === cleanSubmittedPhone;
+
+    const needsOtp = isCodFlow
+      ? verifiedCodPhone !== cleanSubmittedPhone
+      : verifiedPhone !== cleanSubmittedPhone && !isOwnProfilePhoneAlreadyVerified;
+
+    if (needsOtp) {
       setPendingFormData(data);
       setShowOtpModal(true);
       return;
@@ -436,7 +461,7 @@ export const CheckoutPage: React.FC = () => {
   ): Promise<string | null> => {
     try {
       const snap = buildCheckoutSnapshot(data);
-      const cleanPhone = data.phone.replace(/\D/g, "").slice(-10);
+      const cleanPhone = sanitizeMobileNumber(data.phone);
       const { data: cartId, error } = await (supabase.rpc as any)("upsert_abandoned_cart", {
         p_session_token: checkoutSessionToken,
         p_user_id: user?.id || null,
@@ -533,15 +558,16 @@ export const CheckoutPage: React.FC = () => {
       });
     }
 
-    if (options.isCod && options.verificationType) {
-      await (supabase.from("rto_verifications") as any).insert({
-        order_id: createdOrderId,
-        phone: data.phone,
-        verification_type: options.verificationType,
-        status: "verified",
-        verified_at: new Date().toISOString(),
-        response_data: { risk_score: rtoValidation.riskScore, tier: rtoValidation.riskTier },
-      });
+    if (options.isCod && options.verificationType && verifiedProof?.verificationId && verifiedProof?.verificationProof) {
+      try {
+        await (supabase.rpc as any)("attach_rto_verification_order", {
+          p_verification_id: verifiedProof.verificationId,
+          p_order_id: createdOrderId,
+          p_verification_token: verifiedProof.verificationProof,
+        });
+      } catch {
+        // Non-blocking audit linkage
+      }
     }
 
     try {
@@ -965,6 +991,8 @@ export const CheckoutPage: React.FC = () => {
                   <Input
                     label="Mobile Phone Number"
                     type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
                     placeholder="10-digit mobile number"
                     required
                     leftIcon={<Phone className="h-4 w-4" />}
@@ -979,7 +1007,11 @@ export const CheckoutPage: React.FC = () => {
                         ? "Phone number verified ✓"
                         : "We will verify this number via OTP before placing your order"
                     }
-                    {...register("phone")}
+                    {...phoneRegister}
+                    onChange={(e) => {
+                      e.target.value = sanitizeMobileNumber(e.target.value);
+                      phoneRegister.onChange(e);
+                    }}
                   />
                 </div>
 
@@ -1434,6 +1466,11 @@ export const CheckoutPage: React.FC = () => {
       {/* ─── MODULAR OTP VERIFICATION MODAL ─── */}
       <OtpVerificationModal
         isOpen={showOtpModal}
+        flow={
+          (pendingFormData?.paymentMethod || selectedPaymentMethod) === "cod"
+            ? "COD_RTO_VERIFICATION"
+            : "CHECKOUT"
+        }
         phone={pendingFormData?.phone || watchPhone}
         subtitle={
           selectedPaymentMethod === "cod" && rtoValidation.requiresDeposit
@@ -1450,12 +1487,31 @@ export const CheckoutPage: React.FC = () => {
             : "Verify & Place Order"
         }
         onClose={() => setShowOtpModal(false)}
-        onSuccess={async () => {
+        onAlreadyVerified={async () => {
+          // Only applies to non-COD CHECKOUT flow when server confirms phone is already verified
+          const activeData = pendingFormData;
+          if (!activeData || activeData.paymentMethod === "cod") return;
+          setShowOtpModal(false);
+          const cleanPhone = sanitizeMobileNumber(activeData.phone);
+          setVerifiedPhone(cleanPhone);
+          await processOrderExecution(activeData, {
+            isVerifiedCod: false,
+            isPartialDeposit: false,
+          });
+        }}
+        onSuccess={async (verificationData) => {
           setShowOtpModal(false);
           const activeData = pendingFormData;
           if (activeData) {
-            const cleanPhone = activeData.phone.replace(/\D/g, "").slice(-10);
+            const cleanPhone = sanitizeMobileNumber(activeData.phone);
             setVerifiedPhone(cleanPhone);
+            if (activeData.paymentMethod === "cod") {
+              setVerifiedCodPhone(cleanPhone);
+              setVerifiedProof({
+                verificationId: verificationData?.verificationId || null,
+                verificationProof: verificationData?.verificationProof || null,
+              });
+            }
 
             if (activeData.paymentMethod === "cod" && rtoValidation.requiresDeposit) {
               await upsertAbandonedCartSnapshot(activeData, "payment_initiated", "COD advance shipping deposit initiated");

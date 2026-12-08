@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { BrandLogo } from "@/components/common/BrandLogo";
+import { sanitizeMobileNumber } from "@/lib/utils";
 
 // Form validation schema
 const registerSchema = z
@@ -37,7 +38,7 @@ const registerSchema = z
       .string()
       .optional()
       .refine(
-        (val) => !val || /^[6-9]\d{9}$/.test(val.replace(/[\s-+]/g, "").slice(-10)),
+        (val) => !val || /^[6-9]\d{9}$/.test(sanitizeMobileNumber(val)),
         "Please enter a valid 10-digit Indian phone number"
       ),
     password: z
@@ -155,6 +156,8 @@ export default function RegisterPage() {
     },
   });
 
+  const phoneRegister = register("phone");
+
   const passwordValue = watch("password") || "";
   const passwordStrength = useMemo(
     () => calculatePasswordStrength(passwordValue),
@@ -167,7 +170,7 @@ export default function RegisterPage() {
       setServerError(null);
 
       const cleanPhone = values.phone
-        ? values.phone.replace(/[\s-+]/g, "").slice(-10)
+        ? sanitizeMobileNumber(values.phone)
         : undefined;
 
       const { error } = await signUp(
@@ -357,7 +360,8 @@ export default function RegisterPage() {
                 <input
                   id="register-phone"
                   type="tel"
-                  autoComplete="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
                   placeholder="9876543210"
                   disabled={isSubmitting}
                   className={`w-full rounded-xl border bg-slate-50/50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-all duration-200 outline-none focus:bg-white ${
@@ -365,7 +369,11 @@ export default function RegisterPage() {
                       ? "border-red-400 ring-2 ring-red-100"
                       : "border-slate-200 hover:border-slate-300 focus:border-emerald-500 focus:ring-3 focus:ring-emerald-500/15"
                   }`}
-                  {...register("phone")}
+                  {...phoneRegister}
+                  onChange={(e) => {
+                    e.target.value = sanitizeMobileNumber(e.target.value);
+                    phoneRegister.onChange(e);
+                  }}
                 />
               </div>
               {errors.phone && (

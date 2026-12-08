@@ -3,6 +3,7 @@ import { Package, ShieldCheck, PhoneCall, ArrowRight, Loader2 } from "lucide-rea
 import { useNavigate } from "react-router-dom";
 import { PhoneInput } from "@/components/auth";
 import { useAuth } from "@/hooks/useAuth";
+import { sanitizeMobileNumber } from "@/lib/utils";
 
 interface PhoneLinkingScreenProps {
   onSendLinkingOtp: (phone: string) => Promise<void>;
@@ -18,7 +19,7 @@ export function PhoneLinkingScreen({
   const [phoneNumber, setPhoneNumber] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const cleanDigits = phoneNumber.replace(/\D/g, "");
+  const cleanDigits = sanitizeMobileNumber(phoneNumber);
   const isValid = cleanDigits.length === 10 && /^[6-9]/.test(cleanDigits);
 
   const displayName =

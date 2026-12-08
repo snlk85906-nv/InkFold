@@ -13,10 +13,18 @@ export interface NormalizedIndianPhone {
 
 /**
  * Validates and normalizes an Indian 10-digit mobile number (starts with 6-9).
+ * Strips +91 / 91 country code prefixes and any leading 0-5 digits.
  */
 export function normalizeIndianPhone(raw: unknown): NormalizedIndianPhone | null {
   if (!raw) return null;
-  const digits = String(raw).replace(/\D/g, "").slice(-10);
+  let trimmed = String(raw).trim();
+  if (trimmed.startsWith("+91")) {
+    trimmed = trimmed.slice(3);
+  }
+  let digits = trimmed.replace(/\D/g, "").replace(/^[0-5]+/, "");
+  if (digits.length >= 12 && digits.startsWith("91")) {
+    digits = digits.slice(2).replace(/^[0-5]+/, "");
+  }
   if (digits.length !== 10 || !/^[6-9]\d{9}$/.test(digits)) {
     return null;
   }

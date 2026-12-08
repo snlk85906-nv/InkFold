@@ -2,17 +2,23 @@ import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Lock, X, Clock, RefreshCw, CheckCircle2, Zap, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { useOtpVerification } from "@/hooks/useOtpVerification";
-import { cn } from "@/lib/utils";
+import {
+  useOtpVerification,
+  type OtpFlow,
+  type OtpAlreadyVerifiedInfo,
+} from "@/hooks/useOtpVerification";
+import { cn, sanitizeMobileNumber } from "@/lib/utils";
 
 export interface OtpVerificationModalProps {
   isOpen: boolean;
   phone: string;
+  flow?: OtpFlow;
   orderId?: string;
   subtitle?: string;
   submitLabel?: string;
   onClose: () => void;
   onSuccess: (verificationData?: any) => void;
+  onAlreadyVerified?: (info: OtpAlreadyVerifiedInfo) => void;
   onSwitchToPrepaid?: () => void;
   prepaidDiscount?: number;
 }
@@ -20,11 +26,13 @@ export interface OtpVerificationModalProps {
 export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
   isOpen,
   phone,
+  flow = "COD_RTO_VERIFICATION",
   orderId,
   subtitle = "Verify your mobile number to confirm your order",
   submitLabel = "Verify & Place Order",
   onClose,
   onSuccess,
+  onAlreadyVerified,
   onSwitchToPrepaid,
   prepaidDiscount = 50,
 }) => {
@@ -44,6 +52,10 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
     isSending,
     isVerifying,
     isVerified,
+    isRateLimited,
+    dailyQuotaLimit,
+    dailyQuotaUsed,
+    remainingDailyQuota,
     error,
     debugOtp,
     sendOtp,
@@ -51,6 +63,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
     reset,
     formattedTimer,
   } = useOtpVerification({
+    flow,
     phone,
     orderId,
     method: "whatsapp",
@@ -59,6 +72,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
         onSuccess(data);
       }, 1000);
     },
+    onAlreadyVerified,
   });
 
   // When modal opens, auto-send OTP
@@ -173,7 +187,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
     }
   };
 
-  const cleanDisplayPhone = phone ? phone.replace(/\D/g, "").slice(-10) : "XXXXXXXXXX";
+  const cleanDisplayPhone = sanitizeMobileNumber(phone) || "XXXXXXXXXX";
   const channelLabel =
     activeChannel === "whatsapp" ? "WhatsApp" : activeChannel === "voice" ? "Voice Call" : "SMS";
 
@@ -283,7 +297,11 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
                 </span>
               </span>
 
-              {canResend ? (
+              {isRateLimited ? (
+                <span className="text-rose-600 font-semibold text-[11px]">
+                  Daily quota reached ({dailyQuotaLimit}/{dailyQuotaLimit})
+                </span>
+              ) : canResend ? (
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
@@ -314,6 +332,12 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
                 <span className="text-[var(--color-text-muted)] text-[11px]">Resend in {resendCooldown}s</span>
               )}
             </div>
+
+            {dailyQuotaUsed > 0 && !isRateLimited && (
+              <p className="text-[11px] text-slate-500 text-right">
+                {remainingDailyQuota} of {dailyQuotaLimit} daily OTP attempts remaining
+              </p>
+            )}
 
             {/* Dev-only Helper Badge */}
             {import.meta.env.DEV && import.meta.env.VITE_APP_ENV !== "production" && debugOtp && (
