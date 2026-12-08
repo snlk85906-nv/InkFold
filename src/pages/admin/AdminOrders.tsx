@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ShoppingCart,
+  ShoppingBag,
   Plus,
   Search,
   Filter,
@@ -33,6 +34,7 @@ import {
   useBulkUpdateOrderStatus,
   type AdminOrderListItem,
 } from "@/hooks/useAdminOrders";
+import { useAbandonedCartCount } from "@/hooks/useAdminAbandonedCarts";
 import { formatPrice, cn } from "@/lib/utils";
 import type { OrderStatus, PaymentStatus } from "@/types/database";
 import { toast } from "sonner";
@@ -68,6 +70,7 @@ export default function AdminOrders() {
     page: currentPage,
     limit: pageSize,
   });
+  const { data: abandonedCount = 0 } = useAbandonedCartCount();
 
   const deleteOrderMutation = useDeleteAdminOrder();
   const bulkDeleteMutation = useBulkDeleteAdminOrders();
@@ -423,11 +426,30 @@ export default function AdminOrders() {
       {/* ── 1. Page Header ── */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
+          <div className="inline-flex items-center gap-1 rounded-xl bg-slate-200/70 p-1 mb-2">
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1 text-xs font-bold text-slate-900 shadow-2xs">
+              <ShoppingCart className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Confirmed &amp; COD Orders</span>
+            </span>
+            <Link
+              to="/admin/abandoned-carts"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 transition"
+            >
+              <ShoppingBag className="h-3.5 w-3.5 text-amber-600" />
+              <span>Abandoned Carts</span>
+              {abandonedCount > 0 && (
+                <span className="rounded-full bg-amber-100 px-1.5 py-0.2 text-[10px] font-extrabold text-amber-800">
+                  {abandonedCount}
+                </span>
+              )}
+            </Link>
+          </div>
+
           <h1 className="text-2xl sm:text-3xl font-extrabold font-heading text-slate-900 tracking-tight">
             Orders Management
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Manage customer orders, create manual draft orders, track logistics, and handle fulfillments.
+            Paid online orders, COD orders, and manual orders. Cancelled/unpaid checkouts appear in Abandoned Carts.
           </p>
         </div>
 

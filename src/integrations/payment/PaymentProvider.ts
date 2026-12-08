@@ -6,6 +6,7 @@ import type { PaymentIntegrationConfig } from "@/types/integration";
  */
 export interface PaymentOrderData {
   id: string;
+  abandonedCartId?: string;
   order_number: string;
   amount: number; // in INR (Rupees)
   currency?: string;
@@ -22,6 +23,7 @@ export interface PaymentOrderData {
  */
 export interface PaymentSession {
   sessionId: string;
+  abandonedCartId?: string;
   providerOrderId: string;
   amount: number;
   currency: string;
@@ -37,6 +39,7 @@ export interface PaymentSession {
  */
 export interface PaymentVerificationInput {
   orderId: string;
+  abandonedCartId?: string;
   paymentId: string;
   signature?: string;
   providerOrderId?: string;
@@ -49,6 +52,7 @@ export interface PaymentVerificationInput {
 export interface PaymentVerification {
   success: boolean;
   orderId: string;
+  orderNumber?: string;
   paymentId?: string;
   message?: string;
   raw?: any;

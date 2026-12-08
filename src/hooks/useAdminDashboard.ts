@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { isConfirmedOrCodOrder } from "@/lib/utils";
 import type { Order, Product, Profile, Category } from "@/types/database";
 
 export interface DashboardStatTrend {
@@ -474,7 +475,9 @@ export function useAdminDashboard() {
           return FALLBACK_DASHBOARD_DATA;
         }
 
-        const allOrders = (ordersData || []) as (Order & { order_items?: { id: string }[] })[];
+        const allOrders = ((ordersData || []) as (Order & { order_items?: { id: string }[] })[]).filter(
+          isConfirmedOrCodOrder
+        );
         const allProducts = (productsData || []) as (Product & {
           categories?: Category | null;
           product_images?: { url: string; is_primary: boolean }[];

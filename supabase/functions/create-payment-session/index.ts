@@ -13,6 +13,7 @@ serve(async (req: Request) => {
     const {
       provider = "razorpay",
       order_id,
+      abandoned_cart_id,
       order_number,
       amount,
       currency = "INR",
@@ -87,11 +88,21 @@ serve(async (req: Request) => {
         return errorResponse("Razorpay credentials are not configured on the server.", 500);
       }
 
-      // Resolve authoritative amount server-side for persisted orders
+      // Resolve authoritative amount server-side for persisted orders or abandoned carts
       let authoritativeAmount = Number(amount);
       const isDepositSession = typeof order_id === "string" && order_id.startsWith("dep_");
 
-      if (order_id && !isDepositSession) {
+      if (abandoned_cart_id) {
+        const { data: cartRow, error: cartLookupError } = await supabase
+          .from("abandoned_carts")
+          .select("id, total, currency")
+          .eq("id", abandoned_cart_id)
+          .maybeSingle();
+
+        if (!cartLookupError && cartRow && Number(cartRow.total) > 0) {
+          authoritativeAmount = Number(cartRow.total);
+        }
+      } else if (order_id && !isDepositSession) {
         const { data: orderRow, error: orderLookupError } = await supabase
           .from("orders")
           .select("id, total, currency")
@@ -120,6 +131,7 @@ serve(async (req: Request) => {
           receipt: order_number || `rcpt_${Date.now()}`,
           notes: {
             order_id: order_id || "",
+            abandoned_cart_id: abandoned_cart_id || "",
             customer_name: customer_name || "",
             customer_email: customer_email || "",
             customer_phone: customer_phone || "",
@@ -133,9 +145,22 @@ serve(async (req: Request) => {
         throw new Error(rzpData.error?.description || "Razorpay order creation failed");
       }
 
+      if (abandoned_cart_id && rzpData.id) {
+        await supabase
+          .from("abandoned_carts")
+          .update({
+            provider_order_id: rzpData.id,
+            status: "payment_initiated",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", abandoned_cart_id)
+          .neq("status", "recovered");
+      }
+
       return jsonResponse({
         success: true,
-        sessionId: order_id,
+        sessionId: order_id || abandoned_cart_id,
+        abandonedCartId: abandoned_cart_id || null,
         providerOrderId: rzpData.id,
         amount: authoritativeAmount,
         currency: currency || "INR",

@@ -68,6 +68,17 @@ function getPageBreadcrumbs(pathname: string): { title: string; crumbs: { label:
     };
   }
 
+  if (section === "abandoned-carts") {
+    return {
+      title: "Abandoned Carts — Orders Management",
+      crumbs: [
+        { label: "Admin", href: "/admin" },
+        { label: "Orders", href: "/admin/orders" },
+        { label: "Abandoned Carts" },
+      ],
+    };
+  }
+
   const sectionTitle =
     section === "media"
       ? "Media Files"

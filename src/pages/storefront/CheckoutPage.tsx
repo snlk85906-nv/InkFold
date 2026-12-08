@@ -171,6 +171,29 @@ export const CheckoutPage: React.FC = () => {
   const [showDepositModal, setShowDepositModal] = useState(false);
   const [pendingFormData, setPendingFormData] = useState<CheckoutFormData | null>(null);
 
+  // Persistent Checkout Session Token so retries update a single abandoned_carts record
+  const [checkoutSessionToken, setCheckoutSessionToken] = useState<string>(() => {
+    try {
+      const existing = sessionStorage.getItem("netrava_checkout_session_token");
+      if (existing) return existing;
+      const fresh = generateId("chk");
+      sessionStorage.setItem("netrava_checkout_session_token", fresh);
+      return fresh;
+    } catch {
+      return generateId("chk");
+    }
+  });
+
+  const rotateCheckoutSessionToken = () => {
+    const fresh = generateId("chk");
+    setCheckoutSessionToken(fresh);
+    try {
+      sessionStorage.setItem("netrava_checkout_session_token", fresh);
+    } catch {
+      // Ignore storage error
+    }
+  };
+
   // Redirect if cart is empty
   useEffect(() => {
     if (items.length === 0) {
@@ -350,6 +373,7 @@ export const CheckoutPage: React.FC = () => {
     // If COD requires Partial Deposit (Score 51-70 or SKU deposit)
     if (data.paymentMethod === "cod" && rtoValidation.requiresDeposit) {
       setPendingFormData(data);
+      await upsertAbandonedCartSnapshot(data, "payment_initiated", "COD advance shipping deposit initiated");
       setShowDepositModal(true);
       return;
     }
@@ -360,6 +384,176 @@ export const CheckoutPage: React.FC = () => {
       isPartialDeposit: false,
       verificationType: data.paymentMethod === "cod" ? "otp_whatsapp" : undefined,
     });
+  };
+
+  // Build standardized shipping address & pricing snapshot from form data
+  const buildCheckoutSnapshot = (data: CheckoutFormData) => {
+    const isCod = data.paymentMethod === "cod";
+    const orderShippingAddress = {
+      full_name: data.fullName,
+      phone: data.phone,
+      email: data.email,
+      address_line_1: data.addressLine1,
+      address_line_2: data.addressLine2 || null,
+      city: data.city,
+      state: data.state,
+      pin_code: data.pinCode,
+      country: data.country || "India",
+    };
+
+    const isDiscountActive = isPrepaidDiscountApplied && !isCod;
+    const finalPayable = isDiscountActive ? finalPayableTotal : summary.total;
+    const finalDiscount = summary.discount + (isDiscountActive ? prepaidDiscountValue : 0);
+    const couponCode = summary.appliedCoupon?.code || (isDiscountActive ? "PREPAID50" : null);
+
+    const itemsSnapshot = items.map((item) => ({
+      product_id: item.productId && item.productId.length === 36 ? item.productId : null,
+      variant_id: item.variantId && item.variantId.length === 36 ? item.variantId : null,
+      product_name: item.productName,
+      variant_name: item.variantName || item.bundleName || null,
+      sku: item.sku || null,
+      quantity: item.quantity,
+      unit_price: item.unitPrice,
+      total_price: item.unitPrice * item.quantity,
+      image_url: item.imageUrl,
+    }));
+
+    return {
+      isCod,
+      orderShippingAddress,
+      finalPayable,
+      finalDiscount,
+      couponCode,
+      itemsSnapshot,
+    };
+  };
+
+  // Upsert abandoned cart snapshot before opening online/deposit payment modal
+  const upsertAbandonedCartSnapshot = async (
+    data: CheckoutFormData,
+    status: "checkout_started" | "payment_initiated" | "payment_cancelled" | "payment_failed",
+    notes?: string | null
+  ): Promise<string | null> => {
+    try {
+      const snap = buildCheckoutSnapshot(data);
+      const cleanPhone = data.phone.replace(/\D/g, "").slice(-10);
+      const { data: cartId, error } = await (supabase.rpc as any)("upsert_abandoned_cart", {
+        p_session_token: checkoutSessionToken,
+        p_user_id: user?.id || null,
+        p_email: data.email,
+        p_phone: data.phone,
+        p_customer_name: data.fullName,
+        p_phone_verified: verifiedPhone === cleanPhone || Boolean(cleanPhone),
+        p_payment_method: data.paymentMethod,
+        p_status: status,
+        p_items: snap.itemsSnapshot,
+        p_subtotal: summary.subtotal,
+        p_discount_amount: snap.finalDiscount,
+        p_shipping_amount: summary.shipping,
+        p_tax_amount: summary.tax,
+        p_total: snap.finalPayable,
+        p_currency: "INR",
+        p_coupon_code: snap.couponCode,
+        p_shipping_address: snap.orderShippingAddress,
+        p_billing_address: snap.orderShippingAddress,
+        p_notes: notes || null,
+      });
+      if (error) {
+        console.warn("[Checkout] upsert_abandoned_cart notice:", error.message);
+        return null;
+      }
+      return typeof cartId === "string" ? cartId : null;
+    } catch (err) {
+      console.warn("[Checkout] Failed to snapshot abandoned cart:", err);
+      return null;
+    }
+  };
+
+  // Update abandoned cart outcome when payment modal is cancelled or fails
+  const markAbandonedCartOutcome = async (
+    status: "payment_initiated" | "payment_cancelled" | "payment_failed",
+    providerOrderId?: string | null,
+    failureReason?: string | null
+  ) => {
+    try {
+      await (supabase.rpc as any)("mark_abandoned_cart_status", {
+        p_session_token: checkoutSessionToken,
+        p_status: status,
+        p_provider_order_id: providerOrderId || null,
+        p_failure_reason: failureReason || null,
+      });
+    } catch (err) {
+      console.warn("[Checkout] mark_abandoned_cart_status notice:", err);
+    }
+  };
+
+  // Persist confirmed order + items + optional address & RTO verification log
+  const persistOrderToDatabase = async (
+    data: CheckoutFormData,
+    orderPayload: Record<string, any>,
+    itemsSnapshot: any[],
+    options: { isCod: boolean; verificationType?: string }
+  ): Promise<{ id: string; order_number: string }> => {
+    let createdOrderId = generateId("order");
+    let finalOrderNumber = orderPayload.order_number;
+
+    const { data: orderResult, error: orderError } = await (supabase
+      .from("orders") as any)
+      .insert(orderPayload)
+      .select()
+      .single();
+
+    if (orderError || !orderResult?.id) {
+      throw orderError || new Error("Unable to create order record.");
+    }
+
+    createdOrderId = orderResult.id;
+    finalOrderNumber = orderResult.order_number || finalOrderNumber;
+
+    const orderItemsPayload = itemsSnapshot.map((item) => ({
+      order_id: createdOrderId,
+      ...item,
+    }));
+
+    await (supabase.from("order_items") as any).insert(orderItemsPayload);
+
+    if (data.saveToAddressBook && user?.id) {
+      await (supabase.from("addresses") as any).insert({
+        user_id: user.id,
+        label: "Home",
+        full_name: data.fullName,
+        phone: data.phone,
+        address_line_1: data.addressLine1,
+        address_line_2: data.addressLine2 || null,
+        city: data.city,
+        state: data.state,
+        pin_code: data.pinCode,
+        country: data.country || "India",
+        is_default: false,
+      });
+    }
+
+    if (options.isCod && options.verificationType) {
+      await (supabase.from("rto_verifications") as any).insert({
+        order_id: createdOrderId,
+        phone: data.phone,
+        verification_type: options.verificationType,
+        status: "verified",
+        verified_at: new Date().toISOString(),
+        response_data: { risk_score: rtoValidation.riskScore, tier: rtoValidation.riskTier },
+      });
+    }
+
+    try {
+      await (supabase.rpc as any)("mark_abandoned_cart_recovered", {
+        p_session_token: checkoutSessionToken,
+        p_order_id: createdOrderId,
+      });
+    } catch {
+      // Non-blocking
+    }
+
+    return { id: createdOrderId, order_number: finalOrderNumber };
   };
 
   // Core Order Processing Pipeline
@@ -376,141 +570,71 @@ export const CheckoutPage: React.FC = () => {
     setIsSubmitting(true);
     setSubmissionError(null);
 
-    const isCod = data.paymentMethod === "cod";
+    const snap = buildCheckoutSnapshot(data);
+    const isCod = snap.isCod;
     const isPartial = Boolean(options.isPartialDeposit);
 
     // Format Order Number (ORD-XXXXXX)
     const randomDigits = Math.floor(100000 + Math.random() * 900000);
     const orderNumber = `ORD-${randomDigits}`;
 
-    const orderShippingAddress = {
-      full_name: data.fullName,
-      phone: data.phone,
-      email: data.email,
-      address_line_1: data.addressLine1,
-      address_line_2: data.addressLine2 || null,
-      city: data.city,
-      state: data.state,
-      pin_code: data.pinCode,
-      country: data.country || "India",
-    };
-
-    const isDiscountActive = isPrepaidDiscountApplied && !isCod;
-    const finalPayable = isDiscountActive ? finalPayableTotal : summary.total;
-    const finalDiscount = summary.discount + (isDiscountActive ? prepaidDiscountValue : 0);
-
-    // Determine order status
-    let initialStatus: TablesInsert<"orders">["status"] = "pending";
-    if (isCod) {
-      initialStatus = options.isVerifiedCod ? "confirmed" : "pending_verification";
-    }
-
-    let initialPaymentStatus: TablesInsert<"orders">["payment_status"] = "pending";
-    if (isPartial) {
-      initialPaymentStatus = "partial";
-    }
-
-    const orderPayload: any = {
-      order_number: orderNumber,
-      user_id: user?.id || null,
-      email: data.email,
-      phone: data.phone,
-      status: initialStatus,
-      payment_status: initialPaymentStatus,
-      payment_method: data.paymentMethod,
-      payment_id: isPartial ? options.depositPaymentId || null : null,
-      subtotal: summary.subtotal,
-      discount_amount: finalDiscount,
-      shipping_amount: summary.shipping,
-      tax_amount: summary.tax,
-      total: finalPayable,
-      currency: "INR",
-      coupon_code: summary.appliedCoupon?.code || (isDiscountActive ? "PREPAID50" : null),
-      shipping_address: orderShippingAddress,
-      billing_address: orderShippingAddress,
-      risk_score: isCod ? rtoValidation.riskScore : 0,
-      risk_tier: isCod ? rtoValidation.riskTier : "low",
-      notes: isPartial
-        ? `Partial deposit of ₹${options.depositAmountPaid || 99} paid via Razorpay. Balance ₹${
-            finalPayable - (options.depositAmountPaid || 99)
-          } due on delivery.`
-        : null,
-    };
-
-    let createdOrderId = generateId("order");
-
     try {
-      // 1. Insert order into Supabase
-      const { data: orderResult, error: orderError } = await (supabase
-        .from("orders") as any)
-        .insert(orderPayload)
-        .select()
-        .single();
-
-      if (!orderError && orderResult?.id) {
-        createdOrderId = orderResult.id;
-
-        // 2. Insert order items
-        const orderItemsPayload = items.map((item) => ({
-          order_id: createdOrderId,
-          product_id: item.productId && item.productId.length === 36 ? item.productId : null,
-          variant_id: item.variantId && item.variantId.length === 36 ? item.variantId : null,
-          product_name: item.productName,
-          variant_name: item.variantName || item.bundleName || null,
-          sku: item.sku || null,
-          quantity: item.quantity,
-          unit_price: item.unitPrice,
-          total_price: item.unitPrice * item.quantity,
-          image_url: item.imageUrl,
-        }));
-
-        await (supabase.from("order_items") as any).insert(orderItemsPayload);
-
-        // 3. Save address if requested
-        if (data.saveToAddressBook && user?.id) {
-          await (supabase.from("addresses") as any).insert({
-            user_id: user.id,
-            label: "Home",
-            full_name: data.fullName,
-            phone: data.phone,
-            address_line_1: data.addressLine1,
-            address_line_2: data.addressLine2 || null,
-            city: data.city,
-            state: data.state,
-            pin_code: data.pinCode,
-            country: data.country || "India",
-            is_default: false,
-          });
-        }
-
-        // 4. Log RTO verification record if applicable
-        if (isCod && options.verificationType) {
-          await (supabase.from("rto_verifications") as any).insert({
-            order_id: createdOrderId,
-            phone: data.phone,
-            verification_type: options.verificationType,
-            status: "verified",
-            verified_at: new Date().toISOString(),
-            response_data: { risk_score: rtoValidation.riskScore, tier: rtoValidation.riskTier },
-          });
-        }
-      }
-
-      // If COD with full amount or verified COD
+      // ── 1. COD Path: Create order in `orders` only after OTP + optional deposit succeeded ──
       if (isCod) {
+        const initialStatus: TablesInsert<"orders">["status"] = options.isVerifiedCod
+          ? "confirmed"
+          : "pending_verification";
+        const initialPaymentStatus: TablesInsert<"orders">["payment_status"] = isPartial
+          ? "partial"
+          : "pending";
+
+        const codOrderPayload: any = {
+          order_number: orderNumber,
+          user_id: user?.id || null,
+          email: data.email,
+          phone: data.phone,
+          status: initialStatus,
+          payment_status: initialPaymentStatus,
+          payment_method: "cod",
+          payment_id: isPartial ? options.depositPaymentId || null : null,
+          subtotal: summary.subtotal,
+          discount_amount: snap.finalDiscount,
+          shipping_amount: summary.shipping,
+          tax_amount: summary.tax,
+          total: snap.finalPayable,
+          currency: "INR",
+          coupon_code: snap.couponCode,
+          shipping_address: snap.orderShippingAddress,
+          billing_address: snap.orderShippingAddress,
+          risk_score: rtoValidation.riskScore,
+          risk_tier: rtoValidation.riskTier,
+          order_source: "checkout",
+          notes: isPartial
+            ? `Partial deposit of ₹${options.depositAmountPaid || 99} paid via Razorpay. Balance ₹${
+                snap.finalPayable - (options.depositAmountPaid || 99)
+              } due on delivery.`
+            : null,
+        };
+
+        const { id: createdOrderId, order_number: finalOrderNumber } =
+          await persistOrderToDatabase(data, codOrderPayload, snap.itemsSnapshot, {
+            isCod: true,
+            verificationType: options.verificationType,
+          });
+
         const completedOrderData = {
           id: createdOrderId,
-          order_number: orderNumber,
+          order_number: finalOrderNumber,
           email: data.email,
           phone: data.phone,
           items: [...items],
           subtotal: summary.subtotal,
-          discount: finalDiscount,
+          discount: snap.finalDiscount,
           shipping: summary.shipping,
-          total: finalPayable,
+          total: snap.finalPayable,
           payment_method: "cod",
           payment_status: isPartial ? "partial" : "pending",
-          shipping_address: orderShippingAddress,
+          shipping_address: snap.orderShippingAddress,
           created_at: new Date().toISOString(),
         };
 
@@ -521,10 +645,11 @@ export const CheckoutPage: React.FC = () => {
         }
 
         clearCart();
+        rotateCheckoutSessionToken();
         setIsSubmitting(false);
 
         toast.success("Order Placed Successfully!", {
-          description: `Order #${orderNumber} has been received.`,
+          description: `Order #${finalOrderNumber} has been received.`,
         });
 
         navigate("/order-confirmation", {
@@ -534,68 +659,158 @@ export const CheckoutPage: React.FC = () => {
         return;
       }
 
-      // Online Payment via Razorpay
+      // ── 2. Online Payment (Razorpay) Path: Track in `abandoned_carts` until payment succeeds ──
       const provider = getPaymentProvider("razorpay") || getPaymentProvider("cod");
       if (!provider) {
         throw new Error("Payment gateway is not configured.");
       }
 
+      const abandonedCartId = await upsertAbandonedCartSnapshot(data, "payment_initiated");
+
       const session = await provider.createPaymentSession({
-        id: createdOrderId,
+        id: abandonedCartId || checkoutSessionToken,
+        abandonedCartId: abandonedCartId || undefined,
         order_number: orderNumber,
-        amount: finalPayable,
+        amount: snap.finalPayable,
         currency: "INR",
         email: data.email,
         phone: data.phone,
         customer_name: data.fullName,
         items: [...items],
-        shipping_address: orderShippingAddress,
+        shipping_address: snap.orderShippingAddress,
       });
+
+      if (session.providerOrderId) {
+        await markAbandonedCartOutcome("payment_initiated", session.providerOrderId);
+      }
 
       await provider.openCheckout(session, {
         onSuccess: async (paymentRes) => {
+          let verifiedOrderId = "";
+          let verifiedOrderNumber = orderNumber;
+
           try {
             const verification = await provider.verifyPayment(paymentRes);
             if (!verification.success) {
               throw new Error(verification.message || "Payment signature verification failed.");
             }
+            if (verification.orderId && verification.orderId !== checkoutSessionToken && verification.orderId !== abandonedCartId) {
+              verifiedOrderId = verification.orderId;
+            }
+            if (verification.orderNumber) {
+              verifiedOrderNumber = verification.orderNumber;
+            }
           } catch (vErr: any) {
             console.error("[Checkout] Verification failure:", vErr);
+            await markAbandonedCartOutcome(
+              "payment_failed",
+              session.providerOrderId,
+              vErr.message || "Payment signature verification failed."
+            );
             toast.error("Payment Verification Failed", {
-              description: vErr.message || "Unable to securely verify payment. Please contact support if your account was debited.",
+              description:
+                vErr.message ||
+                "Unable to securely verify payment. Please contact support if your account was debited.",
             });
             setIsSubmitting(false);
             return;
           }
 
+          // Fallback client-side order insert only if server-side promotion did not create the order (e.g. local dev without Edge Functions)
+          let createdViaFallback = false;
+          if (!verifiedOrderId) {
+            try {
+              const fallbackPayload: any = {
+                order_number: orderNumber,
+                user_id: user?.id || null,
+                email: data.email,
+                phone: data.phone,
+                status: "confirmed",
+                payment_status: "paid",
+                payment_method: "razorpay",
+                payment_id: paymentRes.paymentId,
+                subtotal: summary.subtotal,
+                discount_amount: snap.finalDiscount,
+                shipping_amount: summary.shipping,
+                tax_amount: summary.tax,
+                total: snap.finalPayable,
+                currency: "INR",
+                coupon_code: snap.couponCode,
+                shipping_address: snap.orderShippingAddress,
+                billing_address: snap.orderShippingAddress,
+                risk_score: 0,
+                risk_tier: "low",
+                order_source: "checkout",
+              };
+
+              const created = await persistOrderToDatabase(
+                data,
+                fallbackPayload,
+                snap.itemsSnapshot,
+                { isCod: false }
+              );
+              verifiedOrderId = created.id;
+              verifiedOrderNumber = created.order_number;
+              createdViaFallback = true;
+            } catch (fallbackErr: any) {
+              console.error("[Checkout] Order creation after payment failed:", fallbackErr);
+              toast.error("Order Finalization Error", {
+                description: "Payment was captured, but we could not save the order. Please contact support with Payment ID: " + paymentRes.paymentId,
+              });
+              setIsSubmitting(false);
+              return;
+            }
+          } else if (data.saveToAddressBook && user?.id) {
+            try {
+              await (supabase.from("addresses") as any).insert({
+                user_id: user.id,
+                label: "Home",
+                full_name: data.fullName,
+                phone: data.phone,
+                address_line_1: data.addressLine1,
+                address_line_2: data.addressLine2 || null,
+                city: data.city,
+                state: data.state,
+                pin_code: data.pinCode,
+                country: data.country || "India",
+                is_default: false,
+              });
+            } catch {
+              // Non-blocking
+            }
+          }
+
           const completedOrderData = {
-            id: createdOrderId,
-            order_number: orderNumber,
+            id: verifiedOrderId,
+            order_number: verifiedOrderNumber,
             email: data.email,
             phone: data.phone,
             items: [...items],
             subtotal: summary.subtotal,
-            discount: finalDiscount,
+            discount: snap.finalDiscount,
             shipping: summary.shipping,
-            total: finalPayable,
+            total: snap.finalPayable,
             payment_method: "razorpay",
             payment_status: "paid",
             payment_id: paymentRes.paymentId,
-            shipping_address: orderShippingAddress,
+            shipping_address: snap.orderShippingAddress,
             created_at: new Date().toISOString(),
           };
 
-          try {
-            resendProvider.sendOrderConfirmation(createdOrderId, completedOrderData);
-          } catch {
-            // Non-blocking
+          if (createdViaFallback) {
+            try {
+              resendProvider.sendOrderConfirmation(verifiedOrderId, completedOrderData);
+            } catch {
+              // Non-blocking
+            }
           }
 
           clearCart();
+          rotateCheckoutSessionToken();
           setIsSubmitting(false);
 
           toast.success("Payment Received & Order Placed!", {
-            description: `Order #${orderNumber} is confirmed.`,
+            description: `Order #${verifiedOrderNumber} is confirmed.`,
           });
 
           navigate("/order-confirmation", {
@@ -603,14 +818,20 @@ export const CheckoutPage: React.FC = () => {
             replace: true,
           });
         },
-        onFailure: (err) => {
+        onFailure: async (err) => {
           setIsSubmitting(false);
           const errorMsg = err.message || err.description || "Payment was declined or cancelled.";
+          await markAbandonedCartOutcome("payment_failed", session.providerOrderId, errorMsg);
           setSubmissionError(errorMsg);
           toast.error("Payment Failed", { description: errorMsg });
         },
-        onDismiss: () => {
+        onDismiss: async () => {
           setIsSubmitting(false);
+          await markAbandonedCartOutcome(
+            "payment_cancelled",
+            session.providerOrderId,
+            "Customer closed payment window before completing payment."
+          );
           toast.info("Payment window closed. You can retry or select another payment option.");
         },
       });
@@ -1042,8 +1263,10 @@ export const CheckoutPage: React.FC = () => {
                           pincode={watchPinCode}
                           state={watchState}
                           onSwitchToPrepaid={handleSwitchToPrepaid}
-                          onRequestDeposit={() => {
-                            setPendingFormData(watch());
+                          onRequestDeposit={async () => {
+                            const formSnap = watch();
+                            setPendingFormData(formSnap);
+                            await upsertAbandonedCartSnapshot(formSnap, "payment_initiated", "COD advance shipping deposit initiated");
                             setShowDepositModal(true);
                           }}
                         />
@@ -1238,6 +1461,7 @@ export const CheckoutPage: React.FC = () => {
             setVerifiedPhone(cleanPhone);
 
             if (activeData.paymentMethod === "cod" && rtoValidation.requiresDeposit) {
+              await upsertAbandonedCartSnapshot(activeData, "payment_initiated", "COD advance shipping deposit initiated");
               setShowDepositModal(true);
               return;
             }
@@ -1263,6 +1487,12 @@ export const CheckoutPage: React.FC = () => {
         fullName={pendingFormData?.fullName || watch("fullName")}
         cartItems={items}
         onClose={() => setShowDepositModal(false)}
+        onPaymentCancelled={() => {
+          markAbandonedCartOutcome("payment_cancelled", null, "Customer cancelled COD advance deposit payment.");
+        }}
+        onPaymentFailed={(reason) => {
+          markAbandonedCartOutcome("payment_failed", null, reason);
+        }}
         onDepositSuccess={async (paymentDetails) => {
           setShowDepositModal(false);
           if (pendingFormData) {

@@ -92,6 +92,9 @@ export function AdminSidebar({
     if (item.exact) {
       return location.pathname === item.href || location.pathname === `${item.href}/dashboard`;
     }
+    if (item.href === "/admin/orders" && location.pathname.startsWith("/admin/abandoned-carts")) {
+      return true;
+    }
     return location.pathname.startsWith(item.href);
   };
 

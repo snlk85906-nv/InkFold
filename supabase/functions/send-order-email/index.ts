@@ -57,16 +57,19 @@ serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const { template_type = "order_confirmation", order_id, to, data = {} } = body;
 
-    // 1. Fetch Store Settings for Resend API key
+    // 1. Fetch Store Settings for Resend API key & Email Templates
     let emailConfig: any = null;
+    let emailTemplates: any = null;
     try {
-      const { data: settingsRow } = await supabase
+      const { data: settingsRows } = await supabase
         .from("store_settings")
-        .select("value")
-        .eq("key", "integrations")
-        .maybeSingle();
+        .select("key, value")
+        .in("key", ["integrations", "email_templates"]);
 
-      emailConfig = settingsRow?.value?.email?.resend;
+      for (const row of settingsRows || []) {
+        if (row.key === "integrations") emailConfig = row.value?.email?.resend;
+        if (row.key === "email_templates") emailTemplates = row.value;
+      }
     } catch (err) {
       console.warn("Store settings fetch notice:", err);
     }
@@ -206,6 +209,60 @@ serve(async (req: Request) => {
           <div style="text-align: center; margin: 24px 0;">
             <p style="font-weight: 600; color: #0f172a;">Share your honest feedback and help others suffering from chronic neck tension:</p>
             <a href="https://netrava.com/products" class="btn">Leave Verified Review</a>
+          </div>
+        `;
+        break;
+      }
+
+      case "abandoned_cart": {
+        const tpl = emailTemplates?.abandoned_cart || {};
+        const items = data?.items || [];
+        const total = Number(data?.total || 0);
+        const couponCode = data?.coupon_code || tpl.coupon_code || "";
+        const checkoutUrl = data?.checkout_url || "https://netrava.com/checkout";
+        const bodyIntro =
+          tpl.body_text ||
+          "Looks like you left some items in your cart! Complete your checkout now before stock runs out — Cash on Delivery and instant UPI options are available.";
+
+        subject = tpl.subject || `You left something behind in your cart — Complete your order`;
+        emailBodyHtml = `
+          <h2 style="margin-top: 0; color: #0f172a; font-size: 20px;">Still thinking it over, ${customerName}?</h2>
+          <p>${bodyIntro}</p>
+
+          ${items.length > 0 ? `
+            <h3 style="border-bottom: 2px solid #f1f5f9; padding-bottom: 8px; margin-top: 24px; font-size: 15px;">Items in Your Cart</h3>
+            ${items
+              .map(
+                (item: any) => `
+              <div class="item-row" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <strong style="color: #0f172a;">${item.product_name || item.productName || "Item"}</strong>
+                  ${item.variant_name || item.variantName ? `<span style="font-size: 12px; color: #64748b; display: block;">${item.variant_name || item.variantName}</span>` : ""}
+                  <span style="font-size: 12px; color: #64748b;">Qty: ${item.quantity || 1}</span>
+                </div>
+                <span style="font-weight: 700; color: #059669;">₹${item.total_price || (item.unit_price || item.unitPrice || 0) * (item.quantity || 1)}</span>
+              </div>
+            `
+              )
+              .join("")}
+            <table class="table-totals">
+              <tr style="font-weight: 800; font-size: 15px; color: #0f172a;">
+                <td style="padding-top: 8px;">Cart Total</td>
+                <td style="text-align: right; padding-top: 8px; color: #059669;">₹${total}</td>
+              </tr>
+            </table>
+          ` : ""}
+
+          ${couponCode ? `
+            <div style="background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 16px; margin: 20px 0; text-align: center;">
+              <span style="font-size: 11px; font-weight: 800; color: #047857; text-transform: uppercase;">Special Offer</span>
+              <p style="margin: 6px 0 8px; font-size: 13px; color: #065f46;">Use code at checkout to complete your order:</p>
+              <span style="display: inline-block; background-color: #ffffff; border: 2px dashed #059669; padding: 6px 16px; border-radius: 8px; font-family: monospace; font-size: 16px; font-weight: 900; color: #059669; letter-spacing: 1.5px;">${couponCode}</span>
+            </div>
+          ` : ""}
+
+          <div style="text-align: center; margin-top: 20px;">
+            <a href="${checkoutUrl}" class="btn">Complete Your Order</a>
           </div>
         `;
         break;

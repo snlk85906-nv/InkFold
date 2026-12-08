@@ -41,10 +41,10 @@ serve(async (req: Request) => {
 
     // 2. Client verification call from frontend (e.g. event: 'payment.verify')
     if (body.event === "payment.verify" && body.payload) {
-      const { orderId, paymentId, signature, providerOrderId } = body.payload;
+      const { orderId, abandonedCartId, paymentId, signature, providerOrderId } = body.payload;
 
-      if (!orderId || !paymentId || !signature || !providerOrderId) {
-        return errorResponse("Missing required payment verification parameters (orderId, paymentId, signature, providerOrderId).", 400);
+      if ((!orderId && !abandonedCartId) || !paymentId || !signature || !providerOrderId) {
+        return errorResponse("Missing required payment verification parameters (orderId/abandonedCartId, paymentId, signature, providerOrderId).", 400);
       }
 
       const secret =
@@ -65,15 +65,46 @@ serve(async (req: Request) => {
       );
 
       if (!isValid) {
-        console.error(`Razorpay signature verification failed for order: ${orderId}`);
+        console.error(`Razorpay signature verification failed for order/cart: ${orderId || abandonedCartId}`);
         return errorResponse("Payment verification failed: Invalid cryptographic signature.", 401);
       }
 
       // Partial COD deposit sessions use a temporary `dep_...` ID before order creation
       const isDepositSession = typeof orderId === "string" && orderId.startsWith("dep_");
 
-      if (!isDepositSession) {
-        // Update order status in Supabase database only after verified signature
+      if (abandonedCartId && !isDepositSession) {
+        const { data: promoData, error: promoErr } = await supabase.rpc("promote_abandoned_cart_to_order", {
+          p_abandoned_cart_id: abandonedCartId,
+          p_payment_id: paymentId,
+          p_provider_order_id: providerOrderId,
+        });
+
+        if (promoErr || !promoData?.success) {
+          console.error("Failed to promote abandoned cart to order:", promoErr || promoData);
+          return errorResponse(promoData?.error || "Failed to finalize order after payment verification.", 500);
+        }
+
+        if (!promoData.already_recovered && promoData.order_id) {
+          try {
+            await supabase.functions.invoke("send-order-email", {
+              body: { template_type: "order_confirmation", order_id: promoData.order_id },
+            });
+          } catch (emailErr) {
+            console.warn("Order email trigger notice:", emailErr);
+          }
+        }
+
+        return jsonResponse({
+          success: true,
+          verified: true,
+          orderId: promoData.order_id,
+          orderNumber: promoData.order_number,
+          message: "Payment verified successfully and order confirmed.",
+        });
+      }
+
+      if (orderId && !isDepositSession) {
+        // Legacy path: update existing order status in Supabase database only after verified signature
         const { error: updateErr } = await supabase
           .from("orders")
           .update({
@@ -93,6 +124,7 @@ serve(async (req: Request) => {
       return jsonResponse({
         success: true,
         verified: true,
+        orderId: orderId || null,
         message: "Payment verified successfully and order confirmed.",
       });
     }
@@ -121,10 +153,28 @@ serve(async (req: Request) => {
       const event = body.event;
       const paymentEntity = body.payload?.payment?.entity;
       const orderId = paymentEntity?.notes?.order_id;
+      const abandonedCartId = paymentEntity?.notes?.abandoned_cart_id;
+      const providerOrderId = paymentEntity?.order_id;
       const paymentId = paymentEntity?.id;
       const isDepositSession = typeof orderId === "string" && orderId.startsWith("dep_");
 
-      if ((event === "payment.captured" || event === "order.paid") && orderId && !isDepositSession) {
+      if ((event === "payment.captured" || event === "order.paid") && abandonedCartId && !isDepositSession) {
+        const { data: promoData, error: promoErr } = await supabase.rpc("promote_abandoned_cart_to_order", {
+          p_abandoned_cart_id: abandonedCartId,
+          p_payment_id: paymentId,
+          p_provider_order_id: providerOrderId || null,
+        });
+
+        if (!promoErr && promoData?.success && !promoData.already_recovered && promoData.order_id) {
+          try {
+            await supabase.functions.invoke("send-order-email", {
+              body: { template_type: "order_confirmation", order_id: promoData.order_id },
+            });
+          } catch (emailErr) {
+            console.warn("Order email trigger notice:", emailErr);
+          }
+        }
+      } else if ((event === "payment.captured" || event === "order.paid") && orderId && !isDepositSession) {
         const { data: existingOrder } = await supabase
           .from("orders")
           .select("id, payment_status")

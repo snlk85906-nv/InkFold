@@ -351,7 +351,8 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
             order_items (id)
           `,
             { count: "exact" }
-          );
+          )
+          .or("payment_method.eq.cod,payment_status.in.(paid,partial,refunded,partially_refunded)");
 
         // Filter by order status
         if (status && status !== "all") {

@@ -62,6 +62,7 @@ const AdminProducts = lazy(() => import("@/pages/admin/AdminProducts"));
 const AdminProductForm = lazy(() => import("@/pages/admin/AdminProductForm"));
 const AdminCategories = lazy(() => import("@/pages/admin/AdminCategories"));
 const AdminOrders = lazy(() => import("@/pages/admin/AdminOrders"));
+const AdminAbandonedCarts = lazy(() => import("@/pages/admin/AdminAbandonedCarts"));
 const AdminOrderDetail = lazy(() => import("@/pages/admin/AdminOrderDetail"));
 const AdminOrderForm = lazy(() => import("@/pages/admin/AdminOrderForm"));
 const AdminCustomers = lazy(() => import("@/pages/admin/AdminCustomers"));
@@ -205,6 +206,7 @@ export const router = createBrowserRouter([
           { path: "products/:id/edit", element: withSuspense(AdminProductForm) },
           { path: "categories", element: withSuspense(AdminCategories) },
           { path: "orders", element: withSuspense(AdminOrders) },
+          { path: "abandoned-carts", element: withSuspense(AdminAbandonedCarts) },
           { path: "orders/new", element: withSuspense(AdminOrderForm) },
           { path: "orders/:id", element: withSuspense(AdminOrderDetail) },
           { path: "orders/:id/edit", element: withSuspense(AdminOrderForm) },

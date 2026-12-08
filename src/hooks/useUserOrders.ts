@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/useAuth";
-import { isUUID } from "@/lib/utils";
+import { isUUID, isConfirmedOrCodOrder } from "@/lib/utils";
 import type { Order, OrderItem } from "@/types/database";
 
 export interface UserOrderWithItems extends Order {
@@ -44,7 +44,7 @@ export function useUserOrders() {
         throw error;
       }
 
-      return (data as unknown as UserOrderWithItems[]) || [];
+      return ((data as unknown as UserOrderWithItems[]) || []).filter(isConfirmedOrCodOrder);
     },
     staleTime: 1000 * 60 * 2, // 2 minutes
   });

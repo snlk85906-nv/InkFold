@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { isConfirmedOrCodOrder } from "@/lib/utils";
 import type { Profile, Address, Order, Review } from "@/types/database";
 
 export interface AdminCustomerListItem {
@@ -385,7 +386,7 @@ export function useAdminCustomers(options: UseAdminCustomersOptions = {}) {
         const userIds = profiles.map((p: any) => p.id);
         const { data: orders } = await supabase
           .from("orders")
-          .select("user_id, total, created_at, email, phone")
+          .select("user_id, total, created_at, email, phone, payment_method, payment_status")
           .in("user_id", userIds)
           .order("created_at", { ascending: false });
 
@@ -393,7 +394,7 @@ export function useAdminCustomers(options: UseAdminCustomersOptions = {}) {
           string,
           { count: number; spent: number; lastOrder: string | null; latestEmail: string | null; latestPhone: string | null }
         > = {};
-        (orders || []).forEach((o: any) => {
+        (orders || []).filter(isConfirmedOrCodOrder).forEach((o: any) => {
           if (!orderStatsMap[o.user_id]) {
             orderStatsMap[o.user_id] = { count: 0, spent: 0, lastOrder: null, latestEmail: null, latestPhone: null };
           }
@@ -506,7 +507,7 @@ export function useAdminCustomerDetail(customerId?: string) {
           .eq("user_id", customerId)
           .order("created_at", { ascending: false });
 
-        const rawOrders = (orders || []) as unknown as Order[];
+        const rawOrders = ((orders || []) as unknown as Order[]).filter(isConfirmedOrCodOrder);
         const rawReviews = (reviews || []) as unknown as Review[];
 
         const totalSpent = rawOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);

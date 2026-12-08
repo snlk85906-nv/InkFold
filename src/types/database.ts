@@ -260,6 +260,59 @@ export interface Order {
   buyer_gstin?: string | null;
   risk_score?: number | null;
   risk_tier?: string | null;
+  order_source?: "checkout" | "admin";
+  created_at: string;
+  updated_at: string;
+}
+
+export type AbandonedCartStatus =
+  | "checkout_started"
+  | "payment_initiated"
+  | "payment_cancelled"
+  | "payment_failed"
+  | "recovered"
+  | "expired";
+
+export interface AbandonedCartItem {
+  product_id?: string | null;
+  variant_id?: string | null;
+  product_name: string;
+  variant_name?: string | null;
+  sku?: string | null;
+  quantity: number;
+  unit_price: number;
+  total_price: number;
+  image_url?: string | null;
+}
+
+export interface AbandonedCart {
+  id: string;
+  session_token: string;
+  user_id: string | null;
+  email: string;
+  phone: string;
+  customer_name: string | null;
+  phone_verified: boolean;
+  payment_method: PaymentMethod;
+  provider_order_id: string | null;
+  status: AbandonedCartStatus;
+  failure_reason: string | null;
+  items: AbandonedCartItem[];
+  subtotal: number;
+  discount_amount: number;
+  shipping_amount: number;
+  tax_amount: number;
+  total: number;
+  currency: string;
+  coupon_code: string | null;
+  shipping_address: OrderAddressJson;
+  billing_address: OrderAddressJson | null;
+  notes: string | null;
+  recovered_order_id: string | null;
+  recovery_email_sent_at: string | null;
+  recovery_whatsapp_sent_at: string | null;
+  recovery_attempts: number;
+  abandoned_at: string;
   created_at: string;
   updated_at: string;
 }
@@ -722,6 +775,7 @@ export type Database = {
           buyer_gstin?: string | null;
           risk_score?: number | null;
           risk_tier?: string | null;
+          order_source?: "checkout" | "admin";
           created_at?: string;
           updated_at?: string;
         };
@@ -754,6 +808,73 @@ export type Database = {
           buyer_gstin?: string | null;
           risk_score?: number | null;
           risk_tier?: string | null;
+          order_source?: "checkout" | "admin";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      abandoned_carts: {
+        Row: TableRow<AbandonedCart>;
+        Insert: {
+          id?: string;
+          session_token: string;
+          user_id?: string | null;
+          email: string;
+          phone: string;
+          customer_name?: string | null;
+          phone_verified?: boolean;
+          payment_method?: PaymentMethod;
+          provider_order_id?: string | null;
+          status?: AbandonedCartStatus;
+          failure_reason?: string | null;
+          items?: AbandonedCartItem[];
+          subtotal?: number;
+          discount_amount?: number;
+          shipping_amount?: number;
+          tax_amount?: number;
+          total?: number;
+          currency?: string;
+          coupon_code?: string | null;
+          shipping_address?: OrderAddressJson;
+          billing_address?: OrderAddressJson | null;
+          notes?: string | null;
+          recovered_order_id?: string | null;
+          recovery_email_sent_at?: string | null;
+          recovery_whatsapp_sent_at?: string | null;
+          recovery_attempts?: number;
+          abandoned_at?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          session_token?: string;
+          user_id?: string | null;
+          email?: string;
+          phone?: string;
+          customer_name?: string | null;
+          phone_verified?: boolean;
+          payment_method?: PaymentMethod;
+          provider_order_id?: string | null;
+          status?: AbandonedCartStatus;
+          failure_reason?: string | null;
+          items?: AbandonedCartItem[];
+          subtotal?: number;
+          discount_amount?: number;
+          shipping_amount?: number;
+          tax_amount?: number;
+          total?: number;
+          currency?: string;
+          coupon_code?: string | null;
+          shipping_address?: OrderAddressJson;
+          billing_address?: OrderAddressJson | null;
+          notes?: string | null;
+          recovered_order_id?: string | null;
+          recovery_email_sent_at?: string | null;
+          recovery_whatsapp_sent_at?: string | null;
+          recovery_attempts?: number;
+          abandoned_at?: string;
           created_at?: string;
           updated_at?: string;
         };

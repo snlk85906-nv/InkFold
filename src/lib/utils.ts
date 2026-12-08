@@ -111,3 +111,19 @@ export function generateId(prefix = "id"): string {
   return `${prefix}_${Math.random().toString(36).substring(2, 9)}_${Date.now()}`;
 }
 
+/**
+ * Returns true only for genuine orders (paid/refunded online orders, COD orders, or admin manual orders).
+ * Excludes unpaid/cancelled online checkout attempts so they never appear in Orders views or revenue stats.
+ */
+export function isConfirmedOrCodOrder(order: {
+  payment_method?: string | null;
+  payment_status?: string | null;
+  order_source?: string | null;
+}): boolean {
+  if (order.order_source === "admin") return true;
+  if (order.payment_method === "cod") return true;
+  return ["paid", "partial", "refunded", "partially_refunded"].includes(
+    order.payment_status || ""
+  );
+}
+

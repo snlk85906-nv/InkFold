@@ -17,6 +17,8 @@ export interface PartialDepositFlowProps {
   cartItems: CartItem[];
   onClose: () => void;
   onDepositSuccess: (paymentDetails: any) => void;
+  onPaymentCancelled?: () => void;
+  onPaymentFailed?: (reason: string) => void;
   onSwitchToFullPrepaid?: () => void;
   prepaidDiscount?: number;
 }
@@ -31,6 +33,8 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
   cartItems,
   onClose,
   onDepositSuccess,
+  onPaymentCancelled,
+  onPaymentFailed,
   onSwitchToFullPrepaid,
   prepaidDiscount = 50,
 }) => {
@@ -111,10 +115,12 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
           setIsProcessing(false);
           const errorMsg = err.message || err.description || "Deposit payment failed or was declined.";
           setPaymentError(errorMsg);
+          onPaymentFailed?.(errorMsg);
           toast.error("Payment Failed", { description: errorMsg });
         },
         onDismiss: () => {
           setIsProcessing(false);
+          onPaymentCancelled?.();
           toast.info("Deposit payment window was closed.");
         },
       });

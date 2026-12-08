@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { isConfirmedOrCodOrder } from "@/lib/utils";
 import {
   DEFAULT_RTO_CONFIG,
   type RtoConfig,
@@ -277,14 +278,14 @@ export function useRtoDashboard() {
             .limit(5),
           supabase
             .from("orders")
-            .select("id, status, payment_method, total, risk_score, risk_tier, created_at, order_items(product_id, product_name, sku, quantity)")
+            .select("id, status, payment_method, payment_status, total, risk_score, risk_tier, created_at, order_items(product_id, product_name, sku, quantity)")
             .gte("created_at", thirtyDaysAgo),
         ]);
 
         const config = (configRes.data?.value as unknown as RtoConfig) || DEFAULT_RTO_CONFIG;
         const pendingCount = pendingRes.count;
         const pincodesData = pincodesRes.data;
-        const recentOrders = (ordersRes.data || []) as any[];
+        const recentOrders = ((ordersRes.data || []) as any[]).filter(isConfirmedOrCodOrder);
 
         let livePincodes: TopRtoPincode[] = FALLBACK_RTO_DASHBOARD.topPincodes;
         if (pincodesData && pincodesData.length > 0) {
@@ -1706,13 +1707,13 @@ export function useRtoAnalytics(params: {
           supabase.from("store_settings").select("value").eq("key", "rto_config").maybeSingle(),
           supabase
             .from("orders")
-            .select("id, status, payment_method, total, risk_score, risk_tier, carrier, shipping_address, created_at, order_items(product_id, product_name, sku, quantity)")
+            .select("id, status, payment_method, payment_status, total, risk_score, risk_tier, carrier, shipping_address, created_at, order_items(product_id, product_name, sku, quantity)")
             .gte("created_at", startIso),
         ]);
 
         const config = (configRes.data?.value as unknown as RtoConfig) || DEFAULT_RTO_CONFIG;
         const rtoCostPerShipment = config.auto_rto_cost_per_shipment || 120;
-        const orders = (ordersRes.data || []) as any[];
+        const orders = ((ordersRes.data || []) as any[]).filter(isConfirmedOrCodOrder);
 
         if (orders.length === 0) {
           return FALLBACK_ANALYTICS;

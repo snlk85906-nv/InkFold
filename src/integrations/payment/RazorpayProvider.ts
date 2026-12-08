@@ -154,6 +154,7 @@ export class RazorpayProvider implements PaymentProvider {
         body: {
           provider: "razorpay",
           order_id: order.id,
+          abandoned_cart_id: order.abandonedCartId || undefined,
           order_number: order.order_number,
           amount: order.amount,
           currency: order.currency || "INR",
@@ -169,6 +170,7 @@ export class RazorpayProvider implements PaymentProvider {
         }
         return {
           sessionId: order.id,
+          abandonedCartId: data.abandonedCartId || order.abandonedCartId,
           providerOrderId: data.providerOrderId,
           amount: order.amount,
           currency: order.currency || "INR",
@@ -200,6 +202,7 @@ export class RazorpayProvider implements PaymentProvider {
     // 2. Fallback direct client session for local development / test mode only
     return {
       sessionId: order.id,
+      abandonedCartId: order.abandonedCartId,
       providerOrderId: `order_rzp_mock_${Date.now()}`,
       amount: order.amount,
       currency: order.currency || "INR",
@@ -268,6 +271,7 @@ export class RazorpayProvider implements PaymentProvider {
       handler: (response: any) => {
         callbacks.onSuccess({
           orderId: session.sessionId,
+          abandonedCartId: session.abandonedCartId,
           paymentId: response.razorpay_payment_id || `pay_${Date.now()}`,
           signature: response.razorpay_signature || "mock_signature",
           providerOrderId: response.razorpay_order_id || session.providerOrderId,
@@ -443,6 +447,7 @@ export class RazorpayProvider implements PaymentProvider {
       const mockPayId = `pay_sim_${Date.now()}`;
       callbacks.onSuccess({
         orderId: session.sessionId,
+        abandonedCartId: session.abandonedCartId,
         paymentId: mockPayId,
         signature: `sig_sim_${Math.random().toString(36).substring(2)}`,
         providerOrderId: session.providerOrderId,
@@ -480,6 +485,31 @@ export class RazorpayProvider implements PaymentProvider {
       !this.isLiveMode() &&
       (payload.signature?.startsWith("sig_sim_") || payload.paymentId?.startsWith("pay_sim_"))
     ) {
+      if (payload.abandonedCartId) {
+        try {
+          const { data: promoData, error: promoErr } = await (supabase.rpc as any)(
+            "promote_abandoned_cart_to_order",
+            {
+              p_abandoned_cart_id: payload.abandonedCartId,
+              p_payment_id: payload.paymentId,
+              p_provider_order_id: payload.providerOrderId || null,
+            }
+          );
+
+          if (!promoErr && promoData?.success) {
+            return {
+              success: true,
+              orderId: promoData.order_id,
+              orderNumber: promoData.order_number,
+              paymentId: payload.paymentId,
+              message: "Sandbox simulated payment approved.",
+            };
+          }
+        } catch (simErr) {
+          console.warn("[RazorpayProvider] Sandbox promote RPC fallback:", simErr);
+        }
+      }
+
       return {
         success: true,
         orderId: payload.orderId,
@@ -499,7 +529,8 @@ export class RazorpayProvider implements PaymentProvider {
       if (!error && data?.success && data?.verified) {
         return {
           success: true,
-          orderId: payload.orderId,
+          orderId: data.orderId || payload.orderId,
+          orderNumber: data.orderNumber,
           paymentId: payload.paymentId,
           message: "Payment signature verified successfully.",
         };
