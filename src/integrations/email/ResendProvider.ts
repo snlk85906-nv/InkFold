@@ -17,9 +17,9 @@ export class ResendProvider implements EmailProvider {
   private config: ResendConfig = {
     enabled: true,
     api_key: "",
-    from_name: "NETRAVA",
-    from_email: "orders@netrava.com",
-    reply_to: "support@netrava.com",
+    from_name: "InkFold",
+    from_email: "orders@inkfold.in",
+    reply_to: "support@inkfold.in",
   };
 
   constructor(initialConfig?: ResendConfig) {

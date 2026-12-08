@@ -770,24 +770,117 @@ export interface TaxConfig {
 }
 
 // ─── 14. Email Templates (email_templates) ──────────────────────────────────
+export type EmailHeaderStyle = 'dark_ink' | 'indigo' | 'paper';
+
+export type EmailEventType =
+  | 'order_confirmation'
+  | 'shipping_update'
+  | 'delivery_confirmation'
+  | 'review_request'
+  | 'abandoned_cart'
+  | 'welcome'
+  | 'custom';
+
+export interface CustomEmailTemplate {
+  id: string;
+  name: string;
+  description?: string;
+  trigger_event: EmailEventType;
+  status?: 'active' | 'draft';
+  subject: string;
+  preheader?: string;
+  badge_text?: string;
+  header_text: string;
+  body_text: string;
+  callout_title?: string;
+  callout_text?: string;
+  coupon_code?: string;
+  cta_text?: string;
+  cta_url?: string;
+  footer_note?: string;
+  show_order_summary?: boolean;
+  show_shipping_box?: boolean;
+  show_tracking_box?: boolean;
+  updated_at?: string;
+}
+
+export interface EmailBrandingConfig {
+  show_logo: boolean;
+  logo_url?: string;
+  logo_width?: number;
+  show_tagline?: boolean;
+  header_style?: EmailHeaderStyle;
+  primary_color: string;
+  accent_color?: string;
+  footer_text: string;
+  support_email?: string;
+}
+
 export interface EmailTemplatesConfig {
+  branding?: EmailBrandingConfig;
+  active_variants?: Partial<Record<Exclude<EmailEventType, 'custom'>, string>>;
+  custom_templates?: CustomEmailTemplate[];
   order_confirmation: {
     subject: string;
+    preheader?: string;
+    badge_text?: string;
     header_text: string;
+    body_text?: string;
+    cta_text?: string;
     footer_text: string;
     show_logo: boolean;
     primary_color: string;
   };
   shipping_notification: {
     subject: string;
+    preheader?: string;
+    badge_text?: string;
     header_text: string;
+    body_text?: string;
+    cta_text?: string;
+    footer_note?: string;
+  };
+  delivery_confirmation?: {
+    subject: string;
+    preheader?: string;
+    badge_text?: string;
+    header_text: string;
+    body_text?: string;
+    review_prompt_text?: string;
+    cta_text?: string;
+    cta_url?: string;
+  };
+  review_request?: {
+    subject: string;
+    preheader?: string;
+    badge_text?: string;
+    header_text: string;
+    body_text?: string;
+    prompt_text?: string;
+    cta_text?: string;
+    cta_url?: string;
   };
   abandoned_cart: {
     enabled: boolean;
     delay_hours: number;
     subject: string;
+    preheader?: string;
+    badge_text?: string;
+    header_text?: string;
     body_text: string;
     coupon_code?: string;
+    cta_text?: string;
+  };
+  welcome?: {
+    subject: string;
+    preheader?: string;
+    badge_text?: string;
+    header_text: string;
+    body_text?: string;
+    offer_text?: string;
+    coupon_code?: string;
+    cta_text?: string;
+    cta_url?: string;
   };
 }
 

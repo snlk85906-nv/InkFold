@@ -24,7 +24,7 @@ import {
   Images,
   FileSpreadsheet,
   Printer,
-  MessageSquare,
+  Mail,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRtoDashboard } from "@/hooks/useAdminRto";
@@ -32,6 +32,7 @@ import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useGstExceptionsCount } from "@/hooks/useGstSettings";
 import type { StoreInfo } from "@/types/storeSettings";
 import { BrandLogo } from "@/components/common/BrandLogo";
+import { WhatsAppBrandIcon } from "@/components/icons/BrandIcons";
 
 export interface NavItem {
   label: string;
@@ -53,7 +54,8 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
   { label: "Pages", href: "/admin/pages", icon: FileText },
   { label: "Media Files", href: "/admin/media", icon: Images },
   { label: "Print Templates", href: "/admin/print-templates", icon: Printer },
-  { label: "WhatsApp Marketing", href: "/admin/whatsapp", icon: MessageSquare },
+  { label: "Email Templates", href: "/admin/email-templates", icon: Mail },
+  { label: "WhatsApp Marketing", href: "/admin/whatsapp", icon: WhatsAppBrandIcon },
   { label: "Settings", href: "/admin/settings", icon: Settings },
 ];
 

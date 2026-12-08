@@ -74,6 +74,7 @@ const AdminPageForm = lazy(() => import("@/pages/admin/AdminPageForm"));
 const AdminMedia = lazy(() => import("@/pages/admin/AdminMedia"));
 const AdminPrintTemplates = lazy(() => import("@/pages/admin/AdminPrintTemplates"));
 const AdminPrintTemplateEditor = lazy(() => import("@/pages/admin/AdminPrintTemplateEditor"));
+const AdminEmailTemplates = lazy(() => import("@/pages/admin/AdminEmailTemplates"));
 const AdminWhatsAppMarketing = lazy(() => import("@/pages/admin/AdminWhatsAppMarketing"));
 const AdminSettings = lazy(() => import("@/pages/admin/AdminSettings"));
 
@@ -222,6 +223,7 @@ export const router = createBrowserRouter([
           { path: "print-templates", element: withSuspense(AdminPrintTemplates) },
           { path: "print-templates/new", element: withSuspense(AdminPrintTemplateEditor) },
           { path: "print-templates/:id/edit", element: withSuspense(AdminPrintTemplateEditor) },
+          { path: "email-templates", element: withSuspense(AdminEmailTemplates) },
           { path: "whatsapp", element: withSuspense(AdminWhatsAppMarketing) },
           { path: "settings", element: withSuspense(AdminSettings) },
 

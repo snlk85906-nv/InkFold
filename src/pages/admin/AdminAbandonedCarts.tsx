@@ -7,7 +7,6 @@ import {
   Calendar,
   Eye,
   Mail,
-  MessageCircle,
   CheckCircle2,
   XCircle,
   Clock,
@@ -24,6 +23,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { DataTable, type ColumnDef } from "@/components/admin/DataTable";
+import { WhatsAppBrandIcon } from "@/components/icons/BrandIcons";
 import {
   useAdminAbandonedCarts,
   useSendAbandonedCartRecoveryEmail,
@@ -395,10 +395,10 @@ export default function AdminAbandonedCarts() {
               <button
                 type="button"
                 onClick={() => handleWhatsAppFollowUp(cart)}
-                className="rounded-xl border border-slate-200 bg-white p-1.5 text-emerald-600 shadow-2xs hover:bg-emerald-50 transition cursor-pointer"
+                className="rounded-xl border border-slate-200 bg-white p-1.5 text-[#25D366] shadow-2xs hover:bg-emerald-50 transition cursor-pointer"
                 title="WhatsApp Follow-up"
               >
-                <MessageCircle className="h-3.5 w-3.5" />
+                <WhatsAppBrandIcon size={14} className="h-3.5 w-3.5" />
               </button>
             </>
           )}
@@ -787,7 +787,7 @@ export default function AdminAbandonedCarts() {
                   onClick={() => handleWhatsAppFollowUp(detailCart)}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition cursor-pointer"
                 >
-                  <MessageCircle className="h-3.5 w-3.5" />
+                  <WhatsAppBrandIcon size={14} className="h-3.5 w-3.5 text-[#25D366]" />
                   <span>WhatsApp Follow-up</span>
                 </button>
 

@@ -768,23 +768,89 @@ export const DEFAULT_TAX_CONFIG: StoreSettingsRegistry["tax_config"] = {
 };
 
 export const DEFAULT_EMAIL_TEMPLATES: StoreSettingsRegistry["email_templates"] = {
+  branding: {
+    show_logo: true,
+    logo_url: "",
+    logo_width: 160,
+    show_tagline: true,
+    header_style: "dark_ink",
+    primary_color: "#4F46E5",
+    accent_color: "#FDE047",
+    footer_text: "Stationery advice or order questions? Reply to this email anytime.",
+    support_email: "",
+  },
+  active_variants: {},
+  custom_templates: [],
   order_confirmation: {
     subject: "Order Confirmed — #{order_id}",
-    header_text: "Thank you for your order!",
-    footer_text: "If you have any questions, reply to this email.",
+    preheader: "Your {store_name} stationery order #{order_id} is confirmed and being packed.",
+    badge_text: "Order Confirmed",
+    header_text: "Thank you for your order, {customer_name}!",
+    body_text:
+      "We've received order #{order_id} and our studio team is carefully packing your stationery essentials for dispatch.",
+    cta_text: "Track Your Order",
+    footer_text: "Stationery advice or order questions? Reply to this email anytime.",
     show_logo: true,
     primary_color: "#4F46E5",
   },
   shipping_notification: {
-    subject: "Your order #{order_id} has shipped!",
-    header_text: "Great news — your order is on its way!",
+    subject: "Your {store_name} order #{order_id} has shipped!",
+    preheader: "Parcel #{order_id} is on its way via our courier partner (AWB: {tracking_number}).",
+    badge_text: "In Transit",
+    header_text: "Great news, {customer_name} — your order is on its way!",
+    body_text:
+      "Your stationery parcel #{order_id} has left our desk and been handed over to our courier partner.",
+    cta_text: "Track Package Live",
+    footer_note:
+      "Standard transit time is 2–4 business days. You will receive an update on the day of delivery.",
+  },
+  delivery_confirmation: {
+    subject: "Delivered: Your {store_name} Order #{order_id} has arrived!",
+    preheader: "Order #{order_id} has been delivered. Time to unbox your desk favorites!",
+    badge_text: "Delivered",
+    header_text: "Your parcel has arrived, {customer_name}!",
+    body_text:
+      "According to courier tracking, order #{order_id} has been delivered to your doorstep. Time to unbox and organize your desk!",
+    review_prompt_text:
+      "How are your new stationery supplies treating you? Your review helps fellow journalers, students, and creators pick their next desk favorite.",
+    cta_text: "Write a Review",
+    cta_url: "/products",
+  },
+  review_request: {
+    subject: "How is your new stationery from {store_name}?",
+    preheader: "Tell us how your new notebooks, pens, or desk essentials are performing.",
+    badge_text: "Share Your Thoughts",
+    header_text: "Settling in with your new desk essentials, {customer_name}?",
+    body_text:
+      "You've had your {store_name} stationery for a few days now. We hope you're loving the paper feel, ink flow, and craft.",
+    prompt_text:
+      "Share a quick review and help other stationery lovers choose with confidence:",
+    cta_text: "Leave a Verified Review",
+    cta_url: "/products",
   },
   abandoned_cart: {
     enabled: false,
     delay_hours: 24,
-    subject: "You left something behind...",
-    body_text: "Your cart is waiting for you. Complete your purchase now!",
+    subject: "You left something on your desk — Complete your {store_name} order",
+    preheader: "Your stationery picks are saved and ready for quick checkout.",
+    badge_text: "Waiting in Your Cart",
+    header_text: "Still thinking it over, {customer_name}?",
+    body_text:
+      "Your desk is waiting! Complete your checkout before your favorites sell out — UPI, cards, and Cash on Delivery are ready.",
     coupon_code: "",
+    cta_text: "Complete Your Order",
+  },
+  welcome: {
+    subject: "Welcome to {store_name} — {tagline}",
+    preheader: "Welcome to {store_name}! Enjoy Flat 10% OFF your first stationery order.",
+    badge_text: "Your Welcome Gift",
+    header_text: "Welcome to {store_name}, {customer_name}!",
+    body_text:
+      "Thank you for joining our community of journalers, planners, artists, and desk enthusiasts. From 160 GSM dot-grid notebooks to archival gel pens, everything is crafted for creative flow.",
+    offer_text: "Use promo code at checkout for Flat 10% OFF your first order:",
+    coupon_code: "WELCOME10",
+    cta_text: "Explore Stationery",
+    cta_url: "/products",
   },
 };
 

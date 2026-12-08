@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Store,
   Palette,
@@ -50,7 +51,7 @@ export type SettingsTab =
   | "reels_config";
 
 export default function AdminSettings() {
-  const [activeTab, setActiveTab] = useState<SettingsTab>("store_info");
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const tabs: { id: SettingsTab; label: string; icon: any; tag?: string }[] = [
     { id: "store_info", label: "Store Information", icon: Store },
@@ -67,6 +68,25 @@ export default function AdminSettings() {
     { id: "email_templates", label: "Email Templates", icon: Mail },
     { id: "print_templates", label: "Print Templates", icon: Printer },
   ];
+
+  const validTabIds = new Set<string>(tabs.map((t) => t.id));
+  const paramTab = searchParams.get("tab") || "";
+  const [activeTab, setActiveTab] = useState<SettingsTab>(
+    validTabIds.has(paramTab) ? (paramTab as SettingsTab) : "store_info"
+  );
+
+  useEffect(() => {
+    const nextParam = searchParams.get("tab") || "";
+    if (validTabIds.has(nextParam) && nextParam !== activeTab) {
+      setActiveTab(nextParam as SettingsTab);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  const handleSelectTab = (tabId: SettingsTab) => {
+    setActiveTab(tabId);
+    setSearchParams({ tab: tabId }, { replace: true });
+  };
 
   return (
     <div className="space-y-6">
@@ -101,7 +121,7 @@ export default function AdminSettings() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => handleSelectTab(tab.id)}
                 className={cn(
                   "flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-bold transition-all cursor-pointer",
                   isSelected

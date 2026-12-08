@@ -18,6 +18,7 @@ export interface EmailSendResult {
 export interface EmailPayload {
   to?: string;
   template_type: EmailTemplateType;
+  template_id?: string;
   order_id?: string;
   user_id?: string;
   data?: Record<string, any>;
