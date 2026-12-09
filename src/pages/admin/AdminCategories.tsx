@@ -40,6 +40,7 @@ import {
 } from "@/hooks/useAdminCategories";
 import { slugify, cn } from "@/lib/utils";
 import { ImageSelectionModal } from "@/components/admin/ImageSelectionModal";
+import { Modal } from "@/components/ui/Modal";
 import { toast } from "sonner";
 
 export default function AdminCategories() {
@@ -647,33 +648,48 @@ export default function AdminCategories() {
       </div>
 
       {/* ── 4. Add / Edit Category Modal Dialog ── */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
-                  <FolderTree className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold font-heading text-slate-900">
-                    {editingCategory ? `Edit: ${editingCategory.name}` : "Create New Category"}
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    {editingCategory ? "Update taxonomy details" : "Add category or subcategory"}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveCategory} className="space-y-4">
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        size="lg"
+        title={
+          <span className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
+              <FolderTree className="h-5 w-5" />
+            </span>
+            <span>{editingCategory ? `Edit: ${editingCategory.name}` : "Create New Category"}</span>
+          </span>
+        }
+        description={editingCategory ? "Update taxonomy details" : "Add category or subcategory"}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              disabled={upsertMutation.isPending}
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="admin-category-form"
+              disabled={upsertMutation.isPending}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
+            >
+              {upsertMutation.isPending ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <span>{editingCategory ? "Update Category" : "Save Category"}</span>
+              )}
+            </button>
+          </>
+        }
+      >
+        <form id="admin-category-form" onSubmit={handleSaveCategory} className="space-y-4">
               {/* Name */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
@@ -683,7 +699,7 @@ export default function AdminCategories() {
                   type="text"
                   value={formName}
                   onChange={(e) => handleNameChange(e.target.value)}
-                  placeholder="e.g. Cervical Traction Devices"
+                  placeholder="e.g. Notebooks & Journals"
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-emerald-500 focus:outline-hidden"
                   required
                 />
@@ -840,7 +856,7 @@ export default function AdminCategories() {
                     type="text"
                     value={formMetaTitle}
                     onChange={(e) => setFormMetaTitle(e.target.value)}
-                    placeholder={`${formName || "Category"} | Cervical Pro`}
+                    placeholder={`${formName || "Category"} | InkFold`}
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
                   />
                 </div>
@@ -850,46 +866,49 @@ export default function AdminCategories() {
                     rows={2}
                     value={formMetaDesc}
                     onChange={(e) => setFormMetaDesc(e.target.value)}
-                    placeholder="Explore doctor-approved orthopedic cervical care products..."
+                    placeholder="Explore curated notebooks, pens, and desk essentials..."
                     className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
                   />
                 </div>
               </div>
 
               {/* Form Buttons */}
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  disabled={upsertMutation.isPending}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={upsertMutation.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
-                >
-                  {upsertMutation.isPending ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>Saving...</span>
-                    </>
-                  ) : (
-                    <span>{editingCategory ? "Update Category" : "Save Category"}</span>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+        </form>
+      </Modal>
 
       {/* ── 5. Category Deletion & Safety Protection Modal ── */}
-      {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        size="md"
+        showCloseButton={true}
+        footer={
+          deleteTarget ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+              >
+                {deleteTarget.product_count > 0 ? "Understood / Close" : "Cancel"}
+              </button>
+
+              {deleteTarget.product_count === 0 && (
+                <button
+                  type="button"
+                  onClick={handleDeleteCategory}
+                  disabled={deleteMutation.isPending}
+                  className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 transition cursor-pointer disabled:opacity-50"
+                >
+                  {deleteMutation.isPending ? "Deleting..." : "Delete Permanently"}
+                </button>
+              )}
+            </>
+          ) : undefined
+        }
+      >
+        {deleteTarget && (
+          <div>
             <div
               className={cn(
                 "flex h-12 w-12 items-center justify-center rounded-2xl mb-4 border",
@@ -939,30 +958,9 @@ export default function AdminCategories() {
                 cannot be undone.
               </p>
             )}
-
-            <div className="mt-6 flex items-center justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setDeleteTarget(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-              >
-                {deleteTarget.product_count > 0 ? "Understood / Close" : "Cancel"}
-              </button>
-
-              {deleteTarget.product_count === 0 && (
-                <button
-                  type="button"
-                  onClick={handleDeleteCategory}
-                  disabled={deleteMutation.isPending}
-                  className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 transition cursor-pointer disabled:opacity-50"
-                >
-                  {deleteMutation.isPending ? "Deleting..." : "Delete Permanently"}
-                </button>
-              )}
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       {/* ── 6. Media Library Selection Modal ── */}
       <ImageSelectionModal

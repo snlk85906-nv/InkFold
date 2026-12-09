@@ -196,6 +196,14 @@ export const AccountLayout: React.FC<AccountLayoutProps> = ({
                   <span>Admin Panel</span>
                 </Link>
               )}
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="lg:hidden inline-flex items-center gap-2 rounded-xl bg-rose-500/20 border border-rose-400/30 px-4 py-2 text-xs sm:text-sm font-semibold text-rose-100 backdrop-blur-md hover:bg-rose-500/30 transition-all active:scale-[0.98] cursor-pointer"
+              >
+                <LogOut className="h-4 w-4 text-rose-300" />
+                <span>Sign Out</span>
+              </button>
             </div>
           </div>
         </div>

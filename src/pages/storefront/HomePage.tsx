@@ -398,7 +398,7 @@ export function HomePage() {
   // Real database products only (no static/mock products)
   const featuredProducts = featuredData || [];
   const newArrivals = newArrivalsData || [];
-  const categories = categoriesData && categoriesData.length > 0 ? categoriesData : FALLBACK_CATEGORIES;
+  const categories = categoriesData || [];
 
   // 4. Spotlight Product resolution from Supabase (always fetch full detail + bundle_configs)
   const spotlightId =
@@ -739,6 +739,33 @@ export function HomePage() {
 
   // 2. CATEGORY TICKER MARQUEE (PRD §8.1 #2)
   const renderCategoryTickerSection = () => {
+    if (!isCategoriesLoading && categories.length === 0) {
+      return null;
+    }
+
+    if (isCategoriesLoading && categories.length === 0) {
+      return (
+        <section
+          key="category_ticker"
+          aria-label="Category Marquee"
+          className="border-b border-[var(--color-border,#E8E6DD)] bg-white py-3 overflow-hidden select-none"
+        >
+          <div className="flex gap-4 px-4 overflow-hidden">
+            {Array.from({ length: 8 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="h-7 w-32 shrink-0 rounded-full bg-slate-100 animate-pulse"
+              />
+            ))}
+          </div>
+        </section>
+      );
+    }
+
+    const repeatCount = Math.max(1, Math.ceil(8 / categories.length));
+    const baseTrack = Array.from({ length: repeatCount }, () => categories).flat();
+    const tickerItems = [...baseTrack, ...baseTrack];
+
     return (
       <section
         key="category_ticker"
@@ -746,15 +773,12 @@ export function HomePage() {
         className="border-b border-[var(--color-border,#E8E6DD)] bg-white py-3 overflow-hidden select-none group"
       >
         <div className="flex gap-4 w-max animate-marquee group-hover:[animation-play-state:paused] motion-reduce:animate-none">
-          {[...categories, ...categories].map((cat, idx) => {
+          {tickerItems.map((cat, idx) => {
             const accent = CATEGORY_ACCENT_MAP[cat.slug] || "var(--color-primary,#4F46E5)";
-            const pillImage =
-              FALLBACK_CATEGORIES.find((f) => f.slug === cat.slug)?.image_url ||
-              cat.image_url ||
-              null;
+            const pillImage = cat.image_url || null;
             return (
               <Link
-                key={`${cat.slug}-${idx}`}
+                key={`${cat.id}-${idx}`}
                 to={`/category/${cat.slug}`}
                 className="inline-flex items-center gap-2 rounded-full border pl-1.5 pr-3.5 py-1 text-xs font-semibold text-[var(--color-text,#1B1B33)] bg-[var(--color-paper,#FAF9F5)] hover:bg-white transition-all shadow-2xs whitespace-nowrap focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-focus,#4F46E5)]"
                 style={{ borderColor: accent }}
@@ -778,7 +802,7 @@ export function HomePage() {
                 )}
                 <span>{cat.name}</span>
                 <span className="text-[10px] text-[var(--color-text-secondary,#5C5C75)] font-bold">
-                  ({(cat as any).product_count || 12})
+                  ({cat.product_count ?? 0})
                 </span>
               </Link>
             );
@@ -817,9 +841,23 @@ export function HomePage() {
           />
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 xs:gap-3.5 sm:gap-5">
-            {categories.slice(0, 8).map((cat, idx) => {
+            {isCategoriesLoading && categories.length === 0
+              ? Array.from({ length: 8 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="aspect-square rounded-xl sm:rounded-2xl border border-[var(--color-border,#E8E6DD)] bg-white overflow-hidden animate-pulse flex flex-col justify-between"
+                  >
+                    <div className="flex-1 bg-slate-200/70" />
+                    <div className="p-3 space-y-2">
+                      <div className="h-3.5 w-2/3 rounded bg-slate-200/80" />
+                      <div className="h-2.5 w-1/3 rounded bg-slate-100" />
+                    </div>
+                  </div>
+                ))
+              : categories.slice(0, 8).map((cat, idx) => {
               const accent = CATEGORY_ACCENT_MAP[cat.slug] || "#4F46E5";
               const isRotatedLeft = idx % 2 === 0;
+              const itemCount = cat.product_count ?? 0;
 
               return (
                 <Link
@@ -846,7 +884,7 @@ export function HomePage() {
                         {cat.name}
                       </h3>
                       <p className="text-[10px] sm:text-[11px] text-[var(--color-text-secondary,#5C5C75)] mt-0.5 font-medium">
-                        {(cat as any).product_count || 12} items
+                        {itemCount} {itemCount === 1 ? "item" : "items"}
                       </p>
                     </div>
                     <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[var(--color-text-secondary,#5C5C75)] group-hover:translate-x-1 group-hover:text-[var(--color-primary,#4F46E5)] transition-all shrink-0" />

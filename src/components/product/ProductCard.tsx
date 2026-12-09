@@ -332,8 +332,8 @@ export const ProductCardComponent: React.FC<ProductCardProps> = ({
             </span>
 
             <StarRatingDisplay
-              rating={product.avg_rating > 0 ? product.avg_rating : 4.9}
-              reviewCount={product.review_count > 0 ? product.review_count : 124}
+              rating={product.review_count > 0 ? product.avg_rating || 0 : 0}
+              reviewCount={product.review_count || 0}
               size="xs"
             />
           </div>

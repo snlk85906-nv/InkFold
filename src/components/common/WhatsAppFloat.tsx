@@ -74,21 +74,29 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
     return null;
   }
 
-  // Format WhatsApp number
-  const rawPhone =
-    storeInfo?.whatsapp_number ||
-    storeInfo?.contact_phone ||
-    "919876543210";
+  // Format WhatsApp number (prefer real store setting, otherwise .env VITE_CONTACT_WHATSAPP / VITE_CONTACT_PHONE)
+  const envWhatsApp =
+    import.meta.env.VITE_CONTACT_WHATSAPP ||
+    import.meta.env.VITE_CONTACT_PHONE ||
+    "";
+  const isDummyPhone = (val?: string | null) =>
+    !val || val.replace(/\D/g, "").endsWith("9876543210");
+  const dbPhone = !isDummyPhone(storeInfo?.whatsapp_number)
+    ? storeInfo?.whatsapp_number
+    : !isDummyPhone(storeInfo?.contact_phone)
+      ? storeInfo?.contact_phone
+      : "";
+  const rawPhone = dbPhone || envWhatsApp || "918217503378";
   const cleanPhone = (rawPhone || "").replace(/\D/g, "");
   const finalPhone = cleanPhone.startsWith("91") ? cleanPhone : `91${cleanPhone}`;
   const prefilledText =
     storeInfo?.whatsapp_prefilled_message || defaultMessage;
   const whatsappUrl = `https://wa.me/${finalPhone}?text=${encodeURIComponent(prefilledText)}`;
 
-  // Dynamic upward translation when StickyBuyBar is visible
+  // Position above MobileBottomNav (< lg) and dynamically above StickyBuyBar when visible
   const effectiveHeight = stickyBarHeight > 0 ? stickyBarHeight : 76;
-  const translateYStyle = isStickyBarVisible
-    ? { transform: `translateY(-${effectiveHeight + 8}px)` }
+  const stickyBottomStyle = isStickyBarVisible
+    ? { bottom: `${effectiveHeight + 12}px` }
     : undefined;
 
   // Size mappings (compact and mobile-friendly)
@@ -109,12 +117,13 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
   return (
     <div
       data-whatsapp-float="true"
-      style={translateYStyle}
+      style={stickyBottomStyle}
       className={cn(
-        "fixed z-40 flex items-center gap-2 sm:gap-3 transition-all duration-300 ease-out will-change-transform",
+        "fixed z-[45] flex items-center gap-2 sm:gap-3 transition-all duration-300 ease-out will-change-[bottom]",
+        !isStickyBarVisible && "bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-6",
         isLeft
-          ? "bottom-3 left-3 sm:bottom-6 sm:left-6 flex-row"
-          : "bottom-3 right-3 sm:bottom-6 sm:right-6 flex-row-reverse",
+          ? "left-3 lg:left-6 flex-row"
+          : "right-3 lg:right-6 flex-row-reverse",
         className
       )}
     >
@@ -123,7 +132,7 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
         href={whatsappUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Chat with Orthopedic Expert on WhatsApp"
+        aria-label="Chat with InkFold Support on WhatsApp"
         onMouseEnter={() => setIsTooltipOpen(true)}
         onMouseLeave={() => setIsTooltipOpen(false)}
         className={cn(
@@ -164,7 +173,7 @@ export const WhatsAppFloat: React.FC<WhatsAppFloatProps> = ({
         <div className="flex-1">
           <div className="flex items-center gap-1.5 font-heading text-xs font-bold text-[var(--color-text-primary)]">
             <span className="h-2 w-2 rounded-full bg-[var(--color-primary)]" />
-            <span>Orthopedic Support</span>
+            <span>InkFold Support</span>
           </div>
           <p className="text-[11px] text-[var(--color-text-secondary)] leading-tight mt-0.5">
             {tooltipText}

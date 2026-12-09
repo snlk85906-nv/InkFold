@@ -20,6 +20,7 @@ export interface ReviewFormProps {
   productName?: string;
   onSuccess?: () => void;
   onCancel?: () => void;
+  inModal?: boolean;
   className?: string;
 }
 
@@ -36,6 +37,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
   productName = "this product",
   onSuccess,
   onCancel,
+  inModal = false,
   className,
 }) => {
   const { user, profile, isAuthenticated } = useAuth();
@@ -57,7 +59,14 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
   // 1. Loading State while checking eligibility
   if (isCheckingEligibility) {
     return (
-      <div className="rounded-[var(--radius-card)] border border-slate-200 bg-white p-8 text-center animate-pulse">
+      <div
+        className={cn(
+          "text-center animate-pulse",
+          inModal
+            ? "py-10"
+            : "rounded-[var(--radius-card)] border border-slate-200 bg-white p-8"
+        )}
+      >
         <Loader2 className="h-8 w-8 text-[var(--color-primary)] animate-spin mx-auto mb-3" />
         <p className="text-sm font-medium text-[var(--color-text-secondary)]">Checking verified purchase status...</p>
       </div>
@@ -67,7 +76,14 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
   // 2. Unauthenticated State
   if (!isAuthenticated) {
     return (
-      <div className="rounded-[var(--radius-card)] border border-slate-200/90 bg-white p-6 sm:p-8 text-center space-y-4 shadow-xs">
+      <div
+        className={cn(
+          "text-center space-y-4",
+          inModal
+            ? "py-4"
+            : "rounded-[var(--radius-card)] border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs"
+        )}
+      >
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-600">
           <Lock className="h-6 w-6" />
         </div>
@@ -76,7 +92,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
             Sign In to Leave a Review
           </h3>
           <p className="text-xs sm:text-sm text-[var(--color-text-secondary)] max-w-md mx-auto">
-            To ensure genuine verified patient & customer feedback, only registered customers who
+            To ensure genuine verified customer feedback, only registered customers who
             have purchased {productName} can write a review.
           </p>
         </div>
@@ -222,25 +238,32 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
   return (
     <form
       onSubmit={handleSubmit}
-      className={cn("rounded-[var(--radius-card)] border border-slate-200/90 bg-white p-6 sm:p-8 space-y-6 shadow-xs", className)}
+      className={cn(
+        "space-y-5",
+        !inModal &&
+          "rounded-[var(--radius-card)] border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs",
+        className
+      )}
     >
-      {/* Header with Verified Badge */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="font-heading text-lg sm:text-xl font-bold text-[var(--color-text-primary)]">
-              Write a Verified Customer Review
-            </h3>
-            <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] bg-[var(--color-primary)]/10 px-2 py-0.5 text-[11px] font-bold text-[var(--color-primary-dark)] border border-[var(--color-primary)]/20">
-              <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-              <span>Verified Buyer</span>
-            </span>
+      {/* Header with Verified Badge (rendered inline when not inside Modal) */}
+      {!inModal && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="font-heading text-lg sm:text-xl font-bold text-[var(--color-text-primary)]">
+                Write a Verified Customer Review
+              </h3>
+              <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] bg-[var(--color-primary)]/10 px-2 py-0.5 text-[11px] font-bold text-[var(--color-primary-dark)] border border-[var(--color-primary)]/20">
+                <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+                <span>Verified Buyer</span>
+              </span>
+            </div>
+            <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
+              Share your honest experience with paper quality, ink flow, or daily desk use.
+            </p>
           </div>
-          <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
-            Share your authentic clinical or daily experience to help others find relief.
-          </p>
         </div>
-      </div>
+      )}
 
       {/* 1. Rating Selector (Clickable Stars) */}
       <div className="space-y-2">
@@ -248,7 +271,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
           Overall Rating <span className="text-rose-500">*</span>
         </label>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <div
             className="flex items-center gap-1"
             onMouseLeave={() => setHoverRating(null)}
@@ -274,7 +297,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
             ))}
           </div>
 
-          <span className="text-xs sm:text-sm font-semibold text-slate-700 ml-2">
+          <span className="text-xs sm:text-sm font-semibold text-slate-700">
             {RATING_LABELS[activeStarRating]}
           </span>
         </div>
@@ -294,7 +317,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
             setTitle(e.target.value);
             if (errors.title) setErrors((prev) => ({ ...prev, title: "" }));
           }}
-          placeholder="e.g. Life-changing neck relief after just 3 days!"
+          placeholder="e.g. Smooth ink flow and zero bleed-through!"
           maxLength={100}
           className={cn(
             "w-full rounded-xl border bg-white px-4 py-2.5 text-xs sm:text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] shadow-2xs focus:outline-none focus:ring-2 transition-all",
@@ -435,10 +458,14 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
             id="reviewer-name"
             type="text"
             value={reviewerName}
-            onChange={(e) => setReviewerName(e.target.value)}
-            placeholder={profile?.full_name || "e.g. Dr. Rajesh Sharma"}
+            onChange={(e) => {
+              setReviewerName(e.target.value);
+              if (errors.reviewerName) setErrors((prev) => ({ ...prev, reviewerName: "" }));
+            }}
+            placeholder={profile?.full_name || "e.g. Aarav Mehta"}
             className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm text-[var(--color-text-primary)] shadow-2xs focus:border-[var(--color-primary)] focus:outline-none"
           />
+          {errors.reviewerName && <p className="text-xs font-bold text-rose-500">{errors.reviewerName}</p>}
         </div>
 
         <div className="space-y-1">
@@ -462,8 +489,8 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
         <div className="space-y-0.5">
           <span className="font-bold">Moderation & Quality Assurance Policy</span>
           <p className="text-[var(--color-text-secondary)] leading-relaxed">
-            Your review will appear publicly after admin moderation to protect our community against
-            spam and assure authentic clinical results.
+            Your review will appear publicly after admin moderation to keep our community spam-free
+            and ensure authentic product feedback.
           </p>
         </div>
       </div>

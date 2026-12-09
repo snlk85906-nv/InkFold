@@ -2,6 +2,7 @@ import React, { useEffect, useCallback, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
+import { useSwipeToClose } from '@/hooks/useSwipeToClose';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -36,6 +37,10 @@ export const Modal: React.FC<ModalProps> = ({
   const [isRendered, setIsRendered] = useState(isOpen);
   const [isClosing, setIsClosing] = useState(false);
   const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const { dragStyle, touchHandlers } = useSwipeToClose({
+    onClose,
+    disabled: !isOpen,
+  });
 
   useEffect(() => {
     setMounted(true);
@@ -114,16 +119,24 @@ export const Modal: React.FC<ModalProps> = ({
 
       {/* Modal Dialog Box */}
       <div
+        {...touchHandlers}
+        style={dragStyle}
         className={cn(
-          'relative w-full rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl z-10 flex flex-col max-h-[92vh] sm:max-h-[90vh] overflow-hidden will-change-transform',
+          'relative w-full rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl z-10 flex flex-col max-h-[92vh] sm:max-h-[90vh] overflow-hidden will-change-transform touch-pan-y',
           isClosing ? 'animate-scale-out' : 'animate-scale-in',
           sizeClasses[size],
           className
         )}
       >
+        {/* Mobile bottom-drawer drag handle */}
+        <div className="mx-auto mt-2.5 h-1.5 w-12 rounded-full bg-slate-200 sm:hidden shrink-0" aria-hidden="true" />
+
         {/* Header */}
         {(title || showCloseButton) && (
-          <div className="flex items-start justify-between p-4 sm:p-6 pb-3 sm:pb-4 border-b border-slate-100">
+          <div className={cn(
+            'flex items-start justify-between p-4 sm:p-6 pb-3 sm:pb-4 border-b border-slate-100',
+            !title && !description && 'hidden sm:flex'
+          )}>
             <div className="space-y-1 pr-4 sm:pr-6">
               {title && (
                 <h3 id="modal-title" className="font-heading text-base sm:text-xl font-bold text-slate-900 leading-snug">
@@ -142,7 +155,7 @@ export const Modal: React.FC<ModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="rounded-xl min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 active:scale-95 transition cursor-pointer -mr-2 -mt-2 shrink-0"
+                className="hidden sm:flex rounded-xl min-h-[44px] min-w-[44px] items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 active:scale-95 transition cursor-pointer -mr-2 -mt-2 shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>

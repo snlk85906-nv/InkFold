@@ -26,17 +26,29 @@ import { cn, formatPrice } from "@/lib/utils";
 import type { ProductDetail } from "@/types/product";
 import type { ProductVariant, BundleConfig } from "@/types/database";
 
-export default function ProductDetailPage() {
+export interface ProductDetailPageProps {
+  previewProduct?: ProductDetail | null;
+  isPreview?: boolean;
+}
+
+export default function ProductDetailPage({
+  previewProduct = null,
+  isPreview = false,
+}: ProductDetailPageProps = {}) {
   const { slug } = useParams<{ slug: string }>();
   const queryClient = useQueryClient();
   const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
   const storeName = storeInfo?.store_name || "Inkfold";
 
-  // Fetch product from Supabase Query Hook
-  const { data: dbProduct, isLoading, isPending, isError, refetch } = useProduct(slug);
-  const isInitialLoading = (isLoading || isPending) && !dbProduct;
+  // Fetch product from Supabase Query Hook (skipped in live preview mode)
+  const { data: dbProduct, isLoading, isPending, isError, refetch } = useProduct(
+    isPreview ? undefined : slug
+  );
+  const isInitialLoading = !isPreview && (isLoading || isPending) && !dbProduct;
 
-  const product: ProductDetail | null = dbProduct || null;
+  const product: ProductDetail | null = isPreview
+    ? previewProduct || null
+    : dbProduct || null;
 
   // Selected Variant and Bundle states lifted up to synchronize Buy Box & StickyBuyBar
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() => {
@@ -83,7 +95,7 @@ export default function ProductDetailPage() {
 
   // Real-time Supabase Subscription for live product, variant, and bundle updates
   useEffect(() => {
-    if (!product?.id) return;
+    if (isPreview || !product?.id) return;
 
     const channel = supabase
       .channel(`product_realtime_${product.id}`)
@@ -163,6 +175,7 @@ export default function ProductDetailPage() {
 
   // Track product in Recently Viewed localStorage
   useEffect(() => {
+    if (isPreview) return;
     if (product) {
       recordRecentlyViewed({
         id: product.id,
@@ -184,7 +197,7 @@ export default function ProductDetailPage() {
         discount_percentage: product.discount_percentage,
       });
     }
-  }, [product]);
+  }, [product, isPreview]);
 
   // Scroll to reviews helper
   const handleScrollToReviews = () => {
@@ -305,6 +318,7 @@ export default function ProductDetailPage() {
         canonicalPath={canonicalPath}
         canonicalUrl={canonicalUrl}
         ogType="product"
+        noIndex={isPreview}
         structuredData={productSchema}
       />
 

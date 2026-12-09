@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -30,6 +30,7 @@ import {
   AlertTriangle,
   Flame,
   FileText,
+  Eye,
 } from "lucide-react";
 import { ImageUploader, type UploadedImageItem } from "@/components/admin/ImageUploader";
 import { ProductTabsEditor } from "@/components/admin/ProductTabsEditor";
@@ -41,8 +42,12 @@ import {
   type FullProductFormData,
 } from "@/hooks/useAdminProducts";
 import { useAllAdminSettings } from "@/hooks/useAdminSettings";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useProductPreviewSender } from "@/hooks/useProductPreview";
+import { buildPreviewProductDetail } from "@/utils/productPreview";
 import { useCategories } from "@/hooks/useCategories";
 import { getDefaultProductTabs, type ProductDescriptionTab } from "@/types/product";
+import type { SEODefaults, StoreInfo } from "@/types/storeSettings";
 import { slugify, formatPrice, calculateDiscount, cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -144,6 +149,20 @@ export default function AdminProductForm() {
   const { data: existingProduct, isLoading: isLoadingProduct } = useAdminProductDetail(id);
   const upsertMutation = useUpsertProduct();
   const { data: adminSettings } = useAllAdminSettings();
+  const { data: seoDefaults } = useStoreSettings<SEODefaults>("seo_defaults");
+  const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
+  const rawStoreName = storeInfo?.store_name?.trim();
+  const storeName =
+    !rawStoreName || rawStoreName.toUpperCase() === "NETRAVA"
+      ? "InkFold"
+      : rawStoreName.toLowerCase() === "inkfold"
+        ? "InkFold"
+        : rawStoreName;
+  const canonicalBaseUrl = (
+    seoDefaults?.canonical_base_url ||
+    import.meta.env.VITE_APP_URL ||
+    "https://netrava.in"
+  ).replace(/\/$/, "");
   const currentSpotlightId = adminSettings?.homepage_config?.spotlight_product_id;
   const setSpotlightMutation = useSetSpotlightProduct();
 
@@ -154,6 +173,7 @@ export default function AdminProductForm() {
     control,
     setValue,
     watch,
+    getValues,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
@@ -295,6 +315,51 @@ export default function AdminProductForm() {
     }
   }, [watchedName, slugLocked, setValue]);
 
+  // ── Real-time Cross-Tab Live Preview ──
+  const previewIdRef = useRef<string>(
+    isEditing && id
+      ? id
+      : typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? `draft-${crypto.randomUUID()}`
+        : `draft-${Date.now()}`
+  );
+  const previewId = isEditing && id ? id : previewIdRef.current;
+
+  const buildPreviewPayload = useCallback(() => {
+    const values = getValues();
+    return {
+      previewId,
+      mode: (isEditing ? "edit" : "create") as "create" | "edit",
+      updatedAt: Date.now(),
+      product: buildPreviewProductDetail({
+        previewId,
+        values,
+        images,
+        categories,
+        existingProduct: existingProduct as any,
+      }),
+    };
+  }, [previewId, isEditing, getValues, images, categories, existingProduct]);
+
+  const { isPreviewConnected, scheduleSync, openPreviewTab } =
+    useProductPreviewSender({
+      previewId,
+      buildPayload: buildPreviewPayload,
+    });
+
+  // Stream form changes to any open preview tab
+  useEffect(() => {
+    const subscription = watch(() => {
+      scheduleSync();
+    });
+    return () => subscription.unsubscribe();
+  }, [watch, scheduleSync]);
+
+  // Stream image or category updates to any open preview tab
+  useEffect(() => {
+    scheduleSync();
+  }, [images, categories, scheduleSync]);
+
   // Tag addition handler
   const handleAddTag = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" || e.key === ",") {
@@ -430,20 +495,23 @@ export default function AdminProductForm() {
   return (
     <form onSubmit={handleSubmit((values) => onSubmit(values, false))} className="space-y-6">
       {/* ── 1. Top Action Header ── */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200/80 pb-4">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b border-slate-200/80 pb-4">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <Link
             to="/admin/products"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition shadow-2xs"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition shadow-2xs"
             title="Back to products"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold font-heading text-slate-900 tracking-tight">
+          <div className="min-w-0 flex-1">
+            <h1
+              className="text-xl sm:text-2xl font-extrabold font-heading text-slate-900 tracking-tight truncate"
+              title={isEditing ? `Edit: ${watchedName || "Product"}` : "Create New Product"}
+            >
               {isEditing ? `Edit: ${watchedName || "Product"}` : "Create New Product"}
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 truncate">
               {isEditing
                 ? `Product ID: ${id}`
                 : "Fill out the fields below to add a new SKU to the store."}
@@ -451,19 +519,33 @@ export default function AdminProductForm() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={openPreviewTab}
+            title="Open real-time live preview in a new tab"
+            className="inline-flex h-9 items-center gap-2 whitespace-nowrap shrink-0 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition cursor-pointer"
+          >
+            {isPreviewConnected ? (
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+            ) : (
+              <Eye className="h-3.5 w-3.5" />
+            )}
+            <span>{isPreviewConnected ? "Previewing" : "Live Preview"}</span>
+            <ExternalLink className="h-3 w-3 opacity-70" />
+          </button>
           <button
             type="button"
             onClick={handleSubmit((values) => onSubmit(values, true))}
             disabled={upsertMutation.isPending || isSubmitting}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50"
+            className="inline-flex h-9 items-center justify-center whitespace-nowrap shrink-0 rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50"
           >
             Save as Draft
           </button>
           <button
             type="submit"
             disabled={upsertMutation.isPending || isSubmitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-sm shadow-emerald-700/20 hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-2 whitespace-nowrap shrink-0 rounded-xl bg-emerald-600 px-5 text-xs font-bold text-white shadow-sm shadow-emerald-700/20 hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
           >
             {upsertMutation.isPending ? (
               <>
@@ -1196,7 +1278,7 @@ export default function AdminProductForm() {
                 <input
                   type="text"
                   {...register("meta_title")}
-                  placeholder={`${watchedName || "Product"} | Buy Online at Cervical Pro`}
+                  placeholder={`${watchedName || "Product"} | Buy Online at ${storeName}`}
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden"
                 />
               </div>
@@ -1208,7 +1290,10 @@ export default function AdminProductForm() {
                 <textarea
                   rows={3}
                   {...register("meta_description")}
-                  placeholder="Doctor-recommended orthopedic cervical therapy device with free shipping & COD in India."
+                  placeholder={
+                    seoDefaults?.default_description ||
+                    "Thoughtfully designed stationery, pens, notebooks, and desk essentials with free shipping & COD in India."
+                  }
                   className="w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-800 focus:border-emerald-500 focus:outline-hidden leading-relaxed"
                 />
               </div>
@@ -1219,14 +1304,15 @@ export default function AdminProductForm() {
                   Google Search Snippet Preview
                 </span>
                 <span className="text-xs text-emerald-800 truncate block">
-                  https://cervicalpro.in/products/{watchedSlug || "product-slug"}
+                  {canonicalBaseUrl}/products/{watchedSlug || "product-slug"}
                 </span>
                 <p className="text-sm font-semibold text-blue-700 hover:underline cursor-pointer truncate">
-                  {watchedMetaTitle || `${watchedName || "Product Name"} | Cervical Pro`}
+                  {watchedMetaTitle || `${watchedName || "Product Name"} | ${storeName}`}
                 </p>
                 <p className="text-xs text-slate-600 line-clamp-2">
                   {watchedMetaDesc ||
-                    "Doctor-recommended cervical decompression and posture correction devices engineered for lasting pain relief."}
+                    seoDefaults?.default_description ||
+                    "Shop pens, notebooks, journals, art supplies & office essentials with free shipping & COD across India."}
                 </p>
               </div>
             </div>

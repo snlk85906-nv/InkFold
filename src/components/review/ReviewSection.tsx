@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { PenSquare, X, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { PenSquare, ShieldCheck } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Modal } from "@/components/ui/Modal";
@@ -111,8 +111,7 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({
               Customer Reviews
             </h2>
             <p className="text-xs sm:text-sm md:text-base text-[var(--color-text-secondary)] mt-0.5 sm:mt-1 max-w-xl">
-              Authentic recovery stories, clinical feedback, and everyday experiences from verified
-              users.
+              Authentic reviews, desk setups, and everyday feedback from verified buyers.
             </p>
           </div>
 
@@ -159,10 +158,21 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({
         isOpen={isWriteReviewModalOpen}
         onClose={() => setIsWriteReviewModalOpen(false)}
         size="lg"
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            <span>Write a Customer Review</span>
+            <span className="inline-flex items-center gap-1 rounded-[var(--radius-badge)] bg-[var(--color-primary)]/10 px-2 py-0.5 text-[11px] font-bold text-[var(--color-primary-dark)] border border-[var(--color-primary)]/20">
+              <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+              <span>Verified Buyer</span>
+            </span>
+          </span>
+        }
+        description="Share your honest experience with paper quality, ink flow, or daily desk use."
       >
         <ReviewForm
           productId={productId}
           productName={productName}
+          inModal
           onSuccess={() => setIsWriteReviewModalOpen(false)}
           onCancel={() => setIsWriteReviewModalOpen(false)}
         />

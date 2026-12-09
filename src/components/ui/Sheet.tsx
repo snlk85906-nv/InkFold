@@ -2,6 +2,7 @@ import React, { useEffect, useCallback, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
+import { useSwipeToClose } from '@/hooks/useSwipeToClose';
 
 export interface SheetProps {
   isOpen: boolean;
@@ -42,6 +43,11 @@ export const Sheet: React.FC<SheetProps> = ({
   const [isRendered, setIsRendered] = useState(isOpen);
   const [isClosing, setIsClosing] = useState(false);
   const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isBottomSheet = side === 'bottom';
+  const { dragStyle, touchHandlers } = useSwipeToClose({
+    onClose,
+    disabled: !isOpen || !isBottomSheet,
+  });
 
   useEffect(() => {
     setMounted(true);
@@ -151,17 +157,28 @@ export const Sheet: React.FC<SheetProps> = ({
 
       {/* Slide Drawer Box */}
       <div
+        {...(isBottomSheet ? touchHandlers : {})}
+        style={isBottomSheet ? dragStyle : undefined}
         className={cn(
           'fixed bg-white shadow-2xl z-10 flex flex-col will-change-transform',
+          isBottomSheet && 'rounded-t-3xl touch-pan-y',
           sidePositionClasses[side],
           animationClasses[side],
           sizeClass,
           className
         )}
       >
+        {isBottomSheet && (
+          <div className="mx-auto mt-2.5 h-1.5 w-12 rounded-full bg-slate-200 sm:hidden shrink-0" aria-hidden="true" />
+        )}
+
         {/* Header */}
         {(title || showCloseButton) && (
-          <div className={cn("flex items-center justify-between px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-100 shrink-0", headerClassName)}>
+          <div className={cn(
+            "flex items-center justify-between px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-100 shrink-0",
+            isBottomSheet && !title && !description && "hidden sm:flex",
+            headerClassName
+          )}>
             <div className="space-y-0.5 pr-3 flex-1 min-w-0">
               {title && (
                 <div id="sheet-title" className="font-heading text-base sm:text-lg font-bold text-slate-900 leading-snug">
@@ -180,7 +197,10 @@ export const Sheet: React.FC<SheetProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close drawer"
-                className="rounded-xl min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 active:scale-95 transition cursor-pointer -mr-1 shrink-0"
+                className={cn(
+                  "rounded-xl min-h-[40px] min-w-[40px] items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 active:scale-95 transition cursor-pointer -mr-1 shrink-0",
+                  isBottomSheet ? "hidden sm:flex" : "flex"
+                )}
               >
                 <X className="w-5 h-5" />
               </button>

@@ -60,6 +60,8 @@ const ResetPasswordPage = lazy(() => import("@/pages/auth/ResetPasswordPage"));
 const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
 const AdminProducts = lazy(() => import("@/pages/admin/AdminProducts"));
 const AdminProductForm = lazy(() => import("@/pages/admin/AdminProductForm"));
+const ProductPreviewPage = lazy(() => import("@/pages/admin/ProductPreviewPage"));
+const ProductPreviewFramePage = lazy(() => import("@/pages/admin/ProductPreviewFramePage"));
 const AdminCategories = lazy(() => import("@/pages/admin/AdminCategories"));
 const AdminOrders = lazy(() => import("@/pages/admin/AdminOrders"));
 const AdminAbandonedCarts = lazy(() => import("@/pages/admin/AdminAbandonedCarts"));
@@ -244,6 +246,22 @@ export const router = createBrowserRouter([
           { path: "gst/invoices/:id", element: withSuspense(AdminGstInvoiceDetail) },
         ],
       },
+    ],
+  },
+
+  // ─── 2b. LIVE PRODUCT PREVIEW (Admin Protected, Storefront Frame) ─
+  {
+    path: "/preview/product/:previewId",
+    element: <AdminProtectedRoute allowedRoles={["admin", "manager"]} />,
+    children: [
+      { index: true, element: withSuspense(ProductPreviewPage) },
+    ],
+  },
+  {
+    path: "/preview/product-frame/:previewId",
+    element: <AdminProtectedRoute allowedRoles={["admin", "manager"]} />,
+    children: [
+      { index: true, element: withSuspense(ProductPreviewFramePage) },
     ],
   },
 

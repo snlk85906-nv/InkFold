@@ -8,6 +8,7 @@ import {
   type OtpAlreadyVerifiedInfo,
 } from "@/hooks/useOtpVerification";
 import { cn, sanitizeMobileNumber } from "@/lib/utils";
+import { useSwipeToClose } from "@/hooks/useSwipeToClose";
 
 export interface OtpVerificationModalProps {
   isOpen: boolean;
@@ -37,6 +38,10 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
   prepaidDiscount = 50,
 }) => {
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const { dragStyle, touchHandlers } = useSwipeToClose({
+    onClose,
+    disabled: !isOpen,
+  });
 
   const {
     otpLength,
@@ -196,9 +201,18 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="otp-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
       className="fixed inset-0 z-[9990] flex items-end sm:items-center justify-center bg-[var(--color-bg-dark-secondary)]/60 p-0 sm:p-4 backdrop-blur-xs animate-fade-in overflow-y-auto"
     >
-      <div className="relative w-full max-w-md rounded-t-3xl sm:rounded-[var(--radius-card)] bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom,1.5rem))] sm:p-8 shadow-2xl border border-slate-100 space-y-5 sm:space-y-6 sm:my-auto max-h-[92vh] overflow-y-auto">
+      <div
+        {...touchHandlers}
+        style={dragStyle}
+        className="relative w-full max-w-md rounded-t-3xl sm:rounded-[var(--radius-card)] bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom,1.5rem))] sm:p-8 shadow-2xl border border-slate-100 space-y-5 sm:space-y-6 sm:my-auto max-h-[92vh] overflow-y-auto touch-pan-y"
+      >
         {/* Mobile bottom-drawer drag handle */}
         <div className="mx-auto h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" aria-hidden="true" />
         {/* Header */}
@@ -219,7 +233,7 @@ export const OtpVerificationModal: React.FC<OtpVerificationModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-[var(--radius-badge)] p-2 text-[var(--color-text-muted)] hover:bg-slate-100 hover:text-slate-600 transition"
+            className="hidden sm:inline-flex rounded-[var(--radius-badge)] p-2 text-[var(--color-text-muted)] hover:bg-slate-100 hover:text-slate-600 transition cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>

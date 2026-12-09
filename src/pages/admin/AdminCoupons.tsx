@@ -17,6 +17,7 @@ import {
   Copy,
 } from "lucide-react";
 import { DataTable, type ColumnDef } from "@/components/admin/DataTable";
+import { Modal } from "@/components/ui/Modal";
 import {
   useAdminCoupons,
   useUpsertCoupon,
@@ -326,28 +327,39 @@ export default function AdminCoupons() {
       />
 
       {/* ── 3. Create / Edit Coupon Modal ── */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
-                  <Tag className="h-5 w-5" />
-                </div>
-                <h3 className="text-base font-bold font-heading text-slate-900">
-                  {editingCoupon ? `Edit: ${editingCoupon.code}` : "Create Promo Coupon"}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveCoupon} className="space-y-4">
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        size="lg"
+        title={
+          <span className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
+              <Tag className="h-5 w-5" />
+            </span>
+            <span>{editingCoupon ? `Edit: ${editingCoupon.code}` : "Create Promo Coupon"}</span>
+          </span>
+        }
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="admin-coupon-form"
+              disabled={upsertMutation.isPending}
+              className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
+            >
+              {upsertMutation.isPending ? "Saving..." : editingCoupon ? "Update Coupon" : "Save Coupon"}
+            </button>
+          </>
+        }
+      >
+        <form id="admin-coupon-form" onSubmit={handleSaveCoupon} className="space-y-4">
               {/* Code */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
@@ -503,48 +515,21 @@ export default function AdminCoupons() {
                 </label>
               </div>
 
-              {/* Buttons */}
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={upsertMutation.isPending}
-                  className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
-                >
-                  {upsertMutation.isPending ? "Saving..." : editingCoupon ? "Update Coupon" : "Save Coupon"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+        </form>
+      </Modal>
 
       {/* ── 4. Delete Modal ── */}
-      {couponToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 border border-rose-100">
-              <AlertTriangle className="h-6 w-6" />
-            </div>
-
-            <h3 className="text-lg font-bold font-heading text-slate-900">
-              Delete Coupon: {couponToDelete.code}?
-            </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Are you sure you want to permanently delete this discount coupon? Existing orders that used this code will maintain their audit records, but new checkouts will no longer accept it.
-            </p>
-
-            <div className="flex items-center justify-end gap-2.5 pt-2">
+      <Modal
+        isOpen={Boolean(couponToDelete)}
+        onClose={() => setCouponToDelete(null)}
+        size="md"
+        footer={
+          couponToDelete ? (
+            <>
               <button
                 type="button"
                 onClick={() => setCouponToDelete(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -556,10 +541,25 @@ export default function AdminCoupons() {
               >
                 {deleteMutation.isPending ? "Deleting..." : "Delete Permanently"}
               </button>
+            </>
+          ) : undefined
+        }
+      >
+        {couponToDelete && (
+          <div className="space-y-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 border border-rose-100">
+              <AlertTriangle className="h-6 w-6" />
             </div>
+
+            <h3 className="text-lg font-bold font-heading text-slate-900">
+              Delete Coupon: {couponToDelete.code}?
+            </h3>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Are you sure you want to permanently delete this discount coupon? Existing orders that used this code will maintain their audit records, but new checkouts will no longer accept it.
+            </p>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

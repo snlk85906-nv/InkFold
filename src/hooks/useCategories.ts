@@ -18,7 +18,7 @@ export const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "Pens & Writing",
     slug: "pens-writing",
     description: "Gel pens, fountain pens, markers & archival ink refills.",
-    image_url: "https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=800&q=80",
+    image_url: "https://qbireuxqgvpphytjpmgl.supabase.co/storage/v1/object/public/product-images/general/1796807795693_2__Pens___Writing.webp",
     parent_id: null,
     sort_order: 1,
     is_active: true,
@@ -33,7 +33,7 @@ export const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "Notebooks & Journals",
     slug: "notebooks-journals",
     description: "160 GSM dotted bullet journals, planners & hardcover diaries.",
-    image_url: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&q=80",
+    image_url: "https://qbireuxqgvpphytjpmgl.supabase.co/storage/v1/object/public/product-images/general/1796807793610_1__Notebooks___Journals.webp",
     parent_id: null,
     sort_order: 2,
     is_active: true,
@@ -48,7 +48,7 @@ export const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "Art & Craft",
     slug: "art-craft",
     description: "Watercolors, sketchbooks, acrylics, brushes & craft materials.",
-    image_url: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=800&q=80",
+    image_url: "https://qbireuxqgvpphytjpmgl.supabase.co/storage/v1/object/public/product-images/general/1796807797373_3__Art___Craft.webp",
     parent_id: null,
     sort_order: 3,
     is_active: true,
@@ -63,7 +63,7 @@ export const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "Paper & Sticky Notes",
     slug: "paper-pads",
     description: "Pastel sticky flags, memo pads, grid memo cubes & index tabs.",
-    image_url: "https://images.unsplash.com/photo-1586075010923-2dd4570fb338?w=800&q=80",
+    image_url: "https://qbireuxqgvpphytjpmgl.supabase.co/storage/v1/object/public/product-images/general/1796807798876_4__Paper___Pads.webp",
     parent_id: null,
     sort_order: 4,
     is_active: true,
@@ -78,7 +78,7 @@ export const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "Office & Desk Essentials",
     slug: "office-essentials",
     description: "Brass rulers, paperclips, staplers, scissors & desktop tools.",
-    image_url: "https://images.unsplash.com/photo-1507842229451-7f01be8610ce?w=800&q=80",
+    image_url: "https://qbireuxqgvpphytjpmgl.supabase.co/storage/v1/object/public/product-images/general/1796807800250_5__Office_Essentials.webp",
     parent_id: null,
     sort_order: 5,
     is_active: true,
@@ -93,7 +93,7 @@ export const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "School Supplies",
     slug: "school-supplies",
     description: "Geometry boxes, highlighters, erasers, pencil cases & backpacks.",
-    image_url: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&q=80",
+    image_url: "https://qbireuxqgvpphytjpmgl.supabase.co/storage/v1/object/public/product-images/general/1796807801501_6__School_Supplies.webp",
     parent_id: null,
     sort_order: 6,
     is_active: true,
@@ -108,7 +108,7 @@ export const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "Desk Organization",
     slug: "desk-organization",
     description: "Pen stands, document trays, acrylic caddies & cable tidies.",
-    image_url: "https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=800&q=80",
+    image_url: "https://qbireuxqgvpphytjpmgl.supabase.co/storage/v1/object/public/product-images/general/1796807803267_7__Desk_Organization.webp",
     parent_id: null,
     sort_order: 7,
     is_active: true,
@@ -123,7 +123,7 @@ export const FALLBACK_CATEGORIES: CategoryWithProductCount[] = [
     name: "Gifting & Hampers",
     slug: "gift-sets",
     description: "Curated gift boxes, wax seal kits, calligraphy sets & journals.",
-    image_url: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=800&q=80",
+    image_url: "https://qbireuxqgvpphytjpmgl.supabase.co/storage/v1/object/public/product-images/general/1796807804514_8__Gift_Sets.webp",
     parent_id: null,
     sort_order: 8,
     is_active: true,
@@ -150,17 +150,30 @@ export function useCategories() {
           .or("is_active.eq.true,is_active.is.null")
           .order("sort_order", { ascending: true });
 
-        if (error || !categories || categories.length === 0) {
-          const plainRes = await supabase.from("categories").select("*");
-          if (!plainRes.error && plainRes.data && plainRes.data.length > 0) {
+        if (error) {
+          const plainRes = await supabase
+            .from("categories")
+            .select("*")
+            .or("is_active.eq.true,is_active.is.null");
+          if (!plainRes.error && plainRes.data) {
             categories = plainRes.data as any;
             error = null;
           }
         }
 
-        if (error || !categories || categories.length === 0) {
-          console.warn("[useCategories] Failed to fetch categories, using fallback:", error);
-          return FALLBACK_CATEGORIES;
+        if (error) {
+          console.warn("[useCategories] Failed to fetch categories:", error);
+          return import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true"
+            ? FALLBACK_CATEGORIES
+            : [];
+        }
+
+        const activeCategories = ((categories || []) as unknown as Category[]).filter(
+          (cat) => cat.is_active !== false
+        );
+
+        if (activeCategories.length === 0) {
+          return [];
         }
 
         // Fetch product counts per category
@@ -178,18 +191,19 @@ export function useCategories() {
           return acc;
         }, {});
 
-        const rawCategories = (categories || []) as unknown as Category[];
-
-        return rawCategories.map((cat) => ({
+        return activeCategories.map((cat) => ({
           ...cat,
           product_count: countMap[cat.id] || 0,
         }));
       } catch (err) {
-        console.warn("[useCategories] Failed to fetch categories, using fallback:", err);
-        return FALLBACK_CATEGORIES;
+        console.warn("[useCategories] Failed to fetch categories:", err);
+        return import.meta.env.VITE_ENABLE_MOCK_FALLBACK === "true"
+          ? FALLBACK_CATEGORIES
+          : [];
       }
     },
-    staleTime: 1000 * 60 * 10, // 10 minutes cache
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -276,7 +290,8 @@ export function useCategory(slug: string | undefined) {
       }
     },
     enabled: Boolean(slug),
-    staleTime: 1000 * 60 * 10,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 }
 

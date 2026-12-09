@@ -274,8 +274,18 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
               className="flex items-center gap-1.5 text-xs text-[var(--color-text-secondary,#5C5C75)] hover:text-[var(--color-primary,#4F46E5)] transition-colors focus:outline-none cursor-pointer"
             >
               <StarRatingDisplay
-                rating={product.avg_rating > 0 ? product.avg_rating : 4.9}
-                reviewCount={product.review_count > 0 ? product.review_count : 148}
+                rating={
+                  (product.rating_breakdown !== undefined
+                    ? product.rating_breakdown.totalReviews
+                    : product.review_count) > 0
+                    ? product.rating_breakdown?.avgRating || product.avg_rating || 0
+                    : 0
+                }
+                reviewCount={
+                  product.rating_breakdown !== undefined
+                    ? product.rating_breakdown.totalReviews
+                    : product.review_count || 0
+                }
                 size="sm"
               />
               <ChevronRight className="h-3 w-3 text-[var(--color-text-muted,#8E8E9F)]" />

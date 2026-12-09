@@ -52,7 +52,8 @@ function mapToProductListItem(
   raw: any,
   categoryMap?: Record<string, any>,
   imagesMap?: Record<string, any[]>,
-  bundlesMap?: Record<string, BundleConfig[]>
+  bundlesMap?: Record<string, BundleConfig[]>,
+  reviewStatsMap?: Record<string, { avgRating: number; reviewCount: number }>
 ): ProductListItem {
   const images = (raw.product_images || raw.images || imagesMap?.[raw.id] || []) as ProductImage[];
   const sortedImages = [...images].sort((a, b) => {
@@ -127,8 +128,8 @@ function mapToProductListItem(
     is_in_stock: Number(raw.stock_quantity ?? 10) > 0,
     is_featured: Boolean(raw.is_featured),
     sales_count: Number(raw.sales_count || 0),
-    avg_rating: Number(raw.avg_rating || 4.8),
-    review_count: Number(raw.review_count || 0),
+    avg_rating: reviewStatsMap ? (reviewStatsMap[raw.id]?.avgRating ?? 0) : Number(raw.avg_rating || 0),
+    review_count: reviewStatsMap ? (reviewStatsMap[raw.id]?.reviewCount ?? 0) : Number(raw.review_count || 0),
     tags: Array.isArray(raw.tags) ? raw.tags : [],
     has_variants: variants.length > 0,
     created_at: raw.created_at || new Date().toISOString(),
@@ -142,10 +143,12 @@ async function fetchAuxiliaryProductMaps(data: any[]): Promise<{
   catMap: Record<string, any>;
   imgMap: Record<string, any[]>;
   bundlesMap: Record<string, BundleConfig[]>;
+  reviewStatsMap: Record<string, { avgRating: number; reviewCount: number }>;
 }> {
   const catMap: Record<string, any> = {};
   const imgMap: Record<string, any[]> = {};
   const bundlesMap: Record<string, BundleConfig[]> = {};
+  const reviewStatsMap: Record<string, { avgRating: number; reviewCount: number }> = {};
 
   try {
     const { data: cats } = await supabase.from("categories").select("id, name, slug");
@@ -153,7 +156,7 @@ async function fetchAuxiliaryProductMaps(data: any[]): Promise<{
 
     const productIds = (data || []).map((p) => p.id).filter(Boolean);
     if (productIds.length > 0) {
-      const [imgsRes, bundlesRes] = await Promise.all([
+      const [imgsRes, bundlesRes, reviewsRes] = await Promise.all([
         supabase
           .from("product_images")
           .select("product_id, url, sort_order, is_primary")
@@ -164,6 +167,11 @@ async function fetchAuxiliaryProductMaps(data: any[]): Promise<{
           .in("product_id", productIds)
           .or("is_active.eq.true,is_active.is.null")
           .order("sort_order", { ascending: true }),
+        supabase
+          .from("reviews")
+          .select("product_id, rating")
+          .in("product_id", productIds)
+          .eq("is_approved", true),
       ]);
 
       if (imgsRes.data) {
@@ -179,12 +187,28 @@ async function fetchAuxiliaryProductMaps(data: any[]): Promise<{
           bundlesMap[b.product_id].push(b as BundleConfig);
         });
       }
+
+      if (reviewsRes.data) {
+        const accum: Record<string, { sum: number; count: number }> = {};
+        reviewsRes.data.forEach((r: any) => {
+          if (!r.product_id) return;
+          if (!accum[r.product_id]) accum[r.product_id] = { sum: 0, count: 0 };
+          accum[r.product_id].sum += Number(r.rating) || 0;
+          accum[r.product_id].count += 1;
+        });
+        Object.entries(accum).forEach(([pid, stats]) => {
+          reviewStatsMap[pid] = {
+            avgRating: stats.count > 0 ? Number((stats.sum / stats.count).toFixed(1)) : 0,
+            reviewCount: stats.count,
+          };
+        });
+      }
     }
   } catch (auxErr) {
     console.warn("[useProducts] Auxiliary fetch notice:", auxErr);
   }
 
-  return { catMap, imgMap, bundlesMap };
+  return { catMap, imgMap, bundlesMap, reviewStatsMap };
 }
 
 /**
@@ -341,32 +365,24 @@ export function useProducts(
           }
         }
 
-        // If still no data or error, attempt query across all products in table
-        if (error || !data || data.length === 0) {
-          const allRes = await supabase
-            .from("products")
-            .select("*", { count: "exact" })
-            .order("created_at", { ascending: false })
-            .range(from, to);
-
-          if (!allRes.error && allRes.data && allRes.data.length > 0) {
-            data = allRes.data as any;
-            count = allRes.count;
-            error = null;
-          }
-        }
-
+        // If still no data or error, return empty result (never fall back to draft/inactive products)
         if (error || !data || data.length === 0) {
           return { products: [], totalCount: 0, totalPages: 0, currentPage: page };
         }
 
-        // Fetch auxiliary categories, images & bundle_configs
-        const { catMap, imgMap, bundlesMap } = await fetchAuxiliaryProductMaps(data);
+        // Extra safeguard against any draft rows
+        const activeRows = (data as any[]).filter((p) => p.is_active !== false);
+        if (activeRows.length === 0) {
+          return { products: [], totalCount: 0, totalPages: 0, currentPage: page };
+        }
 
-        const totalCount = count || data.length;
+        // Fetch auxiliary categories, images, bundle_configs & live review stats
+        const { catMap, imgMap, bundlesMap, reviewStatsMap } = await fetchAuxiliaryProductMaps(activeRows);
+
+        const totalCount = count || activeRows.length;
         const totalPages = Math.ceil(totalCount / limit);
-        const rawProducts = data as unknown as RawProductJoin[];
-        const products = rawProducts.map((p) => mapToProductListItem(p, catMap, imgMap, bundlesMap));
+        const rawProducts = activeRows as unknown as RawProductJoin[];
+        const products = rawProducts.map((p) => mapToProductListItem(p, catMap, imgMap, bundlesMap, reviewStatsMap));
 
         return {
           products,
@@ -408,13 +424,15 @@ export function useProduct(slug: string | undefined) {
           `
           )
           .eq("slug", slug)
+          .or("is_active.eq.true,is_active.is.null")
           .maybeSingle();
 
-        if (productError || !data) {
+        if (productError) {
           const plainRes = await supabase
             .from("products")
             .select("*")
             .eq("slug", slug)
+            .or("is_active.eq.true,is_active.is.null")
             .maybeSingle();
 
           if (!plainRes.error && plainRes.data) {
@@ -423,7 +441,7 @@ export function useProduct(slug: string | undefined) {
           }
         }
 
-        if (productError || !data) {
+        if (productError || !data || (data as any).is_active === false) {
           return null;
         }
 
@@ -633,7 +651,7 @@ export function useFeaturedProducts(limit = 12) {
           .order("sales_count", { ascending: false })
           .limit(limit);
 
-        if (error || !data || data.length === 0) {
+        if (error || !data) {
           const plainRes = await supabase
             .from("products")
             .select("*")
@@ -648,26 +666,18 @@ export function useFeaturedProducts(limit = 12) {
         }
 
         if (error || !data || data.length === 0) {
-          const allRes = await supabase
-            .from("products")
-            .select("*")
-            .order("created_at", { ascending: false })
-            .limit(limit);
-
-          if (!allRes.error && allRes.data && allRes.data.length > 0) {
-            data = allRes.data as any;
-            error = null;
-          }
-        }
-
-        if (error || !data || data.length === 0) {
           return [];
         }
 
-        const { catMap, imgMap, bundlesMap } = await fetchAuxiliaryProductMaps(data);
+        const activeRows = (data as any[]).filter((p) => p.is_active !== false);
+        if (activeRows.length === 0) {
+          return [];
+        }
 
-        const rawProducts = (data || []) as unknown as RawProductJoin[];
-        return rawProducts.map((p) => mapToProductListItem(p, catMap, imgMap, bundlesMap));
+        const { catMap, imgMap, bundlesMap, reviewStatsMap } = await fetchAuxiliaryProductMaps(activeRows);
+
+        const rawProducts = activeRows as unknown as RawProductJoin[];
+        return rawProducts.map((p) => mapToProductListItem(p, catMap, imgMap, bundlesMap, reviewStatsMap));
       } catch {
         return [];
       }
@@ -700,7 +710,7 @@ export function useNewArrivals(limit = 8) {
           .order("created_at", { ascending: false })
           .limit(limit);
 
-        if (error || !data || data.length === 0) {
+        if (error || !data) {
           const plainRes = await supabase
             .from("products")
             .select("*")
@@ -715,26 +725,18 @@ export function useNewArrivals(limit = 8) {
         }
 
         if (error || !data || data.length === 0) {
-          const allRes = await supabase
-            .from("products")
-            .select("*")
-            .order("created_at", { ascending: false })
-            .limit(limit);
-
-          if (!allRes.error && allRes.data && allRes.data.length > 0) {
-            data = allRes.data as any;
-            error = null;
-          }
-        }
-
-        if (error || !data || data.length === 0) {
           return [];
         }
 
-        const { catMap: newCatMap, imgMap: newImgMap, bundlesMap: newBundlesMap } = await fetchAuxiliaryProductMaps(data);
+        const activeRows = (data as any[]).filter((p) => p.is_active !== false);
+        if (activeRows.length === 0) {
+          return [];
+        }
 
-        const rawProducts = (data || []) as unknown as RawProductJoin[];
-        return rawProducts.map((p) => mapToProductListItem(p, newCatMap, newImgMap, newBundlesMap));
+        const { catMap: newCatMap, imgMap: newImgMap, bundlesMap: newBundlesMap, reviewStatsMap: newReviewStatsMap } = await fetchAuxiliaryProductMaps(activeRows);
+
+        const rawProducts = activeRows as unknown as RawProductJoin[];
+        return rawProducts.map((p) => mapToProductListItem(p, newCatMap, newImgMap, newBundlesMap, newReviewStatsMap));
       } catch {
         return [];
       }
@@ -776,8 +778,11 @@ export function useProductById(id: string | undefined) {
 
         let { data, error: productError } = await query.maybeSingle();
 
-        if (productError || !data) {
-          let plainQuery = supabase.from("products").select("*");
+        if (productError) {
+          let plainQuery = supabase
+            .from("products")
+            .select("*")
+            .or("is_active.eq.true,is_active.is.null");
           if (isUUID(id)) {
             plainQuery = plainQuery.eq("id", id);
           } else {
@@ -790,7 +795,7 @@ export function useProductById(id: string | undefined) {
           }
         }
 
-        if (productError || !data) {
+        if (productError || !data || (data as any).is_active === false) {
           return null;
         }
 
@@ -1424,12 +1429,12 @@ export function useSearchProducts(
           return { products: [], totalCount: 0, totalPages: 1, currentPage: page };
         }
 
-        const { catMap, imgMap, bundlesMap } = await fetchAuxiliaryProductMaps(data || []);
+        const { catMap, imgMap, bundlesMap, reviewStatsMap } = await fetchAuxiliaryProductMaps(data || []);
 
         const totalCount = count ?? (data?.length || 0);
         const totalPages = Math.max(1, Math.ceil(totalCount / limit));
         const rawProducts = (data || []) as unknown as RawProductJoin[];
-        const products = rawProducts.map((p) => mapToProductListItem(p, catMap, imgMap, bundlesMap));
+        const products = rawProducts.map((p) => mapToProductListItem(p, catMap, imgMap, bundlesMap, reviewStatsMap));
 
         return {
           products,
