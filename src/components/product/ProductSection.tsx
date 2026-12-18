@@ -37,6 +37,11 @@ const DEFAULT_FLAGSHIP_PRODUCT: ProductDetail = {
   avg_rating: 4.9,
   review_count: 1420,
   tags: ["bestseller", "traction", "doctor-choice"],
+  highlights: [
+    "Three-way cervical spine decompression support",
+    "Ergonomic memory-contour curve for daily 10-minute relief",
+    "Breathable, skin-safe cover with protective storage pouch",
+  ],
   created_at: new Date().toISOString(),
   updated_at: new Date().toISOString(),
   primary_image: "https://cdn.shopify.com/s/files/1/0983/4705/7433/files/CervicalProNeckTractionPillow1.jpg?v=1770526158",

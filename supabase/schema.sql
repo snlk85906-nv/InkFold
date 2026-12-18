@@ -224,6 +224,7 @@ CREATE TABLE IF NOT EXISTS public.products (
   avg_rating NUMERIC(3,2) DEFAULT 5.00,
   review_count INT DEFAULT 0,
   description_tabs JSONB DEFAULT '[]'::jsonb,
+  highlights JSONB DEFAULT '[]'::jsonb,
   created_at TIMESTAMPTZ DEFAULT now(),
   updated_at TIMESTAMPTZ DEFAULT now()
 );

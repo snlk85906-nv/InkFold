@@ -2,6 +2,7 @@ import type { UploadedImageItem } from "@/components/admin/ImageUploader";
 import { calculateDiscount } from "@/lib/utils";
 import {
   getDefaultProductTabs,
+  normalizeProductHighlights,
   type ProductDescriptionTab,
   type ProductDetail,
 } from "@/types/product";
@@ -66,6 +67,7 @@ export interface ProductPreviewFormInput {
     sort_order?: number;
   }>;
   description_tabs?: ProductDescriptionTab[];
+  highlights?: string[];
 }
 
 export interface ProductPreviewPayload {
@@ -280,6 +282,7 @@ export function buildPreviewProductDetail(params: {
     avg_rating: existingProduct?.avg_rating ?? 0,
     review_count: existingProduct?.review_count ?? 0,
     description_tabs: descriptionTabs,
+    highlights: normalizeProductHighlights(values.highlights),
     created_at: existingProduct?.created_at || now,
     updated_at: now,
     category,

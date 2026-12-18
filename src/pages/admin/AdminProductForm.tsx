@@ -33,6 +33,7 @@ import {
   Eye,
 } from "lucide-react";
 import { ImageUploader, type UploadedImageItem } from "@/components/admin/ImageUploader";
+import { ProductHighlightsEditor } from "@/components/admin/ProductHighlightsEditor";
 import { ProductTabsEditor } from "@/components/admin/ProductTabsEditor";
 import { ErrorState } from "@/components/common/ErrorState";
 import {
@@ -46,8 +47,12 @@ import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useProductPreviewSender } from "@/hooks/useProductPreview";
 import { buildPreviewProductDetail } from "@/utils/productPreview";
 import { useCategories } from "@/hooks/useCategories";
-import { getDefaultProductTabs, type ProductDescriptionTab } from "@/types/product";
-import type { SEODefaults, StoreInfo } from "@/types/storeSettings";
+import {
+  getDefaultProductTabs,
+  normalizeProductHighlights,
+  type ProductDescriptionTab,
+} from "@/types/product";
+import type { CROConfig, SEODefaults, StoreInfo } from "@/types/storeSettings";
 import { slugify, formatPrice, calculateDiscount, cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -118,6 +123,7 @@ const productSchema = z.object({
   variants: z.array(variantSchema).default([]),
   bundles: z.array(bundleSchema).default([]),
   faqs: z.array(faqSchema).default([]),
+  highlights: z.array(z.string()).default([]),
   description_tabs: z.array(z.any()).default([]),
   rto_settings: rtoSettingsSchema.default({
     cod_enabled: true,
@@ -151,6 +157,10 @@ export default function AdminProductForm() {
   const { data: adminSettings } = useAllAdminSettings();
   const { data: seoDefaults } = useStoreSettings<SEODefaults>("seo_defaults");
   const { data: storeInfo } = useStoreSettings<StoreInfo>("store_info");
+  const { data: croConfig } = useStoreSettings<CROConfig>("cro_config");
+  const fallbackDefaultHighlights = croConfig?.product_highlights?.enabled
+    ? normalizeProductHighlights(croConfig.product_highlights.items)
+    : [];
   const rawStoreName = storeInfo?.store_name?.trim();
   const storeName =
     !rawStoreName || rawStoreName.toUpperCase() === "NETRAVA"
@@ -202,6 +212,7 @@ export default function AdminProductForm() {
       variants: [],
       bundles: [],
       faqs: [],
+      highlights: [],
       description_tabs: getDefaultProductTabs(),
       rto_settings: {
         cod_enabled: true,
@@ -243,6 +254,7 @@ export default function AdminProductForm() {
   const watchedSku = watch("sku");
   const watchedCategoryId = watch("category_id");
   const watchedTabs = watch("description_tabs") || [];
+  const watchedHighlights = normalizeProductHighlights(watch("highlights"));
   const watchedMetaTitle = watch("meta_title");
   const watchedMetaDesc = watch("meta_description");
 
@@ -290,6 +302,7 @@ export default function AdminProductForm() {
         variants: existingProduct.variants || [],
         bundles: existingProduct.bundles || [],
         faqs: existingProduct.faqs || [],
+        highlights: normalizeProductHighlights(existingProduct.highlights),
         description_tabs: initialTabs,
         rto_settings: existingProduct.rto_settings || {
           cod_enabled: true,
@@ -433,6 +446,7 @@ export default function AdminProductForm() {
           answer: f.answer,
           sort_order: i,
         })),
+        highlights: normalizeProductHighlights(values.highlights),
         description_tabs: values.description_tabs || [],
         rto_settings: values.rto_settings,
       };
@@ -665,6 +679,35 @@ export default function AdminProductForm() {
                   {...register("short_description")}
                   placeholder="Doctor-recommended cervical decompression device for rapid neck pain relief."
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-emerald-500 focus:outline-hidden"
+                />
+              </div>
+
+              {/* Product Highlights (Dynamic Buy Box Benefit Bullets) */}
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Product Highlights (Buy Box Benefit Bullets)
+                  </label>
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    {watchedHighlights.length} item{watchedHighlights.length === 1 ? "" : "s"}
+                  </span>
+                </div>
+                <Controller
+                  control={control}
+                  name="highlights"
+                  render={({ field }) => (
+                    <ProductHighlightsEditor
+                      highlights={Array.isArray(field.value) ? field.value : []}
+                      onChange={field.onChange}
+                      fallbackDefaults={fallbackDefaultHighlights}
+                      emptyMessage={
+                        fallbackDefaultHighlights.length > 0
+                          ? "No product-specific highlights set. Store-wide default highlights from Settings → CRO will be shown unless you add custom items here."
+                          : "No highlights added for this product. Add bullet points below to display them under the price box on the product page."
+                      }
+                      helperText="Shown with checkmarks right below the price box on this product's page. Leave empty to hide (or inherit store defaults if enabled in Settings → CRO)."
+                    />
+                  )}
                 />
               </div>
 

@@ -133,6 +133,41 @@ export interface SelectedBundleState {
   discountPercentage: number;
 }
 
+// ─── Customizable Product Highlights (Buy Box Bullets) ────────
+
+/**
+ * Normalizes raw highlights (JSONB array, stringified JSON array, or nullish)
+ * into a clean list of non-empty trimmed highlight strings.
+ */
+export function normalizeProductHighlights(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => (typeof item === "string" ? item.trim() : ""))
+      .filter(Boolean);
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          return parsed
+            .map((item) => (typeof item === "string" ? item.trim() : ""))
+            .filter(Boolean);
+        }
+      } catch {
+        // fallback to newline-delimited parsing below
+      }
+    }
+    return trimmed
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
 // ─── Customizable Product Description Tabs ───────────────────
 
 export type TabContentType =

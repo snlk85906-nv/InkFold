@@ -12,7 +12,14 @@ import type {
 } from "@/types/database";
 import type { UploadedImageItem } from "@/components/admin/ImageUploader";
 import type { ProductDescriptionTab } from "@/types/product";
-import { getDefaultProductTabs } from "@/types/product";
+import { getDefaultProductTabs, normalizeProductHighlights } from "@/types/product";
+import {
+  clearProductHighlightsFallback,
+  isMissingHighlightsColumnError,
+  PRODUCT_HIGHLIGHTS_SETTINGS_KEY,
+  resolveProductHighlights,
+  saveProductHighlightsFallback,
+} from "@/utils/productHighlights";
 
 
 export interface AdminProductItem {
@@ -89,6 +96,7 @@ export interface FullProductFormData {
   bundles: Omit<BundleConfig, "id" | "product_id" | "created_at">[];
   faqs: Omit<ProductFaq, "id" | "product_id" | "created_at">[];
   description_tabs?: ProductDescriptionTab[];
+  highlights?: string[];
   rto_settings?: {
     cod_enabled: boolean;
     require_partial_deposit: boolean;
@@ -397,6 +405,8 @@ export function useAdminProductDetail(id: string | undefined) {
                 raw.categories?.name
               );
 
+        const resolvedHighlights = await resolveProductHighlights(raw);
+
         return {
           id: raw.id,
           name: raw.name,
@@ -424,6 +434,7 @@ export function useAdminProductDetail(id: string | undefined) {
           bundles: (raw.bundles || []).sort((a: any, b: any) => a.sort_order - b.sort_order),
           faqs: (raw.faqs || []).sort((a: any, b: any) => a.sort_order - b.sort_order),
           description_tabs: descTabs,
+          highlights: resolvedHighlights,
           rto_settings: rtoSettings,
           rto_stats: {
             total_cod_orders: codOrders,
@@ -455,7 +466,9 @@ export function useUpsertProduct() {
     mutationFn: async (payload: FullProductFormData): Promise<{ id: string }> => {
       const isEditing = Boolean(payload.id);
 
-      const productPayload = {
+      const cleanHighlights = normalizeProductHighlights(payload.highlights);
+
+      const baseProductPayload = {
         name: payload.name,
         slug: payload.slug,
         short_description: payload.short_description || null,
@@ -480,19 +493,34 @@ export function useUpsertProduct() {
         updated_at: new Date().toISOString(),
       };
 
+      const productPayload = {
+        ...baseProductPayload,
+        highlights: cleanHighlights,
+      };
+
       let productId = payload.id;
+      let usedHighlightsFallback = false;
 
       if (isEditing && productId) {
-        // Update product table
-        const { error: updateError } = await (supabase
+        // Update product table (fall back gracefully if products.highlights column isn't migrated yet)
+        let { error: updateError } = await (supabase
           .from("products") as any)
           .update(productPayload)
           .eq("id", productId);
 
+        if (updateError && isMissingHighlightsColumnError(updateError)) {
+          usedHighlightsFallback = true;
+          const retryRes = await (supabase
+            .from("products") as any)
+            .update(baseProductPayload)
+            .eq("id", productId);
+          updateError = retryRes.error;
+        }
+
         if (updateError) throw new Error(`Product update failed: ${updateError.message}`);
       } else {
         // Insert product table
-        const { data: newProd, error: insertError } = await (supabase
+        let { data: newProd, error: insertError } = await (supabase
           .from("products") as any)
           .insert({
             ...productPayload,
@@ -503,6 +531,22 @@ export function useUpsertProduct() {
           .select("id")
           .single();
 
+        if (insertError && isMissingHighlightsColumnError(insertError)) {
+          usedHighlightsFallback = true;
+          const retryRes = await (supabase
+            .from("products") as any)
+            .insert({
+              ...baseProductPayload,
+              sales_count: 0,
+              avg_rating: 5.0,
+              review_count: 0,
+            })
+            .select("id")
+            .single();
+          newProd = retryRes.data;
+          insertError = retryRes.error;
+        }
+
         if (insertError || !newProd) {
           throw new Error(`Product creation failed: ${insertError?.message}`);
         }
@@ -510,6 +554,12 @@ export function useUpsertProduct() {
       }
 
       if (!productId) throw new Error("Missing product ID");
+
+      if (usedHighlightsFallback) {
+        await saveProductHighlightsFallback(productId, cleanHighlights);
+      } else {
+        await clearProductHighlightsFallback(productId);
+      }
 
       // ── Relational Sync ──
       // 1. Images
@@ -666,6 +716,8 @@ export function useUpsertProduct() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
       queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+      queryClient.invalidateQueries({ queryKey: ["store-settings", PRODUCT_HIGHLIGHTS_SETTINGS_KEY] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.storeSettings.key(PRODUCT_HIGHLIGHTS_SETTINGS_KEY) });
       if (variables.slug) {
         queryClient.invalidateQueries({
           queryKey: queryKeys.products.detail(variables.slug),

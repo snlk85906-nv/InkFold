@@ -122,6 +122,7 @@ export interface Product {
   avg_rating: number;
   review_count: number;
   description_tabs?: any;
+  highlights?: string[] | null;
   created_at: string;
   updated_at: string;
 }
@@ -523,6 +524,8 @@ export type Database = {
           sales_count?: number;
           avg_rating?: number;
           review_count?: number;
+          description_tabs?: any;
+          highlights?: string[] | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -555,6 +558,8 @@ export type Database = {
           sales_count?: number;
           avg_rating?: number;
           review_count?: number;
+          description_tabs?: any;
+          highlights?: string[] | null;
           created_at?: string;
           updated_at?: string;
         };

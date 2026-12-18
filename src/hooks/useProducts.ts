@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { queryKeys } from "@/config/queryKeys";
 import { DEFAULT_ITEMS_PER_PAGE } from "@/config/constants";
 import { calculateDiscount, isUUID } from "@/lib/utils";
+import { resolveProductHighlights } from "@/utils/productHighlights";
 import {
   type ProductListItem,
   type ProductDetail,
@@ -602,6 +603,8 @@ export function useProduct(slug: string | undefined) {
                 category?.name
               );
 
+        const resolvedHighlights = await resolveProductHighlights(rawProduct as any);
+
         const productDetail: ProductDetail = {
           ...(rawProduct as Product),
           category: category || null,
@@ -610,6 +613,7 @@ export function useProduct(slug: string | undefined) {
           bundles,
           faqs,
           description_tabs: descTabs,
+          highlights: resolvedHighlights,
           primary_image: primaryImage,
           gallery_images: galleryImages.length > 0 ? galleryImages : [primaryImage],
           discount_percentage: discount,
@@ -952,6 +956,8 @@ export function useProductById(id: string | undefined) {
                 rawProduct.category?.name
               );
 
+        const resolvedHighlights = await resolveProductHighlights(rawProduct as any);
+
         const productDetail: ProductDetail = {
           ...(rawProduct as Product),
           category: rawProduct.category || null,
@@ -960,6 +966,7 @@ export function useProductById(id: string | undefined) {
           bundles,
           faqs,
           description_tabs: descTabs,
+          highlights: resolvedHighlights,
           primary_image: primaryImage,
           gallery_images: galleryImages.length > 0 ? galleryImages : [primaryImage],
           discount_percentage: discount,
@@ -1142,6 +1149,7 @@ export function fallbackProductToDetail(p: ProductListItem): ProductDetail {
     bundles,
     faqs: [],
     description_tabs: descTabs,
+    highlights: [],
     primary_image: p.primary_image,
     gallery_images: [p.primary_image, ...(p.secondary_image ? [p.secondary_image] : [])],
     discount_percentage: p.discount_percentage,

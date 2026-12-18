@@ -26,9 +26,16 @@ import { BundlePicker } from "./BundlePicker";
 import { QuantitySelector } from "./QuantitySelector";
 import { CodAvailabilityBadge } from "./CodAvailabilityBadge";
 import { useCart } from "@/context/CartContext";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { cn, formatPrice } from "@/lib/utils";
-import type { ProductDetail, SelectedVariantState, SelectedBundleState } from "@/types/product";
+import {
+  normalizeProductHighlights,
+  type ProductDetail,
+  type SelectedVariantState,
+  type SelectedBundleState,
+} from "@/types/product";
 import type { ProductVariant, BundleConfig } from "@/types/database";
+import type { CROConfig } from "@/types/storeSettings";
 
 export interface ProductInfoProps {
   product: ProductDetail;
@@ -51,6 +58,22 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
 }) => {
   const navigate = useNavigate();
   const { addItem, openCart } = useCart();
+  const { data: croConfig } = useStoreSettings<CROConfig>("cro_config");
+
+  const highlights = useMemo(() => {
+    const productHighlights = normalizeProductHighlights(product.highlights);
+    if (productHighlights.length > 0) {
+      return productHighlights;
+    }
+    if (croConfig?.product_highlights?.enabled) {
+      return normalizeProductHighlights(croConfig.product_highlights.items);
+    }
+    return [];
+  }, [
+    product.highlights,
+    croConfig?.product_highlights?.enabled,
+    croConfig?.product_highlights?.items,
+  ]);
 
   const [isWishlisted, setIsWishlisted] = useState(() => {
     try {
@@ -345,21 +368,17 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
         </div>
       </div>
 
-      {/* ─── SHORT BENEFIT BULLETS (PRD §8.3) ─────────────────────── */}
-      <ul className="space-y-1.5 text-xs sm:text-sm text-[var(--color-text-secondary,#5C5C75)]">
-        <li className="flex items-center gap-2">
-          <Check className="h-4 w-4 text-[var(--color-primary,#4F46E5)] shrink-0" />
-          <span>Ultra-thick 160 GSM bamboo paper — zero bleed-through or ghosting</span>
-        </li>
-        <li className="flex items-center gap-2">
-          <Check className="h-4 w-4 text-[var(--color-primary,#4F46E5)] shrink-0" />
-          <span>Archival quality, fade-proof ink with smooth consistent flow</span>
-        </li>
-        <li className="flex items-center gap-2">
-          <Check className="h-4 w-4 text-[var(--color-primary,#4F46E5)] shrink-0" />
-          <span>100% plastic-free, protective gift packaging with corner guards</span>
-        </li>
-      </ul>
+      {/* ─── SHORT BENEFIT BULLETS (DYNAMIC) ─────────────────────── */}
+      {highlights.length > 0 && (
+        <ul className="space-y-1.5 text-xs sm:text-sm text-[var(--color-text-secondary,#5C5C75)]">
+          {highlights.map((highlight, idx) => (
+            <li key={`${idx}-${highlight}`} className="flex items-start gap-2">
+              <Check className="h-4 w-4 text-[var(--color-primary,#4F46E5)] shrink-0 mt-0.5" />
+              <span>{highlight}</span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/* ─── OFFER BOX: COUPON BORDER (PRD §8.3) ──────────────────── */}
       <div className="coupon-border rounded-[var(--radius-card,16px)] bg-[var(--color-paper,#FAF9F5)] p-3.5 sm:p-4 text-xs">

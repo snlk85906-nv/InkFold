@@ -678,6 +678,10 @@ export const DEFAULT_CRO_CONFIG: StoreSettingsRegistry["cro_config"] = {
     tooltip_text: "Chat with us on WhatsApp",
     show_after_scroll_percent: 20,
   },
+  product_highlights: {
+    enabled: false,
+    items: [],
+  },
 };
 
 export const DEFAULT_CHECKOUT_CONFIG: StoreSettingsRegistry["checkout_config"] = {

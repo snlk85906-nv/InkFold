@@ -684,6 +684,11 @@ export interface CROConfig {
     tooltip_text: string;
     show_after_scroll_percent: number;  // 20
   };
+
+  product_highlights?: {
+    enabled: boolean;
+    items: string[];
+  };
 }
 
 // ─── 11. Checkout Configuration (checkout_config) ───────────────────────────

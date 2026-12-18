@@ -2,7 +2,9 @@ import React, { useState, useEffect, useRef } from "react";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useUpdateStoreSetting } from "@/hooks/useAdminSettings";
 import type { CROConfig } from "@/types/storeSettings";
+import { normalizeProductHighlights } from "@/types/product";
 import { DEFAULT_CRO_CONFIG } from "@/config/defaultStoreSettings";
+import { ProductHighlightsEditor } from "@/components/admin/ProductHighlightsEditor";
 import { uploadBrandAsset } from "@/utils/supabaseStorage";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -25,6 +27,7 @@ import {
   Image as ImageIcon,
   Check,
   HelpCircle,
+  ListChecks,
 } from "lucide-react";
 
 export function CROTab() {
@@ -71,6 +74,13 @@ export function CROTab() {
     whatsapp_float: {
       ...DEFAULT_CRO_CONFIG.whatsapp_float,
       ...(dbCro?.whatsapp_float || {}),
+    },
+    product_highlights: {
+      ...(DEFAULT_CRO_CONFIG.product_highlights || { enabled: false, items: [] }),
+      ...(dbCro?.product_highlights || {}),
+      items: Array.isArray(dbCro?.product_highlights?.items)
+        ? dbCro.product_highlights.items
+        : DEFAULT_CRO_CONFIG.product_highlights?.items || [],
     },
   }));
 
@@ -126,6 +136,13 @@ export function CROTab() {
             ...DEFAULT_CRO_CONFIG.whatsapp_float,
             ...(dbCro.whatsapp_float || {}),
           },
+          product_highlights: {
+            ...(DEFAULT_CRO_CONFIG.product_highlights || { enabled: false, items: [] }),
+            ...(dbCro.product_highlights || {}),
+            items: Array.isArray(dbCro.product_highlights?.items)
+              ? dbCro.product_highlights.items
+              : DEFAULT_CRO_CONFIG.product_highlights?.items || [],
+          },
         });
       }
     }
@@ -134,7 +151,14 @@ export function CROTab() {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      await updateSettingMutation.mutateAsync(cro);
+      const sanitizedCro: CROConfig = {
+        ...cro,
+        product_highlights: {
+          enabled: Boolean(cro.product_highlights?.enabled),
+          items: normalizeProductHighlights(cro.product_highlights?.items),
+        },
+      };
+      await updateSettingMutation.mutateAsync(sanitizedCro);
       toast.success("Conversion Rate Optimization (CRO) settings saved successfully!");
     } catch (err: any) {
       toast.error(err.message || "Failed to save CRO settings");
@@ -1476,6 +1500,58 @@ export function CROTab() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* ── 7. Default Product Page Highlights (Fallback) ── */}
+      <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/60">
+              <ListChecks className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Default Product Highlights (PDP Fallback)
+              </h3>
+              <p className="text-xs text-slate-500">
+                Optional store-wide benefit bullets shown below the price box on products that do not define custom highlights in Products → Edit.
+              </p>
+            </div>
+          </div>
+
+          <label className="relative inline-flex items-center cursor-pointer shrink-0">
+            <input
+              type="checkbox"
+              checked={Boolean(cro.product_highlights?.enabled)}
+              onChange={(e) =>
+                setCro((prev) => ({
+                  ...prev,
+                  product_highlights: {
+                    enabled: e.target.checked,
+                    items: prev.product_highlights?.items || [],
+                  },
+                }))
+              }
+              className="sr-only peer"
+            />
+            <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+          </label>
+        </div>
+
+        <ProductHighlightsEditor
+          highlights={cro.product_highlights?.items || []}
+          onChange={(items) =>
+            setCro((prev) => ({
+              ...prev,
+              product_highlights: {
+                enabled: Boolean(prev.product_highlights?.enabled),
+                items,
+              },
+            }))
+          }
+          emptyMessage="No store-wide default product highlights configured. Products with no custom highlights will not display benefit bullets unless you add defaults here and enable the toggle."
+          helperText="Per-product highlights configured in Admin → Products → Edit Product always take priority over these store-wide defaults."
+        />
       </div>
 
       {/* Admin Live Modal Preview */}
