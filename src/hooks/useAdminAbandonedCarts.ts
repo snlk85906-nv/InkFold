@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { sanitizePostgrestSearchTerm } from "@/utils/security";
 import type {
   AbandonedCart,
   AbandonedCartItem,
@@ -100,10 +101,12 @@ export function useAdminAbandonedCarts(options: UseAdminAbandonedCartsOptions = 
         }
 
         if (search.trim()) {
-          const term = search.trim();
-          query = query.or(
-            `customer_name.ilike.%${term}%,email.ilike.%${term}%,phone.ilike.%${term}%,session_token.ilike.%${term}%`
-          );
+          const term = sanitizePostgrestSearchTerm(search);
+          if (term) {
+            query = query.or(
+              `customer_name.ilike.%${term}%,email.ilike.%${term}%,phone.ilike.%${term}%,session_token.ilike.%${term}%`
+            );
+          }
         }
 
         query = query.order(sortField, { ascending: sortDirection === "asc" });

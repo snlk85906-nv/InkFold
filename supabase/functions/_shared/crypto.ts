@@ -117,6 +117,40 @@ export async function signVerificationProof(payload: {
 }
 
 /**
+ * Verifies an HMAC-SHA256 verification proof signed by `signVerificationProof`.
+ */
+export async function verifyVerificationProof(
+  proof: string,
+  expectedVerificationId: string,
+  expectedPhone: string,
+  maxAgeMs = 60 * 60 * 1000
+): Promise<boolean> {
+  if (!proof || !expectedVerificationId || !expectedPhone) return false;
+  const parts = String(proof).split(".");
+  if (parts.length !== 4) return false;
+
+  const [verId, phone, verifiedAt, sigHex] = parts;
+  if (verId !== expectedVerificationId) return false;
+
+  // Compare last 10 digits or exact match
+  const normExpected = String(expectedPhone).replace(/\D/g, "").slice(-10);
+  const normProofPhone = String(phone).replace(/\D/g, "").slice(-10);
+  if (!normExpected || normExpected !== normProofPhone) return false;
+
+  const ts = Date.parse(verifiedAt);
+  if (!Number.isFinite(ts) || Date.now() - ts > maxAgeMs || ts - Date.now() > 60_000) {
+    return false;
+  }
+
+  const expected = await signVerificationProof({
+    verificationId: verId,
+    phone,
+    verifiedAt,
+  });
+  return constantTimeEqual(expected, String(proof));
+}
+
+/**
  * Strict opt-in check for dev test OTPs.
  * Never active when ENVIRONMENT is unset or "production".
  */

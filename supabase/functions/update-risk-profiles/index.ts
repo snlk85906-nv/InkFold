@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
+import { requireAdminOrService } from "../_shared/secrets.ts";
 
 /**
  * Update Risk Profiles Edge Function (Daily Cron Job)
@@ -12,6 +13,11 @@ import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
 serve(async (req: Request) => {
   const corsRes = handleCors(req);
   if (corsRes) return corsRes;
+
+  const authCheck = await requireAdminOrService(req);
+  if (!authCheck.ok) {
+    return errorResponse(authCheck.error || "Forbidden", authCheck.status || 403);
+  }
 
   try {
     console.log("[update-risk-profiles] Starting daily customer risk profile recalculation...");

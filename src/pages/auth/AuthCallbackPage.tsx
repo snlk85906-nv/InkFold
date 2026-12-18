@@ -2,32 +2,9 @@ import React, { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/useAuth";
+import { sanitizeInternalRedirectPath } from "@/utils/security";
 import { Loader2, ShieldCheck, AlertCircle, Home, LogIn } from "lucide-react";
-import type { Session, User } from "@supabase/supabase-js";
-
-/**
- * Robust JWT parser that safely pads base64 strings and decodes UTF-8 payloads.
- */
-function parseJwtPayload(token: string): any {
-  try {
-    const parts = token.split(".");
-    if (parts.length < 2) return null;
-    let base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    while (base64.length % 4 !== 0) {
-      base64 += "=";
-    }
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    const decoded = new TextDecoder("utf-8").decode(bytes);
-    return JSON.parse(decoded);
-  } catch (e) {
-    console.warn("[AuthCallback] JWT decoding fallback:", e);
-    return null;
-  }
-}
+import type { Session } from "@supabase/supabase-js";
 
 function extractAuthTokens(): {
   accessToken: string | null;
@@ -87,23 +64,14 @@ export function AuthCallbackPage() {
   const [error, setError] = useState<string | null>(null);
   const isHandled = useRef(false);
 
-  // Helper to determine destination
+  // Helper to determine destination (strictly internal path)
   const getDestination = () => {
-    let target =
+    const rawTarget =
       sessionStorage.getItem("cervicalpro_auth_redirect_url") ||
       redirectUrl ||
       "/";
     sessionStorage.removeItem("cervicalpro_auth_redirect_url");
-
-    if (
-      !target ||
-      target === "/login" ||
-      target === "/register" ||
-      target.includes("/auth/callback")
-    ) {
-      target = "/";
-    }
-    return target;
+    return sanitizeInternalRedirectPath(rawTarget, "/");
   };
 
   useEffect(() => {
@@ -128,9 +96,6 @@ export function AuthCallbackPage() {
         const {
           accessToken,
           refreshToken,
-          expiresIn,
-          expiresAt,
-          tokenType,
           code,
           error: errorParam,
           errorDescription: errorDesc,
@@ -147,45 +112,18 @@ export function AuthCallbackPage() {
           window.history.replaceState(null, "", window.location.pathname);
         }
 
-        // Method A: Set session directly in Supabase client if access_token is present
-        if (accessToken) {
+        // Method A: Establish session through Supabase Auth (verifies token server-side)
+        if (accessToken && refreshToken) {
           try {
             const { data: setSessionData, error: setSessionErr } = await supabase.auth.setSession({
               access_token: accessToken,
-              refresh_token: refreshToken || "",
+              refresh_token: refreshToken,
             });
             if (!setSessionErr && setSessionData?.session) {
               session = setSessionData.session;
             }
           } catch (e) {
             console.warn("[AuthCallback] supabase.auth.setSession notice:", e);
-          }
-
-          // Fallback manual session construction if Supabase client setSession had a transient issue
-          if (!session) {
-            const payload = parseJwtPayload(accessToken);
-            if (payload && payload.sub) {
-              const userObj: User = {
-                id: payload.sub,
-                app_metadata: payload.app_metadata || { provider: "google" },
-                user_metadata: payload.user_metadata || {},
-                aud: payload.aud || "authenticated",
-                email: payload.email,
-                phone: payload.phone || "",
-                created_at: payload.iat ? new Date(payload.iat * 1000).toISOString() : new Date().toISOString(),
-                role: payload.role || "authenticated",
-                updated_at: new Date().toISOString(),
-              };
-
-              session = {
-                access_token: accessToken,
-                refresh_token: refreshToken || "",
-                expires_in: expiresIn ? Number(expiresIn) : 3600,
-                expires_at: expiresAt ? Number(expiresAt) : Math.floor(Date.now() / 1000) + 3600,
-                token_type: (tokenType as "bearer") || "bearer",
-                user: userObj,
-              };
-            }
           }
         }
 
@@ -244,25 +182,12 @@ export function AuthCallbackPage() {
               const updates: Record<string, any> = {};
               if (googleAvatar) updates.avatar_url = googleAvatar;
               if (googleName) updates.full_name = googleName;
-              if (targetUser.email) updates.google_email = targetUser.email;
-              updates.auth_provider = "google";
-              updates.updated_at = new Date().toISOString();
-              await (supabase.from("profiles") as any)
-                .update(updates)
-                .eq("id", targetUser.id);
-            } else {
-              await (supabase.from("profiles") as any).insert({
-                id: targetUser.id,
-                email: targetUser.email,
-                google_email: targetUser.email,
-                full_name: googleName,
-                avatar_url: googleAvatar,
-                google_avatar_url: googleAvatar,
-                auth_provider: "google",
-                role: "customer",
-                created_at: new Date().toISOString(),
-                updated_at: new Date().toISOString(),
-              });
+              if (Object.keys(updates).length > 0) {
+                updates.updated_at = new Date().toISOString();
+                await (supabase.from("profiles") as any)
+                  .update(updates)
+                  .eq("id", targetUser.id);
+              }
             }
           } catch (e) {
             console.warn("[AuthCallback] Background profile sync notice:", e);

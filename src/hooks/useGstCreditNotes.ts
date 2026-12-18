@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import type { GstCreditNote, CreditNoteReason, CreditNoteStatus } from "@/types/gst";
 import { getCurrentFY, getFYDateRange } from "@/lib/gst/gstUtils";
+import { sanitizePostgrestSearchTerm } from "@/utils/security";
 import { toast } from "sonner";
 
 export interface GstCreditNoteRow {
@@ -169,8 +170,10 @@ export function useGstCreditNotes({
 
         // Search
         if (search && search.trim() !== "") {
-          const q = search.trim();
-          dbQuery = dbQuery.or(`cn_number.ilike.%${q}%,reason.ilike.%${q}%`);
+          const q = sanitizePostgrestSearchTerm(search);
+          if (q) {
+            dbQuery = dbQuery.or(`cn_number.ilike.%${q}%,reason.ilike.%${q}%`);
+          }
         }
 
         // Sort & Pagination
@@ -379,7 +382,10 @@ export function useInvoicesForCreditNote(searchQuery: string) {
         .limit(20);
 
       if (searchQuery && searchQuery.trim().length > 1) {
-        q = q.or(`invoice_number.ilike.%${searchQuery.trim()}%`);
+        const safeSearch = sanitizePostgrestSearchTerm(searchQuery);
+        if (safeSearch) {
+          q = q.or(`invoice_number.ilike.%${safeSearch}%`);
+        }
       }
 
       const { data, error } = await q;

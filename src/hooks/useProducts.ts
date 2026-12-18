@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { queryKeys } from "@/config/queryKeys";
 import { DEFAULT_ITEMS_PER_PAGE } from "@/config/constants";
 import { calculateDiscount, isUUID } from "@/lib/utils";
+import { escapeLikePattern, sanitizePostgrestSearchTerm } from "@/utils/security";
 import { resolveProductHighlights } from "@/utils/productHighlights";
 import {
   type ProductListItem,
@@ -309,7 +310,7 @@ export function useProducts(
 
         // Search keyword filter
         if (filters?.search && filters.search.trim()) {
-          query = query.ilike("name", `%${filters.search.trim()}%`);
+          query = query.ilike("name", `%${escapeLikePattern(filters.search.trim())}%`);
         }
 
         // Sorting
@@ -353,7 +354,7 @@ export function useProducts(
             .or("is_active.eq.true,is_active.is.null");
 
           if (filters?.search && filters.search.trim()) {
-            plainQuery = plainQuery.ilike("name", `%${filters.search.trim()}%`);
+            plainQuery = plainQuery.ilike("name", `%${escapeLikePattern(filters.search.trim())}%`);
           }
 
           plainQuery = plainQuery.order("created_at", { ascending: false }).range(from, to);
@@ -1308,9 +1309,12 @@ export function useSearchProducts(
 
         // Keyword filter
         if (trimmed) {
-          query = query.or(
-            `name.ilike.%${trimmed}%,short_description.ilike.%${trimmed}%`
-          );
+          const safeTerm = sanitizePostgrestSearchTerm(trimmed);
+          if (safeTerm) {
+            query = query.or(
+              `name.ilike.%${safeTerm}%,short_description.ilike.%${safeTerm}%`
+            );
+          }
         }
 
         // Category filter
@@ -1421,7 +1425,10 @@ export function useSearchProducts(
             .select("*", { count: "exact" })
             .or("is_active.eq.true,is_active.is.null");
           if (trimmed) {
-            plainQuery = plainQuery.or(`name.ilike.%${trimmed}%,short_description.ilike.%${trimmed}%`);
+            const safeTerm = sanitizePostgrestSearchTerm(trimmed);
+            if (safeTerm) {
+              plainQuery = plainQuery.or(`name.ilike.%${safeTerm}%,short_description.ilike.%${safeTerm}%`);
+            }
           }
           plainQuery = plainQuery.order("created_at", { ascending: false }).range(from, to);
           const plainRes = await plainQuery;

@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
+import { requireAdminUser, getIntegrationSecretsMap } from "../_shared/secrets.ts";
 
 /**
  * Send Prepaid Payment Link Edge Function
@@ -15,6 +16,11 @@ serve(async (req: Request) => {
 
   if (req.method !== "POST") {
     return errorResponse("Method not allowed. Use POST.", 405);
+  }
+
+  const adminCheck = await requireAdminUser(req);
+  if (!adminCheck.ok) {
+    return errorResponse(adminCheck.error || "Unauthorized", adminCheck.status || 403);
   }
 
   try {
@@ -55,9 +61,13 @@ serve(async (req: Request) => {
     const cleanPhone = String(customerPhone).replace(/\D/g, "").slice(-10);
     const fullPhone = `91${cleanPhone}`;
 
-    // 2. Fetch Razorpay credentials from store_settings or environment variables
-    let razorpayKeyId = Deno.env.get("RAZORPAY_KEY_ID") || "";
-    let razorpayKeySecret = Deno.env.get("RAZORPAY_KEY_SECRET") || "";
+    // 2. Fetch Razorpay credentials from integration_secrets or env (with legacy fallback)
+    const secretsMap = await getIntegrationSecretsMap({
+      razorpay_key_id: "RAZORPAY_KEY_ID",
+      razorpay_key_secret: "RAZORPAY_KEY_SECRET",
+    });
+    let razorpayKeyId = secretsMap.razorpay_key_id || Deno.env.get("RAZORPAY_KEY_ID") || "";
+    let razorpayKeySecret = secretsMap.razorpay_key_secret || Deno.env.get("RAZORPAY_KEY_SECRET") || "";
 
     try {
       const { data: settingsRow } = await supabase
@@ -67,8 +77,8 @@ serve(async (req: Request) => {
         .maybeSingle();
 
       const rzpConfig = settingsRow?.value?.payment?.razorpay;
-      if (rzpConfig?.key_id) razorpayKeyId = rzpConfig.key_id;
-      if (rzpConfig?.key_secret) razorpayKeySecret = rzpConfig.key_secret;
+      if (!razorpayKeyId && rzpConfig?.key_id) razorpayKeyId = rzpConfig.key_id;
+      if (!razorpayKeySecret && rzpConfig?.key_secret) razorpayKeySecret = rzpConfig.key_secret;
     } catch (e) {
       console.warn("Could not fetch store_settings integrations:", e);
     }

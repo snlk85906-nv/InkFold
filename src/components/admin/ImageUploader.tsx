@@ -18,6 +18,7 @@ import { ImageSelectionModal } from "./ImageSelectionModal";
 import { ImageLightbox } from "@/components/common/ImageLightbox";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { validateUploadedFile, isSafeExternalUrl } from "@/utils/security";
 
 export interface UploadedImageItem {
   id?: string;
@@ -119,23 +120,20 @@ export function ImageUploader({
     for (let i = 0; i < fileArray.length; i++) {
       const file = fileArray[i];
 
-      // Validate format
-      if (!file.type.startsWith("image/")) {
-        toast.error(`File "${file.name}" is not an image.`);
+      const check = await validateUploadedFile(file, {
+        maxSizeBytes: 10 * 1024 * 1024,
+      });
+      if (!check.valid) {
+        toast.error(check.error || `File "${file.name}" is not a supported image.`);
         continue;
       }
 
-      // Max size: 10MB
-      if (file.size > 10 * 1024 * 1024) {
-        toast.error(`"${file.name}" exceeds 10MB limit.`);
-        continue;
-      }
-
-      const fileExt = file.name.split(".").pop()?.toLowerCase() || "webp";
+      const fileExt = check.safeExtension || "webp";
       const sanitizedName = file.name
         .replace(/[^a-zA-Z0-9]/g, "_")
         .slice(0, 20);
-      const filePath = `products/${productId}/${Date.now()}_${sanitizedName}.${fileExt}`;
+      const safeProductSegment = String(productId).replace(/[^a-zA-Z0-9_-]/g, "") || "temp";
+      const filePath = `products/${safeProductSegment}/${Date.now()}_${sanitizedName}.${fileExt}`;
 
       let publicUrl = "";
 
@@ -243,8 +241,8 @@ export function ImageUploader({
     const trimmed = customUrl.trim();
     if (!trimmed) return;
 
-    if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
-      toast.error("Please enter a valid image URL (e.g. https://...)");
+    if (!isSafeExternalUrl(trimmed)) {
+      toast.error("Please enter a valid https:// or http:// image URL.");
       return;
     }
 

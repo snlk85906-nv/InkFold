@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import type { GstInvoice, InvoiceStatus, SupplyType } from "@/types/gst";
 import { getCurrentFY, getFYDateRange } from "@/lib/gst/gstUtils";
+import { sanitizePostgrestSearchTerm } from "@/utils/security";
 import { toast } from "sonner";
 
 export interface GstRegisterRow {
@@ -254,10 +255,12 @@ export function useGstInvoices(params: UseGstInvoicesParams = {}) {
         query = query.lte("invoice_date", computedEnd);
       }
       if (search.trim()) {
-        const clean = search.trim();
-        query = query.or(
-          `invoice_number.ilike.%${clean}%,notes.ilike.%${clean}%,place_of_supply_state.ilike.%${clean}%`
-        );
+        const clean = sanitizePostgrestSearchTerm(search);
+        if (clean) {
+          query = query.or(
+            `invoice_number.ilike.%${clean}%,notes.ilike.%${clean}%,place_of_supply_state.ilike.%${clean}%`
+          );
+        }
       }
 
       // Sort

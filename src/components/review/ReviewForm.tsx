@@ -14,6 +14,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useSubmitReview, useUserCanReview } from "@/hooks/useReviews";
 import { cn } from "@/lib/utils";
+import { validateUploadedFile, isSafeExternalUrl } from "@/utils/security";
 
 export interface ReviewFormProps {
   productId: string;
@@ -145,18 +146,23 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
   }
 
   // Handle local file selection
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
     const remainingSlots = 3 - images.length;
     const filesToProcess = Array.from(files).slice(0, remainingSlots);
 
-    filesToProcess.forEach((file) => {
-      if (file.size > 5 * 1024 * 1024) {
-        setErrors((prev) => ({ ...prev, images: "Each image must be under 5MB" }));
-        return;
+    for (const file of filesToProcess) {
+      const check = await validateUploadedFile(file, { maxSizeBytes: 5 * 1024 * 1024 });
+      if (!check.valid) {
+        setErrors((prev) => ({
+          ...prev,
+          images: check.error || "Please upload a valid PNG, JPEG, GIF, or WebP image under 5MB.",
+        }));
+        continue;
       }
+
       const reader = new FileReader();
       reader.onload = (event) => {
         if (event.target?.result) {
@@ -164,16 +170,24 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
         }
       };
       reader.readAsDataURL(file);
-    });
+    }
   };
 
   const handleAddImageUrl = () => {
-    if (!customImageUrl.trim()) return;
+    const trimmed = customImageUrl.trim();
+    if (!trimmed) return;
+    if (!isSafeExternalUrl(trimmed)) {
+      setErrors((prev) => ({
+        ...prev,
+        images: "Please enter a valid http:// or https:// image URL.",
+      }));
+      return;
+    }
     if (images.length >= 3) {
       setErrors((prev) => ({ ...prev, images: "Maximum 3 images allowed" }));
       return;
     }
-    setImages((prev) => [...prev, customImageUrl.trim()]);
+    setImages((prev) => [...prev, trimmed]);
     setCustomImageUrl("");
     setShowUrlInput(false);
   };
@@ -398,7 +412,7 @@ export const ReviewForm: React.FC<ReviewFormProps> = ({
               <span className="text-[10px] font-bold">Upload</span>
               <input
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp,image/gif"
                 multiple
                 onChange={handleFileChange}
                 className="sr-only"

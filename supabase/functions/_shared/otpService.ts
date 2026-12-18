@@ -23,6 +23,11 @@ export type OtpFlow =
   | "CHECKOUT"
   | "COD_RTO_VERIFICATION";
 
+export interface OtpHandlerOptions {
+  lockFlow?: boolean;
+  allowedFlows?: OtpFlow[];
+}
+
 const VALID_FLOWS: OtpFlow[] = [
   "LOGIN",
   "SIGNUP",
@@ -30,6 +35,33 @@ const VALID_FLOWS: OtpFlow[] = [
   "CHECKOUT",
   "COD_RTO_VERIFICATION",
 ];
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function verifyOrderBelongsToPhone(
+  orderId: string,
+  cleanDigits: string,
+  authUserId: string | null
+): Promise<{ ok: boolean; order: any | null }> {
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, user_id, phone, shipping_address, payment_status, payment_method, status")
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (!order) return { ok: false, order: null };
+  const orderPhone = String(order.phone || order.shipping_address?.phone || "")
+    .replace(/\D/g, "")
+    .slice(-10);
+  const matchesPhone = orderPhone.length === 10 && orderPhone === cleanDigits;
+  const matchesUser = Boolean(authUserId && order.user_id && order.user_id === authUserId);
+  return { ok: matchesPhone || matchesUser, order };
+}
 
 export function resolveOtpFlow(rawFlow: unknown, fallback: OtpFlow = "LOGIN"): OtpFlow {
   if (!rawFlow) return fallback;
@@ -83,7 +115,11 @@ function buildRateLimitResponse(rpcResult: any) {
 /**
  * Centralized OTP Dispatch Handler across LOGIN, SIGNUP, PHONE_LINK, CHECKOUT, and COD_RTO_VERIFICATION.
  */
-export async function handleOtpDispatch(req: Request, defaultFlow: OtpFlow = "LOGIN"): Promise<Response> {
+export async function handleOtpDispatch(
+  req: Request,
+  defaultFlow: OtpFlow = "LOGIN",
+  options: OtpHandlerOptions = {}
+): Promise<Response> {
   const corsRes = handleCors(req);
   if (corsRes) return corsRes;
 
@@ -105,7 +141,19 @@ export async function handleOtpDispatch(req: Request, defaultFlow: OtpFlow = "LO
       turnstileToken,
     } = payload;
 
-    const flow = resolveOtpFlow(rawFlow || type || otpType, defaultFlow);
+    const flow = options.lockFlow
+      ? defaultFlow
+      : resolveOtpFlow(rawFlow || type || otpType, defaultFlow);
+    if (options.allowedFlows && !options.allowedFlows.includes(flow)) {
+      return jsonResponse(
+        {
+          success: false,
+          errorCode: "FLOW_NOT_ALLOWED",
+          message: "Requested verification flow is not allowed on this endpoint.",
+        },
+        403
+      );
+    }
     const normalized = normalizeIndianPhone(phone);
 
     if (!normalized) {
@@ -135,6 +183,20 @@ export async function handleOtpDispatch(req: Request, defaultFlow: OtpFlow = "LO
       );
     }
 
+    if (orderId) {
+      const owned = await verifyOrderBelongsToPhone(String(orderId), cleanDigits, authUserId);
+      if (!owned.ok) {
+        return jsonResponse(
+          {
+            success: false,
+            errorCode: "ORDER_PHONE_MISMATCH",
+            message: "Order reference does not match the mobile number being verified.",
+          },
+          403
+        );
+      }
+    }
+
     // 1. Optional Cloudflare Turnstile verification
     const turnstile = await verifyTurnstileToken(turnstileToken, clientIp);
     if (!turnstile.ok) {
@@ -158,14 +220,38 @@ export async function handleOtpDispatch(req: Request, defaultFlow: OtpFlow = "LO
     if (action === "firebase_failed") {
       const { auditLogId, verificationId, firebaseErrorCode } = payload;
 
-      if (auditLogId) {
-        await supabase
-          .from("otp_audit_log")
-          .update({ status: "failed", error_code: firebaseErrorCode || "FIREBASE_FAILED" })
-          .eq("id", auditLogId)
-          .eq("phone", e164)
-          .eq("provider", "firebase")
-          .eq("status", "sent");
+      if (!auditLogId) {
+        return jsonResponse(
+          {
+            success: false,
+            errorCode: "INVALID_FALLBACK_STATE",
+            message: "Missing Firebase audit reference for fallback dispatch.",
+          },
+          400
+        );
+      }
+
+      const recentWindowIso = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+      const { data: consumedAudit, error: auditUpdateErr } = await supabase
+        .from("otp_audit_log")
+        .update({ status: "failed", error_code: firebaseErrorCode || "FIREBASE_FAILED" })
+        .eq("id", auditLogId)
+        .eq("phone", e164)
+        .eq("provider", "firebase")
+        .eq("status", "sent")
+        .gte("created_at", recentWindowIso)
+        .select("id")
+        .maybeSingle();
+
+      if (auditUpdateErr || !consumedAudit?.id) {
+        return jsonResponse(
+          {
+            success: false,
+            errorCode: "INVALID_FALLBACK_STATE",
+            message: "No active Firebase verification attempt found to fall back from.",
+          },
+          400
+        );
       }
 
       const fallbackProvider = flowCfg.fallback_provider || "none";
@@ -177,7 +263,8 @@ export async function handleOtpDispatch(req: Request, defaultFlow: OtpFlow = "LO
               status: "failed",
               response_data: { firebaseErrorCode: firebaseErrorCode || "unknown" },
             })
-            .eq("id", verificationId);
+            .eq("id", verificationId)
+            .eq("phone", cleanDigits);
         }
         return jsonResponse({
           success: false,
@@ -195,7 +282,7 @@ export async function handleOtpDispatch(req: Request, defaultFlow: OtpFlow = "LO
         p_ip: clientIp,
         p_user_agent: userAgent,
         p_order_id: orderId || null,
-        p_cooldown_seconds: 0, // immediate fallback after failed firebase send
+        p_cooldown_seconds: 0, // verified one-time fallback after failed firebase send
         p_daily_limit: 5,
       });
 
@@ -283,7 +370,8 @@ export async function handleOtpDispatch(req: Request, defaultFlow: OtpFlow = "LO
               firebaseErrorCode: firebaseErrorCode || "unknown",
             },
           })
-          .eq("id", verificationId);
+          .eq("id", verificationId)
+          .eq("phone", cleanDigits);
       }
 
       const dispatchRes = await dispatchOtpViaProviders({
@@ -677,7 +765,11 @@ export async function handleOtpDispatch(req: Request, defaultFlow: OtpFlow = "LO
 /**
  * Centralized OTP Verification Handler across all 5 flows.
  */
-export async function handleOtpVerify(req: Request, defaultFlow: OtpFlow = "LOGIN"): Promise<Response> {
+export async function handleOtpVerify(
+  req: Request,
+  defaultFlow: OtpFlow = "LOGIN",
+  options: OtpHandlerOptions = {}
+): Promise<Response> {
   const corsRes = handleCors(req);
   if (corsRes) return corsRes;
 
@@ -699,7 +791,19 @@ export async function handleOtpVerify(req: Request, defaultFlow: OtpFlow = "LOGI
       orderId,
     } = payload;
 
-    const flow = resolveOtpFlow(rawFlow || type || otpType, defaultFlow);
+    const flow = options.lockFlow
+      ? defaultFlow
+      : resolveOtpFlow(rawFlow || type || otpType, defaultFlow);
+    if (options.allowedFlows && !options.allowedFlows.includes(flow)) {
+      return jsonResponse(
+        {
+          success: false,
+          errorCode: "FLOW_NOT_ALLOWED",
+          message: "Requested verification flow is not allowed on this endpoint.",
+        },
+        403
+      );
+    }
     const isCheckout = isCheckoutLikeFlow(flow);
     const resolvedToken = String(token || otp_token || code || "").trim();
 
@@ -715,6 +819,27 @@ export async function handleOtpVerify(req: Request, defaultFlow: OtpFlow = "LOGI
     const { clientIp, userAgent } = extractRequestMeta(req);
     const authUserId = await getAuthenticatedUserId(req);
 
+    // Rate-limit OTP verification attempts across all providers (incl. Firebase replay probes)
+    const { data: verifyRl } = await supabase.rpc("consume_rate_limit", {
+      p_scope: "otp_verify",
+      p_subject: `${e164}:${clientIp || "noip"}`,
+      p_limit: 15,
+      p_window_seconds: 300,
+    });
+    if (verifyRl && verifyRl.allowed === false) {
+      return jsonResponse(
+        {
+          success: false,
+          rateLimited: true,
+          errorCode: "OTP_RATE_LIMIT_EXCEEDED",
+          retryAfterSeconds: verifyRl.retry_after_seconds || 60,
+          message: "Too many verification attempts. Please wait a few minutes.",
+        },
+        429,
+        { "Retry-After": String(verifyRl.retry_after_seconds || 60) }
+      );
+    }
+
     if (flow === "PHONE_LINK" && !authUserId) {
       return jsonResponse(
         { success: false, errorCode: "UNAUTHORIZED", message: "Unauthorized. Missing or invalid authentication session." },
@@ -722,15 +847,43 @@ export async function handleOtpVerify(req: Request, defaultFlow: OtpFlow = "LOGI
       );
     }
 
+    if (orderId) {
+      const owned = await verifyOrderBelongsToPhone(String(orderId), cleanDigits, authUserId);
+      if (!owned.ok) {
+        return jsonResponse(
+          {
+            success: false,
+            errorCode: "ORDER_PHONE_MISMATCH",
+            message: "Order reference does not match the mobile number being verified.",
+          },
+          403
+        );
+      }
+    }
+
     let verifySuccess = false;
     let verifiedProvider = "msg91";
     let matchedChallenge: any = null;
     const otpConfig = await getOtpWhatsappConfig();
+    const flowCfg = isCheckout ? otpConfig.checkout_otp : otpConfig.auth_otp;
 
     // 1A. Firebase ID Token Verification Branch
     if (firebaseIdToken) {
+      const firebaseEnabledForFlow =
+        flowCfg?.primary_provider === "firebase" || flowCfg?.fallback_provider === "firebase";
       const projectId =
         otpConfig.firebase?.project_id || Deno.env.get("FIREBASE_PROJECT_ID") || "";
+
+      if (!firebaseEnabledForFlow || !projectId) {
+        return jsonResponse(
+          {
+            success: false,
+            errorCode: "FIREBASE_DISABLED_FOR_FLOW",
+            error: "Firebase verification is not enabled for this flow.",
+          },
+          403
+        );
+      }
 
       const fbResult = await verifyFirebasePhoneIdToken({
         idToken: String(firebaseIdToken),
@@ -753,6 +906,28 @@ export async function handleOtpVerify(req: Request, defaultFlow: OtpFlow = "LOGI
         });
         return jsonResponse(
           { success: false, errorCode: "OTP_INVALID", error: fbResult.error || "Firebase verification failed." },
+          401
+        );
+      }
+
+      // Prevent Firebase ID token replay attacks (single-use assertion)
+      const tokenHash = await sha256Hex(String(firebaseIdToken));
+      const { error: replayErr } = await supabase
+        .from("consumed_auth_tokens")
+        .insert({
+          token_hash: tokenHash,
+          provider: "firebase",
+          phone: e164,
+          expires_at: new Date(Date.now() + 3600 * 1000).toISOString(),
+        });
+
+      if (replayErr) {
+        return jsonResponse(
+          {
+            success: false,
+            errorCode: "TOKEN_ALREADY_USED",
+            error: "This Firebase verification token has already been used. Please request a fresh OTP.",
+          },
           401
         );
       }
@@ -994,7 +1169,8 @@ export async function handleOtpVerify(req: Request, defaultFlow: OtpFlow = "LOGI
               verifiedAt: nowIso,
             },
           })
-          .eq("id", verification.id);
+          .eq("id", verification.id)
+          .eq("phone", cleanDigits);
       }
 
       if (matchedChallenge?.id) {
@@ -1006,10 +1182,18 @@ export async function handleOtpVerify(req: Request, defaultFlow: OtpFlow = "LOGI
 
       const targetOrderId = orderId || verification?.order_id || null;
       if (targetOrderId) {
-        await supabase
-          .from("orders")
-          .update({ status: "confirmed", updated_at: nowIso })
-          .eq("id", targetOrderId);
+        const owned = await verifyOrderBelongsToPhone(String(targetOrderId), cleanDigits, authUserId);
+        if (
+          owned.ok &&
+          owned.order &&
+          owned.order.status === "pending" &&
+          (owned.order.payment_method === "cod" || owned.order.payment_status === "paid")
+        ) {
+          await supabase
+            .from("orders")
+            .update({ status: "confirmed", updated_at: nowIso })
+            .eq("id", targetOrderId);
+        }
       }
 
       try {
@@ -1041,6 +1225,8 @@ export async function handleOtpVerify(req: Request, defaultFlow: OtpFlow = "LOGI
       .from("profiles")
       .select("*")
       .eq("phone", e164)
+      .order("phone_verified", { ascending: false })
+      .limit(1)
       .maybeSingle();
 
     let authUser: any = null;
@@ -1064,11 +1250,17 @@ export async function handleOtpVerify(req: Request, defaultFlow: OtpFlow = "LOGI
       });
 
       if (createErr) {
-        const { data: listData } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
-        authUser =
-          listData?.users?.find(
-            (u: any) => u.phone === e164 || u.email === syntheticEmail
-          ) || null;
+        // Fallback: find matching synthetic profile or verified user cleanly
+        const { data: emailProfile } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("email", syntheticEmail)
+          .maybeSingle();
+        if (emailProfile?.id) {
+          userProfile = emailProfile;
+          const { data: existingUserData } = await supabase.auth.admin.getUserById(emailProfile.id);
+          authUser = existingUserData?.user || null;
+        }
       } else {
         authUser = createdData?.user || null;
       }

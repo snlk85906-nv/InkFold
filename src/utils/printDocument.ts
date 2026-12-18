@@ -4,6 +4,12 @@
  * Configured with exact physical CSS @page rules for standard thermal & sheet sizes.
  */
 
+import {
+  escapeHtml,
+  sanitizePrintTemplateCss,
+  sanitizePrintTemplateHtml,
+} from "./sanitize";
+
 export type LabelPageSize = "4x6" | "4x4" | "6x4" | "A5" | "A4" | "letter";
 export type InvoicePageSize = "A4" | "letter" | "A5" | "4x6" | "80mm";
 export type PrintPageSize = LabelPageSize | InvoicePageSize | "thermal";
@@ -163,7 +169,7 @@ export function printHtmlElement(
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>${documentTitle}</title>
+        <title>${escapeHtml(documentTitle)}</title>
         ${stylesHtml}
         <style>
           ${pageRule}
@@ -227,6 +233,7 @@ export function openStandalonePrintWindow(
 
   const win = window.open("", "_blank", "width=850,height=950,menubar=0,toolbar=0,status=0");
   if (!win) return;
+  win.opener = null;
 
   let stylesHtml = "";
   document.querySelectorAll("link[rel='stylesheet'], style").forEach((node) => {
@@ -241,7 +248,7 @@ export function openStandalonePrintWindow(
     <html lang="en">
       <head>
         <meta charset="utf-8" />
-        <title>${documentTitle}</title>
+        <title>${escapeHtml(documentTitle)}</title>
         ${stylesHtml}
         <style>
           ${pageRule}
@@ -289,11 +296,13 @@ export function buildCustomTemplateDocument(
   standalonePreview: boolean = false
 ): string {
   const pageRule = resolvePageRule(options.pageSize);
-  const safeTitle = documentTitle.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const safeTitle = escapeHtml(documentTitle);
+  const safeHtml = sanitizePrintTemplateHtml(renderedHtml);
+  const safeCss = sanitizePrintTemplateCss(customCss);
 
   const bodyWrapper = standalonePreview
-    ? `<div class="standalone-print-frame" style="background:#fff; box-shadow:0 10px 25px rgba(0,0,0,0.15); border-radius:4px;">${renderedHtml}</div>`
-    : renderedHtml;
+    ? `<div class="standalone-print-frame" style="background:#fff; box-shadow:0 10px 25px rgba(0,0,0,0.15); border-radius:4px;">${safeHtml}</div>`
+    : safeHtml;
 
   const baseBodyCss = standalonePreview
     ? `body { margin: 0; padding: 20px; background: #f1f5f9; display: flex; justify-content: center; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }`
@@ -324,7 +333,7 @@ export function buildCustomTemplateDocument(
         }
         .no-print { display: none !important; }
       }
-      ${customCss}
+      ${safeCss}
     </style>
   </head>
   <body>
@@ -343,6 +352,7 @@ export function printCustomHtmlDocument(
   options: PrintOptions = {}
 ) {
   const iframe = document.createElement("iframe");
+  iframe.setAttribute("sandbox", "allow-same-origin allow-modals");
   iframe.style.position = "fixed";
   iframe.style.right = "0";
   iframe.style.bottom = "0";
@@ -386,6 +396,7 @@ export function openCustomStandalonePrintWindow(
 ) {
   const win = window.open("", "_blank", "width=850,height=950,menubar=0,toolbar=0,status=0");
   if (!win) return;
+  win.opener = null;
 
   win.document.open();
   win.document.write(

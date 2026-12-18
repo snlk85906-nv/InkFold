@@ -10,6 +10,7 @@ import type {
   ImportUrlPayload,
 } from "@/types/media";
 import { toast } from "sonner";
+import { validateUploadedFile, isSafeExternalUrl } from "@/utils/security";
 
 const LOCAL_STORAGE_KEY = "cervicalpro_admin_media_library";
 
@@ -18,7 +19,7 @@ export function detectMediaType(mimeType: string, filename = ""): MediaType {
   const mime = mimeType.toLowerCase();
   const ext = filename.split(".").pop()?.toLowerCase() || "";
 
-  if (mime.startsWith("image/") || ["jpg", "jpeg", "png", "webp", "gif", "svg", "avif"].includes(ext)) {
+  if (mime.startsWith("image/") || ["jpg", "jpeg", "png", "webp", "gif", "avif"].includes(ext)) {
     return "image";
   }
   if (mime.startsWith("video/") || ["mp4", "webm", "mov", "m4v", "mkv", "avi"].includes(ext)) {
@@ -315,7 +316,17 @@ export function useUploadMedia() {
     mutationFn: async (payload: UploadMediaPayload): Promise<MediaItem> => {
       const { file, folder = "general", alt_text, caption, tags = [], name } = payload;
 
-      const fileType = detectMediaType(file.type, file.name);
+      const check = await validateUploadedFile(file, {
+        maxSizeBytes: 50 * 1024 * 1024,
+        allowVideo: true,
+        allowPdf: true,
+        allowIco: true,
+      });
+      if (!check.valid) {
+        throw new Error(check.error || "Unsupported or potentially unsafe file format.");
+      }
+
+      const fileType = detectMediaType(check.detectedMime || file.type, file.name);
       let width: number | undefined;
       let height: number | undefined;
       let duration: number | undefined;
@@ -332,13 +343,14 @@ export function useUploadMedia() {
         duration = meta.duration || undefined;
       }
 
-      const fileExt = file.name.split(".").pop()?.toLowerCase() || "bin";
+      const fileExt = check.safeExtension || file.name.split(".").pop()?.toLowerCase() || "bin";
+      const safeFolder = String(folder).replace(/[^a-zA-Z0-9_-]/g, "") || "general";
       const sanitizedBase = file.name
         .replace(/\.[^/.]+$/, "")
         .replace(/[^a-zA-Z0-9_-]/g, "_")
         .slice(0, 32);
       const timestamp = Date.now();
-      const storagePath = `${folder}/${timestamp}_${sanitizedBase}.${fileExt}`;
+      const storagePath = `${safeFolder}/${timestamp}_${sanitizedBase}.${fileExt}`;
       const bucketName = "media";
 
       let publicUrl = "";
@@ -635,6 +647,9 @@ export function useImportMediaUrl() {
       const { url, name, file_type, folder = "general", alt_text, caption, tags = [] } = payload;
 
       const trimmedUrl = url.trim();
+      if (!isSafeExternalUrl(trimmedUrl)) {
+        throw new Error("Please enter a valid https:// or http:// media URL.");
+      }
       const detectedType = file_type || detectMediaType("", trimmedUrl);
       const rawFilename = trimmedUrl.split("/").pop()?.split("?")[0] || `${name}.bin`;
 

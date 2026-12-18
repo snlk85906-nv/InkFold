@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { supabase } from "./supabaseClient.ts";
+import { constantTimeEqual } from "./crypto.ts";
 
 /**
  * Reads a secret from `public.integration_secrets` (via service_role),
@@ -191,9 +192,39 @@ export async function requireAdminUser(req: Request): Promise<{
     .eq("id", userData.user.id)
     .maybeSingle();
 
-  if (profErr || !profile || !["admin", "manager"].includes(String(profile.role || "").toLowerCase())) {
+  if (profErr || !profile || !["admin", "manager", "super_admin"].includes(String(profile.role || "").toLowerCase())) {
     return { ok: false, error: "Forbidden: Admin privileges required.", status: 403 };
   }
 
   return { ok: true, userId: userData.user.id };
+}
+
+/**
+ * Verifies the request either carries the server's `SUPABASE_SERVICE_ROLE_KEY`
+ * (for trusted internal Edge-Function-to-Edge-Function calls) OR belongs to an
+ * authenticated admin/manager user.
+ */
+export async function requireAdminOrService(req: Request): Promise<{
+  ok: boolean;
+  isService?: boolean;
+  userId?: string;
+  error?: string;
+  status?: number;
+}> {
+  const authHeader = req.headers.get("Authorization") || "";
+  if (!authHeader.startsWith("Bearer ")) {
+    return { ok: false, error: "Missing Authorization Bearer token.", status: 401 };
+  }
+
+  const jwt = authHeader.replace("Bearer ", "").trim();
+  const serviceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
+  if (serviceKey && constantTimeEqual(jwt, serviceKey)) {
+    return { ok: true, isService: true };
+  }
+
+  const adminRes = await requireAdminUser(req);
+  if (!adminRes.ok) {
+    return adminRes;
+  }
+  return { ok: true, isService: false, userId: adminRes.userId };
 }

@@ -43,7 +43,8 @@ import {
   X,
   ExternalLink,
 } from "lucide-react";
-import { sanitizeHtml } from "@/utils/sanitize";
+import { escapeHtml, sanitizeHtml } from "@/utils/sanitize";
+import { isSafeExternalUrl } from "@/utils/security";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -91,8 +92,9 @@ export function VisualPageEditor({
   // Synchronize incoming value into contentEditable only when external or mode changes
   useEffect(() => {
     if (editableRef.current && !isInternalUpdate.current) {
-      if (editableRef.current.innerHTML !== value) {
-        editableRef.current.innerHTML = value || "<p>Click here to begin writing your page content...</p>";
+      const safeValue = value ? sanitizeHtml(value) : "";
+      if (editableRef.current.innerHTML !== safeValue) {
+        editableRef.current.innerHTML = safeValue || "<p>Click here to begin writing your page content...</p>";
       }
     }
     isInternalUpdate.current = false;
@@ -265,14 +267,24 @@ export function VisualPageEditor({
   const insertLinkModal = () => {
     const url = prompt("Enter hyperlink destination (URL):", "https://cervicalpro.in/products");
     if (url) {
-      execCmd("createLink", url);
+      const trimmed = url.trim();
+      if (!isSafeExternalUrl(trimmed) && !(trimmed.startsWith("/") && !trimmed.startsWith("//"))) {
+        toast.error("Please enter a valid http(s) or relative path URL.");
+        return;
+      }
+      execCmd("createLink", trimmed);
     }
   };
 
   const insertImageModal = () => {
     const url = prompt("Enter Image URL:", "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=800&q=80");
     if (url) {
-      const html = `<img src="${url}" alt="Illustration" class="rounded-2xl my-5 shadow-xs max-w-full" /><p><br></p>`;
+      const trimmed = url.trim();
+      if (!isSafeExternalUrl(trimmed) && !(trimmed.startsWith("/") && !trimmed.startsWith("//"))) {
+        toast.error("Please enter a valid http(s) or relative image URL.");
+        return;
+      }
+      const html = `<img src="${escapeHtml(trimmed)}" alt="Illustration" class="rounded-2xl my-5 shadow-xs max-w-full" /><p><br></p>`;
       insertVisualBlock(html);
     }
   };

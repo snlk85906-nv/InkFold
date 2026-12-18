@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { isConfirmedOrCodOrder } from "@/lib/utils";
+import { sanitizePostgrestSearchTerm } from "@/utils/security";
 import {
   DEFAULT_RTO_CONFIG,
   type RtoConfig,
@@ -688,8 +689,9 @@ export function usePincodeRtoData(filters: PincodeFilterParams = {}) {
       try {
         let query = supabase.from("pincode_rto_data").select("*", { count: "exact" });
 
-        if (filters.search) {
-          query = query.or(`pincode.ilike.%${filters.search}%,city.ilike.%${filters.search}%`);
+        const safeSearch = sanitizePostgrestSearchTerm(filters.search);
+        if (safeSearch) {
+          query = query.or(`pincode.ilike.%${safeSearch}%,city.ilike.%${safeSearch}%`);
         }
         if (filters.state && filters.state !== "all") {
           query = query.eq("state", filters.state);

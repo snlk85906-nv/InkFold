@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { isConfirmedOrCodOrder } from "@/lib/utils";
+import { sanitizePostgrestSearchTerm } from "@/utils/security";
 import type { Profile, Address, Order, Review } from "@/types/database";
 
 export interface AdminCustomerListItem {
@@ -344,8 +345,9 @@ export function useAdminCustomers(options: UseAdminCustomersOptions = {}) {
         let query = (supabase.from("profiles") as any)
           .select("*", { count: "exact" });
 
-        if (search) {
-          query = query.or(`full_name.ilike.%${search}%,phone.ilike.%${search}%,email.ilike.%${search}%`);
+        const safeSearch = sanitizePostgrestSearchTerm(search);
+        if (safeSearch) {
+          query = query.or(`full_name.ilike.%${safeSearch}%,phone.ilike.%${safeSearch}%,email.ilike.%${safeSearch}%`);
         }
 
         const from = (page - 1) * limit;

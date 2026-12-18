@@ -165,15 +165,15 @@ export class RazorpayProvider implements PaymentProvider {
       });
 
       if (!error && data?.success && data?.providerOrderId) {
-        if (liveMode && data.providerOrderId.startsWith("order_rzp_mock_")) {
-          throw new Error("Live payment gateway is not configured on the server.");
+        if (data.providerOrderId.startsWith("order_rzp_mock_")) {
+          throw new Error("Payment gateway is not configured on the server.");
         }
         return {
           sessionId: order.id,
           abandonedCartId: data.abandonedCartId || order.abandonedCartId,
           providerOrderId: data.providerOrderId,
-          amount: order.amount,
-          currency: order.currency || "INR",
+          amount: Number(data.amount) > 0 ? Number(data.amount) : order.amount,
+          currency: data.currency || order.currency || "INR",
           keyId: data.keyId || keyId,
           notes: {
             customer_name: order.customer_name,
@@ -184,36 +184,15 @@ export class RazorpayProvider implements PaymentProvider {
         };
       }
 
-      if (liveMode) {
-        const errMsg = await this.extractEdgeFunctionError(
-          error,
-          data,
-          "Unable to initialize live payment session."
-        );
-        throw new Error(errMsg);
-      }
+      const errMsg = await this.extractEdgeFunctionError(
+        error,
+        data,
+        "Unable to initialize payment session on server."
+      );
+      throw new Error(errMsg);
     } catch (edgeErr: any) {
-      if (liveMode) {
-        throw edgeErr;
-      }
-      console.warn("[RazorpayProvider] Edge Function unavailable, using direct client session:", edgeErr);
+      throw edgeErr;
     }
-
-    // 2. Fallback direct client session for local development / test mode only
-    return {
-      sessionId: order.id,
-      abandonedCartId: order.abandonedCartId,
-      providerOrderId: `order_rzp_mock_${Date.now()}`,
-      amount: order.amount,
-      currency: order.currency || "INR",
-      keyId,
-      notes: {
-        customer_name: order.customer_name,
-        customer_email: order.email,
-        customer_phone: order.phone,
-        order_number: order.order_number,
-      },
-    };
   }
 
   /**
@@ -243,9 +222,14 @@ export class RazorpayProvider implements PaymentProvider {
   async openCheckout(session: PaymentSession, callbacks: PaymentCallbacks): Promise<void> {
     const key = session.keyId || this.getKeyId();
 
-    // If key is a placeholder or invalid format, render the built-in Sandbox Simulator
     if (!this.isValidRazorpayKey(key)) {
-      this.openSandboxSimulator(session, callbacks);
+      if (import.meta.env.DEV && !this.isLiveMode(key)) {
+        this.openSandboxSimulator(session, callbacks);
+        return;
+      }
+      callbacks.onFailure({
+        message: "Payment gateway is not properly configured. Please contact support.",
+      });
       return;
     }
 
@@ -326,10 +310,18 @@ export class RazorpayProvider implements PaymentProvider {
       maximumFractionDigits: 0,
     }).format(session.amount);
 
-    const orderNo = session.notes?.order_number || session.providerOrderId || "ORD-TEST";
-    const customerName = session.notes?.customer_name || "Valued Customer";
-    const customerPhone = session.notes?.customer_phone || "+91 98765 43210";
-    const customerEmail = session.notes?.customer_email || "customer@example.com";
+    const esc = (v: unknown) =>
+      String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+
+    const orderNo = esc(session.notes?.order_number || session.providerOrderId || "ORD-TEST");
+    const customerName = esc(session.notes?.customer_name || "Valued Customer");
+    const customerPhone = esc(session.notes?.customer_phone || "+91 98765 43210");
+    const customerEmail = esc(session.notes?.customer_email || "customer@example.com");
 
     const container = document.createElement("div");
     container.id = modalId;
@@ -477,47 +469,9 @@ export class RazorpayProvider implements PaymentProvider {
   }
 
   /**
-   * Verify signature with server or edge function.
+   * Verify signature with server Edge Function (never skip verification on client).
    */
   async verifyPayment(payload: PaymentVerificationInput): Promise<PaymentVerification> {
-    // Allow simulated payments only outside live/production mode
-    if (
-      !this.isLiveMode() &&
-      (payload.signature?.startsWith("sig_sim_") || payload.paymentId?.startsWith("pay_sim_"))
-    ) {
-      if (payload.abandonedCartId) {
-        try {
-          const { data: promoData, error: promoErr } = await (supabase.rpc as any)(
-            "promote_abandoned_cart_to_order",
-            {
-              p_abandoned_cart_id: payload.abandonedCartId,
-              p_payment_id: payload.paymentId,
-              p_provider_order_id: payload.providerOrderId || null,
-            }
-          );
-
-          if (!promoErr && promoData?.success) {
-            return {
-              success: true,
-              orderId: promoData.order_id,
-              orderNumber: promoData.order_number,
-              paymentId: payload.paymentId,
-              message: "Sandbox simulated payment approved.",
-            };
-          }
-        } catch (simErr) {
-          console.warn("[RazorpayProvider] Sandbox promote RPC fallback:", simErr);
-        }
-      }
-
-      return {
-        success: true,
-        orderId: payload.orderId,
-        paymentId: payload.paymentId,
-        message: "Sandbox simulated payment approved.",
-      };
-    }
-
     try {
       const { data, error } = await supabase.functions.invoke("handle-payment-webhook", {
         body: {

@@ -3,6 +3,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
 import { verifyMetaSignature } from "../_shared/verifyWebhook.ts";
+import { constantTimeEqual } from "../_shared/crypto.ts";
+import { getIntegrationSecret } from "../_shared/secrets.ts";
 
 /**
  * Handle WhatsApp Webhook Edge Function
@@ -19,18 +21,34 @@ serve(async (req: Request) => {
   // 1. Handle Meta Webhook Verification (GET request)
   if (req.method === "GET") {
     const mode = url.searchParams.get("hub.mode");
-    const token = url.searchParams.get("hub.verify_token");
-    const challenge = url.searchParams.get("hub.challenge");
+    const token = url.searchParams.get("hub.verify_token") || "";
+    const challenge = url.searchParams.get("hub.challenge") || "";
 
-    const expectedVerifyToken =
-      Deno.env.get("WHATSAPP_VERIFY_TOKEN") || "cervicalpro_wa_webhook_secret_2026";
+    const expectedVerifyToken = await getIntegrationSecret(
+      "whatsapp_verify_token",
+      "WHATSAPP_VERIFY_TOKEN"
+    );
 
-    if (mode === "subscribe" && token === expectedVerifyToken) {
+    if (!expectedVerifyToken) {
+      console.error("[handle-wa-webhook] WHATSAPP_VERIFY_TOKEN is not configured.");
+      return new Response("Webhook verify token not configured", {
+        status: 503,
+        headers: { "Content-Type": "text/plain" },
+      });
+    }
+
+    if (mode === "subscribe" && token && constantTimeEqual(token, expectedVerifyToken)) {
       console.log("[handle-wa-webhook] Meta Webhook verified successfully.");
-      return new Response(challenge, { status: 200 });
+      return new Response(challenge, {
+        status: 200,
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      });
     } else {
       console.error("[handle-wa-webhook] Meta Webhook verification token mismatch.");
-      return new Response("Forbidden", { status: 403 });
+      return new Response("Forbidden", {
+        status: 403,
+        headers: { "Content-Type": "text/plain" },
+      });
     }
   }
 
@@ -40,19 +58,26 @@ serve(async (req: Request) => {
 
   try {
     const rawBody = await req.text();
-    const signature = req.headers.get("x-hub-signature-256");
-    const appSecret = Deno.env.get("WHATSAPP_APP_SECRET") || Deno.env.get("META_APP_SECRET");
+    const signature = req.headers.get("x-hub-signature-256") || "";
+    const appSecret =
+      (await getIntegrationSecret("whatsapp_app_secret", "WHATSAPP_APP_SECRET")) ||
+      Deno.env.get("META_APP_SECRET") ||
+      "";
 
-    if (appSecret) {
-      if (!signature) {
-        console.error("[handle-wa-webhook] Missing x-hub-signature-256 header.");
-        return errorResponse("Missing webhook signature", 401);
-      }
-      const isValid = await verifyMetaSignature(rawBody, signature, appSecret);
-      if (!isValid) {
-        console.error("[handle-wa-webhook] Invalid Meta X-Hub-Signature-256.");
-        return errorResponse("Invalid webhook signature", 401);
-      }
+    if (!appSecret) {
+      console.error("[handle-wa-webhook] WHATSAPP_APP_SECRET / META_APP_SECRET not configured.");
+      return errorResponse("WhatsApp webhook secret configuration missing.", 500);
+    }
+
+    if (!signature) {
+      console.error("[handle-wa-webhook] Missing x-hub-signature-256 header.");
+      return errorResponse("Missing webhook signature", 401);
+    }
+
+    const isValid = await verifyMetaSignature(rawBody, signature, appSecret);
+    if (!isValid) {
+      console.error("[handle-wa-webhook] Invalid Meta X-Hub-Signature-256.");
+      return errorResponse("Invalid webhook signature", 401);
     }
 
     let body: any = {};
@@ -116,15 +141,25 @@ serve(async (req: Request) => {
           .eq("status", "sent");
       }
 
-      // 2. Update order status to confirmed
-      if (targetOrderId) {
-        await supabase
+      // 2. Update order status to confirmed ONLY if order belongs to sender's phone
+      if (targetOrderId && fromPhone) {
+        const { data: orderRow } = await supabase
           .from("orders")
-          .update({
-            status: "confirmed",
-            updated_at: nowIso,
-          })
-          .eq("id", targetOrderId);
+          .select("id, phone, shipping_address, status")
+          .eq("id", targetOrderId)
+          .maybeSingle();
+        const orderPhone = String(orderRow?.phone || orderRow?.shipping_address?.phone || "")
+          .replace(/\D/g, "")
+          .slice(-10);
+        if (orderRow && orderPhone === fromPhone && orderRow.status === "pending") {
+          await supabase
+            .from("orders")
+            .update({
+              status: "confirmed",
+              updated_at: nowIso,
+            })
+            .eq("id", targetOrderId);
+        }
       }
 
       // Send polite confirmation reply
@@ -149,16 +184,30 @@ serve(async (req: Request) => {
           .eq("status", "sent");
       }
 
-      // 2. Update order status to cancelled
-      if (targetOrderId) {
-        await supabase
+      // 2. Update order status to cancelled ONLY if order belongs to sender's phone
+      if (targetOrderId && fromPhone) {
+        const { data: orderRow } = await supabase
           .from("orders")
-          .update({
-            status: "cancelled",
-            notes: "Cancelled by customer via WhatsApp interactive confirmation button",
-            updated_at: nowIso,
-          })
-          .eq("id", targetOrderId);
+          .select("id, phone, shipping_address, status")
+          .eq("id", targetOrderId)
+          .maybeSingle();
+        const orderPhone = String(orderRow?.phone || orderRow?.shipping_address?.phone || "")
+          .replace(/\D/g, "")
+          .slice(-10);
+        if (
+          orderRow &&
+          orderPhone === fromPhone &&
+          ["pending", "confirmed"].includes(orderRow.status)
+        ) {
+          await supabase
+            .from("orders")
+            .update({
+              status: "cancelled",
+              notes: "Cancelled by customer via WhatsApp interactive confirmation button",
+              updated_at: nowIso,
+            })
+            .eq("id", targetOrderId);
+        }
       }
 
       return jsonResponse({

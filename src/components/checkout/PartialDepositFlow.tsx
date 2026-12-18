@@ -3,11 +3,28 @@ import { createPortal } from "react-dom";
 import { ShieldCheck, X, Banknote, CreditCard, ArrowRight, Zap, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { getPaymentProvider } from "@/integrations";
-import { formatPrice, generateId, cn } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
+import { formatPrice, cn } from "@/lib/utils";
 import type { CartItem } from "@/types/cart";
-import { useOrderNumberSettings } from "@/hooks/useOrderNumberingSettings";
 import { useSwipeToClose } from "@/hooks/useSwipeToClose";
 import { toast } from "sonner";
+
+export interface PartialDepositCheckoutPayload {
+  email: string;
+  phone: string;
+  shippingAddress: Record<string, any>;
+  items: Array<{
+    productId: string;
+    variantId?: string | null;
+    bundleId?: string | null;
+    quantity: number;
+  }>;
+  couponCode?: string | null;
+  sessionToken: string;
+  verificationId?: string | null;
+  verificationProof?: string | null;
+  saveToAddressBook?: boolean;
+}
 
 export interface PartialDepositFlowProps {
   isOpen: boolean;
@@ -17,6 +34,7 @@ export interface PartialDepositFlowProps {
   email: string;
   fullName: string;
   cartItems: CartItem[];
+  checkoutPayload?: PartialDepositCheckoutPayload | null;
   onClose: () => void;
   onDepositSuccess: (paymentDetails: any) => void;
   onPaymentCancelled?: () => void;
@@ -33,6 +51,7 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
   email,
   fullName,
   cartItems,
+  checkoutPayload,
   onClose,
   onDepositSuccess,
   onPaymentCancelled,
@@ -43,7 +62,6 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [isPaidSuccess, setIsPaidSuccess] = useState(false);
-  const { data: orderNumberSettings } = useOrderNumberSettings();
   const { dragStyle, touchHandlers } = useSwipeToClose({
     onClose,
     disabled: !isOpen || isProcessing,
@@ -75,34 +93,57 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
     }
 
     try {
-      const tempId = generateId("dep");
-      const depositPrefix =
-        orderNumberSettings?.channel_overrides?.deposit?.enabled &&
-        orderNumberSettings.channel_overrides.deposit.prefix
-          ? orderNumberSettings.channel_overrides.deposit.prefix
-          : "DEP";
-      const orderNumber = orderNumberSettings
-        ? `${depositPrefix}${orderNumberSettings.separator || "-"}${Math.floor(10000 + Math.random() * 90000)}`
-        : `${depositPrefix}-${Math.floor(10000 + Math.random() * 90000)}`;
+      if (!checkoutPayload) {
+        throw new Error("Checkout details are missing. Please re-submit the checkout form.");
+      }
 
-      const session = await provider.createPaymentSession({
-        id: tempId,
-        order_number: orderNumber,
-        amount: depositAmount,
-        currency: "INR",
-        email: email || "customer@example.com",
-        phone: phone || "9876543210",
-        customer_name: fullName || "Valued Customer",
-        items: cartItems,
-      });
+      const { data: sessionData, error: sessionErr } = await supabase.functions.invoke(
+        "create-checkout-order",
+        {
+          body: {
+            mode: "partial_deposit",
+            ...checkoutPayload,
+          },
+        }
+      );
+
+      if (sessionErr || !sessionData?.success || !sessionData?.providerOrderId) {
+        throw new Error(sessionData?.error || sessionErr?.message || "Could not create deposit payment session.");
+      }
+
+      const authoritativeDeposit = Number(sessionData.amount) || depositAmount;
+      const authoritativeTotal = Number(sessionData.totalOrderAmount) || totalPayable;
+      const authoritativeBalance = Math.max(0, authoritativeTotal - authoritativeDeposit);
+
+      const session = {
+        sessionId: sessionData.abandonedCartId,
+        abandonedCartId: sessionData.abandonedCartId,
+        providerOrderId: sessionData.providerOrderId,
+        amount: authoritativeDeposit,
+        currency: sessionData.currency || "INR",
+        keyId: sessionData.keyId,
+        notes: {
+          customer_name: fullName || "Valued Customer",
+          customer_email: email || "",
+          customer_phone: phone || "",
+          order_number: sessionData.orderNumber || "",
+        },
+      };
 
       await provider.openCheckout(session, {
         onSuccess: async (paymentRes) => {
+          let verifiedOrderId = "";
+          let verifiedOrderNumber = sessionData.orderNumber || "";
           try {
-            const verification = await provider.verifyPayment(paymentRes);
-            if (!verification.success) {
+            const verification = await provider.verifyPayment({
+              ...paymentRes,
+              abandonedCartId: sessionData.abandonedCartId,
+            });
+            if (!verification.success || !verification.orderId) {
               throw new Error(verification.message || "Deposit payment verification failed.");
             }
+            verifiedOrderId = verification.orderId;
+            verifiedOrderNumber = verification.orderNumber || verifiedOrderNumber;
           } catch (vErr: any) {
             setIsProcessing(false);
             const errorMsg = vErr.message || "Unable to verify deposit payment.";
@@ -114,14 +155,18 @@ export const PartialDepositFlow: React.FC<PartialDepositFlowProps> = ({
           setIsProcessing(false);
           setIsPaidSuccess(true);
           toast.success("Advance Deposit Received!", {
-            description: `₹${depositAmount} shipping advance received. Confirming COD order...`,
+            description: `₹${authoritativeDeposit} shipping advance received. COD order #${verifiedOrderNumber} confirmed!`,
           });
 
           setTimeout(() => {
             onDepositSuccess({
-              depositAmount,
+              orderId: verifiedOrderId,
+              orderNumber: verifiedOrderNumber,
+              depositAmount: authoritativeDeposit,
               paymentId: paymentRes.paymentId,
-              remainingBalance,
+              remainingBalance: authoritativeBalance,
+              summary: sessionData.summary,
+              items: sessionData.items,
             });
           }, 1200);
         },

@@ -52,6 +52,7 @@ import { supabase } from "@/lib/supabase";
 import type { GstSettings, TaxModel, RoundingMode, InvoiceTrigger, PlaceOfSupplySource } from "@/types/gst";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { validateUploadedFile } from "@/utils/security";
 
 export default function AdminGstSettings() {
   const { profile } = useAuth();
@@ -152,19 +153,17 @@ export default function AdminGstSettings() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please upload an image file (PNG, JPG, WEBP, or SVG).");
-      return;
-    }
-
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error("Signature image must be under 2MB.");
+    const check = await validateUploadedFile(file, {
+      maxSizeBytes: 2 * 1024 * 1024,
+    });
+    if (!check.valid) {
+      toast.error(check.error || "Please upload a valid PNG, JPG, GIF, or WEBP image under 2MB.");
       return;
     }
 
     setIsUploadingSignature(true);
     try {
-      const ext = file.name.split(".").pop() || "png";
+      const ext = check.safeExtension || "png";
       const path = `branding/signature_${Date.now()}.${ext}`;
 
       // Upload to Supabase storage product-images or media bucket

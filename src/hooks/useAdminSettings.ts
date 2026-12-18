@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { queryKeys } from "@/config/queryKeys";
+import { validateSetting } from "@/utils/validation";
 import { toast } from "sonner";
 import type { StoreSettingsKey, StoreSettingsMap } from "@/types/storeSettings";
 import {
@@ -441,6 +442,56 @@ export function useAllAdminSettings() {
   });
 }
 
+function stripIntegrationSecrets(raw: Record<string, any>): Record<string, any> {
+  if (!raw || typeof raw !== "object") return raw;
+  const cleaned: Record<string, any> = { ...raw };
+  if (cleaned.razorpay && typeof cleaned.razorpay === "object") {
+    const { key_secret: _ks, key_secret_ref: _ksr, webhook_secret: _ws, webhook_secret_ref: _wsr, ...rest } = cleaned.razorpay;
+    cleaned.razorpay = rest;
+  }
+  if (cleaned.shiprocket && typeof cleaned.shiprocket === "object") {
+    const { password: _pw, password_ref: _pwr, webhook_token: _wt, ...rest } = cleaned.shiprocket;
+    cleaned.shiprocket = rest;
+  }
+  if (cleaned.shopify && typeof cleaned.shopify === "object") {
+    const { admin_access_token: _at, webhook_secret: _ws, ...rest } = cleaned.shopify;
+    cleaned.shopify = rest;
+  }
+  if (cleaned.payment && typeof cleaned.payment === "object") {
+    const payment = { ...cleaned.payment };
+    if (payment.razorpay) {
+      const { key_secret: _ks, key_secret_ref: _ksr, webhook_secret: _ws, webhook_secret_ref: _wsr, ...rest } = payment.razorpay;
+      payment.razorpay = rest;
+    }
+    if (payment.stripe) {
+      const { secret_key: _sk, webhook_secret: _ws, ...rest } = payment.stripe;
+      payment.stripe = rest;
+    }
+    if (payment.cashfree) {
+      const { secret_key: _sk, ...rest } = payment.cashfree;
+      payment.cashfree = rest;
+    }
+    cleaned.payment = payment;
+  }
+  if (cleaned.logistics && typeof cleaned.logistics === "object") {
+    const logistics = { ...cleaned.logistics };
+    if (logistics.shiprocket) {
+      const { password: _pw, password_ref: _pwr, webhook_token: _wt, ...rest } = logistics.shiprocket;
+      logistics.shiprocket = rest;
+    }
+    if (logistics.delhivery) {
+      const { api_key: _ak, ...rest } = logistics.delhivery;
+      logistics.delhivery = rest;
+    }
+    cleaned.logistics = logistics;
+  }
+  if (cleaned.email && typeof cleaned.email === "object" && cleaned.email.resend) {
+    const { api_key: _ak, ...rest } = cleaned.email.resend;
+    cleaned.email = { ...cleaned.email, resend: rest };
+  }
+  return cleaned;
+}
+
 /**
  * Hook to upsert a specific key in store_settings.
  * Matches PRD Section 15.3 and Section 18.1.
@@ -463,7 +514,24 @@ export function useUpdateStoreSetting<K extends StoreSettingsKey>(key?: K) {
   return useMutation({
     mutationFn: async (input: StoreSettingsMap[K] | { key: string; value: any }) => {
       const targetKey = key || (input as { key: string; value: any }).key;
-      const targetValue = key ? input : (input as { key: string; value: any }).value;
+      const rawValue = key ? input : (input as { key: string; value: any }).value;
+
+      const validation = validateSetting(targetKey, rawValue);
+      if (!validation.valid) {
+        throw new Error(validation.errors.join("; ") || `Invalid configuration for ${targetKey}`);
+      }
+
+      if (targetKey === "integrations" && (rawValue as any)?.custom_scripts) {
+        const csValidation = validateSetting("custom_scripts", (rawValue as any).custom_scripts);
+        if (!csValidation.valid) {
+          throw new Error(csValidation.errors.join("; ") || "Invalid custom_scripts configuration");
+        }
+      }
+
+      const targetValue =
+        targetKey === "integrations"
+          ? stripIntegrationSecrets(rawValue as Record<string, any>)
+          : rawValue;
 
       const { data, error } = await (supabase.from("store_settings") as any)
         .upsert(

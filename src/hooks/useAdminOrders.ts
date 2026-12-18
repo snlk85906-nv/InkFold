@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { razorpayProvider } from "@/integrations/payment/RazorpayProvider";
+import { sanitizePostgrestSearchTerm, escapeLikePattern } from "@/utils/security";
 import type {
   Order,
   OrderItem,
@@ -380,15 +381,16 @@ export function useAdminOrders(options: UseAdminOrdersOptions = {}) {
 
         // Search by order_number (with or without leading '#'), email, phone, or exact UUID
         if (search) {
-          const cleanSearch = search.trim().replace(/^#/, "");
+          const rawSearch = search.trim().replace(/^#/, "");
+          const isUuid =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+              rawSearch
+            );
+          const cleanSearch = sanitizePostgrestSearchTerm(rawSearch);
           if (cleanSearch) {
-            const isUuid =
-              /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-                cleanSearch
-              );
             if (isUuid) {
               query = query.or(
-                `id.eq.${cleanSearch},order_number.ilike.%${cleanSearch}%`
+                `id.eq.${rawSearch},order_number.ilike.%${cleanSearch}%`
               );
             } else {
               query = query.or(
@@ -580,7 +582,7 @@ export function useAdminOrderDetail(orderIdOrNumber?: string) {
         if (isUuid) {
           query = query.eq("id", orderIdOrNumber);
         } else {
-          query = query.ilike("order_number", orderIdOrNumber);
+          query = query.ilike("order_number", escapeLikePattern(orderIdOrNumber));
         }
 
         const { data, error } = await (query as any).maybeSingle();

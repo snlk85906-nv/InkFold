@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { SEOHead } from "@/components/common/SEOHead";
 import { useAuth } from "@/hooks/useAuth";
+import { sanitizeInternalRedirectPath } from "@/utils/security";
 import type { AuthStep } from "@/types/user";
 
 // Screen Components
@@ -42,16 +43,17 @@ export function AuthPage({ initialStep }: AuthPageProps) {
     resendOtp,
   } = useAuth();
 
-  // Read target return destination from URL query or router state
-  const targetDestination =
+  // Read target return destination from URL query or router state (validated internal path)
+  const rawDestination =
     (location.state as { from?: { pathname?: string } })?.from?.pathname ||
     new URLSearchParams(location.search).get("redirect") ||
     redirectUrl ||
     "/";
+  const targetDestination = sanitizeInternalRedirectPath(rawDestination, "/");
 
   // Sync redirectUrl into context on mount
   useEffect(() => {
-    if (targetDestination && targetDestination !== "/login" && targetDestination !== "/register") {
+    if (targetDestination && targetDestination !== "/") {
       setRedirectUrl(targetDestination);
     }
   }, [targetDestination, setRedirectUrl]);
@@ -75,10 +77,10 @@ export function AuthPage({ initialStep }: AuthPageProps) {
   // If already authenticated with verified phone, redirect to target immediately
   useEffect(() => {
     if (!isAuthInitializing && isAuthenticated && step === "authenticated") {
-      const destination =
-        sessionStorage.getItem("cervicalpro_auth_redirect_url") ||
-        redirectUrl ||
-        "/";
+      const destination = sanitizeInternalRedirectPath(
+        sessionStorage.getItem("cervicalpro_auth_redirect_url") || redirectUrl || "/",
+        "/"
+      );
       sessionStorage.removeItem("cervicalpro_auth_redirect_url");
       navigate(destination, { replace: true });
     }
@@ -124,10 +126,10 @@ export function AuthPage({ initialStep }: AuthPageProps) {
   };
 
   const handleSuccessContinue = () => {
-    const destination =
-      sessionStorage.getItem("cervicalpro_auth_redirect_url") ||
-      redirectUrl ||
-      "/";
+    const destination = sanitizeInternalRedirectPath(
+      sessionStorage.getItem("cervicalpro_auth_redirect_url") || redirectUrl || "/",
+      "/"
+    );
     sessionStorage.removeItem("cervicalpro_auth_redirect_url");
     navigate(destination, { replace: true });
   };

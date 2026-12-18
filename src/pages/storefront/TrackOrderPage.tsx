@@ -30,6 +30,7 @@ import { supabase } from "@/lib/supabase";
 import { formatPrice, formatDate, cn, sanitizeMobileNumber } from "@/lib/utils";
 import { WhatsAppBrandIcon } from "@/components/icons";
 import { DEFAULT_SUPPORT_INFO } from "@/config/constants";
+import { isSafeExternalUrl } from "@/utils/security";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useOrderNumberSettings } from "@/hooks/useOrderNumberingSettings";
 import { formatDisplayOrderNumber, previewOrderNumber } from "@/lib/orderNumbering";
@@ -62,9 +63,12 @@ export const TrackOrderPage: React.FC = () => {
     ? previewOrderNumber(orderNumberSettings, { seqValue: orderNumberSettings.start_number || 1 })
     : "INK-2627-00001";
 
-  const whatsappUrl = storeInfo?.whatsapp_number
+  const safeRawWhatsappUrl = storeInfo?.whatsapp_number
     ? `https://wa.me/${storeInfo.whatsapp_number.replace(/\D/g, "")}`
     : DEFAULT_SUPPORT_INFO.whatsappUrl;
+  const whatsappUrl = isSafeExternalUrl(safeRawWhatsappUrl)
+    ? safeRawWhatsappUrl
+    : "https://wa.me/";
 
   const [orderNumberInput, setOrderNumberInput] = useState(initialOrderId);
   const [contactInput, setContactInput] = useState("");
@@ -270,7 +274,7 @@ export const TrackOrderPage: React.FC = () => {
 
               <div className="sm:col-span-5">
                 <Input
-                  label="Phone or Email (Optional)"
+                  label="Phone or Email (Required for guest tracking)"
                   placeholder="e.g. 9876543210 or email@example.com"
                   value={contactInput}
                   onChange={(e) => {
@@ -359,7 +363,7 @@ export const TrackOrderPage: React.FC = () => {
                         {orderResult.tracking_number}
                       </strong>
                     </span>
-                    {orderResult.tracking_url && (
+                    {orderResult.tracking_url && isSafeExternalUrl(orderResult.tracking_url) && (
                       <a
                         href={orderResult.tracking_url}
                         target="_blank"

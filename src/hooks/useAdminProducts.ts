@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { queryKeys } from "@/config/queryKeys";
 import { isUUID } from "@/lib/utils";
+import { sanitizePostgrestSearchTerm } from "@/utils/security";
 import type {
   Product,
   Category,
@@ -159,8 +160,10 @@ export function useAdminProducts(options: AdminProductFilterOptions = {}) {
 
         // Keyword filter
         if (search.trim()) {
-          const s = search.trim();
-          query = query.or(`name.ilike.%${s}%,sku.ilike.%${s}%,barcode.ilike.%${s}%`);
+          const s = sanitizePostgrestSearchTerm(search);
+          if (s) {
+            query = query.or(`name.ilike.%${s}%,sku.ilike.%${s}%,barcode.ilike.%${s}%`);
+          }
         }
 
         // Category filter
@@ -195,8 +198,10 @@ export function useAdminProducts(options: AdminProductFilterOptions = {}) {
           console.warn("[useAdminProducts] Rich query failed, retrying plain select:", error?.message);
           let plainQuery = supabase.from("products").select("*", { count: "exact" });
           if (search.trim()) {
-            const s = search.trim();
-            plainQuery = plainQuery.or(`name.ilike.%${s}%,sku.ilike.%${s}%,barcode.ilike.%${s}%`);
+            const s = sanitizePostgrestSearchTerm(search);
+            if (s) {
+              plainQuery = plainQuery.or(`name.ilike.%${s}%,sku.ilike.%${s}%,barcode.ilike.%${s}%`);
+            }
           }
           if (categoryId && isUUID(categoryId)) {
             plainQuery = plainQuery.eq("category_id", categoryId);

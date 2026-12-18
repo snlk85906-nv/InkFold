@@ -1,8 +1,10 @@
 // @ts-nocheck
 /**
  * Shared Webhook Signature Verification Utility for Payment, Shipping, and E-commerce providers.
- * Utilizes standard Web Crypto APIs supported in Deno / Supabase Edge Runtime.
+ * Utilizes standard Web Crypto APIs supported in Deno / Supabase Edge Runtime
+ * and constant-time string equality to prevent timing side-channels.
  */
+import { constantTimeEqual } from "./crypto.ts";
 
 /**
  * Verifies Razorpay Webhook HMAC-SHA256 signature (Hex encoded).
@@ -37,7 +39,7 @@ export async function verifyRazorpaySignature(
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
 
-    return calculatedHex.toLowerCase() === signature.toLowerCase();
+    return constantTimeEqual(calculatedHex.toLowerCase(), signature.toLowerCase());
   } catch (err) {
     console.error("Razorpay signature verification error:", err);
     return false;
@@ -101,7 +103,7 @@ export async function verifyStripeSignature(
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
 
-    return calculatedHex.toLowerCase() === parts.v1.toLowerCase();
+    return constantTimeEqual(calculatedHex.toLowerCase(), parts.v1.toLowerCase());
   } catch (err) {
     console.error("Stripe signature verification error:", err);
     return false;
@@ -141,7 +143,7 @@ export async function verifyShopifyHmac(
       String.fromCharCode(...new Uint8Array(signatureBuffer))
     );
 
-    return calculatedBase64 === hmacHeader;
+    return constantTimeEqual(calculatedBase64, hmacHeader);
   } catch (err) {
     console.error("Shopify HMAC verification error:", err);
     return false;
@@ -207,7 +209,7 @@ export async function verifyMetaSignature(
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
 
-    return calculatedHex.toLowerCase() === signature.toLowerCase();
+    return constantTimeEqual(calculatedHex.toLowerCase(), signature.toLowerCase());
   } catch (err) {
     console.error("Meta signature verification error:", err);
     return false;

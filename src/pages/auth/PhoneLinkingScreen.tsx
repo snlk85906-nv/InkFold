@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { PhoneInput } from "@/components/auth";
 import { useAuth } from "@/hooks/useAuth";
 import { sanitizeMobileNumber } from "@/lib/utils";
+import { sanitizeInternalRedirectPath } from "@/utils/security";
 
 interface PhoneLinkingScreenProps {
   onSendLinkingOtp: (phone: string) => Promise<void>;
@@ -29,10 +30,10 @@ export function PhoneLinkingScreen({
     "there";
 
   const handleSkip = () => {
-    const destination =
-      sessionStorage.getItem("cervicalpro_auth_redirect_url") ||
-      redirectUrl ||
-      "/";
+    const destination = sanitizeInternalRedirectPath(
+      sessionStorage.getItem("cervicalpro_auth_redirect_url") || redirectUrl || "/",
+      "/"
+    );
     sessionStorage.removeItem("cervicalpro_auth_redirect_url");
     navigate(destination, { replace: true });
   };

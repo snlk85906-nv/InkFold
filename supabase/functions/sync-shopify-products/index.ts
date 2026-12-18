@@ -2,14 +2,24 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
+import { requireAdminUser, getIntegrationSecretsMap } from "../_shared/secrets.ts";
 
 serve(async (req: Request) => {
   // Handle CORS preflight
   const corsResponse = handleCors(req);
   if (corsResponse) return corsResponse;
 
+  const adminCheck = await requireAdminUser(req);
+  if (!adminCheck.ok) {
+    return errorResponse(adminCheck.error || "Unauthorized", adminCheck.status || 403);
+  }
+
   try {
-    // 1. Fetch Store Settings for Shopify credentials
+    // 1. Fetch Shopify credentials from integration_secrets / store_settings
+    const secretsMap = await getIntegrationSecretsMap({
+      shopify_admin_access_token: "SHOPIFY_ADMIN_ACCESS_TOKEN",
+    });
+
     let shopifyConfig: any = null;
     try {
       const { data: settingsRow } = await supabase
@@ -26,7 +36,10 @@ serve(async (req: Request) => {
     const shopDomain =
       shopifyConfig?.shop_domain || Deno.env.get("SHOPIFY_STORE_DOMAIN") || "cervicalpro.myshopify.com";
     const adminToken =
-      shopifyConfig?.admin_access_token || Deno.env.get("SHOPIFY_ADMIN_ACCESS_TOKEN") || "";
+      secretsMap.shopify_admin_access_token ||
+      shopifyConfig?.admin_access_token ||
+      Deno.env.get("SHOPIFY_ADMIN_ACCESS_TOKEN") ||
+      "";
 
     let syncedProducts = [];
     let syncedCount = 0;

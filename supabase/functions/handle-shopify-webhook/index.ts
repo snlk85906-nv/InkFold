@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
 import { verifyShopifyHmac } from "../_shared/verifyWebhook.ts";
+import { getIntegrationSecretsMap } from "../_shared/secrets.ts";
 
 serve(async (req: Request) => {
   // Handle CORS preflight
@@ -21,7 +22,11 @@ serve(async (req: Request) => {
       // Body not JSON
     }
 
-    // 1. Fetch Store Settings for Shopify webhook secret
+    // 1. Fetch Shopify webhook secret from integration_secrets / env
+    const secretsMap = await getIntegrationSecretsMap({
+      shopify_webhook_secret: "SHOPIFY_WEBHOOK_SECRET",
+    });
+
     let shopifyConfig: any = null;
     try {
       const { data: settingsRow } = await supabase
@@ -35,7 +40,11 @@ serve(async (req: Request) => {
       console.warn("Store settings fetch notice:", err);
     }
 
-    const secret = shopifyConfig?.webhook_secret || Deno.env.get("SHOPIFY_WEBHOOK_SECRET") || "";
+    const secret =
+      secretsMap.shopify_webhook_secret ||
+      shopifyConfig?.webhook_secret ||
+      Deno.env.get("SHOPIFY_WEBHOOK_SECRET") ||
+      "";
 
     if (!secret) {
       console.error("Shopify webhook_secret is not configured.");

@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/useAuth";
 import { isUUID, isConfirmedOrCodOrder } from "@/lib/utils";
+import { escapeLikePattern } from "@/utils/security";
 import type { Order, OrderItem } from "@/types/database";
 
 export interface UserOrderWithItems extends Order {
@@ -81,7 +82,7 @@ export function useUserOrder(orderIdOrNumber?: string) {
       if (isUuid) {
         query = query.eq("id", orderIdOrNumber);
       } else {
-        query = query.ilike("order_number", orderIdOrNumber);
+        query = query.ilike("order_number", escapeLikePattern(orderIdOrNumber));
       }
 
       const { data, error } = await (query as any).maybeSingle();

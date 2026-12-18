@@ -2,6 +2,16 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
+import { extractRequestMeta, constantTimeEqual } from "../_shared/crypto.ts";
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 /**
  * Builds a professional, print-ready, GST-compliant HTML Tax Invoice for Cervical Pro India.
@@ -20,7 +30,7 @@ function buildInvoiceHtml(order: any, invoiceNumber: string, invoiceDate: string
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Tax Invoice - ${invoiceNumber}</title>
+  <title>Tax Invoice - ${escapeHtml(invoiceNumber)}</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -271,8 +281,8 @@ function buildInvoiceHtml(order: any, invoiceNumber: string, invoiceDate: string
       </div>
       <div class="invoice-badge">
         <h2>TAX INVOICE</h2>
-        <p><strong>Invoice No:</strong> ${invoiceNumber}</p>
-        <p><strong>Date:</strong> ${invoiceDate}</p>
+        <p><strong>Invoice No:</strong> ${escapeHtml(invoiceNumber)}</p>
+        <p><strong>Date:</strong> ${escapeHtml(invoiceDate)}</p>
       </div>
     </div>
 
@@ -292,12 +302,12 @@ function buildInvoiceHtml(order: any, invoiceNumber: string, invoiceDate: string
         <div class="meta-block">
           <h4>Billed & Shipped To</h4>
           <p>
-            <strong>${shipping.full_name || order.email || "Valued Customer"}</strong><br>
-            ${shipping.address_line_1 || "Customer Address"}<br>
-            ${shipping.address_line_2 ? `${shipping.address_line_2}<br>` : ""}
-            ${shipping.city || ""}, ${shipping.state || ""} - ${shipping.pin_code || ""}<br>
-            <strong>Phone:</strong> ${shipping.phone || order.phone || "On file"}<br>
-            <strong>Email:</strong> ${order.email || "On file"}
+            <strong>${escapeHtml(shipping.full_name || order.email || "Valued Customer")}</strong><br>
+            ${escapeHtml(shipping.address_line_1 || "Customer Address")}<br>
+            ${shipping.address_line_2 ? `${escapeHtml(shipping.address_line_2)}<br>` : ""}
+            ${escapeHtml(shipping.city || "")}, ${escapeHtml(shipping.state || "")} - ${escapeHtml(shipping.pin_code || "")}<br>
+            <strong>Phone:</strong> ${escapeHtml(shipping.phone || order.phone || "On file")}<br>
+            <strong>Email:</strong> ${escapeHtml(order.email || "On file")}
           </p>
         </div>
       </div>
@@ -306,17 +316,17 @@ function buildInvoiceHtml(order: any, invoiceNumber: string, invoiceDate: string
         <div class="meta-block">
           <h4>Order Reference</h4>
           <p>
-            <strong>Order ID:</strong> #${order.order_number || order.id.slice(0, 8)}<br>
-            <strong>Order Date:</strong> ${new Date(order.created_at).toLocaleDateString("en-IN", { dateStyle: "long" })}<br>
-            <strong>Payment Method:</strong> ${(order.payment_method || "Online").toUpperCase()}
+            <strong>Order ID:</strong> #${escapeHtml(order.order_number || order.id.slice(0, 8))}<br>
+            <strong>Order Date:</strong> ${escapeHtml(new Date(order.created_at).toLocaleDateString("en-IN", { dateStyle: "long" }))}<br>
+            <strong>Payment Method:</strong> ${escapeHtml((order.payment_method || "Online").toUpperCase())}
           </p>
         </div>
         <div class="meta-block">
           <h4>Payment & Fulfillment Status</h4>
           <p>
-            <strong>Payment Status:</strong> <span class="badge-status">${(order.payment_status || "paid").toUpperCase()}</span><br>
-            ${order.payment_id ? `<strong>Payment Ref:</strong> ${order.payment_id}<br>` : ""}
-            ${order.tracking_number ? `<strong>AWB / Tracking:</strong> ${order.tracking_number} (${order.carrier || "Courier"})<br>` : ""}
+            <strong>Payment Status:</strong> <span class="badge-status">${escapeHtml((order.payment_status || "paid").toUpperCase())}</span><br>
+            ${order.payment_id ? `<strong>Payment Ref:</strong> ${escapeHtml(order.payment_id)}<br>` : ""}
+            ${order.tracking_number ? `<strong>AWB / Tracking:</strong> ${escapeHtml(order.tracking_number)} (${escapeHtml(order.carrier || "Courier")})<br>` : ""}
           </p>
         </div>
       </div>
@@ -338,11 +348,11 @@ function buildInvoiceHtml(order: any, invoiceNumber: string, invoiceDate: string
               <tr>
                 <td>${idx + 1}</td>
                 <td>
-                  <div class="item-title">${item.product_name || "Orthopedic Cervical Traction Device"}</div>
-                  ${item.variant_name ? `<div class="item-subtitle">Option: ${item.variant_name}</div>` : ""}
+                  <div class="item-title">${escapeHtml(item.product_name || "Orthopedic Cervical Traction Device")}</div>
+                  ${item.variant_name ? `<div class="item-subtitle">Option: ${escapeHtml(item.variant_name)}</div>` : ""}
                 </td>
-                <td style="text-align: center; font-family: monospace; font-size: 12px;">${item.sku || "9021.10.00"}</td>
-                <td style="text-align: center; font-weight: 600;">${item.quantity}</td>
+                <td style="text-align: center; font-family: monospace; font-size: 12px;">${escapeHtml(item.sku || "9021.10.00")}</td>
+                <td style="text-align: center; font-weight: 600;">${Number(item.quantity || 1)}</td>
                 <td style="text-align: right;">₹${Number(item.unit_price || 0).toLocaleString("en-IN")}</td>
                 <td style="text-align: right; font-weight: 700;">₹${Number(item.total_price || item.unit_price * item.quantity).toLocaleString("en-IN")}</td>
               </tr>
@@ -432,6 +442,21 @@ serve(async (req: Request) => {
       return errorResponse("Missing order_id in request body.", 400);
     }
 
+    const { clientIp } = extractRequestMeta(req);
+    const { data: rl } = await supabase.rpc("consume_rate_limit", {
+      p_scope: "generate_invoice",
+      p_subject: `${clientIp || "noip"}:${String(targetOrderId).slice(0, 64)}`,
+      p_limit: 20,
+      p_window_seconds: 3600,
+    });
+    if (rl && rl.allowed === false) {
+      return jsonResponse(
+        { success: false, error: "Too many invoice requests. Please try again later.", rateLimited: true },
+        429,
+        { "Retry-After": String(rl.retry_after_seconds || 60) }
+      );
+    }
+
     // 1. Fetch Order and Line Items
     const { data: order, error: orderError } = await supabase
       .from("orders")
@@ -440,33 +465,37 @@ serve(async (req: Request) => {
       .maybeSingle();
 
     if (orderError || !order) {
-      console.error("Order fetch error:", orderError);
       return errorResponse(
-        orderError?.message || `Order with ID "${targetOrderId}" not found.`,
-        404
+        "Access denied: Order not found or you are not authorized to view this invoice.",
+        403
       );
     }
 
     // Authorization & IDOR protection:
-    // Ensure caller is the order owner, admin/manager, or provides matching contact info
+    // Ensure caller is internal service role, order owner, admin/manager, or provides matching contact info
     const authHeader = req.headers.get("Authorization");
     let isAuthorized = false;
 
     if (authHeader) {
       try {
-        const token = authHeader.replace(/^Bearer\s+/i, "");
-        const { data: { user: caller } } = await supabase.auth.getUser(token);
-        if (caller) {
-          if (order.user_id && order.user_id === caller.id) {
-            isAuthorized = true;
-          } else {
-            const { data: profile } = await supabase
-              .from("profiles")
-              .select("role")
-              .eq("id", caller.id)
-              .maybeSingle();
-            if (profile && (profile.role === "admin" || profile.role === "manager")) {
+        const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+        const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+        if (serviceKey && constantTimeEqual(token, serviceKey)) {
+          isAuthorized = true;
+        } else {
+          const { data: { user: caller } } = await supabase.auth.getUser(token);
+          if (caller) {
+            if (order.user_id && order.user_id === caller.id) {
               isAuthorized = true;
+            } else {
+              const { data: profile } = await supabase
+                .from("profiles")
+                .select("role")
+                .eq("id", caller.id)
+                .maybeSingle();
+              if (profile && ["admin", "super_admin", "manager"].includes(profile.role)) {
+                isAuthorized = true;
+              }
             }
           }
         }
@@ -475,21 +504,24 @@ serve(async (req: Request) => {
       }
     }
 
-    // Guest verification fallback: match phone or email provided in request
+    // Guest verification fallback: match full 10-digit phone or exact email provided in request
     if (!isAuthorized && (body.phone || body.email)) {
       const inputPhone = String(body.phone || "").replace(/\D/g, "").slice(-10);
       const inputEmail = String(body.email || "").trim().toLowerCase();
       const orderPhone = String(order.phone || order.shipping_address?.phone || "").replace(/\D/g, "").slice(-10);
       const orderEmail = String(order.email || "").trim().toLowerCase();
 
-      if ((inputPhone && inputPhone === orderPhone) || (inputEmail && inputEmail === orderEmail)) {
+      if (
+        (inputPhone.length === 10 && orderPhone.length === 10 && inputPhone === orderPhone) ||
+        (inputEmail && orderEmail && inputEmail === orderEmail)
+      ) {
         isAuthorized = true;
       }
     }
 
     if (!isAuthorized) {
       return errorResponse(
-        "Access denied: You are not authorized to view or generate an invoice for this order. Please log in or provide matching contact details.",
+        "Access denied: Order not found or you are not authorized to view this invoice.",
         403
       );
     }
@@ -539,12 +571,6 @@ serve(async (req: Request) => {
 
         if (signedData?.signedUrl) {
           downloadUrl = signedData.signedUrl;
-        } else {
-          // Fallback to public URL format
-          const { data: publicData } = supabase.storage
-            .from("documents")
-            .getPublicUrl(storagePath);
-          downloadUrl = publicData?.publicUrl || "";
         }
       }
     } catch (storageErr) {

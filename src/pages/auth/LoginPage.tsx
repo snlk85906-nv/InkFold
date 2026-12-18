@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { BrandLogo } from "@/components/common/BrandLogo";
+import { sanitizeInternalRedirectPath } from "@/utils/security";
 
 // Form validation schema
 const loginSchema = z.object({
@@ -41,11 +42,13 @@ export default function LoginPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  // Return target (default to /account)
-  const from =
+  // Return target (default to /account, strictly internal path)
+  const from = sanitizeInternalRedirectPath(
     (location.state as { from?: { pathname?: string } })?.from?.pathname ||
-    new URLSearchParams(location.search).get("redirect") ||
-    "/account";
+      new URLSearchParams(location.search).get("redirect") ||
+      "/account",
+    "/account"
+  );
 
   // If already authenticated, redirect
   React.useEffect(() => {

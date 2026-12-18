@@ -10,6 +10,7 @@ import type {
 import { registerPaymentProvider } from "./PaymentProvider";
 import type { IntegrationsSettings, StripeConfig } from "@/types/integration";
 import { supabase } from "@/lib/supabase";
+import { isSafeExternalUrl, sanitizeInternalRedirectPath } from "@/utils/security";
 
 /**
  * Stripe Payment Gateway Integration.
@@ -107,30 +108,33 @@ export class StripeProvider implements PaymentProvider {
    * Redirect user to Stripe Checkout URL or open Elements modal.
    */
   async openCheckout(session: PaymentSession, callbacks: PaymentCallbacks): Promise<void> {
-    if (session.callbackUrl && session.callbackUrl.startsWith("http")) {
-      // Redirect to Stripe Checkout session URL
-      window.location.href = session.callbackUrl;
+    if (session.callbackUrl) {
+      if (isSafeExternalUrl(session.callbackUrl, ["checkout.stripe.com", "stripe.com"])) {
+        window.location.href = session.callbackUrl;
+        return;
+      }
+      if (session.callbackUrl.startsWith("/")) {
+        window.location.href = sanitizeInternalRedirectPath(session.callbackUrl, "/cart");
+        return;
+      }
+      callbacks.onFailure({ message: "Blocked unsafe checkout redirect URL." });
       return;
     }
 
-    // TODO: Implement Stripe Elements embed modal when publishable key is connected
-    console.info("[StripeProvider] Simulating Stripe Checkout redirect with session:", session);
-    callbacks.onSuccess({
-      orderId: session.sessionId,
-      paymentId: `ch_stripe_mock_${Date.now()}`,
-      providerOrderId: session.providerOrderId,
+    callbacks.onFailure({
+      message: "Stripe checkout session URL was not returned by the server.",
     });
   }
 
   /**
-   * Verify payment signature with Stripe.
+   * Verify payment status strictly via server webhook/edge function.
    */
   async verifyPayment(payload: PaymentVerificationInput): Promise<PaymentVerification> {
     return {
-      success: true,
+      success: false,
       orderId: payload.orderId,
       paymentId: payload.paymentId,
-      message: "Stripe payment verified.",
+      message: "Stripe payment verification requires server-side webhook confirmation.",
     };
   }
 

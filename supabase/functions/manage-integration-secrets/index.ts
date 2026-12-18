@@ -8,7 +8,17 @@ import { dispatchOtpViaProviders } from "../_shared/otpProviders.ts";
 
 const SECRET_DEFS: Array<{
   key: string;
-  provider: "msg91" | "2factor" | "meta";
+  provider:
+    | "msg91"
+    | "2factor"
+    | "meta"
+    | "razorpay"
+    | "stripe"
+    | "cashfree"
+    | "shiprocket"
+    | "delhivery"
+    | "resend"
+    | "shopify";
   envFallback: string;
   description: string;
 }> = [
@@ -36,11 +46,77 @@ const SECRET_DEFS: Array<{
     envFallback: "MSG91_WEBHOOK_SECRET",
     description: "Shared secret token for MSG91 WhatsApp webhook callbacks",
   },
+  {
+    key: "razorpay_key_secret",
+    provider: "razorpay",
+    envFallback: "RAZORPAY_KEY_SECRET",
+    description: "Razorpay Key Secret (server-only)",
+  },
+  {
+    key: "razorpay_webhook_secret",
+    provider: "razorpay",
+    envFallback: "RAZORPAY_WEBHOOK_SECRET",
+    description: "Razorpay Webhook HMAC Secret",
+  },
+  {
+    key: "stripe_secret_key",
+    provider: "stripe",
+    envFallback: "STRIPE_SECRET_KEY",
+    description: "Stripe Secret API Key",
+  },
+  {
+    key: "stripe_webhook_secret",
+    provider: "stripe",
+    envFallback: "STRIPE_WEBHOOK_SECRET",
+    description: "Stripe Webhook Signing Secret",
+  },
+  {
+    key: "cashfree_secret_key",
+    provider: "cashfree",
+    envFallback: "CASHFREE_SECRET_KEY",
+    description: "Cashfree Secret Key",
+  },
+  {
+    key: "shiprocket_password",
+    provider: "shiprocket",
+    envFallback: "SHIPROCKET_PASSWORD",
+    description: "Shiprocket API Account Password",
+  },
+  {
+    key: "shiprocket_webhook_token",
+    provider: "shiprocket",
+    envFallback: "SHIPROCKET_WEBHOOK_TOKEN",
+    description: "Shiprocket Webhook Verification Token",
+  },
+  {
+    key: "delhivery_api_key",
+    provider: "delhivery",
+    envFallback: "DELHIVERY_API_KEY",
+    description: "Delhivery API Key",
+  },
+  {
+    key: "resend_api_key",
+    provider: "resend",
+    envFallback: "RESEND_API_KEY",
+    description: "Resend Transactional Email API Key",
+  },
+  {
+    key: "shopify_admin_access_token",
+    provider: "shopify",
+    envFallback: "SHOPIFY_ADMIN_ACCESS_TOKEN",
+    description: "Shopify Admin API Access Token",
+  },
+  {
+    key: "shopify_webhook_secret",
+    provider: "shopify",
+    envFallback: "SHOPIFY_WEBHOOK_SECRET",
+    description: "Shopify Webhook HMAC Secret",
+  },
 ];
 
 function maskSecret(val: string): string {
   if (!val) return "";
-  if (val.length <= 6) return "••••••";
+  if (val.length <= 8) return "••••••••";
   return `${"•".repeat(Math.min(10, val.length - 4))}${val.slice(-4)}`;
 }
 

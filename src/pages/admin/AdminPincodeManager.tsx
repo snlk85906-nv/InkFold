@@ -86,8 +86,12 @@ export default function AdminPincodeManager() {
 
   // ─── CSV Parser Handler ──────────────────────────────────────────
   const handleProcessCsv = async (file: File) => {
-    if (!file.name.endsWith(".csv")) {
+    if (!file.name.toLowerCase().endsWith(".csv")) {
       toast.error("Please upload a valid .csv file format");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("CSV file size exceeds 5MB limit");
       return;
     }
 
@@ -123,15 +127,17 @@ export default function AdminPincodeManager() {
         }
 
         const records = [];
-        for (let i = 1; i < lines.length; i++) {
+        const maxRows = Math.min(lines.length, 25001);
+        for (let i = 1; i < maxRows; i++) {
           const cols = lines[i].split(",").map((c) => c.trim().replace(/^["']|["']$/g, ""));
           const pincodeVal = cols[pinIdx]?.replace(/\D/g, "").slice(0, 6);
+          const cleanText = (v?: string) => (v ? v.replace(/^[=+@\t\r]+/, "").slice(0, 80) : undefined);
           if (pincodeVal && pincodeVal.length === 6) {
             records.push({
               pincode: pincodeVal,
-              state: stateIdx !== -1 ? cols[stateIdx] : undefined,
-              city: cityIdx !== -1 ? cols[cityIdx] : undefined,
-              zone: zoneIdx !== -1 ? (cols[zoneIdx].toLowerCase() as PincodeZone) : "tier2",
+              state: stateIdx !== -1 ? cleanText(cols[stateIdx]) : undefined,
+              city: cityIdx !== -1 ? cleanText(cols[cityIdx]) : undefined,
+              zone: zoneIdx !== -1 ? ((cleanText(cols[zoneIdx]) || "tier2").toLowerCase() as PincodeZone) : "tier2",
               is_cod_enabled:
                 codIdx !== -1
                   ? cols[codIdx]?.toLowerCase() === "true" || cols[codIdx] === "1"

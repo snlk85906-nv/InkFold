@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { supabase } from "@/lib/supabase";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useUpdateStoreSetting } from "@/hooks/useAdminSettings";
 import type { CheckoutConfig, IntegrationsConfig } from "@/types/storeSettings";
@@ -81,12 +82,32 @@ export function CheckoutPaymentTab() {
     return {
       enabled: fromDb?.enabled !== undefined ? Boolean(fromDb.enabled) : true,
       key_id: fromDb?.key_id || "",
-      key_secret_ref: fromDb?.key_secret_ref || fromDb?.key_secret || "",
-      webhook_secret_ref: fromDb?.webhook_secret_ref || fromDb?.webhook_secret || "",
+      key_secret_ref: "",
+      webhook_secret_ref: "",
       test_mode: fromDb?.test_mode !== undefined ? Boolean(fromDb.test_mode) : true,
       auto_capture: fromDb?.auto_capture !== undefined ? Boolean(fromDb.auto_capture) : true,
     };
   });
+  const [secretStatus, setSecretStatus] = useState<
+    Record<string, { isSet: boolean; masked: string }>
+  >({});
+
+  const fetchSecretStatus = useCallback(async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-integration-secrets", {
+        body: { action: "get_status" },
+      });
+      if (!error && data?.success && data?.status) {
+        setSecretStatus(data.status);
+      }
+    } catch {
+      // ignore status fetch error
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchSecretStatus();
+  }, [fetchSecretStatus]);
 
   // Active Sub-Tab
   const [activeSubTab, setActiveSubTab] = useState<
@@ -136,14 +157,14 @@ export function CheckoutPaymentTab() {
       const serialized = JSON.stringify(fromDb);
       if (prevSerializedIntegrations.current !== serialized) {
         prevSerializedIntegrations.current = serialized;
-        setRazorpayConfig({
+        setRazorpayConfig((prev) => ({
           enabled: Boolean(fromDb.enabled),
           key_id: fromDb.key_id || "",
-          key_secret_ref: fromDb.key_secret_ref || fromDb.key_secret || "",
-          webhook_secret_ref: fromDb.webhook_secret_ref || fromDb.webhook_secret || "",
+          key_secret_ref: prev.key_secret_ref,
+          webhook_secret_ref: prev.webhook_secret_ref,
           test_mode: fromDb.test_mode !== undefined ? Boolean(fromDb.test_mode) : true,
           auto_capture: fromDb.auto_capture !== undefined ? Boolean(fromDb.auto_capture) : true,
-        });
+        }));
       }
     }
   }, [dbIntegrations]);
@@ -192,28 +213,46 @@ export function CheckoutPaymentTab() {
       };
       await updateCheckoutMutation.mutateAsync(updatedCheckout);
 
-      // 2. Save Integrations across both schemas (direct razorpay & nested payment.razorpay)
+      // 2. Save newly entered Razorpay secrets ONLY in admin-only integration_secrets vault
+      const secretsToSave: Record<string, string> = {};
+      if (razorpayConfig.key_secret_ref.trim()) {
+        secretsToSave.razorpay_key_secret = razorpayConfig.key_secret_ref.trim();
+      }
+      if (razorpayConfig.webhook_secret_ref.trim()) {
+        secretsToSave.razorpay_webhook_secret = razorpayConfig.webhook_secret_ref.trim();
+      }
+      if (Object.keys(secretsToSave).length > 0) {
+        const { data: secData, error: secErr } = await supabase.functions.invoke(
+          "manage-integration-secrets",
+          { body: { action: "save_secrets", secrets: secretsToSave } }
+        );
+        if (secErr || !secData?.success) {
+          throw new Error(secData?.error || secErr?.message || "Failed to save gateway secrets securely.");
+        }
+        setRazorpayConfig((prev) => ({
+          ...prev,
+          key_secret_ref: "",
+          webhook_secret_ref: "",
+        }));
+        await fetchSecretStatus();
+      }
+
+      // 3. Save non-secret public gateway metadata to store_settings
       const currentRaw = (dbIntegrations || {}) as any;
       const updatedIntegrations = {
         ...DEFAULT_INTEGRATIONS_CONFIG,
         ...currentRaw,
         razorpay: {
-          ...(currentRaw.razorpay || {}),
           enabled: razorpayConfig.enabled,
           key_id: razorpayConfig.key_id.trim(),
-          key_secret_ref: razorpayConfig.key_secret_ref.trim(),
-          webhook_secret_ref: razorpayConfig.webhook_secret_ref.trim(),
           test_mode: razorpayConfig.test_mode,
         },
         payment: {
           ...(currentRaw.payment || {}),
           active_provider: razorpayConfig.enabled ? "razorpay" : "cod",
           razorpay: {
-            ...(currentRaw.payment?.razorpay || {}),
             enabled: razorpayConfig.enabled,
             key_id: razorpayConfig.key_id.trim(),
-            key_secret: razorpayConfig.key_secret_ref.trim(),
-            webhook_secret: razorpayConfig.webhook_secret_ref.trim(),
             test_mode: razorpayConfig.test_mode,
           },
         },
@@ -452,7 +491,11 @@ export function CheckoutPaymentTab() {
                 <div className="relative">
                   <input
                     type={showSecret ? "text" : "password"}
-                    placeholder="••••••••••••••••••••••••"
+                    placeholder={
+                      secretStatus.razorpay_key_secret?.isSet
+                        ? `Configured (${secretStatus.razorpay_key_secret.masked}) — enter new value to rotate`
+                        : "Enter Razorpay Key Secret"
+                    }
                     value={razorpayConfig.key_secret_ref || ""}
                     onChange={(e) =>
                       setRazorpayConfig((prev) => ({
@@ -506,7 +549,11 @@ export function CheckoutPaymentTab() {
                   <div className="relative">
                     <input
                       type={showWebhookSecret ? "text" : "password"}
-                      placeholder="e.g. whsec_xxxxxxxxxxxx"
+                      placeholder={
+                        secretStatus.razorpay_webhook_secret?.isSet
+                          ? `Configured (${secretStatus.razorpay_webhook_secret.masked}) — enter new value to rotate`
+                          : "e.g. whsec_xxxxxxxxxxxx"
+                      }
                       value={razorpayConfig.webhook_secret_ref || ""}
                       onChange={(e) =>
                         setRazorpayConfig((prev) => ({

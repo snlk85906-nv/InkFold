@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
 import { verifyShiprocketToken } from "../_shared/verifyWebhook.ts";
+import { getIntegrationSecretsMap } from "../_shared/secrets.ts";
 
 serve(async (req: Request) => {
   // Handle CORS preflight
@@ -14,10 +15,14 @@ serve(async (req: Request) => {
 
     const incomingToken =
       req.headers.get("x-webhook-token") ||
-      new URL(req.url).searchParams.get("token") ||
+      req.headers.get("x-api-key") ||
       "";
 
-    // 1. Fetch Store Settings for verification token
+    // 1. Fetch Shiprocket verification token from integration_secrets / env
+    const secretsMap = await getIntegrationSecretsMap({
+      shiprocket_webhook_token: "SHIPROCKET_WEBHOOK_TOKEN",
+    });
+
     let shiprocketConfig: any = null;
     try {
       const { data: settingsRow } = await supabase
@@ -32,7 +37,10 @@ serve(async (req: Request) => {
     }
 
     const expectedToken =
-      shiprocketConfig?.webhook_token || Deno.env.get("SHIPROCKET_WEBHOOK_TOKEN") || "";
+      secretsMap.shiprocket_webhook_token ||
+      shiprocketConfig?.webhook_token ||
+      Deno.env.get("SHIPROCKET_WEBHOOK_TOKEN") ||
+      "";
 
     if (!expectedToken) {
       console.error("Shiprocket webhook token is not configured.");

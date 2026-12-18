@@ -66,12 +66,10 @@ const ALLOWED_ATTRS = new Set([
   "dir",
   "height",
   "href",
-  "id",
   "lang",
   "rel",
   "rowspan",
   "src",
-  "style",
   "target",
   "title",
   "width",
@@ -79,13 +77,23 @@ const ALLOWED_ATTRS = new Set([
 
 const DANGEROUS_PROTOCOLS = /^(javascript|vbscript|data):/i;
 
+export function escapeHtml(str?: string | null): string {
+  if (!str) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 /**
  * Sanitizes arbitrary HTML string before injecting via dangerouslySetInnerHTML.
  * Removes all script tags, iframe, object, on* event handlers, and dangerous schemes.
  */
 export function sanitizeHtml(dirtyHtml?: string | null): string {
   if (!dirtyHtml || typeof dirtyHtml !== "string") return "";
-  if (typeof window === "undefined" || !window.DOMParser) return dirtyHtml;
+  if (typeof window === "undefined" || !window.DOMParser) return escapeHtml(dirtyHtml);
 
   try {
     const parser = new DOMParser();
@@ -257,7 +265,7 @@ export function sanitizePrintTemplateHtml(dirtyHtml?: string | null): string {
             if (
               lowerAttr === "src" &&
               attrVal.trim().toLowerCase().startsWith("data:") &&
-              !/^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);/i.test(attrVal.trim())
+              !/^data:image\/(png|jpeg|jpg|gif|webp);/i.test(attrVal.trim())
             ) {
               el.removeAttribute(attr);
               continue;
@@ -284,9 +292,19 @@ export function sanitizePrintTemplateHtml(dirtyHtml?: string | null): string {
  */
 export function sanitizePrintTemplateCss(dirtyCss?: string | null): string {
   if (!dirtyCss || typeof dirtyCss !== "string") return "";
-  return dirtyCss
-    .replace(/<\/style/gi, "")
-    .replace(/expression\s*\(/gi, "")
-    .replace(/javascript\s*:/gi, "")
-    .replace(/behavior\s*:/gi, "");
+  let cleaned = dirtyCss;
+  let prev = "";
+  while (cleaned !== prev) {
+    prev = cleaned;
+    cleaned = cleaned
+      .replace(/<\/style[^>]*>/gi, "")
+      .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+      .replace(/@import\b[^;\n]*;?/gi, "")
+      .replace(/url\s*\([^)]*\)/gi, "")
+      .replace(/expression\s*\([^)]*\)/gi, "")
+      .replace(/javascript\s*:/gi, "")
+      .replace(/vbscript\s*:/gi, "")
+      .replace(/behavior\s*:[^;\n]*;?/gi, "");
+  }
+  return cleaned;
 }

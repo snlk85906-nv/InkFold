@@ -367,7 +367,11 @@ export async function verifyTurnstileToken(
   remoteIp: string | null
 ): Promise<{ ok: boolean; error?: string }> {
   const secret = Deno.env.get("TURNSTILE_SECRET_KEY");
+  const requireTurnstile = Deno.env.get("REQUIRE_TURNSTILE") === "true";
   if (!secret) {
+    if (requireTurnstile) {
+      return { ok: false, error: "Security verification service is not configured." };
+    }
     return { ok: true };
   }
 

@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { validateUploadedFile } from "@/utils/security";
 
 export interface StorageUploadResult {
   url: string | null;
@@ -18,39 +19,26 @@ export async function uploadBrandAsset(
   folder: string = "logos"
 ): Promise<StorageUploadResult> {
   try {
-    // 1. Validation: File size limit (5MB as per PRD Section 8.3)
-    const MAX_SIZE = 5 * 1024 * 1024;
-    if (file.size > MAX_SIZE) {
+    // 1. Magic-byte, size, MIME, and extension validation (5MB, no SVG/HTML/executables)
+    const check = await validateUploadedFile(file, {
+      maxSizeBytes: 5 * 1024 * 1024,
+      allowIco: true,
+    });
+    if (!check.valid) {
       return {
         url: null,
-        error: "File size exceeds 5MB limit. Please upload a smaller image.",
+        error: check.error || "Invalid file type. Supported formats: PNG, WebP, JPEG, GIF, AVIF, ICO.",
       };
     }
 
-    // 2. Validation: Allowed MIME types
-    const allowedTypes = [
-      "image/svg+xml",
-      "image/png",
-      "image/webp",
-      "image/jpeg",
-      "image/x-icon",
-      "image/vnd.microsoft.icon",
-    ];
-
-    if (!allowedTypes.includes(file.type) && !file.name.endsWith(".ico")) {
-      return {
-        url: null,
-        error: "Invalid file type. Supported formats: SVG, PNG, WebP, JPEG, ICO.",
-      };
-    }
-
-    // 3. Generate sanitized unique path
-    const extension = file.name.split(".").pop()?.toLowerCase() || "png";
+    // 2. Generate sanitized unique path
+    const safeFolder = String(folder).replace(/[^a-zA-Z0-9_-]/g, "") || "logos";
+    const extension = check.safeExtension || "png";
     const cleanBaseName = file.name
       .replace(/\.[^/.]+$/, "")
       .replace(/[^a-zA-Z0-9_-]/g, "_")
       .toLowerCase();
-    const filePath = `${folder}/${cleanBaseName}-${Date.now()}.${extension}`;
+    const filePath = `${safeFolder}/${cleanBaseName}-${Date.now()}.${extension}`;
 
     // 4. Upload to Supabase Storage bucket 'brand-assets'
     const { data, error } = await supabase.storage

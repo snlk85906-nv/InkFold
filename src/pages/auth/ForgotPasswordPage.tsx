@@ -53,14 +53,18 @@ export default function ForgotPasswordPage() {
       const { error } = await resetPassword(values.email);
 
       if (error) {
-        setServerError(error.message);
-        toast.error(error.message);
-        return;
+        const msg = error.message.toLowerCase();
+        // Surface rate-limit errors, but never disclose whether an email exists
+        if (msg.includes("rate limit") || msg.includes("too many") || msg.includes("seconds")) {
+          setServerError("Please wait a moment before requesting another password reset email.");
+          toast.error("Too many reset requests. Please try again shortly.");
+          return;
+        }
       }
 
       setSubmittedEmail(values.email);
       setIsSubmitted(true);
-      toast.success("Password reset instructions sent to your email!");
+      toast.success("If an account exists for that email, reset instructions have been sent.");
     } catch (err: unknown) {
       const msg =
         err instanceof Error

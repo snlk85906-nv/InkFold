@@ -2,7 +2,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
-import { requireAdminUser } from "../_shared/secrets.ts";
+import { requireAdminOrService, getIntegrationSecretsMap } from "../_shared/secrets.ts";
 
 type EmailHeaderStyle = "dark_ink" | "indigo" | "paper";
 
@@ -66,8 +66,8 @@ function resolveActionUrl(rawUrl: unknown, siteUrl: string, fallbackPath = "/pro
   const value = typeof rawUrl === "string" ? rawUrl.trim() : "";
   if (!value) return `${siteUrl}${fallbackPath}`;
   if (/^https?:\/\//i.test(value)) return value;
-  if (value.startsWith("/")) return `${siteUrl}${value}`;
-  return `${siteUrl}/${value}`;
+  if (value.startsWith("/") && !value.startsWith("//")) return `${siteUrl}${value}`;
+  return `${siteUrl}${fallbackPath}`;
 }
 
 function formatPrice(amount: unknown, symbol = "₹"): string {
@@ -147,7 +147,11 @@ function buildThemeTokens(settings: Record<string, any>): EmailThemeTokens {
         brandAssets?.logo?.dark_url ||
         "";
 
-  const logoUrl = customEmailLogo || (typeof storeBrandLogo === "string" ? storeBrandLogo.trim() : "");
+  const rawLogoUrl = customEmailLogo || (typeof storeBrandLogo === "string" ? storeBrandLogo.trim() : "");
+  const logoUrl =
+    /^https?:\/\//i.test(rawLogoUrl) || (rawLogoUrl.startsWith("/") && !rawLogoUrl.startsWith("//"))
+      ? rawLogoUrl
+      : "";
   const parsedLogoWidth = Number(branding.logo_width || brandAssets?.logo?.width || 160);
   const logoWidth =
     Number.isFinite(parsedLogoWidth) && parsedLogoWidth >= 60 && parsedLogoWidth <= 280
@@ -666,6 +670,14 @@ serve(async (req: Request) => {
   const corsResponse = handleCors(req);
   if (corsResponse) return corsResponse;
 
+  const corsResponse = handleCors(req);
+  if (corsResponse) return corsResponse;
+
+  const authCheck = await requireAdminOrService(req);
+  if (!authCheck.ok) {
+    return errorResponse(authCheck.error || "Unauthorized", authCheck.status || 403);
+  }
+
   try {
     const body = await req.json().catch(() => ({}));
     const {
@@ -679,14 +691,6 @@ serve(async (req: Request) => {
       prefix_test_subject = true,
       draft_templates,
     } = body;
-
-    // Require admin authentication when rendering drafts, previews, or test sends
-    if (is_test || preview_only || draft_templates !== undefined) {
-      const adminCheck = await requireAdminUser(req);
-      if (!adminCheck.ok) {
-        return errorResponse(adminCheck.error || "Unauthorized", adminCheck.status || 403);
-      }
-    }
 
     // 1. Fetch Store Settings
     const settingsMap: Record<string, any> = {};
@@ -714,11 +718,19 @@ serve(async (req: Request) => {
       settingsMap.email_templates = draft_templates;
     }
 
+    const secretsMap = await getIntegrationSecretsMap({
+      resend_api_key: "RESEND_API_KEY",
+    });
+
     const theme = buildThemeTokens(settingsMap);
     const emailConfig = settingsMap.integrations?.email?.resend || null;
     const emailTemplates = settingsMap.email_templates || {};
 
-    const apiKey = emailConfig?.api_key || Deno.env.get("RESEND_API_KEY") || "";
+    const apiKey =
+      secretsMap.resend_api_key ||
+      emailConfig?.api_key ||
+      Deno.env.get("RESEND_API_KEY") ||
+      "";
     const rawFromName = typeof emailConfig?.from_name === "string" ? emailConfig.from_name.trim() : "";
     const fromName =
       !rawFromName || LEGACY_STORE_NAMES.has(rawFromName.toUpperCase())
@@ -760,11 +772,16 @@ serve(async (req: Request) => {
     const address = order?.shipping_address || data?.shipping_address || {};
     const awb = order?.tracking_number || data?.awb || "IN-TRANSIT";
     const carrier = order?.carrier || data?.courier || "Delhivery Express";
-    const trackingUrl =
-      order?.tracking_url ||
-      data?.trackingUrl ||
-      `${theme.siteUrl}/track?order=${encodeURIComponent(orderNumber)}`;
-    const checkoutUrl = data?.checkout_url || `${theme.siteUrl}/checkout`;
+    const trackingUrl = resolveActionUrl(
+      order?.tracking_url || data?.trackingUrl,
+      theme.siteUrl,
+      `/track?order=${encodeURIComponent(orderNumber)}`
+    );
+    const checkoutUrl = resolveActionUrl(
+      data?.checkout_url,
+      theme.siteUrl,
+      "/checkout"
+    );
 
     // 3. Resolve custom template or active variant override if applicable
     const customTemplates: any[] = Array.isArray(emailTemplates?.custom_templates)

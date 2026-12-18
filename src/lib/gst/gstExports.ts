@@ -13,6 +13,17 @@ export interface ExportColumnDef {
 }
 
 /**
+ * Neutralizes spreadsheet formula injection (CSV/Excel DDE) in string cells.
+ */
+function sanitizeSpreadsheetCell(value: unknown): string {
+  const str = String(value ?? "");
+  if (str !== "-" && /^([=+@\t\r]|-(?!\d+(\.\d+)?$))/.test(str)) {
+    return `'${str}`;
+  }
+  return str;
+}
+
+/**
  * Triggers a native browser file download.
  */
 export function triggerDownload(content: BlobPart, filename: string, mimeType: string) {
@@ -48,7 +59,8 @@ export function exportGstToCsv(
       .map((col) => {
         let val = col.formatter ? col.formatter(row[col.key], row) : row[col.key];
         if (val === null || val === undefined) val = "";
-        const strVal = String(val).replace(/"/g, '""');
+        const rawSafe = typeof val === "number" ? String(val) : sanitizeSpreadsheetCell(val);
+        const strVal = rawSafe.replace(/"/g, '""');
         return `"${strVal}"`;
       })
       .join(",")
@@ -153,7 +165,10 @@ export function exportGstToXlsx(
       if (isNumeric) {
         xml += `    <Cell ss:StyleID="${isCur ? "Currency" : "Number"}"><Data ss:Type="Number">${val}</Data></Cell>\n`;
       } else {
-        const cleanStr = String(val).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const cleanStr = sanitizeSpreadsheetCell(val)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
         xml += `    <Cell><Data ss:Type="String">${cleanStr}</Data></Cell>\n`;
       }
     });
@@ -190,7 +205,13 @@ export function exportMultiSheetXlsx(
       const obj: Record<string, any> = {};
       sheet.columns.forEach((col) => {
         const val = col.formatter ? col.formatter(row[col.key], row) : row[col.key];
-        obj[col.label || col.key] = val !== undefined && val !== null ? val : "";
+        if (val === undefined || val === null) {
+          obj[col.label || col.key] = "";
+        } else if (typeof val === "number") {
+          obj[col.label || col.key] = val;
+        } else {
+          obj[col.label || col.key] = sanitizeSpreadsheetCell(val);
+        }
       });
       return obj;
     });

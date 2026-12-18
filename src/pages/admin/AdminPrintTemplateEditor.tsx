@@ -47,6 +47,11 @@ import {
   type LabelPageSize,
 } from "@/utils/printDocument";
 import {
+  escapeHtml,
+  sanitizePrintTemplateCss,
+  sanitizePrintTemplateHtml,
+} from "@/utils/sanitize";
+import {
   buildPrintTemplateContext,
   renderPrintTemplate,
   splitCombinedHtmlUpload,
@@ -378,6 +383,11 @@ export default function AdminPrintTemplateEditor() {
   const handleHtmlFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!/\.html?$/i.test(file.name) || file.size > 512 * 1024) {
+      toast.error("Please select a valid .html/.htm file under 512KB");
+      e.target.value = "";
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const content = String(reader.result || "");
@@ -385,12 +395,12 @@ export default function AdminPrintTemplateEditor() {
       if (!name.trim()) {
         setName(file.name.replace(/\.html?$/i, ""));
       }
-      setHtmlContent(html);
-      if (css) setCssContent(css);
+      setHtmlContent(sanitizePrintTemplateHtml(html));
+      if (css) setCssContent(sanitizePrintTemplateCss(css));
       toast.success(
         css
-          ? "Uploaded HTML and extracted <style> into CSS pane"
-          : "Uploaded HTML file"
+          ? "Uploaded & sanitized HTML and extracted <style> into CSS pane"
+          : "Uploaded & sanitized HTML file"
       );
     };
     reader.readAsText(file);
@@ -400,27 +410,34 @@ export default function AdminPrintTemplateEditor() {
   const handleCssFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!/\.css$/i.test(file.name) || file.size > 512 * 1024) {
+      toast.error("Please select a valid .css file under 512KB");
+      e.target.value = "";
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
-      setCssContent(String(reader.result || ""));
-      toast.success("Uploaded CSS stylesheet");
+      setCssContent(sanitizePrintTemplateCss(String(reader.result || "")));
+      toast.success("Uploaded & sanitized CSS stylesheet");
     };
     reader.readAsText(file);
     e.target.value = "";
   };
 
   const handleExportHtml = () => {
+    const safeCss = sanitizePrintTemplateCss(cssContent);
+    const safeHtml = sanitizePrintTemplateHtml(htmlContent);
     const combined = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>${name || "Print Template"}</title>
+<title>${escapeHtml(name || "Print Template")}</title>
 <style>
-${cssContent}
+${safeCss}
 </style>
 </head>
 <body>
-${htmlContent}
+${safeHtml}
 </body>
 </html>`;
     const blob = new Blob([combined], { type: "text/html;charset=utf-8" });

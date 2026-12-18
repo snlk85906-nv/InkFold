@@ -37,31 +37,31 @@ pop3_port = 54326
 enabled = true
 file_size_limit = "50MiB"
 
-# Pre-defined Storage Buckets matching PRD Section 7.2
+# Pre-defined Storage Buckets (SVG/XML/HTML disallowed on public buckets)
 [storage.buckets.product-images]
 public = true
 file_size_limit = "10MiB"
-allowed_mime_types = ["image/webp", "image/jpeg", "image/png", "image/svg+xml"]
+allowed_mime_types = ["image/webp", "image/jpeg", "image/png", "image/avif", "image/gif"]
 
 [storage.buckets.category-images]
 public = true
 file_size_limit = "10MiB"
-allowed_mime_types = ["image/webp", "image/jpeg", "image/png", "image/svg+xml"]
+allowed_mime_types = ["image/webp", "image/jpeg", "image/png", "image/avif"]
 
 [storage.buckets.review-images]
 public = true
-file_size_limit = "10MiB"
-allowed_mime_types = ["image/webp", "image/jpeg", "image/png"]
+file_size_limit = "5MiB"
+allowed_mime_types = ["image/webp", "image/jpeg", "image/png", "image/gif"]
 
 [storage.buckets.brand-assets]
 public = true
-file_size_limit = "20MiB"
-allowed_mime_types = ["image/webp", "image/jpeg", "image/png", "image/svg+xml", "application/xml", "text/xml"]
+file_size_limit = "5MiB"
+allowed_mime_types = ["image/webp", "image/jpeg", "image/png", "image/avif", "image/x-icon", "image/vnd.microsoft.icon"]
 
 [storage.buckets.documents]
 public = false
 file_size_limit = "25MiB"
-allowed_mime_types = ["application/pdf", "text/html", "text/csv"]
+allowed_mime_types = ["application/pdf", "text/csv", "text/html"]
 
 [auth]
 enabled = true
@@ -84,34 +84,17 @@ inspector_port = 8083
 # Edge Function Runtime Configurations & JWT Verification Flags
 # ─────────────────────────────────────────────────────────────────────────────
 
-[functions.create-payment-session]
+# Public / Guest-capable storefront & OTP endpoints (enforce internal rate limits, HMACs & ownership)
+[functions.create-checkout-order]
 verify_jwt = false
 
-[functions.create-shipment]
+[functions.create-payment-session]
 verify_jwt = false
 
 [functions.generate-invoice]
 verify_jwt = false
 
-[functions.generate-sitemap]
-verify_jwt = false
-
-[functions.handle-payment-webhook]
-verify_jwt = false
-
-[functions.handle-shipping-webhook]
-verify_jwt = false
-
-[functions.handle-shopify-webhook]
-verify_jwt = false
-
-[functions.send-order-email]
-verify_jwt = false
-
-[functions.sync-order-to-shopify]
-verify_jwt = false
-
-[functions.sync-shopify-products]
+[functions.check-phone-exists]
 verify_jwt = false
 
 [functions.otp-dispatch]
@@ -126,14 +109,34 @@ verify_jwt = false
 [functions.verify-phone-otp]
 verify_jwt = false
 
-[functions.link-phone-oauth]
-verify_jwt = true
-
 [functions.send-otp-verification]
 verify_jwt = false
 
 [functions.verify-otp]
 verify_jwt = false
+
+# External webhook receivers (signature / secret validated fail-closed inside each function)
+[functions.handle-payment-webhook]
+verify_jwt = false
+
+[functions.handle-shipping-webhook]
+verify_jwt = false
+
+[functions.handle-shopify-webhook]
+verify_jwt = false
+
+[functions.handle-msg91-wa-webhook]
+verify_jwt = false
+
+[functions.handle-wa-webhook]
+verify_jwt = false
+
+[functions.handle-ndr-webhook]
+verify_jwt = false
+
+# Authenticated / Admin / Internal-service-role protected Edge Functions
+[functions.link-phone-oauth]
+verify_jwt = true
 
 [functions.manage-integration-secrets]
 verify_jwt = true
@@ -141,11 +144,35 @@ verify_jwt = true
 [functions.send-wa-campaign]
 verify_jwt = true
 
-[functions.handle-msg91-wa-webhook]
+[functions.create-shipment]
 verify_jwt = false
+
+[functions.send-order-email]
+verify_jwt = true
+
+[functions.sync-order-to-shopify]
+verify_jwt = true
+
+[functions.sync-shopify-products]
+verify_jwt = true
+
+[functions.generate-sitemap]
+verify_jwt = true
+
+[functions.send-prepaid-link]
+verify_jwt = true
 
 [functions.send-wa-confirmation]
-verify_jwt = false
+verify_jwt = true
 
 [functions.ndr-auto-outreach]
-verify_jwt = false
+verify_jwt = true
+
+[functions.compute-risk-score]
+verify_jwt = true
+
+[functions.aggregate-rto-analytics]
+verify_jwt = true
+
+[functions.update-risk-profiles]
+verify_jwt = true

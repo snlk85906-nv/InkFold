@@ -1,5 +1,6 @@
 import type { CartItem } from "@/types/cart";
 import type { ShopifyCart, ShopifyCartLineInput } from "./shopifyTypes";
+import { isSafeExternalUrl } from "@/utils/security";
 
 /**
  * GraphQL Mutation for Shopify Storefront API cartCreate.
@@ -117,8 +118,13 @@ export class ShopifyCheckoutService {
   /**
    * Redirect browser to Shopify Hosted Checkout.
    */
-  redirectToShopifyCheckout(checkoutUrl: string): void {
+  redirectToShopifyCheckout(checkoutUrl: string, shopDomain?: string): void {
     if (typeof window !== "undefined" && checkoutUrl) {
+      const allowedHosts = ["myshopify.com", "shop.app"];
+      if (shopDomain) allowedHosts.push(shopDomain);
+      if (!isSafeExternalUrl(checkoutUrl, allowedHosts)) {
+        throw new Error("Blocked redirect to untrusted Shopify checkout domain.");
+      }
       window.location.href = checkoutUrl;
     }
   }

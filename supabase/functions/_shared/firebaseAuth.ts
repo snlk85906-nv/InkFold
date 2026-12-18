@@ -83,23 +83,29 @@ export async function verifyFirebasePhoneIdToken(
     const { payload } = await jwtVerify(idToken, publicKey, {
       audience: expectedProjectId,
       issuer: `https://securetoken.google.com/${expectedProjectId}`,
+      maxTokenAge: "1h",
     });
 
     const uid = typeof payload.sub === "string" ? payload.sub : "";
-    const tokenPhone = typeof payload.phone_number === "string" ? payload.phone_number : "";
+    const tokenPhone = typeof payload.phone_number === "string" ? payload.phone_number.trim() : "";
+    const signInProvider =
+      typeof (payload as any)?.firebase?.sign_in_provider === "string"
+        ? (payload as any).firebase.sign_in_provider
+        : "";
 
     if (!uid) {
       return { ok: false, error: "Firebase token missing subject (uid)." };
+    }
+
+    if (signInProvider !== "phone") {
+      return { ok: false, error: "Firebase token was not issued via Phone Authentication." };
     }
 
     if (!tokenPhone) {
       return { ok: false, error: "Firebase token does not contain a verified phone number." };
     }
 
-    const cleanTokenDigits = tokenPhone.replace(/\D/g, "").slice(-10);
-    const cleanExpectedDigits = expectedE164Phone.replace(/\D/g, "").slice(-10);
-
-    if (cleanTokenDigits !== cleanExpectedDigits) {
+    if (tokenPhone !== expectedE164Phone) {
       return {
         ok: false,
         error: "Firebase verified phone number does not match the submitted mobile number.",

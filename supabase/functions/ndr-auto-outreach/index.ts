@@ -2,7 +2,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
-import { getIntegrationSecretsMap, getOtpWhatsappConfig } from "../_shared/secrets.ts";
+import { getIntegrationSecretsMap, getOtpWhatsappConfig, requireAdminOrService } from "../_shared/secrets.ts";
 import { sendMsg91SmsFlow, sendMsg91WhatsAppBulk } from "../_shared/msg91.ts";
 
 /**
@@ -15,6 +15,11 @@ serve(async (req: Request) => {
 
   if (req.method !== "POST") {
     return errorResponse("Method not allowed. Use POST.", 405);
+  }
+
+  const authCheck = await requireAdminOrService(req);
+  if (!authCheck.ok) {
+    return errorResponse(authCheck.error || "Forbidden", authCheck.status || 403);
   }
 
   try {

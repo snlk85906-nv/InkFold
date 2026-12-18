@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { SEOHead } from "@/components/common/SEOHead";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,7 +24,6 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { AccountLayout } from "@/components/account/AccountLayout";
 import { getUserInitials } from "@/lib/avatar";
-import { sanitizeMobileNumber } from "@/lib/utils";
 
 // ─── Validation Schemas ─────────────────────────────────────
 const profileInfoSchema = z.object({
@@ -31,13 +31,6 @@ const profileInfoSchema = z.object({
     .string()
     .min(2, "Full name must be at least 2 characters")
     .max(60, "Full name is too long"),
-  phone: z
-    .string()
-    .optional()
-    .refine(
-      (val) => !val || /^[6-9]\d{9}$/.test(sanitizeMobileNumber(val)),
-      "Please enter a valid 10-digit Indian phone number"
-    ),
 });
 
 type ProfileInfoFormValues = z.infer<typeof profileInfoSchema>;
@@ -118,17 +111,13 @@ export default function ProfileSettings() {
     resolver: zodResolver(profileInfoSchema),
     defaultValues: {
       full_name: profile?.full_name || "",
-      phone: sanitizeMobileNumber(profile?.phone),
     },
   });
-
-  const phoneRegister = registerProfile("phone");
 
   useEffect(() => {
     if (profile) {
       resetProfile({
         full_name: profile.full_name || "",
-        phone: sanitizeMobileNumber(profile.phone),
       });
     }
   }, [profile, resetProfile]);
@@ -157,13 +146,8 @@ export default function ProfileSettings() {
   const onProfileSubmit = async (values: ProfileInfoFormValues) => {
     try {
       setIsUpdatingProfile(true);
-      const cleanPhone = values.phone
-        ? sanitizeMobileNumber(values.phone)
-        : null;
-
       const { error } = await updateProfile({
-        full_name: values.full_name,
-        phone: cleanPhone,
+        full_name: values.full_name.trim(),
       });
 
       if (error) {
@@ -354,14 +338,29 @@ export default function ProfileSettings() {
               </p>
             </div>
 
-            {/* Phone */}
+            {/* Phone (OTP-verified only) */}
             <div>
-              <label
-                htmlFor="profile-phone"
-                className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-              >
-                Mobile Phone
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label
+                  htmlFor="profile-phone"
+                  className="block text-xs font-bold uppercase tracking-wider text-slate-700"
+                >
+                  Mobile Phone
+                </label>
+                {profile?.phone_verified ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                    <CheckCircle2 className="h-3 w-3" />
+                    <span>OTP Verified</span>
+                  </span>
+                ) : (
+                  <Link
+                    to="/link-phone"
+                    className="text-[11px] font-bold text-emerald-600 hover:text-emerald-700 hover:underline"
+                  >
+                    Verify via OTP →
+                  </Link>
+                )}
+              </div>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                   <Phone className="h-4 w-4" />
@@ -369,23 +368,14 @@ export default function ProfileSettings() {
                 <input
                   id="profile-phone"
                   type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel-national"
-                  placeholder="10-digit Indian Mobile"
-                  disabled={isUpdatingProfile}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/15"
-                  {...phoneRegister}
-                  onChange={(e) => {
-                    e.target.value = sanitizeMobileNumber(e.target.value);
-                    phoneRegister.onChange(e);
-                  }}
+                  value={profile?.phone || "Not linked"}
+                  disabled
+                  className="w-full rounded-xl border border-slate-200 bg-slate-100/70 pl-10 pr-3.5 py-2.5 text-sm text-slate-500 cursor-not-allowed select-none"
                 />
               </div>
-              {profileErrors.phone && (
-                <p className="text-xs text-red-600 mt-1 font-medium">
-                  {profileErrors.phone.message}
-                </p>
-              )}
+              <p className="text-[11px] text-slate-400 mt-1">
+                Mobile numbers can only be linked or changed through OTP verification.
+              </p>
             </div>
 
             <div className="pt-2 flex justify-end">

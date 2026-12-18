@@ -76,7 +76,16 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [items, setItems] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem(DEFAULT_STORAGE_KEYS.CART);
-      return saved ? JSON.parse(saved) : [];
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((i: any) => i && typeof i === "object" && Number(i.quantity) > 0 && Number(i.unitPrice) >= 0)
+        .map((i: any) => ({
+          ...i,
+          quantity: Math.min(50, Math.max(1, Math.floor(Number(i.quantity)))),
+          unitPrice: Math.max(0, Number(i.unitPrice) || 0),
+        }));
     } catch (e) {
       console.error("Failed to parse cart from localStorage", e);
       return [];
@@ -183,7 +192,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const p = itemOrOptions.product;
         const v = itemOrOptions.variant;
         const b = itemOrOptions.bundle;
-        const q = itemOrOptions.quantity || 1;
+        const q = Math.min(50, Math.max(1, Math.floor(Number(itemOrOptions.quantity) || 1)));
 
         let effectiveUnitPrice = Number(p.base_price);
         let effectiveComparePrice = Number(p.compare_at_price || p.base_price);
@@ -234,7 +243,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const p = itemOrOptions as any;
         const v = optionalVariant;
         const b = optionalBundle;
-        const q = optionalQuantity || 1;
+        const q = Math.min(50, Math.max(1, Math.floor(Number(optionalQuantity) || 1)));
 
         let effectiveUnitPrice = Number(p.base_price || p.price || 0);
         let effectiveComparePrice = Number(
@@ -341,12 +350,14 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateQuantity = useCallback(
     (id: string, quantity: number) => {
-      if (quantity <= 0) {
+      const normalizedQty = Math.floor(Number(quantity) || 0);
+      if (normalizedQty <= 0) {
         removeItem(id);
         return;
       }
+      const clampedQty = Math.min(50, normalizedQty);
       setItems((prev) =>
-        prev.map((item) => (item.id === id ? { ...item, quantity } : item))
+        prev.map((item) => (item.id === id ? { ...item, quantity: clampedQty } : item))
       );
     },
     [removeItem]
@@ -375,11 +386,15 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return { success: false, message: "Please enter a valid coupon code." };
         }
 
-        const { data, error } = await supabase
-          .from("coupons")
-          .select("*")
-          .eq("code", cleanCode)
-          .maybeSingle();
+        const { data, error } = await (supabase.rpc as any)("validate_coupon_code", {
+          p_code: cleanCode,
+          p_items: items.map((item) => ({
+            productId: item.productId,
+            variantId: item.variantId || null,
+            bundleId: item.bundleId || null,
+            quantity: item.quantity,
+          })),
+        });
 
         if (error) {
           console.error("[CartContext] Failed to validate coupon:", error.message);
@@ -387,129 +402,35 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return { success: false, message: "Unable to verify coupon right now. Please try again." };
         }
 
-        const dbCoupon = data as unknown as Coupon | null;
-
-        if (!dbCoupon) {
-          toast.error(`Invalid coupon code "${cleanCode}"`);
-          return { success: false, message: `Coupon code "${cleanCode}" is not valid.` };
-        }
-
-        if (!dbCoupon.is_active) {
-          const msg = `Coupon "${cleanCode}" is currently inactive.`;
+        if (!data?.valid) {
+          const msg = data?.message || `Coupon code "${cleanCode}" is not valid.`;
           toast.error(msg);
           return { success: false, message: msg };
         }
 
-        const now = Date.now();
-        if (dbCoupon.starts_at && new Date(dbCoupon.starts_at).getTime() > now) {
-          const msg = `Coupon "${cleanCode}" is not active yet.`;
-          toast.error(msg);
-          return { success: false, message: msg };
-        }
-
-        if (dbCoupon.expires_at && new Date(dbCoupon.expires_at).getTime() < now) {
-          const msg = `Coupon "${cleanCode}" has expired.`;
-          toast.error(msg);
-          return { success: false, message: msg };
-        }
-
-        if (
-          dbCoupon.max_uses !== null &&
-          dbCoupon.max_uses !== undefined &&
-          dbCoupon.used_count >= dbCoupon.max_uses
-        ) {
-          const msg = `Coupon "${cleanCode}" has reached its usage limit.`;
-          toast.error(msg);
-          return { success: false, message: msg };
-        }
-
-        const minOrder = Number(dbCoupon.min_order_amount) || 0;
-        if (subtotal < minOrder) {
-          const msg = `Minimum order of ₹${minOrder} required to use "${cleanCode}".`;
-          toast.error(msg);
-          return { success: false, message: msg };
-        }
-
-        // Determine applicable subtotal based on coupon scope
-        let applicableSubtotal = subtotal;
-        if (dbCoupon.applies_to === "product" && dbCoupon.target_ids?.length > 0) {
-          applicableSubtotal = items
-            .filter((item) => dbCoupon.target_ids.includes(item.productId))
-            .reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-
-          if (applicableSubtotal <= 0) {
-            const msg = `Coupon "${cleanCode}" does not apply to the items in your cart.`;
-            toast.error(msg);
-            return { success: false, message: msg };
-          }
-        } else if (dbCoupon.applies_to === "category" && dbCoupon.target_ids?.length > 0) {
-          const productIds = items
-            .map((i) => i.productId)
-            .filter((id): id is string => Boolean(id && id.length === 36));
-
-          if (productIds.length > 0) {
-            const { data: prodRows } = await supabase
-              .from("products")
-              .select("id, category_id")
-              .in("id", productIds);
-
-            const matchingProductIds = new Set(
-              ((prodRows as Array<{ id: string; category_id: string | null }> | null) || [])
-                .filter((p) => p.category_id && dbCoupon.target_ids.includes(p.category_id))
-                .map((p) => p.id)
-            );
-
-            applicableSubtotal = items
-              .filter((item) => matchingProductIds.has(item.productId))
-              .reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-          } else {
-            applicableSubtotal = 0;
-          }
-
-          if (applicableSubtotal <= 0) {
-            const msg = `Coupon "${cleanCode}" is not valid for the categories in your cart.`;
-            toast.error(msg);
-            return { success: false, message: msg };
-          }
-        }
-
-        const couponValue = Number(dbCoupon.value) || 0;
-        let discountAmount = 0;
-        let successMessage = "";
-
-        if (dbCoupon.type === "percentage") {
-          discountAmount = Math.min(
-            applicableSubtotal,
-            Math.round((applicableSubtotal * couponValue) / 100)
-          );
-          successMessage = `${couponValue}% discount applied.`;
-        } else if (dbCoupon.type === "fixed_amount") {
-          discountAmount = Math.min(applicableSubtotal, Math.round(couponValue));
-          successMessage = `₹${discountAmount} discount applied.`;
-        } else if (dbCoupon.type === "free_shipping") {
-          discountAmount = estimatedShipping;
-          successMessage = `Free delivery unlocked.`;
-        }
-
+        const discountAmount = Math.max(0, Number(data.discount_amount) || 0);
         const applied: AppliedCoupon = {
-          code: dbCoupon.code,
-          type: dbCoupon.type,
-          value: couponValue,
+          code: String(data.code || cleanCode),
+          type: data.type,
+          value: Number(data.value) || 0,
           discountAmount,
         };
 
         setAppliedCoupon(applied);
         toast.success(
           discountAmount > 0
-            ? `Coupon ${dbCoupon.code} applied! Saved ₹${discountAmount}`
-            : `Coupon ${dbCoupon.code} applied!`
+            ? `Coupon ${applied.code} applied! Saved ₹${discountAmount}`
+            : `Coupon ${applied.code} applied!`
         );
-        return { success: true, message: successMessage };
+        return {
+          success: true,
+          message: data.message || `Coupon ${applied.code} applied.`,
+        };
       } finally {
         setIsLoading(false);
       }
     },
-    [subtotal, items, estimatedShipping]
+    [items]
   );
 
   const removeCoupon = useCallback(() => {

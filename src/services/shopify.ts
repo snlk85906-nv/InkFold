@@ -1,6 +1,7 @@
 // ============================================
 // SHOPIFY STOREFRONT API SERVICE
 // ============================================
+import { isSafeExternalUrl } from '@/utils/security';
 
 export const shopifyConfig = {
   // Your Shopify store domain (without https://)
@@ -613,6 +614,11 @@ export async function redirectToCheckout(
     if (discountCode) {
       const separator = checkoutUrl.includes('?') ? '&' : '?';
       checkoutUrl = `${checkoutUrl}${separator}discount=${encodeURIComponent(discountCode)}`;
+    }
+    const allowedHosts = ['myshopify.com', 'shop.app'];
+    if (shopifyConfig.shopDomain) allowedHosts.push(shopifyConfig.shopDomain);
+    if (!isSafeExternalUrl(checkoutUrl, allowedHosts)) {
+      throw new Error('Blocked unsafe Shopify checkout redirect URL.');
     }
     window.location.href = checkoutUrl;
   } else {

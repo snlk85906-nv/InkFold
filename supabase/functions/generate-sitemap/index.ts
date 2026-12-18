@@ -2,6 +2,16 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
+import { requireAdminOrService } from "../_shared/secrets.ts";
+
+function escapeXml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
 
 interface SitemapUrl {
   loc: string;
@@ -14,6 +24,11 @@ serve(async (req: Request) => {
   // Handle CORS preflight
   const corsResponse = handleCors(req);
   if (corsResponse) return corsResponse;
+
+  const authCheck = await requireAdminOrService(req);
+  if (!authCheck.ok) {
+    return errorResponse(authCheck.error || "Forbidden", authCheck.status || 403);
+  }
 
   try {
     const siteUrl = (Deno.env.get("SITE_URL") || Deno.env.get("VITE_APP_URL") || "https://netrava.com").replace(/\/$/, "");
@@ -113,10 +128,10 @@ serve(async (req: Request) => {
     const xmlEntries = urls
       .map(
         (entry) => `  <url>
-    <loc>${entry.loc}</loc>
-    <lastmod>${entry.lastmod || today}</lastmod>
-    <changefreq>${entry.changefreq || "weekly"}</changefreq>
-    <priority>${entry.priority || "0.5"}</priority>
+    <loc>${escapeXml(entry.loc)}</loc>
+    <lastmod>${escapeXml(entry.lastmod || today)}</lastmod>
+    <changefreq>${escapeXml(entry.changefreq || "weekly")}</changefreq>
+    <priority>${escapeXml(entry.priority || "0.5")}</priority>
   </url>`
       )
       .join("\n");

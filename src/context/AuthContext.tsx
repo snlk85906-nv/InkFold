@@ -6,6 +6,7 @@ import type { Profile } from "@/types/database";
 import type { AuthStep, AuthContextType, AuthOtpFlow } from "@/types/user";
 import { getUserAvatarUrl, getUserDisplayName } from "@/lib/avatar";
 import { sanitizeMobileNumber } from "@/lib/utils";
+import { sanitizeInternalRedirectPath } from "@/utils/security";
 import { useOtpConfig } from "@/hooks/useOtpConfig";
 import {
   sendFirebasePhoneOtp,
@@ -63,7 +64,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [resendCooldown, setResendCooldown] = useState<number>(0);
   const [redirectUrl, setRedirectUrlState] = useState<string | null>(() => {
     try {
-      return sessionStorage.getItem(REDIRECT_URL_STORAGE_KEY);
+      const stored = sessionStorage.getItem(REDIRECT_URL_STORAGE_KEY);
+      return stored ? sanitizeInternalRedirectPath(stored, "/") : null;
     } catch {
       return null;
     }
@@ -75,12 +77,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const activeAuthFlowRef = useRef<AuthOtpFlow>("LOGIN");
   const { authProvider, firebaseConfig, config: otpWhatsappConfig } = useOtpConfig();
 
-  // Helper to persist redirectUrl across reloads and OAuth redirects
+  // Helper to persist validated internal redirectUrl across reloads and OAuth redirects
   const setRedirectUrl = useCallback((url: string | null) => {
-    setRedirectUrlState(url);
+    const safeUrl = url ? sanitizeInternalRedirectPath(url, "/") : null;
+    setRedirectUrlState(safeUrl);
     try {
-      if (url) {
-        sessionStorage.setItem(REDIRECT_URL_STORAGE_KEY, url);
+      if (safeUrl) {
+        sessionStorage.setItem(REDIRECT_URL_STORAGE_KEY, safeUrl);
       } else {
         sessionStorage.removeItem(REDIRECT_URL_STORAGE_KEY);
       }
@@ -155,12 +158,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const p = data as unknown as Profile;
             const updates: Record<string, any> = {};
 
-            // Sync email if missing on profile
-            if (authUserEmail && (!p.email || p.email !== authUserEmail)) {
-              updates.email = authUserEmail;
-              p.email = authUserEmail;
-            }
-
             // Sync avatar_url and google_avatar_url from Google OAuth if missing
             if (googleAvatar) {
               if (!p.avatar_url) {
@@ -187,32 +184,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
 
             return p;
-          }
-
-          // Auto-create profile if missing in database
-          if (!data && userId) {
-            const newProfile: Partial<Profile> = {
-              id: userId,
-              email: authUserEmail || null,
-              full_name: googleName || null,
-              avatar_url: googleAvatar || null,
-              google_avatar_url: googleAvatar || null,
-              auth_provider: googleAvatar ? "google" : "phone",
-              role: "customer",
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            };
-
-            const { data: inserted, error: insertErr } = await (supabase.from("profiles") as any)
-              .insert(newProfile)
-              .select("*")
-              .maybeSingle();
-
-            if (insertErr) {
-              console.warn("[AuthContext] Error creating missing profile:", insertErr.message);
-            } else if (inserted) {
-              return inserted as Profile;
-            }
           }
 
           return null;
@@ -257,17 +228,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (newSession.user) {
         // Construct fallback profile immediately from user metadata so UI is never empty
         const meta = newSession.user.user_metadata || {};
+        const isGoogle = newSession.user.app_metadata?.provider === "google";
         const fallbackProfile: Profile = {
           id: newSession.user.id,
           email: newSession.user.email || null,
           full_name: meta.full_name || meta.name || newSession.user.email?.split("@")[0] || "User",
           avatar_url: meta.avatar_url || meta.picture || null,
           google_avatar_url: meta.avatar_url || meta.picture || null,
-          google_email: newSession.user.email || null,
-          auth_provider: "google",
+          google_email: isGoogle ? newSession.user.email || null : null,
+          auth_provider: isGoogle ? "google" : "phone",
           role: "customer",
           phone: newSession.user.phone || null,
-          phone_verified: true,
+          phone_verified: Boolean(newSession.user.phone),
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         } as unknown as Profile;
@@ -952,11 +924,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (updates: Partial<Omit<Profile, "id">>) => {
       if (!user?.id) return { error: new Error("User is not authenticated") };
       try {
+        // Strip privileged / verification-gated fields from self-service updates
+        const {
+          role: _role,
+          phone: _phone,
+          phone_verified: _pv,
+          email: _email,
+          auth_provider: _ap,
+          login_count: _lc,
+          admin_notes: _an,
+          ...safeUpdates
+        } = updates as Record<string, any>;
+
+        if (Object.keys(safeUpdates).length === 0) {
+          return { error: null };
+        }
+
         const { error: updErr } = await (supabase.from("profiles") as any)
-          .update(updates)
+          .update(safeUpdates)
           .eq("id", user.id);
         if (updErr) return { error: new Error(updErr.message) };
-        setProfile((prev) => (prev ? { ...prev, ...updates } : null));
+        setProfile((prev) => (prev ? { ...prev, ...safeUpdates } : null));
         return { error: null };
       } catch (err: any) {
         return { error: err };
@@ -966,23 +954,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const isAdmin = useMemo(() => {
-    try {
-      return profile?.role === "admin" || localStorage.getItem("netrava_admin_override") === "true";
-    } catch {
-      return profile?.role === "admin";
-    }
+    return profile?.role === "admin";
   }, [profile?.role]);
 
   const isManager = useMemo(() => {
-    try {
-      return (
-        profile?.role === "manager" ||
-        profile?.role === "admin" ||
-        localStorage.getItem("netrava_admin_override") === "true"
-      );
-    } catch {
-      return profile?.role === "manager" || profile?.role === "admin";
-    }
+    return profile?.role === "manager" || profile?.role === "admin";
   }, [profile?.role]);
 
   // Authenticated is true when user & session exist

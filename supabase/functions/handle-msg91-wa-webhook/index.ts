@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
 import { getIntegrationSecret } from "../_shared/secrets.ts";
+import { constantTimeEqual } from "../_shared/crypto.ts";
 
 /**
  * MSG91 WhatsApp Webhook Handler Edge Function
@@ -24,18 +25,19 @@ serve(async (req: Request) => {
   }
 
   try {
-    // Optional shared secret verification via header or query token
+    // Fail-closed shared secret verification via HTTP headers only
     const webhookSecret = await getIntegrationSecret("msg91_webhook_secret", "MSG91_WEBHOOK_SECRET");
-    if (webhookSecret) {
-      const url = new URL(req.url);
-      const headerToken =
-        req.headers.get("x-webhook-token") ||
-        req.headers.get("x-msg91-secret") ||
-        url.searchParams.get("token") ||
-        "";
-      if (headerToken !== webhookSecret) {
-        return errorResponse("Invalid webhook secret token.", 401);
-      }
+    if (!webhookSecret) {
+      console.error("[handle-msg91-wa-webhook] msg91_webhook_secret is not configured.");
+      return errorResponse("MSG91 webhook secret configuration missing.", 500);
+    }
+
+    const headerToken =
+      req.headers.get("x-webhook-token") ||
+      req.headers.get("x-msg91-secret") ||
+      "";
+    if (!headerToken || !constantTimeEqual(headerToken, webhookSecret)) {
+      return errorResponse("Invalid or missing webhook secret token.", 401);
     }
 
     const body = await req.json().catch(() => ({}));

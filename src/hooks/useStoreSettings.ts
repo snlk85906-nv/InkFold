@@ -62,6 +62,12 @@ export function useStoreSettings<K extends StoreSettingsKey, T = StoreSettingsMa
   return useQuery({
     queryKey: ["store-settings", dbKey],
     queryFn: async (): Promise<T | null> => {
+      if (dbKey === "integrations") {
+        const { data, error } = await (supabase.rpc as any)("get_public_integrations");
+        if (error) throw error;
+        return (data as T) ?? null;
+      }
+
       const { data, error } = await supabase
         .from("store_settings")
         .select("value")
@@ -112,9 +118,10 @@ export function useAllStoreSettings(): UseQueryResult<Record<StoreSettingsKey, a
   return useQuery<Record<StoreSettingsKey, any>, Error>({
     queryKey: ["store-settings"],
     queryFn: async (): Promise<Record<StoreSettingsKey, any>> => {
-      const { data, error } = await supabase
-        .from("store_settings")
-        .select("key, value");
+      const [{ data, error }, { data: publicIntegrations }] = await Promise.all([
+        supabase.from("store_settings").select("key, value"),
+        (supabase.rpc as any)("get_public_integrations"),
+      ]);
 
       if (error) throw error;
 
@@ -133,6 +140,11 @@ export function useAllStoreSettings(): UseQueryResult<Record<StoreSettingsKey, a
         // Prime individual query cache for this specific key
         queryClient.setQueryData(["store-settings", row.key], val);
       });
+
+      if (publicIntegrations && typeof publicIntegrations === "object") {
+        settingsMap["integrations"] = publicIntegrations;
+        queryClient.setQueryData(["store-settings", "integrations"], publicIntegrations);
+      }
 
       return settingsMap as Record<StoreSettingsKey, any>;
     },

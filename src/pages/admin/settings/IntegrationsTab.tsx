@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { supabase } from "@/lib/supabase";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useUpdateStoreSetting } from "@/hooks/useAdminSettings";
 import type { IntegrationsConfig } from "@/types/storeSettings";
@@ -67,8 +68,28 @@ export function IntegrationsTab() {
   }));
 
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
+  const [secretStatus, setSecretStatus] = useState<
+    Record<string, { isSet: boolean; masked: string }>
+  >({});
   const [isSaving, setIsSaving] = useState(false);
   const prevSerializedRef = useRef<string | null>(null);
+
+  const fetchSecretStatus = useCallback(async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-integration-secrets", {
+        body: { action: "get_status" },
+      });
+      if (!error && data?.success && data?.status) {
+        setSecretStatus(data.status);
+      }
+    } catch {
+      // ignore status lookup failure
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchSecretStatus();
+  }, [fetchSecretStatus]);
 
   useEffect(() => {
     if (dbIntegrations) {
@@ -121,7 +142,44 @@ export function IntegrationsTab() {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      await updateSettingMutation.mutateAsync(integrations);
+      // Save any entered integration secrets into server-only vault
+      const secretsToSave: Record<string, string> = {};
+      if (integrations.razorpay.key_secret_ref?.trim()) {
+        secretsToSave.razorpay_key_secret = integrations.razorpay.key_secret_ref.trim();
+      }
+      if (integrations.razorpay.webhook_secret_ref?.trim()) {
+        secretsToSave.razorpay_webhook_secret = integrations.razorpay.webhook_secret_ref.trim();
+      }
+      if (integrations.shiprocket.password_ref?.trim()) {
+        secretsToSave.shiprocket_password = integrations.shiprocket.password_ref.trim();
+      }
+
+      if (Object.keys(secretsToSave).length > 0) {
+        const { data: secData, error: secErr } = await supabase.functions.invoke(
+          "manage-integration-secrets",
+          { body: { action: "save_secrets", secrets: secretsToSave } }
+        );
+        if (secErr || !secData?.success) {
+          throw new Error(secData?.error || secErr?.message || "Failed to store integration secrets.");
+        }
+        await fetchSecretStatus();
+      }
+
+      // Persist only non-secret configuration in store_settings
+      const sanitizedConfig: IntegrationsConfig = {
+        ...integrations,
+        razorpay: {
+          ...integrations.razorpay,
+          key_secret_ref: "",
+          webhook_secret_ref: "",
+        },
+        shiprocket: {
+          ...integrations.shiprocket,
+          password_ref: "",
+        },
+      };
+      await updateSettingMutation.mutateAsync(sanitizedConfig);
+      setIntegrations(sanitizedConfig);
       toast.success("Integrations & API settings saved successfully!");
     } catch (err: any) {
       toast.error(err.message || "Failed to save integrations");
@@ -131,6 +189,11 @@ export function IntegrationsTab() {
   };
 
   const addWebhook = () => {
+    const randomBytes = new Uint8Array(16);
+    crypto.getRandomValues(randomBytes);
+    const hexToken = Array.from(randomBytes)
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
     setIntegrations((prev) => ({
       ...prev,
       webhooks: [
@@ -138,7 +201,7 @@ export function IntegrationsTab() {
         {
           event: "order.created",
           url: "https://",
-          secret: `whsec_${Math.random().toString(36).substring(2, 12)}`,
+          secret: `whsec_${hexToken}`,
           enabled: true,
         },
       ],
@@ -672,7 +735,11 @@ export function IntegrationsTab() {
             <div className="relative">
               <input
                 type={showSecrets["rzp_secret"] ? "text" : "password"}
-                placeholder="••••••••••••••••••••••••"
+                placeholder={
+                  secretStatus.razorpay_key_secret?.isSet
+                    ? `Configured (${secretStatus.razorpay_key_secret.masked}) — enter new key to rotate`
+                    : "Enter Razorpay Key Secret"
+                }
                 value={integrations.razorpay.key_secret_ref || ""}
                 onChange={(e) =>
                   setIntegrations((prev) => ({
@@ -708,7 +775,11 @@ export function IntegrationsTab() {
             <div className="relative">
               <input
                 type={showSecrets["rzp_webhook"] ? "text" : "password"}
-                placeholder="whsec_xxxxxxxxxxxxxxxx"
+                placeholder={
+                  secretStatus.razorpay_webhook_secret?.isSet
+                    ? `Configured (${secretStatus.razorpay_webhook_secret.masked}) — enter new secret to rotate`
+                    : "whsec_xxxxxxxxxxxxxxxx"
+                }
                 value={integrations.razorpay.webhook_secret_ref || ""}
                 onChange={(e) =>
                   setIntegrations((prev) => ({
@@ -845,7 +916,11 @@ export function IntegrationsTab() {
             <div className="relative">
               <input
                 type={showSecrets["shiprocket_password"] ? "text" : "password"}
-                placeholder="••••••••••••"
+                placeholder={
+                  secretStatus.shiprocket_password?.isSet
+                    ? `Configured (${secretStatus.shiprocket_password.masked}) — enter new password to rotate`
+                    : "••••••••••••"
+                }
                 value={integrations.shiprocket.password_ref || ""}
                 onChange={(e) =>
                   setIntegrations((prev) => ({

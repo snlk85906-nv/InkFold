@@ -33,11 +33,19 @@ export function savePersistedCache(client: QueryClient): void {
     try {
       const dehydrated = dehydrate(client, {
         shouldDehydrateQuery: (query) => {
-          // Only persist successfully resolved queries that don't belong to private auth mutation state
+          // Only persist non-sensitive, successfully resolved public storefront queries
           const isSuccess = query.state.status === "success";
           const queryKey = query.queryKey;
-          const isTransient = Array.isArray(queryKey) && queryKey[0] === "auth-transient";
-          return isSuccess && !isTransient;
+          if (!Array.isArray(queryKey)) return isSuccess;
+          const head = String(queryKey[0] || "");
+          if (head === "auth-transient" || head === "admin") return false;
+          if (
+            head === "store-settings" &&
+            (queryKey[1] === "integrations" || queryKey[1] === "email_templates")
+          ) {
+            return false;
+          }
+          return isSuccess;
         },
       });
 

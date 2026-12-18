@@ -21,6 +21,7 @@ import { useBulkImportReviews } from "@/hooks/useAdminReviews";
 import type { BulkReviewImportItem, ParsedReviewItem } from "@/types/review";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { isSafeExternalUrl } from "@/utils/security";
 
 interface BulkReviewUploadModalProps {
   isOpen: boolean;
@@ -171,12 +172,14 @@ export function BulkReviewUploadModal({
       errors.push(`Invalid rating "${rawRating}" (must be between 1 and 5)`);
     }
 
-    // Images
+    // Images (strictly allow safe http/https URLs)
     let images: string[] = [];
     const rawImages = raw.images || raw.photos || raw.image_urls || raw.pictures;
     if (Array.isArray(rawImages)) {
-      images = rawImages.filter((img) => typeof img === "string" && img.trim().length > 0);
-    } else if (typeof rawImages === "string" && rawImages.trim().length > 0) {
+      images = rawImages
+        .filter((img) => typeof img === "string" && isSafeExternalUrl(img.trim()))
+        .map((img) => img.trim());
+    } else if (typeof rawImages === "string" && isSafeExternalUrl(rawImages.trim())) {
       images = [rawImages.trim()];
     }
 
@@ -215,8 +218,12 @@ export function BulkReviewUploadModal({
   // Handle File Read
   const handleFileProcess = (file: File) => {
     if (!file) return;
-    if (!file.name.endsWith(".json")) {
+    if (!file.name.toLowerCase().endsWith(".json")) {
       toast.error("Please select a valid .json file format");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("JSON file size exceeds 5MB limit");
       return;
     }
 

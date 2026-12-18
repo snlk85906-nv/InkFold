@@ -18,6 +18,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/lib/supabase";
 import { BrandLogo } from "@/components/common/BrandLogo";
 
 const resetPasswordSchema = z
@@ -72,7 +73,7 @@ function calculatePasswordStrength(pass: string): PasswordStrength {
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { updatePassword, isAuthenticated } = useAuth();
+  const { updatePassword, signOut } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -80,31 +81,88 @@ export default function ResetPasswordPage() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [invalidTokenError, setInvalidTokenError] = useState<string | null>(null);
+  const [isCheckingRecovery, setIsCheckingRecovery] = useState(true);
+  const [hasValidRecoverySession, setHasValidRecoverySession] = useState(false);
 
-  // Check URL hash / query for Supabase recovery errors
+  // Verify URL errors AND confirm an active Supabase recovery session exists
   useEffect(() => {
+    let mounted = true;
     const hash = window.location.hash;
     const search = location.search;
-    
-    // Check for error in hash (e.g. #error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired)
-    if (hash.includes("error=")) {
-      const params = new URLSearchParams(hash.replace(/^#/, ""));
+
+    if (hash.includes("error=") || search.includes("error=")) {
+      const params = new URLSearchParams(
+        hash.includes("error=") ? hash.replace(/^#/, "") : search
+      );
       const desc = params.get("error_description");
       setInvalidTokenError(
         desc
           ? decodeURIComponent(desc.replace(/\+/g, " "))
           : "Your password reset link is invalid or has expired."
       );
-    } else if (search.includes("error=")) {
-      const params = new URLSearchParams(search);
-      const desc = params.get("error_description");
-      setInvalidTokenError(
-        desc
-          ? decodeURIComponent(desc.replace(/\+/g, " "))
-          : "Your password reset link is invalid or has expired."
-      );
+      setIsCheckingRecovery(false);
+      return;
     }
-  }, [location]);
+
+    const hashParams = new URLSearchParams(hash.replace(/^#/, ""));
+    const searchParams = new URLSearchParams(search);
+    const hasRecoveryUrlParams =
+      hashParams.get("type") === "recovery" ||
+      Boolean(hashParams.get("access_token")) ||
+      Boolean(searchParams.get("code")) ||
+      searchParams.get("type") === "recovery";
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
+      if (event === "PASSWORD_RECOVERY" || (event === "SIGNED_IN" && session && hasRecoveryUrlParams)) {
+        setHasValidRecoverySession(true);
+        setInvalidTokenError(null);
+        setIsCheckingRecovery(false);
+      }
+    });
+
+    (async () => {
+      try {
+        const code = searchParams.get("code");
+        if (code) {
+          const { data: codeData, error: codeErr } = await supabase.auth.exchangeCodeForSession(code);
+          if (!mounted) return;
+          if (!codeErr && codeData?.session) {
+            setHasValidRecoverySession(true);
+            setIsCheckingRecovery(false);
+            return;
+          }
+        }
+
+        // Wait briefly for detectSessionInUrl hash processing if recovery params were present
+        if (hasRecoveryUrlParams) {
+          await new Promise((r) => setTimeout(r, 400));
+        }
+
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (!mounted) return;
+
+        if (sessionData?.session?.user) {
+          setHasValidRecoverySession(true);
+        } else {
+          setInvalidTokenError(
+            "Your password reset link is missing, invalid, or has expired. Please request a new reset link."
+          );
+        }
+      } catch {
+        if (mounted) {
+          setInvalidTokenError("Unable to verify your password reset link. Please request a new one.");
+        }
+      } finally {
+        if (mounted) setIsCheckingRecovery(false);
+      }
+    })();
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [location.search]);
 
   const {
     register,
@@ -126,6 +184,10 @@ export default function ResetPasswordPage() {
   );
 
   const onSubmit = async (values: ResetPasswordFormValues) => {
+    if (!hasValidRecoverySession) {
+      setInvalidTokenError("Your password reset session has expired. Please request a new link.");
+      return;
+    }
     try {
       setIsSubmitting(true);
       setServerError(null);
@@ -138,10 +200,13 @@ export default function ResetPasswordPage() {
         return;
       }
 
+      // Clear the temporary recovery session so user signs in cleanly with the new password
+      await signOut().catch(() => {});
+
       setIsSuccess(true);
       toast.success("Password has been reset successfully!");
       
-      // Auto-redirect to /login after 3 seconds
+      // Auto-redirect to /login after 2.5 seconds
       setTimeout(() => {
         navigate("/login", { replace: true });
       }, 2500);
@@ -196,8 +261,15 @@ export default function ResetPasswordPage() {
             </p>
           </div>
 
-          {/* Invalid Link Error Alert */}
-          {invalidTokenError ? (
+          {/* Verifying Token / Invalid Link Error Alert */}
+          {isCheckingRecovery ? (
+            <div className="py-10 flex flex-col items-center gap-3 text-center">
+              <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
+              <p className="text-xs font-medium text-slate-500">
+                Verifying your password reset token...
+              </p>
+            </div>
+          ) : invalidTokenError || !hasValidRecoverySession ? (
             <div className="space-y-6 animate-fade-in">
               <div className="rounded-2xl border border-red-200 bg-red-50/90 p-5 text-center">
                 <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-red-600 text-white shadow-md shadow-red-600/20 mb-3">

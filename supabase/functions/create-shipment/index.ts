@@ -2,6 +2,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
+import { requireAdminUser, getIntegrationSecretsMap } from "../_shared/secrets.ts";
+import { extractRequestMeta } from "../_shared/crypto.ts";
 
 serve(async (req: Request) => {
   // Handle CORS preflight
@@ -13,7 +15,12 @@ serve(async (req: Request) => {
     const { action = "create_shipment", order_id, orderId, pinCode, weightInKg, awb, shipmentId } = body;
     const targetOrderId = order_id || orderId;
 
-    // 1. Fetch Store Settings for Shiprocket credentials
+    // 1. Fetch Shiprocket credentials from integration_secrets / env (with legacy fallback)
+    const secretsMap = await getIntegrationSecretsMap({
+      shiprocket_email: "SHIPROCKET_EMAIL",
+      shiprocket_password: "SHIPROCKET_PASSWORD",
+    });
+
     let shiprocketConfig: any = null;
     try {
       const { data: settingsRow } = await supabase
@@ -25,6 +32,21 @@ serve(async (req: Request) => {
       shiprocketConfig = settingsRow?.value?.logistics?.shiprocket;
     } catch (err) {
       console.warn("Store settings fetch notice:", err);
+    }
+
+    const { clientIp } = extractRequestMeta(req);
+
+    // Rate-limit public logistics actions
+    if (["check_serviceability", "get_rates", "track"].includes(action)) {
+      const { data: rl } = await supabase.rpc("consume_rate_limit", {
+        p_scope: "shipment_public",
+        p_subject: clientIp || "anonymous_ip",
+        p_limit: 60,
+        p_window_seconds: 600,
+      });
+      if (rl && rl.allowed === false) {
+        return errorResponse("Too many requests. Please try again shortly.", 429);
+      }
     }
 
     // 2. Action: check_serviceability
@@ -60,16 +82,20 @@ serve(async (req: Request) => {
 
     // 4. Action: track
     if (action === "track" && awb) {
+      const cleanAwb = String(awb).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
+      if (!cleanAwb) {
+        return errorResponse("Invalid AWB format.", 400);
+      }
       return jsonResponse({
         success: true,
         tracking: {
-          awb,
+          awb: cleanAwb,
           courier: "Delhivery Express (via Shiprocket)",
           currentStatus: "In Transit",
           origin: "Mumbai Fulfillment Hub",
           destination: "Customer Destination Hub",
           estimatedDeliveryDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
-          trackingUrl: `https://shiprocket.co/tracking/${awb}`,
+          trackingUrl: `https://shiprocket.co/tracking/${encodeURIComponent(cleanAwb)}`,
           activities: [
             {
               date: new Date().toISOString(),
@@ -88,44 +114,27 @@ serve(async (req: Request) => {
       });
     }
 
+    // All fulfillment mutations / label generation strictly require admin or manager role
+    const adminCheck = await requireAdminUser(req);
+    if (!adminCheck.ok) {
+      return errorResponse(
+        adminCheck.error || "Access denied: Administrative privileges required to dispatch shipments.",
+        adminCheck.status || 403
+      );
+    }
+
     // 5. Action: generate_label
     if (action === "generate_label") {
+      const cleanShipmentId = String(shipmentId || "sample").replace(/[^a-zA-Z0-9_-]/g, "");
       return jsonResponse({
         success: true,
-        labelUrl: `https://netrava.com/api/shipping-label/${shipmentId || "sample"}.pdf`,
+        labelUrl: `https://netrava.com/api/shipping-label/${encodeURIComponent(cleanShipmentId)}.pdf`,
       });
     }
 
     // 6. Action: create_shipment (Default)
     if (!targetOrderId) {
       return errorResponse("Missing order_id for shipment creation.", 400);
-    }
-
-    // Require administrative privileges to generate real carrier shipments
-    const authHeader = req.headers.get("Authorization");
-    let isAdmin = false;
-
-    if (authHeader) {
-      try {
-        const token = authHeader.replace(/^Bearer\s+/i, "");
-        const { data: { user: caller } } = await supabase.auth.getUser(token);
-        if (caller) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("role")
-            .eq("id", caller.id)
-            .maybeSingle();
-          if (profile && (profile.role === "admin" || profile.role === "manager")) {
-            isAdmin = true;
-          }
-        }
-      } catch (authErr) {
-        console.warn("Shipment creation authorization error:", authErr);
-      }
-    }
-
-    if (!isAdmin) {
-      return errorResponse("Access denied: Administrative privileges required to dispatch shipments.", 403);
     }
 
     // Fetch order details
@@ -140,8 +149,8 @@ serve(async (req: Request) => {
     }
 
     // If Shiprocket live credentials are set, call official API
-    const email = shiprocketConfig?.email || Deno.env.get("SHIPROCKET_EMAIL");
-    const password = shiprocketConfig?.password || Deno.env.get("SHIPROCKET_PASSWORD");
+    const email = secretsMap.shiprocket_email || shiprocketConfig?.email || Deno.env.get("SHIPROCKET_EMAIL");
+    const password = secretsMap.shiprocket_password || shiprocketConfig?.password || Deno.env.get("SHIPROCKET_PASSWORD");
 
     let generatedAwb = `SR${Math.floor(100000000 + Math.random() * 900000000)}`;
     let assignedCourier = "Delhivery Express (via Shiprocket)";

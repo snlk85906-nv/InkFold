@@ -177,15 +177,19 @@ export const customScriptsSchema = z
   })
   .refine(
     (data) => {
-      // Disallow dangerous or destructive code patterns
+      // Disallow dangerous or destructive code patterns (case-insensitive)
       const dangerousPatterns = [
         'eval(',
+        'new function',
+        'document.write',
         'document.cookie',
-        'localStorage.clear',
-        'sessionStorage.clear',
-        'indexedDB.deleteDatabase',
+        'localstorage.clear',
+        'sessionstorage.clear',
+        'indexeddb.deletedatabase',
+        'javascript:',
+        'vbscript:',
       ];
-      const combined = `${data.head_scripts || ''}${data.body_start_scripts || ''}${data.body_end_scripts || ''}`;
+      const combined = `${data.head_scripts || ''}${data.body_start_scripts || ''}${data.body_end_scripts || ''}`.toLowerCase();
       return !dangerousPatterns.some((pattern) => combined.includes(pattern));
     },
     {

@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
+import { extractRequestMeta, normalizeIndianPhone } from "../_shared/crypto.ts";
 
 /**
  * Check Phone Exists Edge Function
@@ -27,47 +28,61 @@ serve(async (req: Request) => {
       return errorResponse("Mobile number is required", 400);
     }
 
-    const cleanDigits = String(phone).replace(/\D/g, "").slice(-10);
-    if (cleanDigits.length !== 10) {
+    const normalized = normalizeIndianPhone(phone);
+    if (!normalized) {
       return errorResponse("Please enter a valid 10-digit mobile number", 400);
     }
 
-    const fullPhone = `+91${cleanDigits}`;
-    const rawIp = req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || null;
-    const clientIp = rawIp ? rawIp.split(",")[0].trim() : null;
-    const userAgent = req.headers.get("user-agent") || null;
+    const { cleanDigits, e164: fullPhone } = normalized;
+    const { clientIp, userAgent } = extractRequestMeta(req);
 
-    // 1. Rate Limiting: Max 20 checks per IP per hour (anti-enumeration protection)
-    if (clientIp) {
-      const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-      const { count: ipCheckCount, error: countErr } = await supabase
-        .from("otp_audit_log")
-        .select("*", { count: "exact", head: true })
-        .eq("ip_address", clientIp)
-        .eq("otp_type", "phone_check")
-        .gte("created_at", oneHourAgo);
-
-      if (!countErr && typeof ipCheckCount === "number" && ipCheckCount >= 20) {
-        return jsonResponse(
-          {
-            success: false,
-            error: "Too many requests from this network. Please try again later.",
-            rateLimited: true,
-            retry_after: 60,
-          },
-          429
-        );
-      }
-
-      // Record check to audit log for tracking
-      await supabase.from("otp_audit_log").insert({
-        phone: fullPhone,
-        otp_type: "phone_check",
-        status: "sent",
-        ip_address: clientIp,
-        user_agent: userAgent,
-      });
+    // 1. Atomic Rate Limiting (always enforced, even when proxy IP is absent)
+    const { data: ipRl } = await supabase.rpc("consume_rate_limit", {
+      p_scope: "phone_check_ip",
+      p_subject: clientIp || "anonymous_ip",
+      p_limit: 20,
+      p_window_seconds: 3600,
+    });
+    if (ipRl && ipRl.allowed === false) {
+      return jsonResponse(
+        {
+          success: false,
+          error: "Too many requests from this network. Please try again later.",
+          rateLimited: true,
+          retry_after: ipRl.retry_after_seconds || 60,
+        },
+        429,
+        { "Retry-After": String(ipRl.retry_after_seconds || 60) }
+      );
     }
+
+    const { data: phoneRl } = await supabase.rpc("consume_rate_limit", {
+      p_scope: "phone_check_target",
+      p_subject: cleanDigits,
+      p_limit: 15,
+      p_window_seconds: 3600,
+    });
+    if (phoneRl && phoneRl.allowed === false) {
+      return jsonResponse(
+        {
+          success: false,
+          error: "Too many checks for this mobile number. Please try again later.",
+          rateLimited: true,
+          retry_after: phoneRl.retry_after_seconds || 60,
+        },
+        429,
+        { "Retry-After": String(phoneRl.retry_after_seconds || 60) }
+      );
+    }
+
+    // Record check to audit log for telemetry
+    await supabase.from("otp_audit_log").insert({
+      phone: fullPhone,
+      otp_type: "PHONE_CHECK",
+      status: "sent",
+      ip_address: clientIp,
+      user_agent: userAgent,
+    });
 
     // 2. Query profiles table for matching phone (ONLY phone, auth_provider, phone_verified)
     const { data: profileRow, error: queryErr } = await supabase
