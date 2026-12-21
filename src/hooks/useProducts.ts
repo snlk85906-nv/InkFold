@@ -367,8 +367,13 @@ export function useProducts(
           }
         }
 
-        // If still no data or error, return empty result (never fall back to draft/inactive products)
-        if (error || !data || data.length === 0) {
+        // If both rich and plain queries failed, throw so React Query can retry and surface ErrorState
+        if (error) {
+          throw new Error(error.message || "Failed to load products");
+        }
+
+        // Empty catalog (no error)
+        if (!data || data.length === 0) {
           return { products: [], totalCount: 0, totalPages: 0, currentPage: page };
         }
 
@@ -394,7 +399,7 @@ export function useProducts(
         };
       } catch (err) {
         console.warn("[useProducts] Database query failed:", err);
-        return { products: [], totalCount: 0, totalPages: 0, currentPage: page };
+        throw err instanceof Error ? err : new Error("Failed to load products");
       }
     },
     staleTime: 0,
@@ -1441,7 +1446,7 @@ export function useSearchProducts(
 
         if (error) {
           console.warn("[useSearchProducts] Supabase search error:", error.message);
-          return { products: [], totalCount: 0, totalPages: 1, currentPage: page };
+          throw new Error(error.message || "Failed to search products");
         }
 
         const { catMap, imgMap, bundlesMap, reviewStatsMap } = await fetchAuxiliaryProductMaps(data || []);
@@ -1459,7 +1464,7 @@ export function useSearchProducts(
         };
       } catch (err) {
         console.warn("[useSearchProducts] Fetch exception:", err);
-        return { products: [], totalCount: 0, totalPages: 1, currentPage: page };
+        throw err instanceof Error ? err : new Error("Failed to search products");
       }
     },
     enabled: Boolean(queryText.trim() || filters?.categories?.length || filters?.categorySlug),

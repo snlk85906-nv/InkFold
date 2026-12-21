@@ -164,7 +164,10 @@ export function SearchResultsPage() {
     DEFAULT_ITEMS_PER_PAGE
   );
 
-  const isInitialLoading = (isLoading || isPending) && !data;
+  const hasSearchCriteria = Boolean(
+    query.trim() || filters?.categories?.length || filters?.categorySlug
+  );
+  const isInitialLoading = hasSearchCriteria && isLoading && !data && !isError;
 
   useEffect(() => {
     if (isError) {
@@ -411,7 +414,15 @@ export function SearchResultsPage() {
         />
 
         {/* ─── 5. MAIN CONTENT AREA: SIDEBAR + PRODUCT GRID OR EMPTY STATE ─── */}
-        {isInitialLoading ? (
+        {isError ? (
+          <div className="my-8">
+            <ErrorState
+              title="Unable to load search results"
+              message="We encountered a temporary issue searching the catalog. Please try again."
+              onRetry={() => refetch()}
+            />
+          </div>
+        ) : isInitialLoading ? (
           <div className="flex items-start gap-8">
             <FilterSidebar
               filters={filters}

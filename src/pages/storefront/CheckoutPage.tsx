@@ -113,7 +113,7 @@ export type CheckoutFormData = z.infer<typeof checkoutSchema>;
 
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
-  const { items, itemCount, subtotal, savings, total, summary, appliedCoupon, clearCart } =
+  const { items, itemCount, subtotal, savings, total, summary, appliedCoupon, applyCoupon, removeCoupon, clearCart } =
     useCart();
   const { user, profile, isAuthenticated } = useAuth();
   const { checkoutSettings } = useCheckoutSettings();
@@ -169,6 +169,32 @@ export const CheckoutPage: React.FC = () => {
 
   // Prepaid Incentive State
   const [isPrepaidDiscountApplied, setIsPrepaidDiscountApplied] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
+
+  const handleApplyCoupon = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const code = couponInput.trim();
+    if (!code) {
+      setCouponError("Please enter a promo code.");
+      return;
+    }
+    setCouponError(null);
+    setIsApplyingCoupon(true);
+    try {
+      const res = await applyCoupon(code);
+      if (res.success) {
+        toast.success(res.message);
+        setCouponInput("");
+      } else {
+        setCouponError(res.message);
+        toast.error(res.message);
+      }
+    } finally {
+      setIsApplyingCoupon(false);
+    }
+  };
 
   // Phone OTP & RTO Deposit Modal States
   const [showOtpModal, setShowOtpModal] = useState(false);
@@ -1212,14 +1238,59 @@ export const CheckoutPage: React.FC = () => {
                   ))}
                 </div>
 
-                {/* Applied Coupon Tag */}
-                {appliedCoupon && (
+                {/* Coupon Code Input / Applied Coupon Tag */}
+                {appliedCoupon ? (
                   <div className="flex items-center justify-between rounded-[var(--radius-button)] bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 px-3 py-2 text-xs font-semibold text-[var(--color-primary-dark)]">
                     <span className="flex items-center gap-1.5">
                       <Sparkles className="h-3.5 w-3.5 text-[var(--color-primary)]" />
                       Promo Code: <strong className="font-mono">{appliedCoupon.code}</strong>
                     </span>
-                    <span>-{formatPrice(appliedCoupon.discountAmount)}</span>
+                    <div className="flex items-center gap-2">
+                      <span>-{formatPrice(appliedCoupon.discountAmount)}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          removeCoupon();
+                          toast.info("Promo code removed.");
+                        }}
+                        className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={couponInput}
+                        onChange={(e) => {
+                          setCouponInput(e.target.value.toUpperCase());
+                          if (couponError) setCouponError(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleApplyCoupon();
+                          }
+                        }}
+                        placeholder="Promo / coupon code"
+                        aria-label="Coupon code"
+                        className="flex-1 rounded-[var(--radius-button)] border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] placeholder:text-slate-400 focus:border-[var(--color-primary)] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleApplyCoupon()}
+                        disabled={isApplyingCoupon}
+                        className="rounded-[var(--radius-button)] border border-[var(--color-primary)] bg-[var(--color-primary)]/10 px-3.5 py-2 text-xs font-bold text-[var(--color-primary-dark)] hover:bg-[var(--color-primary)] hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        {isApplyingCoupon ? "Applying..." : "Apply"}
+                      </button>
+                    </div>
+                    {couponError && (
+                      <p className="text-[11px] font-medium text-rose-600">{couponError}</p>
+                    )}
                   </div>
                 )}
 

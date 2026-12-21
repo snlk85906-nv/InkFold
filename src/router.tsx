@@ -5,6 +5,31 @@ import { AdminLayout } from "@/components/layout/AdminLayout";
 import { ProtectedRoute } from "@/guards/ProtectedRoute";
 import { AdminProtectedRoute } from "@/guards/AdminProtectedRoute";
 
+/**
+ * Wraps React.lazy with automatic retries for transient chunk/network fetch failures.
+ */
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  factory: () => Promise<{ default: T }>,
+  retries = 3,
+  delayMs = 400
+): React.LazyExoticComponent<T> {
+  return lazy(() => {
+    let attempt = 0;
+    const load = (): Promise<{ default: T }> =>
+      factory().catch((err) => {
+        if (attempt < retries) {
+          attempt += 1;
+          const wait = delayMs * attempt;
+          return new Promise<{ default: T }>((resolve) =>
+            setTimeout(() => resolve(load()), wait)
+          );
+        }
+        throw err;
+      });
+    return load();
+  });
+}
+
 // Loading component for Suspense fallback
 const PageLoader = () => (
   <div className="flex min-h-[50vh] items-center justify-center animate-fade-in">
@@ -25,75 +50,75 @@ function withSuspense(Component: React.LazyExoticComponent<React.ComponentType<a
 }
 
 // ─── Storefront Pages ───────────────────────────────────────
-const HomePage = lazy(() => import("@/pages/storefront/HomePage"));
-const AllProductsPage = lazy(() => import("@/pages/storefront/AllProductsPage"));
-const ProductDetailPage = lazy(() => import("@/pages/storefront/ProductDetailPage"));
-const CategoryPage = lazy(() => import("@/pages/storefront/CategoryPage"));
-const SearchResultsPage = lazy(() => import("@/pages/storefront/SearchResultsPage"));
-const CartPage = lazy(() => import("@/pages/storefront/CartPage"));
-const CheckoutPage = lazy(() => import("@/pages/storefront/CheckoutPage"));
-const OrderConfirmationPage = lazy(() => import("@/pages/storefront/OrderConfirmationPage"));
-const TrackOrderPage = lazy(() => import("@/pages/storefront/TrackOrderPage"));
-const ContactPage = lazy(() => import("@/pages/storefront/ContactPage"));
-const AboutPage = lazy(() => import("@/pages/storefront/AboutPage"));
-const ShippingPolicyPage = lazy(() => import("@/pages/storefront/ShippingPolicyPage"));
-const RefundPolicyPage = lazy(() => import("@/pages/storefront/RefundPolicyPage"));
-const PrivacyPolicyPage = lazy(() => import("@/pages/storefront/PrivacyPolicyPage"));
-const TermsPage = lazy(() => import("@/pages/storefront/TermsPage"));
-const CustomPage = lazy(() => import("@/pages/storefront/CustomPage"));
-const NotFoundPage = lazy(() => import("@/pages/storefront/NotFoundPage"));
+const HomePage = lazyWithRetry(() => import("@/pages/storefront/HomePage"));
+const AllProductsPage = lazyWithRetry(() => import("@/pages/storefront/AllProductsPage"));
+const ProductDetailPage = lazyWithRetry(() => import("@/pages/storefront/ProductDetailPage"));
+const CategoryPage = lazyWithRetry(() => import("@/pages/storefront/CategoryPage"));
+const SearchResultsPage = lazyWithRetry(() => import("@/pages/storefront/SearchResultsPage"));
+const CartPage = lazyWithRetry(() => import("@/pages/storefront/CartPage"));
+const CheckoutPage = lazyWithRetry(() => import("@/pages/storefront/CheckoutPage"));
+const OrderConfirmationPage = lazyWithRetry(() => import("@/pages/storefront/OrderConfirmationPage"));
+const TrackOrderPage = lazyWithRetry(() => import("@/pages/storefront/TrackOrderPage"));
+const ContactPage = lazyWithRetry(() => import("@/pages/storefront/ContactPage"));
+const AboutPage = lazyWithRetry(() => import("@/pages/storefront/AboutPage"));
+const ShippingPolicyPage = lazyWithRetry(() => import("@/pages/storefront/ShippingPolicyPage"));
+const RefundPolicyPage = lazyWithRetry(() => import("@/pages/storefront/RefundPolicyPage"));
+const PrivacyPolicyPage = lazyWithRetry(() => import("@/pages/storefront/PrivacyPolicyPage"));
+const TermsPage = lazyWithRetry(() => import("@/pages/storefront/TermsPage"));
+const CustomPage = lazyWithRetry(() => import("@/pages/storefront/CustomPage"));
+const NotFoundPage = lazyWithRetry(() => import("@/pages/storefront/NotFoundPage"));
 
 // ─── Account Pages ──────────────────────────────────────────
-const AccountDashboard = lazy(() => import("@/pages/account/AccountDashboard"));
-const OrderHistory = lazy(() => import("@/pages/account/OrderHistory"));
-const OrderDetail = lazy(() => import("@/pages/account/OrderDetail"));
-const AddressBook = lazy(() => import("@/pages/account/AddressBook"));
-const ProfileSettings = lazy(() => import("@/pages/account/ProfileSettings"));
+const AccountDashboard = lazyWithRetry(() => import("@/pages/account/AccountDashboard"));
+const OrderHistory = lazyWithRetry(() => import("@/pages/account/OrderHistory"));
+const OrderDetail = lazyWithRetry(() => import("@/pages/account/OrderDetail"));
+const AddressBook = lazyWithRetry(() => import("@/pages/account/AddressBook"));
+const ProfileSettings = lazyWithRetry(() => import("@/pages/account/ProfileSettings"));
 
 // ─── Auth Pages ─────────────────────────────────────────────
-const AuthPage = lazy(() => import("@/pages/auth/AuthPage"));
-const AuthCallbackPage = lazy(() => import("@/pages/auth/AuthCallbackPage"));
-const ForgotPasswordPage = lazy(() => import("@/pages/auth/ForgotPasswordPage"));
-const ResetPasswordPage = lazy(() => import("@/pages/auth/ResetPasswordPage"));
+const AuthPage = lazyWithRetry(() => import("@/pages/auth/AuthPage"));
+const AuthCallbackPage = lazyWithRetry(() => import("@/pages/auth/AuthCallbackPage"));
+const ForgotPasswordPage = lazyWithRetry(() => import("@/pages/auth/ForgotPasswordPage"));
+const ResetPasswordPage = lazyWithRetry(() => import("@/pages/auth/ResetPasswordPage"));
 
 // ─── Admin Pages ────────────────────────────────────────────
-const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
-const AdminProducts = lazy(() => import("@/pages/admin/AdminProducts"));
-const AdminProductForm = lazy(() => import("@/pages/admin/AdminProductForm"));
-const ProductPreviewPage = lazy(() => import("@/pages/admin/ProductPreviewPage"));
-const ProductPreviewFramePage = lazy(() => import("@/pages/admin/ProductPreviewFramePage"));
-const AdminCategories = lazy(() => import("@/pages/admin/AdminCategories"));
-const AdminOrders = lazy(() => import("@/pages/admin/AdminOrders"));
-const AdminAbandonedCarts = lazy(() => import("@/pages/admin/AdminAbandonedCarts"));
-const AdminOrderDetail = lazy(() => import("@/pages/admin/AdminOrderDetail"));
-const AdminOrderForm = lazy(() => import("@/pages/admin/AdminOrderForm"));
-const AdminCustomers = lazy(() => import("@/pages/admin/AdminCustomers"));
-const AdminCustomerDetail = lazy(() => import("@/pages/admin/AdminCustomerDetail"));
-const AdminReviews = lazy(() => import("@/pages/admin/AdminReviews"));
-const AdminCoupons = lazy(() => import("@/pages/admin/AdminCoupons"));
-const AdminPages = lazy(() => import("@/pages/admin/AdminPages"));
-const AdminPageForm = lazy(() => import("@/pages/admin/AdminPageForm"));
-const AdminMedia = lazy(() => import("@/pages/admin/AdminMedia"));
-const AdminPrintTemplates = lazy(() => import("@/pages/admin/AdminPrintTemplates"));
-const AdminPrintTemplateEditor = lazy(() => import("@/pages/admin/AdminPrintTemplateEditor"));
-const AdminEmailTemplates = lazy(() => import("@/pages/admin/AdminEmailTemplates"));
-const AdminWhatsAppMarketing = lazy(() => import("@/pages/admin/AdminWhatsAppMarketing"));
-const AdminSettings = lazy(() => import("@/pages/admin/AdminSettings"));
+const AdminDashboard = lazyWithRetry(() => import("@/pages/admin/AdminDashboard"));
+const AdminProducts = lazyWithRetry(() => import("@/pages/admin/AdminProducts"));
+const AdminProductForm = lazyWithRetry(() => import("@/pages/admin/AdminProductForm"));
+const ProductPreviewPage = lazyWithRetry(() => import("@/pages/admin/ProductPreviewPage"));
+const ProductPreviewFramePage = lazyWithRetry(() => import("@/pages/admin/ProductPreviewFramePage"));
+const AdminCategories = lazyWithRetry(() => import("@/pages/admin/AdminCategories"));
+const AdminOrders = lazyWithRetry(() => import("@/pages/admin/AdminOrders"));
+const AdminAbandonedCarts = lazyWithRetry(() => import("@/pages/admin/AdminAbandonedCarts"));
+const AdminOrderDetail = lazyWithRetry(() => import("@/pages/admin/AdminOrderDetail"));
+const AdminOrderForm = lazyWithRetry(() => import("@/pages/admin/AdminOrderForm"));
+const AdminCustomers = lazyWithRetry(() => import("@/pages/admin/AdminCustomers"));
+const AdminCustomerDetail = lazyWithRetry(() => import("@/pages/admin/AdminCustomerDetail"));
+const AdminReviews = lazyWithRetry(() => import("@/pages/admin/AdminReviews"));
+const AdminCoupons = lazyWithRetry(() => import("@/pages/admin/AdminCoupons"));
+const AdminPages = lazyWithRetry(() => import("@/pages/admin/AdminPages"));
+const AdminPageForm = lazyWithRetry(() => import("@/pages/admin/AdminPageForm"));
+const AdminMedia = lazyWithRetry(() => import("@/pages/admin/AdminMedia"));
+const AdminPrintTemplates = lazyWithRetry(() => import("@/pages/admin/AdminPrintTemplates"));
+const AdminPrintTemplateEditor = lazyWithRetry(() => import("@/pages/admin/AdminPrintTemplateEditor"));
+const AdminEmailTemplates = lazyWithRetry(() => import("@/pages/admin/AdminEmailTemplates"));
+const AdminWhatsAppMarketing = lazyWithRetry(() => import("@/pages/admin/AdminWhatsAppMarketing"));
+const AdminSettings = lazyWithRetry(() => import("@/pages/admin/AdminSettings"));
 
 // ─── Admin RTO Control Pages ─────────────────────────────────
-const AdminRtoDashboard = lazy(() => import("@/pages/admin/AdminRtoDashboard"));
-const AdminPincodeManager = lazy(() => import("@/pages/admin/AdminPincodeManager"));
-const AdminVerificationQueue = lazy(() => import("@/pages/admin/AdminVerificationQueue"));
-const AdminRtoAnalytics = lazy(() => import("@/pages/admin/AdminRtoAnalytics"));
-const AdminRtoSettings = lazy(() => import("@/pages/admin/AdminRtoSettings"));
+const AdminRtoDashboard = lazyWithRetry(() => import("@/pages/admin/AdminRtoDashboard"));
+const AdminPincodeManager = lazyWithRetry(() => import("@/pages/admin/AdminPincodeManager"));
+const AdminVerificationQueue = lazyWithRetry(() => import("@/pages/admin/AdminVerificationQueue"));
+const AdminRtoAnalytics = lazyWithRetry(() => import("@/pages/admin/AdminRtoAnalytics"));
+const AdminRtoSettings = lazyWithRetry(() => import("@/pages/admin/AdminRtoSettings"));
 
 // ─── Admin GST & Records Pages (GST-PRD.md Section 3) ─────────
-const AdminGstRegister = lazy(() => import("@/pages/admin/AdminGstRegister"));
-const AdminGstReports = lazy(() => import("@/pages/admin/AdminGstReports"));
-const AdminGstCreditNotes = lazy(() => import("@/pages/admin/AdminGstCreditNotes"));
-const AdminGstExceptions = lazy(() => import("@/pages/admin/AdminGstExceptions"));
-const AdminGstSettings = lazy(() => import("@/pages/admin/AdminGstSettings"));
-const AdminGstInvoiceDetail = lazy(() => import("@/pages/admin/AdminGstInvoiceDetail"));
+const AdminGstRegister = lazyWithRetry(() => import("@/pages/admin/AdminGstRegister"));
+const AdminGstReports = lazyWithRetry(() => import("@/pages/admin/AdminGstReports"));
+const AdminGstCreditNotes = lazyWithRetry(() => import("@/pages/admin/AdminGstCreditNotes"));
+const AdminGstExceptions = lazyWithRetry(() => import("@/pages/admin/AdminGstExceptions"));
+const AdminGstSettings = lazyWithRetry(() => import("@/pages/admin/AdminGstSettings"));
+const AdminGstInvoiceDetail = lazyWithRetry(() => import("@/pages/admin/AdminGstInvoiceDetail"));
 
 import { Outlet, useRouteError } from "react-router-dom";
 import { IntegrationProvider } from "@/providers/IntegrationProvider";
