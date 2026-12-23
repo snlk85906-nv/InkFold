@@ -75,7 +75,7 @@ export const OrderConfirmationPage: React.FC = () => {
     orderNumberSettings?.show_hash_prefix ?? true
   );
   const orderDate = order?.created_at ? formatDate(order.created_at, "long") : formatDate(new Date(), "long");
-  const recipientEmail = order?.email || "customer@example.com";
+  const recipientEmail = order ? (order.email || "").trim() : "customer@example.com";
   const recipientPhone = order?.phone || "+91 98765 43210";
   const paymentMethod = order?.payment_method || "razorpay";
   const isCod = paymentMethod === "cod";
@@ -177,8 +177,13 @@ export const OrderConfirmationPage: React.FC = () => {
               </h1>
 
               <p className="mt-2 text-xs sm:text-sm text-white/90 leading-relaxed max-w-md">
-                We've received your order and are preparing it for rapid dispatch. A confirmation summary has been sent to{" "}
-                <strong className="text-white font-semibold">{recipientEmail}</strong>.
+                We've received your order and are preparing it for rapid dispatch.
+                {recipientEmail ? (
+                  <>
+                    {" "}A confirmation summary has been sent to{" "}
+                    <strong className="text-white font-semibold">{recipientEmail}</strong>.
+                  </>
+                ) : null}
               </p>
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

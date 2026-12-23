@@ -64,7 +64,7 @@ serve(async (req: Request) => {
     }
 
     const email = String(body.email || "").trim().toLowerCase();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return errorResponse("Please provide a valid email address.", 400);
     }
 

@@ -98,7 +98,13 @@ export const INDIAN_STATES = [
 ] as const;
 
 const checkoutSchema = z.object({
-  email: z.string().min(1, "Email is required").email("Please enter a valid email address"),
+  email: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val),
+      "Please enter a valid email address"
+    ),
   phone: z
     .string()
     .min(8, "WhatsApp / mobile number is required")
@@ -961,10 +967,9 @@ export const CheckoutPage: React.FC = () => {
                 {/* Contact Information Fields */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Input
-                    label="Email Address"
+                    label="Email Address (Optional)"
                     type="email"
                     placeholder="e.g. rahul@example.com"
-                    required
                     leftIcon={<Mail className="h-4 w-4" />}
                     error={errors.email?.message}
                     {...register("email")}

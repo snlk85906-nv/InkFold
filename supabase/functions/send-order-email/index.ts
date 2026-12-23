@@ -751,12 +751,27 @@ serve(async (req: Request) => {
       order = orderRow;
     }
 
-    const recipientEmail =
+    const rawRecipientEmail = String(
       to ||
       order?.email ||
       data?.email ||
       order?.shipping_address?.email ||
-      "customer@example.com";
+      ""
+    ).trim();
+
+    if (
+      !is_test &&
+      !preview_only &&
+      (!rawRecipientEmail || rawRecipientEmail.toLowerCase() === "guest@checkout.in")
+    ) {
+      return jsonResponse({
+        success: true,
+        skipped: true,
+        reason: "No customer email provided.",
+      });
+    }
+
+    const recipientEmail = rawRecipientEmail || "customer@example.com";
 
     const customerName =
       order?.shipping_address?.full_name ||

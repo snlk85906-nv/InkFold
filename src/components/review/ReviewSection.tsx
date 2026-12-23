@@ -20,7 +20,7 @@ export interface ReviewSectionProps {
 
 export const ReviewSection: React.FC<ReviewSectionProps> = ({
   productId,
-  productName = "CervicalPro™ Device",
+  productName = "Product",
   className,
 }) => {
   const [filter, setFilter] = useState<ReviewFilter>("all");
@@ -39,11 +39,11 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({
   const { data: statsData } = useReviewStats(productId);
 
   const stats = statsData || reviewsData?.stats || {
-    avgRating: 4.9,
-    totalReviews: 892,
-    recommendationRate: 97,
-    starCounts: { 5: 695, 4: 134, 3: 45, 2: 10, 1: 8 },
-    starPercentages: { 5: 78, 4: 15, 3: 5, 2: 1, 1: 1 },
+    avgRating: 0,
+    totalReviews: 0,
+    recommendationRate: 0,
+    starCounts: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+    starPercentages: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
   };
 
   // State to accumulate reviews when user clicks "Load More"

@@ -19,6 +19,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { ScrollToTop } from "@/components/common/ScrollToTop";
+import { SEOHead } from "@/components/common/SEOHead";
 import { PageTransition } from "@/components/common/PageTransition";
 import { cn } from "@/lib/utils";
 import { getUserInitials } from "@/lib/avatar";
@@ -236,6 +237,7 @@ export function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800 font-sans antialiased w-full max-w-full overflow-x-clip">
+      <SEOHead title={`${pageTitle} — Admin`} noIndex={true} />
       <ScrollToTop />
       {/* ── 1. Admin Sidebar (Desktop & Mobile Drawer) ── */}
       <AdminSidebar

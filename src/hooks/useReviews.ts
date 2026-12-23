@@ -2,7 +2,6 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tansta
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { queryKeys } from "@/config/queryKeys";
-import { siteConfig } from "@/config/siteConfig";
 import { isUUID } from "@/lib/utils";
 import { useAuth } from "./useAuth";
 import type { Review } from "@/types/database";
@@ -18,58 +17,20 @@ const REVIEWS_PER_PAGE = 6;
 const LOCAL_STORAGE_VOTES_KEY = "cervicalpro_helpful_reviews_voted";
 const LOCAL_STORAGE_PENDING_REVIEWS = "cervicalpro_pending_reviews";
 
-// ============================================================================
-// CURATED SEED REVIEWS (Extracted from siteConfig for rock-solid fallback)
-// ============================================================================
-
-const SEED_PHOTO_REVIEWS: Review[] = (siteConfig.reviews?.photoReviews || []).map((pr, idx) => ({
-  id: pr.id || `photo-rev-${idx + 1}`,
-  product_id: "cervicalpro-flagship",
-  user_id: `user-photo-${idx + 1}`,
-  order_id: `ord-photo-${idx + 1}`,
-  rating: pr.rating,
-  title: pr.title,
-  body: pr.content,
-  images: pr.images.map((img) => img.url),
-  is_verified: pr.verified,
-  is_approved: true,
-  helpful_count: pr.helpful,
-  reviewer_name: pr.name,
-  reviewer_location: pr.location,
-  created_at: new Date(Date.now() - (idx + 1) * 86400000 * 2).toISOString(),
-}));
-
-const SEED_TEXT_REVIEWS: Review[] = (siteConfig.reviews?.textReviews || []).map((tr, idx) => ({
-  id: tr.id || `text-rev-${idx + 1}`,
-  product_id: "cervicalpro-flagship",
-  user_id: `user-text-${idx + 1}`,
-  order_id: `ord-text-${idx + 1}`,
-  rating: tr.rating,
-  title: tr.title,
-  body: tr.content,
-  images: [],
-  is_verified: tr.verified,
-  is_approved: true,
-  helpful_count: tr.helpful,
-  reviewer_name: tr.name,
-  reviewer_location: tr.location,
-  created_at: new Date(Date.now() - (idx + 2) * 86400000 * 3).toISOString(),
-}));
-
-const ALL_SEED_REVIEWS: Review[] = [...SEED_PHOTO_REVIEWS, ...SEED_TEXT_REVIEWS];
+const EMPTY_REVIEW_STATS: ReviewStats = {
+  avgRating: 0,
+  totalReviews: 0,
+  recommendationRate: 0,
+  starCounts: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+  starPercentages: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+};
 
 /**
- * Calculates aggregate review stats from a list of reviews or fallback config.
+ * Calculates aggregate review stats from a list of reviews.
  */
 function computeStatsFromReviews(reviewsList: Review[]): ReviewStats {
   if (reviewsList.length === 0) {
-    return {
-      avgRating: 4.9,
-      totalReviews: 892,
-      recommendationRate: 97,
-      starCounts: { 5: 695, 4: 134, 3: 45, 2: 10, 1: 8 },
-      starPercentages: { 5: 78, 4: 15, 3: 5, 2: 1, 1: 1 },
-    };
+    return EMPTY_REVIEW_STATS;
   }
 
   const starCounts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
@@ -174,7 +135,7 @@ export function useProductReviews(
     queryKey: [...queryKeys.reviews.all, "product", productId, { page, filter, sort, limit }],
     queryFn: async (): Promise<PaginatedReviewsResult> => {
       if (!productId) {
-        return processReviewsInMemory(ALL_SEED_REVIEWS, page, filter, sort, limit);
+        return processReviewsInMemory([], page, filter, sort, limit);
       }
 
       try {
@@ -191,8 +152,7 @@ export function useProductReviews(
           if (prod?.id && isUUID(prod.id)) {
             targetId = prod.id;
           } else {
-            // Not a UUID and not found in database, return rich seed reviews directly
-            return processReviewsInMemory(ALL_SEED_REVIEWS, page, filter, sort, limit);
+            return processReviewsInMemory([], page, filter, sort, limit);
           }
         }
 
@@ -230,9 +190,8 @@ export function useProductReviews(
 
         const { data, count, error } = await query;
 
-        if (error || !data || data.length === 0) {
-          // Fallback to rich seed reviews
-          return processReviewsInMemory(ALL_SEED_REVIEWS, page, filter, sort, limit);
+        if (error || !data) {
+          return processReviewsInMemory([], page, filter, sort, limit);
         }
 
         // Fetch all reviews for stats calculation
@@ -254,8 +213,8 @@ export function useProductReviews(
           stats,
         };
       } catch (err) {
-        console.warn("[useProductReviews] Supabase query failed, falling back to seed reviews:", err);
-        return processReviewsInMemory(ALL_SEED_REVIEWS, page, filter, sort, limit);
+        console.warn("[useProductReviews] Supabase query failed:", err);
+        return processReviewsInMemory([], page, filter, sort, limit);
       }
     },
     placeholderData: keepPreviousData,
@@ -275,7 +234,7 @@ export function useReviewStats(productId: string) {
     queryKey: queryKeys.reviews.breakdown(productId),
     queryFn: async (): Promise<ReviewStats> => {
       if (!productId) {
-        return computeStatsFromReviews(ALL_SEED_REVIEWS);
+        return EMPTY_REVIEW_STATS;
       }
 
       try {
@@ -291,7 +250,7 @@ export function useReviewStats(productId: string) {
           if (prod?.id && isUUID(prod.id)) {
             targetId = prod.id;
           } else {
-            return computeStatsFromReviews(ALL_SEED_REVIEWS);
+            return EMPTY_REVIEW_STATS;
           }
         }
 
@@ -302,12 +261,12 @@ export function useReviewStats(productId: string) {
           .eq("is_approved", true);
 
         if (error || !data || data.length === 0) {
-          return computeStatsFromReviews(ALL_SEED_REVIEWS);
+          return EMPTY_REVIEW_STATS;
         }
 
         return computeStatsFromReviews(data as unknown as Review[]);
       } catch {
-        return computeStatsFromReviews(ALL_SEED_REVIEWS);
+        return EMPTY_REVIEW_STATS;
       }
     },
     staleTime: 1000 * 60 * 10,
