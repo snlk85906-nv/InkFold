@@ -1099,11 +1099,11 @@ export default function AdminOrderDetail() {
                       <div key={cn.id} className="text-[11px] space-y-0.5 pt-1 border-t border-amber-200/60 first:border-0 first:pt-0">
                         <div className="flex items-center justify-between font-mono font-bold text-amber-900">
                           <span>{cn.cn_number}</span>
-                          <span>₹{Number(cn.total_amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+                          <span>₹{Number(cn.total || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
                         </div>
                         <div className="flex items-center justify-between text-[10px] text-amber-700 capitalize">
                           <span>Reason: {cn.reason?.replace(/_/g, " ")}</span>
-                          <span>{new Date(cn.cn_date).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}</span>
+                          <span>{new Date(cn.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}</span>
                         </div>
                       </div>
                     ))}

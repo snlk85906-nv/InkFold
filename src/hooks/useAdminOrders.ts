@@ -1481,9 +1481,9 @@ export interface OrderGstRecord {
   credit_notes?: {
     id: string;
     cn_number: string;
-    cn_date: string;
+    created_at: string;
     reason: string;
-    total_amount: number;
+    total: number;
     status: string;
   }[];
 }
@@ -1514,9 +1514,9 @@ export function useOrderGstRecord(orderId: string | undefined) {
             credit_notes:gst_credit_notes (
               id,
               cn_number,
-              cn_date,
+              created_at,
               reason,
-              total_amount,
+              total,
               status
             )
           `)

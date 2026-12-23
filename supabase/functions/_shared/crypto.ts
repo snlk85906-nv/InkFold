@@ -161,10 +161,17 @@ export async function verifyVerificationProof(
   maxAgeMs = 60 * 60 * 1000
 ): Promise<boolean> {
   if (!proof || !expectedVerificationId || !expectedPhone) return false;
-  const parts = String(proof).split(".");
-  if (parts.length !== 4) return false;
+  const raw = String(proof);
+  const firstDot = raw.indexOf(".");
+  const secondDot = firstDot === -1 ? -1 : raw.indexOf(".", firstDot + 1);
+  const lastDot = raw.lastIndexOf(".");
+  if (firstDot <= 0 || secondDot <= firstDot + 1 || lastDot <= secondDot + 1 || lastDot >= raw.length - 1) {
+    return false;
+  }
 
-  const [verId, phone, verifiedAt, sigHex] = parts;
+  const verId = raw.slice(0, firstDot);
+  const phone = raw.slice(firstDot + 1, secondDot);
+  const verifiedAt = raw.slice(secondDot + 1, lastDot);
   if (verId !== expectedVerificationId) return false;
 
   // Compare last 10 digits or exact match
