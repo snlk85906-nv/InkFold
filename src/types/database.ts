@@ -185,6 +185,8 @@ export interface Profile {
   login_count?: number;
   avatar_url: string | null;
   admin_notes?: string | null;
+  whatsapp_opt_in?: boolean;
+  whatsapp_opted_out_at?: string | null;
   role: UserRole;
   created_at: string;
   updated_at: string;
@@ -237,7 +239,10 @@ export interface Order {
   user_id: string | null; // nullable for guest checkout
   order_number: string; // e.g. "ORD-12345"
   email: string;
+  customer_name?: string | null;
+  customer_email?: string | null;
   phone: string;
+  whatsapp_opt_in?: boolean;
   status: OrderStatus;
   payment_status: PaymentStatus;
   payment_method: PaymentMethod;
@@ -247,6 +252,7 @@ export interface Order {
   shipping_amount: number;
   tax_amount: number;
   total: number;
+  total_paise?: number | null;
   currency: string; // 'INR'
   coupon_code: string | null;
   shipping_address: OrderAddressJson;
@@ -254,6 +260,7 @@ export interface Order {
   tracking_number: string | null;
   tracking_url: string | null;
   carrier: string | null;
+  courier?: string | null;
   notes: string | null;
   shopify_order_id: string | null;
   gst_invoice_id?: string | null;
@@ -291,9 +298,13 @@ export interface AbandonedCart {
   session_token: string;
   user_id: string | null;
   email: string;
+  customer_email?: string | null;
   phone: string;
   customer_name: string | null;
   phone_verified: boolean;
+  whatsapp_opt_in?: boolean;
+  checkout_url?: string | null;
+  abandoned_notified_at?: string | null;
   payment_method: PaymentMethod;
   provider_order_id: string | null;
   status: AbandonedCartStatus;
@@ -304,6 +315,7 @@ export interface AbandonedCart {
   shipping_amount: number;
   tax_amount: number;
   total: number;
+  total_paise?: number | null;
   currency: string;
   coupon_code: string | null;
   shipping_address: OrderAddressJson;
@@ -756,7 +768,10 @@ export type Database = {
           user_id?: string | null;
           order_number?: string;
           email: string;
+          customer_name?: string | null;
+          customer_email?: string | null;
           phone: string;
+          whatsapp_opt_in?: boolean;
           status?: OrderStatus;
           payment_status?: PaymentStatus;
           payment_method: PaymentMethod;
@@ -773,6 +788,7 @@ export type Database = {
           tracking_number?: string | null;
           tracking_url?: string | null;
           carrier?: string | null;
+          courier?: string | null;
           notes?: string | null;
           shopify_order_id?: string | null;
           gst_invoice_id?: string | null;
@@ -789,7 +805,10 @@ export type Database = {
           user_id?: string | null;
           order_number?: string;
           email?: string;
+          customer_name?: string | null;
+          customer_email?: string | null;
           phone?: string;
+          whatsapp_opt_in?: boolean;
           status?: OrderStatus;
           payment_status?: PaymentStatus;
           payment_method?: PaymentMethod;
@@ -806,6 +825,7 @@ export type Database = {
           tracking_number?: string | null;
           tracking_url?: string | null;
           carrier?: string | null;
+          courier?: string | null;
           notes?: string | null;
           shopify_order_id?: string | null;
           gst_invoice_id?: string | null;
@@ -826,9 +846,13 @@ export type Database = {
           session_token: string;
           user_id?: string | null;
           email: string;
+          customer_email?: string | null;
           phone: string;
           customer_name?: string | null;
           phone_verified?: boolean;
+          whatsapp_opt_in?: boolean;
+          checkout_url?: string | null;
+          abandoned_notified_at?: string | null;
           payment_method?: PaymentMethod;
           provider_order_id?: string | null;
           status?: AbandonedCartStatus;
@@ -857,9 +881,13 @@ export type Database = {
           session_token?: string;
           user_id?: string | null;
           email?: string;
+          customer_email?: string | null;
           phone?: string;
           customer_name?: string | null;
           phone_verified?: boolean;
+          whatsapp_opt_in?: boolean;
+          checkout_url?: string | null;
+          abandoned_notified_at?: string | null;
           payment_method?: PaymentMethod;
           provider_order_id?: string | null;
           status?: AbandonedCartStatus;
@@ -1688,6 +1716,51 @@ export type Database = {
           total_rto?: number;
           rto_percentage?: number;
           rto_cost_estimated?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      netrava_webhook_deliveries: {
+        Row: {
+          id: string;
+          event_id: string;
+          event_type: string;
+          entity_type: string;
+          entity_id: string;
+          status: "pending" | "sent" | "deduplicated" | "failed" | "skipped";
+          http_status: number | null;
+          attempts: number;
+          last_error: string | null;
+          response_json: Json | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          event_id: string;
+          event_type: string;
+          entity_type: string;
+          entity_id: string;
+          status?: "pending" | "sent" | "deduplicated" | "failed" | "skipped";
+          http_status?: number | null;
+          attempts?: number;
+          last_error?: string | null;
+          response_json?: Json | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          event_id?: string;
+          event_type?: string;
+          entity_type?: string;
+          entity_id?: string;
+          status?: "pending" | "sent" | "deduplicated" | "failed" | "skipped";
+          http_status?: number | null;
+          attempts?: number;
+          last_error?: string | null;
+          response_json?: Json | null;
           created_at?: string;
           updated_at?: string;
         };

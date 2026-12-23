@@ -35,6 +35,41 @@ export function normalizeIndianPhone(raw: unknown): NormalizedIndianPhone | null
   };
 }
 
+export interface NormalizedCustomerPhone {
+  storagePhone: string;
+  e164: string;
+  cleanDigits: string;
+  isIndian: boolean;
+}
+
+/**
+ * Normalizes either a 10-digit Indian mobile number or an international +E.164 phone number.
+ */
+export function normalizeCustomerPhone(raw: unknown): NormalizedCustomerPhone | null {
+  const indian = normalizeIndianPhone(raw);
+  if (indian) {
+    return {
+      storagePhone: indian.cleanDigits,
+      e164: indian.e164,
+      cleanDigits: indian.cleanDigits,
+      isIndian: true,
+    };
+  }
+
+  if (!raw) return null;
+  const compact = String(raw).trim().replace(/[\s().-]+/g, "");
+  if (/^\+(?!91)[1-9]\d{6,14}$/.test(compact)) {
+    return {
+      storagePhone: compact,
+      e164: compact,
+      cleanDigits: "",
+      isIndian: false,
+    };
+  }
+
+  return null;
+}
+
 /**
  * Extracts client IP and User-Agent from standard proxy headers.
  */

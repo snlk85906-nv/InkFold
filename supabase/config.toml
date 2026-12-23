@@ -134,6 +134,9 @@ verify_jwt = false
 [functions.handle-ndr-webhook]
 verify_jwt = false
 
+[functions.netrava-sync]
+verify_jwt = false
+
 # Authenticated / Admin / Internal-service-role protected Edge Functions
 [functions.link-phone-oauth]
 verify_jwt = true

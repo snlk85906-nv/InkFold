@@ -3,6 +3,7 @@
 
 $functions = @(
   # Core Functions
+  "create-checkout-order",
   "create-payment-session",
   "create-shipment",
   "generate-invoice",
@@ -10,6 +11,7 @@ $functions = @(
   "handle-payment-webhook",
   "handle-shipping-webhook",
   "handle-shopify-webhook",
+  "netrava-sync",
   "send-order-email",
   "sync-order-to-shopify",
   "sync-shopify-products",

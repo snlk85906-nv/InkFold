@@ -24,6 +24,8 @@ export interface PartialDepositCheckoutPayload {
   verificationId?: string | null;
   verificationProof?: string | null;
   saveToAddressBook?: boolean;
+  whatsappOptIn?: boolean;
+  checkoutUrl?: string;
 }
 
 export interface PartialDepositFlowProps {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -48,7 +48,15 @@ import { useCheckoutSettings, useStoreSettings } from "@/hooks/useStoreSettings"
 import type { IntegrationsConfig } from "@/types/storeSettings";
 import { supabase } from "@/lib/supabase";
 import { integrationManager, getPaymentProvider } from "@/integrations";
-import { formatPrice, cn, generateId, sanitizeMobileNumber } from "@/lib/utils";
+import {
+  formatPrice,
+  cn,
+  generateId,
+  sanitizeMobileNumber,
+  sanitizeCheckoutPhoneInput,
+  isValidWhatsAppPhone,
+  isIndianPhoneInput,
+} from "@/lib/utils";
 
 export const INDIAN_STATES = [
   "Andaman and Nicobar Islands",
@@ -93,8 +101,11 @@ const checkoutSchema = z.object({
   email: z.string().min(1, "Email is required").email("Please enter a valid email address"),
   phone: z
     .string()
-    .min(10, "Phone number is required")
-    .regex(/^[6-9]\d{9}$/, "Please enter a valid 10-digit Indian mobile number"),
+    .min(8, "WhatsApp / mobile number is required")
+    .refine(
+      (val) => isValidWhatsAppPhone(val),
+      "Enter a valid 10-digit Indian mobile number or +E.164 international number (e.g. +14155552671)"
+    ),
   fullName: z.string().min(2, "Full name must be at least 2 characters"),
   addressLine1: z.string().min(5, "Address must be at least 5 characters"),
   addressLine2: z.string().optional(),
@@ -106,6 +117,7 @@ const checkoutSchema = z.object({
     .regex(/^\d{6}$/, "Please enter a valid 6-digit Indian PIN code"),
   country: z.string().default("India"),
   saveToAddressBook: z.boolean().default(false),
+  whatsappOptIn: z.boolean().default(true),
   paymentMethod: z.enum(["razorpay", "cod"]).default("razorpay"),
 });
 
@@ -138,7 +150,7 @@ export const CheckoutPage: React.FC = () => {
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
       email: user?.email || "",
-      phone: sanitizeMobileNumber(profile?.phone),
+      phone: sanitizeCheckoutPhoneInput(profile?.phone),
       fullName: profile?.full_name || "",
       addressLine1: "",
       addressLine2: "",
@@ -147,6 +159,7 @@ export const CheckoutPage: React.FC = () => {
       pinCode: "",
       country: "India",
       saveToAddressBook: false,
+      whatsappOptIn: profile?.whatsapp_opt_in ?? true,
       paymentMethod: "razorpay",
     },
   });
@@ -257,26 +270,34 @@ export const CheckoutPage: React.FC = () => {
 
   const selectedPaymentMethod = watch("paymentMethod");
   const watchPhone = watch("phone");
+  const watchEmail = watch("email");
+  const watchFullName = watch("fullName");
+  const watchAddressLine1 = watch("addressLine1");
+  const watchCity = watch("city");
   const watchPinCode = watch("pinCode");
   const watchState = watch("state");
+  const watchWhatsappOptIn = watch("whatsappOptIn");
 
   const phoneRegister = register("phone");
 
-  const cleanWatchPhone = sanitizeMobileNumber(watchPhone);
+  const isIndianWatchPhone = isIndianPhoneInput(watchPhone);
+  const cleanWatchPhone = isIndianWatchPhone ? sanitizeMobileNumber(watchPhone) : "";
   const isProfilePhoneVerifiedForWatch =
     Boolean(profile?.phone_verified) &&
     sanitizeMobileNumber(profile?.phone) === cleanWatchPhone;
   const isPhoneVerified =
-    cleanWatchPhone.length === 10 &&
-    (verifiedCodPhone === cleanWatchPhone ||
-      (selectedPaymentMethod !== "cod" &&
-        (verifiedPhone === cleanWatchPhone || isProfilePhoneVerifiedForWatch)));
+    isIndianWatchPhone
+      ? cleanWatchPhone.length === 10 &&
+        (verifiedCodPhone === cleanWatchPhone ||
+          (selectedPaymentMethod !== "cod" &&
+            (verifiedPhone === cleanWatchPhone || isProfilePhoneVerifiedForWatch)))
+      : isValidWhatsAppPhone(watchPhone) && selectedPaymentMethod !== "cod";
 
   // RTO Validation Hook (PRD Section 18.5)
   const rtoValidation = useCartRtoValidation({
     items,
     cartTotal: summary.total,
-    phone: watchPhone,
+    phone: cleanWatchPhone,
     pinCode: watchPinCode,
     state: watchState,
     paymentMethod: selectedPaymentMethod,
@@ -317,8 +338,11 @@ export const CheckoutPage: React.FC = () => {
     }
     const activePhone = profile?.phone || user?.phone;
     if (activePhone) {
-      const clean = sanitizeMobileNumber(activePhone);
+      const clean = sanitizeCheckoutPhoneInput(activePhone);
       setValue("phone", clean);
+    }
+    if (typeof profile?.whatsapp_opt_in === "boolean") {
+      setValue("whatsappOptIn", profile.whatsapp_opt_in);
     }
 
     // Fetch default saved address for authenticated user
@@ -337,7 +361,7 @@ export const CheckoutPage: React.FC = () => {
             const addr = data as any;
             if (addr.full_name) setValue("fullName", addr.full_name);
             if (addr.phone) {
-              const cleanPhone = sanitizeMobileNumber(addr.phone);
+              const cleanPhone = sanitizeCheckoutPhoneInput(addr.phone);
               setValue("phone", cleanPhone);
             }
             if (addr.address_line_1) setValue("addressLine1", addr.address_line_1);
@@ -353,6 +377,59 @@ export const CheckoutPage: React.FC = () => {
       loadSavedAddress();
     }
   }, [user, profile, setValue]);
+
+  // Automatically persist cart & contact snapshot in abandoned_carts as soon as shopper enters valid contact details before payment
+  const lastAutoCartSignatureRef = useRef<string>("");
+  useEffect(() => {
+    if (items.length === 0 || isSubmitting || showOtpModal || showDepositModal) {
+      return;
+    }
+    if (!isValidWhatsAppPhone(watchPhone)) {
+      return;
+    }
+
+    const signature = JSON.stringify({
+      token: checkoutSessionToken,
+      phone: watchPhone.trim(),
+      email: (watchEmail || "").trim().toLowerCase(),
+      name: (watchFullName || "").trim(),
+      addr1: (watchAddressLine1 || "").trim(),
+      city: (watchCity || "").trim(),
+      state: watchState,
+      pin: (watchPinCode || "").trim(),
+      method: selectedPaymentMethod,
+      optIn: watchWhatsappOptIn,
+      total: finalPayableTotal,
+      items: items.map((i) => `${i.id}:${i.quantity}`),
+    });
+
+    if (signature === lastAutoCartSignatureRef.current) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      lastAutoCartSignatureRef.current = signature;
+      void upsertAbandonedCartSnapshot(watch(), "checkout_started");
+    }, 1200);
+
+    return () => clearTimeout(timer);
+  }, [
+    items,
+    isSubmitting,
+    showOtpModal,
+    showDepositModal,
+    checkoutSessionToken,
+    watchPhone,
+    watchEmail,
+    watchFullName,
+    watchAddressLine1,
+    watchCity,
+    watchState,
+    watchPinCode,
+    selectedPaymentMethod,
+    watchWhatsappOptIn,
+    finalPayableTotal,
+  ]);
 
   // Handle Switch to UPI / Online Prepaid Discount
   const handleSwitchToPrepaid = () => {
@@ -402,17 +479,29 @@ export const CheckoutPage: React.FC = () => {
     }
 
     // Verify customer's phone number via OTP:
-    // - COD_RTO_VERIFICATION: ALWAYS triggers OTP regardless of prior profile verification status
-    // - CHECKOUT (Prepaid): Skips OTP if authenticated user's own profile phone is already verified
-    const cleanSubmittedPhone = sanitizeMobileNumber(data.phone);
+    // - COD_RTO_VERIFICATION: Requires Indian 10-digit mobile + always triggers OTP
+    // - CHECKOUT (Prepaid): Indian numbers skip OTP only if authenticated user's own profile phone is verified;
+    //   International +E.164 numbers proceed straight to online prepaid payment.
+    const isSubmittedIndianPhone = isIndianPhoneInput(data.phone);
+    if (data.paymentMethod === "cod" && !isSubmittedIndianPhone) {
+      const errMsg =
+        "Cash on Delivery is available for 10-digit Indian mobile numbers only. Please choose online payment.";
+      setSubmissionError(errMsg);
+      toast.error("Indian Mobile Required for COD", { description: errMsg });
+      return;
+    }
+
+    const cleanSubmittedPhone = isSubmittedIndianPhone ? sanitizeMobileNumber(data.phone) : "";
     const isCodFlow = data.paymentMethod === "cod";
     const isOwnProfilePhoneAlreadyVerified =
       Boolean(isAuthenticated && profile?.phone_verified) &&
       sanitizeMobileNumber(profile?.phone) === cleanSubmittedPhone;
 
-    const needsOtp = isCodFlow
-      ? verifiedCodPhone !== cleanSubmittedPhone
-      : verifiedPhone !== cleanSubmittedPhone && !isOwnProfilePhoneAlreadyVerified;
+    const needsOtp = isSubmittedIndianPhone
+      ? isCodFlow
+        ? verifiedCodPhone !== cleanSubmittedPhone
+        : verifiedPhone !== cleanSubmittedPhone && !isOwnProfilePhoneAlreadyVerified
+      : false;
 
     if (needsOtp) {
       setPendingFormData(data);
@@ -495,14 +584,17 @@ export const CheckoutPage: React.FC = () => {
   ): Promise<string | null> => {
     try {
       const snap = buildCheckoutSnapshot(data);
-      const cleanPhone = sanitizeMobileNumber(data.phone);
+      const isIndian = isIndianPhoneInput(data.phone);
+      const cleanPhone = isIndian ? sanitizeMobileNumber(data.phone) : data.phone.trim();
+      const checkoutUrl =
+        typeof window !== "undefined" ? `${window.location.origin}/checkout` : undefined;
       const { data: cartId, error } = await (supabase.rpc as any)("upsert_abandoned_cart", {
         p_session_token: checkoutSessionToken,
         p_user_id: user?.id || null,
-        p_email: data.email,
-        p_phone: data.phone,
-        p_customer_name: data.fullName,
-        p_phone_verified: verifiedPhone === cleanPhone || Boolean(cleanPhone),
+        p_email: data.email || "",
+        p_phone: cleanPhone,
+        p_customer_name: data.fullName || null,
+        p_phone_verified: isIndian ? verifiedPhone === cleanPhone || isProfilePhoneVerifiedForWatch : false,
         p_payment_method: data.paymentMethod,
         p_status: status,
         p_items: snap.itemsSnapshot,
@@ -516,6 +608,8 @@ export const CheckoutPage: React.FC = () => {
         p_shipping_address: snap.orderShippingAddress,
         p_billing_address: snap.orderShippingAddress,
         p_notes: notes || null,
+        p_whatsapp_opt_in: data.whatsappOptIn ?? true,
+        p_checkout_url: checkoutUrl || null,
       });
       if (error) {
         console.warn("[Checkout] upsert_abandoned_cart notice:", error.message);
@@ -585,6 +679,7 @@ export const CheckoutPage: React.FC = () => {
               verificationId: activeProof?.verificationId || null,
               verificationProof: activeProof?.verificationProof || null,
               saveToAddressBook: data.saveToAddressBook,
+              whatsappOptIn: data.whatsappOptIn,
             },
           }
         );
@@ -645,6 +740,9 @@ export const CheckoutPage: React.FC = () => {
             verificationId: activeProof?.verificationId || null,
             verificationProof: activeProof?.verificationProof || null,
             saveToAddressBook: data.saveToAddressBook,
+            whatsappOptIn: data.whatsappOptIn,
+            checkoutUrl:
+              typeof window !== "undefined" ? `${window.location.origin}/checkout` : undefined,
           },
         }
       );
@@ -873,11 +971,11 @@ export const CheckoutPage: React.FC = () => {
                   />
 
                   <Input
-                    label="Mobile Phone Number"
+                    label="WhatsApp / Mobile Number"
                     type="tel"
-                    inputMode="numeric"
-                    autoComplete="tel-national"
-                    placeholder="10-digit mobile number"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="9876543210 or +14155552671"
                     required
                     leftIcon={<Phone className="h-4 w-4" />}
                     rightIcon={
@@ -888,14 +986,27 @@ export const CheckoutPage: React.FC = () => {
                     error={errors.phone?.message}
                     helperText={
                       isPhoneVerified
-                        ? "Phone number verified ✓"
-                        : "We will verify this number via OTP before placing your order"
+                        ? isIndianWatchPhone
+                          ? "Phone number verified ✓"
+                          : "Valid international WhatsApp number ✓"
+                        : "10-digit Indian mobile (OTP verified) or +E.164 international format"
                     }
                     {...phoneRegister}
                     onChange={(e) => {
-                      e.target.value = sanitizeMobileNumber(e.target.value);
+                      e.target.value = sanitizeCheckoutPhoneInput(e.target.value);
                       phoneRegister.onChange(e);
                     }}
+                  />
+                </div>
+
+                {/* Non-intrusive WhatsApp Updates Opt-in */}
+                <div className="pt-0.5">
+                  <Checkbox
+                    id="whatsappOptIn"
+                    checked={watchWhatsappOptIn}
+                    onChange={(e) => setValue("whatsappOptIn", e.target.checked)}
+                    label="Send me order confirmations, tracking & cart reminders on WhatsApp"
+                    labelClassName="text-xs font-medium text-[var(--color-text-secondary)]"
                   />
                 </div>
 
@@ -1490,6 +1601,9 @@ export const CheckoutPage: React.FC = () => {
                 verificationId: verifiedProof?.verificationId || null,
                 verificationProof: verifiedProof?.verificationProof || null,
                 saveToAddressBook: pendingFormData.saveToAddressBook,
+                whatsappOptIn: pendingFormData.whatsappOptIn,
+                checkoutUrl:
+                  typeof window !== "undefined" ? `${window.location.origin}/checkout` : undefined,
               }
             : null
         }

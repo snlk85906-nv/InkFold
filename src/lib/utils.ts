@@ -140,6 +140,71 @@ export function sanitizeMobileNumber(raw?: string | null): string {
 }
 
 /**
+ * Sanitizes checkout phone input while allowing BOTH:
+ * - 10-digit Indian mobile numbers (starting with 6-9)
+ * - International +E.164 phone numbers (e.g. +14155552671, +447911123456)
+ */
+export function sanitizeCheckoutPhoneInput(raw?: string | null): string {
+  if (!raw) return "";
+  const trimmed = String(raw).trim();
+  if (!trimmed) return "";
+
+  if (trimmed.startsWith("+")) {
+    let digits = trimmed.slice(1).replace(/\D/g, "");
+    if (digits.startsWith("91") && digits.length > 2) {
+      const rest = digits.slice(2).replace(/^[0-5]+/, "").slice(0, 10);
+      return `+91${rest}`;
+    }
+    digits = digits.replace(/^0+/, "").slice(0, 15);
+    return `+${digits}`;
+  }
+
+  return sanitizeMobileNumber(trimmed);
+}
+
+/**
+ * Returns true if the input represents an Indian mobile number (10 digits starting with 6-9, or +91...).
+ */
+export function isIndianPhoneInput(raw?: string | null): boolean {
+  if (!raw) return false;
+  const compact = String(raw).trim().replace(/[\s().-]+/g, "");
+  if (compact.startsWith("+")) {
+    return /^\+91[6-9]\d{9}$/.test(compact);
+  }
+  return /^[6-9]\d{9}$/.test(sanitizeMobileNumber(compact));
+}
+
+/**
+ * Validates whether a phone number is a valid 10-digit Indian mobile number
+ * OR a valid international +E.164 WhatsApp number.
+ */
+export function isValidWhatsAppPhone(raw?: string | null): boolean {
+  if (!raw) return false;
+  const compact = String(raw).trim().replace(/[\s().-]+/g, "");
+  if (!compact) return false;
+
+  if (compact.startsWith("+")) {
+    if (compact.startsWith("+91")) {
+      return /^\+91[6-9]\d{9}$/.test(compact);
+    }
+    return /^\+[1-9]\d{6,14}$/.test(compact);
+  }
+
+  return /^[6-9]\d{9}$/.test(compact);
+}
+
+/**
+ * Normalizes a valid Indian 10-digit or +E.164 international phone number to +E.164.
+ */
+export function normalizeWhatsAppPhoneE164(raw?: string | null): string | null {
+  if (!raw) return null;
+  const compact = String(raw).trim().replace(/[\s().-]+/g, "");
+  if (!isValidWhatsAppPhone(compact)) return null;
+  if (compact.startsWith("+")) return compact;
+  return `+91${compact}`;
+}
+
+/**
  * Returns true only for genuine orders (paid/refunded online orders, COD orders, or admin manual orders).
  * Excludes unpaid/cancelled online checkout attempts so they never appear in Orders views or revenue stats.
  */

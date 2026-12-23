@@ -4,6 +4,7 @@ import { supabase } from "../_shared/supabaseClient.ts";
 import { handleCors, jsonResponse, errorResponse } from "../_shared/cors.ts";
 import {
   extractRequestMeta,
+  normalizeCustomerPhone,
   normalizeIndianPhone,
   verifyVerificationProof,
 } from "../_shared/crypto.ts";
@@ -45,10 +46,21 @@ serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const mode = String(body.mode || (body.paymentMethod === "cod" ? "cod" : "online"));
     const paymentMethod = mode === "online" ? "razorpay" : "cod";
+    const whatsappOptIn = body.whatsappOptIn !== false;
 
-    const normalizedPhone = normalizeIndianPhone(body.phone);
-    if (!normalizedPhone) {
-      return errorResponse("Please provide a valid 10-digit Indian mobile number.", 400);
+    const customerPhone = normalizeCustomerPhone(body.phone);
+    if (!customerPhone) {
+      return errorResponse(
+        "Please provide a valid 10-digit Indian mobile number or +E.164 international phone number.",
+        400
+      );
+    }
+
+    if (!customerPhone.isIndian && paymentMethod === "cod") {
+      return errorResponse(
+        "Cash on Delivery is available for 10-digit Indian mobile numbers only. Please choose online payment.",
+        400
+      );
     }
 
     const email = String(body.email || "").trim().toLowerCase();
@@ -68,7 +80,7 @@ serve(async (req: Request) => {
 
     const safeShippingAddress = {
       full_name: fullName,
-      phone: normalizedPhone.cleanDigits,
+      phone: customerPhone.storagePhone,
       email,
       address_line_1: addr1,
       address_line_2: shipping.address_line_2 ? String(shipping.address_line_2).trim() : null,
@@ -96,7 +108,7 @@ serve(async (req: Request) => {
       paymentMethod,
       couponCode: body.couponCode || null,
       applyPrepaidDiscount: Boolean(body.applyPrepaidDiscount),
-      cleanPhone: normalizedPhone.cleanDigits,
+      cleanPhone: customerPhone.cleanDigits,
       pinCode,
     });
 
@@ -105,9 +117,9 @@ serve(async (req: Request) => {
     }
     const pricing = pricingRes.data;
 
-    // Verify phone OTP proof server-side
+    // Verify phone OTP proof server-side (Indian numbers enforce verified profile or OTP proof)
     let isOwnVerifiedProfilePhone = false;
-    if (userId) {
+    if (userId && customerPhone.isIndian) {
       const { data: prof } = await supabase
         .from("profiles")
         .select("phone, phone_verified")
@@ -115,7 +127,7 @@ serve(async (req: Request) => {
         .maybeSingle();
       if (prof?.phone_verified) {
         const profPhone = normalizeIndianPhone(prof.phone);
-        if (profPhone && profPhone.cleanDigits === normalizedPhone.cleanDigits) {
+        if (profPhone && profPhone.cleanDigits === customerPhone.cleanDigits) {
           isOwnVerifiedProfilePhone = true;
         }
       }
@@ -125,11 +137,11 @@ serve(async (req: Request) => {
     const verificationProof = body.verificationProof ? String(body.verificationProof).trim() : "";
     let hasValidOtpProof = false;
 
-    if (verificationId && verificationProof) {
+    if (customerPhone.isIndian && verificationId && verificationProof) {
       const sigOk = await verifyVerificationProof(
         verificationProof,
         verificationId,
-        normalizedPhone.cleanDigits
+        customerPhone.cleanDigits
       );
       if (sigOk) {
         // Confirm verified, unattached record in rto_verifications or otp_challenges
@@ -141,7 +153,7 @@ serve(async (req: Request) => {
 
         if (rtoVer && rtoVer.status === "verified" && !rtoVer.order_id) {
           const verPhone = normalizeIndianPhone(rtoVer.phone);
-          if (verPhone && verPhone.cleanDigits === normalizedPhone.cleanDigits) {
+          if (verPhone && verPhone.cleanDigits === customerPhone.cleanDigits) {
             hasValidOtpProof = true;
           }
         }
@@ -154,7 +166,7 @@ serve(async (req: Request) => {
             .maybeSingle();
           if (chal && chal.consumed_at && !chal.order_id) {
             const chalPhone = normalizeIndianPhone(chal.phone);
-            if (chalPhone && chalPhone.cleanDigits === normalizedPhone.cleanDigits) {
+            if (chalPhone && chalPhone.cleanDigits === customerPhone.cleanDigits) {
               hasValidOtpProof = true;
             }
           }
@@ -162,15 +174,33 @@ serve(async (req: Request) => {
       }
     }
 
-    // COD always requires fresh OTP verification; prepaid allows authenticated verified profile OR OTP proof
+    // COD always requires fresh OTP verification; prepaid Indian allows verified profile OR OTP proof;
+    // international +E.164 prepaid orders proceed directly to online payment gateway verification.
     if (paymentMethod === "cod" && !hasValidOtpProof) {
       return errorResponse("Mobile OTP verification is required for Cash on Delivery orders.", 403);
     }
-    if (paymentMethod !== "cod" && !isOwnVerifiedProfilePhone && !hasValidOtpProof) {
+    if (
+      paymentMethod !== "cod" &&
+      customerPhone.isIndian &&
+      !isOwnVerifiedProfilePhone &&
+      !hasValidOtpProof
+    ) {
       return errorResponse("Please verify your mobile number via OTP before proceeding to payment.", 403);
     }
 
     const sessionToken = String(body.sessionToken || "").trim() || `chk_${crypto.randomUUID()}`;
+
+    // Persist WhatsApp updates opt-in preference on authenticated customer profile
+    if (userId && typeof body.whatsappOptIn === "boolean") {
+      await supabase
+        .from("profiles")
+        .update({
+          whatsapp_opt_in: whatsappOptIn,
+          whatsapp_opted_out_at: whatsappOptIn ? null : new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", userId);
+    }
 
     // Save address book entry ONLY for authenticated caller
     if (body.saveToAddressBook && userId) {
@@ -200,7 +230,10 @@ serve(async (req: Request) => {
         .insert({
           user_id: userId,
           email,
-          phone: normalizedPhone.cleanDigits,
+          customer_email: email,
+          customer_name: fullName,
+          phone: customerPhone.storagePhone,
+          whatsapp_opt_in: whatsappOptIn,
           status: "pending",
           payment_status: "pending",
           payment_method: "cod",
@@ -250,7 +283,7 @@ serve(async (req: Request) => {
           p_coupon_code: pricing.couponCode,
           p_order_id: newOrder.id,
           p_user_id: userId,
-          p_phone: normalizedPhone.cleanDigits,
+          p_phone: customerPhone.storagePhone,
           p_email: email,
           p_discount_amount: pricing.couponDiscount,
         });
@@ -327,13 +360,15 @@ serve(async (req: Request) => {
         })
       : null;
 
+    const checkoutUrl = body.checkoutUrl ? String(body.checkoutUrl).trim() : null;
+
     const { data: cartId, error: cartErr } = await supabase.rpc("upsert_abandoned_cart", {
       p_session_token: sessionToken,
       p_user_id: userId,
       p_email: email,
-      p_phone: normalizedPhone.cleanDigits,
+      p_phone: customerPhone.storagePhone,
       p_customer_name: fullName,
-      p_phone_verified: true,
+      p_phone_verified: customerPhone.isIndian ? (isOwnVerifiedProfilePhone || hasValidOtpProof) : false,
       p_payment_method: isPartialDeposit ? "cod" : "razorpay",
       p_status: "payment_initiated",
       p_items: pricing.items,
@@ -347,6 +382,8 @@ serve(async (req: Request) => {
       p_shipping_address: safeShippingAddress,
       p_billing_address: safeShippingAddress,
       p_notes: cartNotes,
+      p_whatsapp_opt_in: whatsappOptIn,
+      p_checkout_url: checkoutUrl,
     });
 
     if (cartErr || !cartId) {
